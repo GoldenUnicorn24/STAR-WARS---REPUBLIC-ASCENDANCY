@@ -63,8 +63,9 @@ internal fun MainMenu(
             val shade = if (wide) Brush.horizontalGradient(
                 0f to Republic.Oled, 0.39f to Republic.Oled.copy(alpha = 0.90f), 1f to Color.Transparent,
             ) else Brush.verticalGradient(
-                0f to Republic.Oled.copy(alpha = .14f), 0.33f to Color.Transparent,
-                .79f to Republic.Oled.copy(alpha = .74f), 1f to Republic.Oled,
+                0f to Republic.Oled.copy(alpha = .14f), .33f to Color.Transparent,
+                .52f to Republic.Oled.copy(alpha = .52f), .79f to Republic.Oled.copy(alpha = .79f),
+                1f to Republic.Oled,
             )
             Box(Modifier.matchParentSize().background(shade))
         }
@@ -102,6 +103,10 @@ internal fun MainMenu(
                     OutlinedIconButton(onSettings, Modifier.size(48.dp)) {
                         Icon(Glyphs.Tune, "Einstellungen")
                     }
+                }
+                if (loading) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Caption("Lokales Archiv wird geladen …")
                 }
                 Eyebrow("V0.1 · ENTWICKLUNGSBUILD", Republic.Muted)
                 Spacer(Modifier.height(8.dp))

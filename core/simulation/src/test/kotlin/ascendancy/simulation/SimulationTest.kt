@@ -151,6 +151,17 @@ class SimulationTest {
         }
     }
 
+    @Test
+    fun overflowingAllocationCannotProduceNegativeCredits() {
+        val full = start.copy(account = start.account.copy(balance = Resources(Long.MAX_VALUE, 260, 180)))
+        assertThrows(ArithmeticException::class.java) {
+            Simulation.advance(full, 24, pauseAtCrisis = false)
+        }
+        assertEquals(0, full.hour)
+        assertEquals(Long.MAX_VALUE, full.account.balance.credits)
+        assertTrue(full.ledger.isEmpty())
+    }
+
     private fun apply(world: WorldState, order: Order): WorldState =
         (Simulation.dispatch(world, order) as OrderResult.Applied).world
 }

@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Republic Ascendancy</string>
-    <style name="Theme.RepublicOS" parent="android:style/Theme.Material.NoActionBar">
+    <style name="Theme.RepublicOS" parent="Theme.RepublicOS.Base" />
+    <style name="Theme.RepublicOS.Base" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">#080B11</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

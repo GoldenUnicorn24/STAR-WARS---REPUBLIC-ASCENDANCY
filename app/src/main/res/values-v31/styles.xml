@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.RepublicOS" parent="Theme.RepublicOS.Base">
+        <item name="android:windowSplashScreenBackground">#080B11</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_republic</item>
+    </style>
+</resources>

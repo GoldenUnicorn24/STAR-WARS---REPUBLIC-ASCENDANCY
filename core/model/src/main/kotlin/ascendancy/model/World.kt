@@ -66,10 +66,18 @@ data class Route(
 @Serializable
 data class Resources(val credits: Long, val alloy: Long, val fuel: Long) {
     operator fun plus(other: Resources) =
-        Resources(credits + other.credits, alloy + other.alloy, fuel + other.fuel)
+        Resources(
+            Math.addExact(credits, other.credits),
+            Math.addExact(alloy, other.alloy),
+            Math.addExact(fuel, other.fuel),
+        )
 
     operator fun minus(other: Resources) =
-        Resources(credits - other.credits, alloy - other.alloy, fuel - other.fuel)
+        Resources(
+            Math.subtractExact(credits, other.credits),
+            Math.subtractExact(alloy, other.alloy),
+            Math.subtractExact(fuel, other.fuel),
+        )
 
     fun covers(other: Resources) =
         credits >= other.credits && alloy >= other.alloy && fuel >= other.fuel

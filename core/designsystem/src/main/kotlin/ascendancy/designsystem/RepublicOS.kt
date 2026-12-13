@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -102,8 +103,9 @@ fun RepublicTheme(content: @Composable () -> Unit) {
         colorScheme = republicColors,
         typography = republicType,
         shapes = Shapes(medium = Republic.Corner, large = Republic.Corner, extraLarge = RoundedCornerShape(24.dp)),
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalContentColor provides Republic.Paper, content = content)
+    }
 }
 
 @Composable
