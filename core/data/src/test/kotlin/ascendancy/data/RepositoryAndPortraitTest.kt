@@ -1,0 +1,80 @@
+package ascendancy.data
+
+import android.database.sqlite.SQLiteDatabase
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import androidx.test.core.app.ApplicationProvider
+import ascendancy.model.CommanderDraft
+import ascendancy.model.EntityId
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.util.Base64
+import java.util.UUID
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class RepositoryAndPortraitTest {
+    @Test
+    fun rotatingAutosavesManualSlotsCorruptionRecoveryAndPortraitUpdate() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val name = "robo-${UUID.randomUUID()}.db"
+        var repository = CampaignRepository(context, name)
+        try {
+            repository.start(CommanderDraft("Raen Sol", EntityId("system.naboo"), 28, "sie/ihr"))
+            val opening = checkNotNull(repository.world.value)
+            val manual = repository.save("Anfang")
+            repeat(4) { repository.advance(1, false) }
+            val slots = repository.slots().filter { it.kind == SaveKind.AUTO }
+            assertEquals(listOf(4L, 3L, 2L), slots.map { it.hour })
+
+            // Update portrait with interactive pan/zoom crop and verify persistence
+            val source = Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888).apply {
+                Canvas(this).drawColor(Color.rgb(24, 48, 82))
+            }
+            val cropped = PortraitImporter.encodeCrop(source, centerX = 0.62f, centerY = 0.42f, zoom = 1.8f)
+            source.recycle()
+            val decodedBytes = Base64.getDecoder().decode(cropped.jpegBase64)
+            val decodedBitmap = BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.size)
+            assertNotNull(decodedBitmap)
+            assertEquals(decodedBitmap.width, decodedBitmap.height)
+            assertTrue(decodedBitmap.width in 32..512)
+            decodedBitmap.recycle()
+
+            repository.updatePortrait(cropped)
+            assertEquals(cropped, repository.world.value?.portrait)
+            repository.close()
+
+            // Reopen database and verify active portrait and latest autosave survive restart
+            repository = CampaignRepository(context, name)
+            assertTrue(repository.resumeLatest().loaded)
+            assertEquals(4L, repository.world.value?.hour)
+            assertEquals(cropped, repository.world.value?.portrait)
+            val latestAutoId = repository.slots().first { it.kind == SaveKind.AUTO }.id
+            repository.close()
+
+            // Corrupt newest autosave and verify automatic fallback to intact previous autosave
+            SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use {
+                it.execSQL("UPDATE saves SET data = ? WHERE id = ?", arrayOf(byteArrayOf(0), latestAutoId))
+            }
+            repository = CampaignRepository(context, name)
+            assertTrue(repository.resumeLatest().recovered)
+            assertEquals(4L, repository.world.value?.hour)
+            assertTrue(repository.slots().single { it.id == latestAutoId }.damaged)
+
+            // Restore manual save slot
+            repository.restore(manual.id)
+            assertEquals(opening, repository.world.value)
+        } finally {
+            repository.close()
+            context.deleteDatabase(name)
+        }
+    }
+}

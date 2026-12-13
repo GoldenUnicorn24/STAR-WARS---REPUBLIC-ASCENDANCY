@@ -8,9 +8,16 @@ import java.text.NumberFormat
 import java.util.Locale
 
 internal fun number(value: Long) = NumberFormat.getIntegerInstance(Locale.GERMANY).format(value)
+
+internal fun signedNumber(value: Long): String = when {
+    value > 0L -> "+${number(value)}"
+    else -> number(value)
+}
+
 internal fun duration(hours: Long): String {
-    val days = hours / 24
-    val rest = hours % 24
+    val safe = hours.coerceAtLeast(0L)
+    val days = safe / 24
+    val rest = safe % 24
     return when {
         days == 0L -> "$rest Std."
         rest == 0L -> "$days Tg."
@@ -19,6 +26,14 @@ internal fun duration(hours: Long): String {
 }
 
 internal fun timestamp(hour: Long) = "Tag ${hour / 24 + 1} · ${(hour % 24).toString().padStart(2, '0')}:00"
+
+internal fun galacticDate(hour: Long) = "22 VSY · ${timestamp(hour)}"
+
+internal fun conditionColor(condition: Int): Color = when {
+    condition >= 85 -> Republic.Mint
+    condition >= 55 -> Republic.Amber
+    else -> Republic.Red
+}
 
 internal fun rejectionText(reason: Rejection): String = when (reason) {
     Rejection.INVALID -> "Der Auftrag ist in dieser Form nicht mehr verfügbar."
@@ -48,24 +63,109 @@ internal fun WorldState.location(fleet: Fleet): String = fleet.voyage?.let {
     "Nach ${system(it.legs.last()).name} · ${duration(it.arrivalHour - hour)}"
 } ?: system(fleet.systemId).name
 
-internal data class Brief(val category: String, val title: String, val body: String, val color: Color)
+internal fun WorldState.flagshipHull(fleet: Fleet): Hull? {
+    val fleetShips = ships.filter { it.fleetId == fleet.id }
+    return fleetShips
+        .map { hull(it.hullId) }
+        .maxByOrNull { it.cost.credits }
+}
+
+internal fun WorldState.compositionSummary(fleet: Fleet): String {
+    return ships
+        .filter { it.fleetId == fleet.id }
+        .groupBy { hull(it.hullId).name }
+        .entries
+        .sortedByDescending { (_, list) -> list.size }
+        .joinToString(" · ") { (name, list) -> "${list.size}× $name" }
+}
+
+internal data class Brief(
+    val category: String,
+    val channel: String,
+    val title: String,
+    val body: String,
+    val color: Color,
+    val senderId: EntityId?,
+)
 
 internal fun WorldState.brief(report: Dispatch): Brief {
     val destination = report.systemId?.let { system(it).name }.orEmpty()
-    val fleet = fleets.find { it.id == report.subjectId }?.name.orEmpty()
-    return when (report.kind) {
-        DispatchKind.BRIEFING -> Brief("KOMMANDO", "Einsatzverband bereit", "Der Verband und die Orbitalwerft stehen in Kuat bereit. Beobachte den neutralen Korridor von Vulpter.", Republic.Blue)
-        DispatchKind.DEPARTURE -> Brief("FLUGLEITUNG", "Abflug nach $destination", "$fleet ist in den Hyperraum eingetreten. Die Treibstoffkosten wurden gebucht.", Republic.Blue)
-        DispatchKind.ARRIVAL -> Brief("FLUGLEITUNG", "Ankunft in $destination", "$fleet hat das Ziel erreicht und wartet auf weitere Befehle.", Republic.Mint)
-        DispatchKind.ORDER -> Brief("WERFT", "Bauauftrag angenommen", "Die Orbitalwerft Kuat hat die Fertigung der Klasse ${report.detail} begonnen. Budget und Legierung sind gebucht.", Republic.Blue)
-        DispatchKind.COMMISSIONED -> Brief(
-            "WERFT", "Schiff in Dienst gestellt",
-            "${ships.find { it.id == report.subjectId }?.name.orEmpty()} wurde dem Verband vor Ort in $destination zugeteilt.", Republic.Mint,
-        )
-        DispatchKind.DISRUPTION -> Brief("DRINGEND", "Zwischenfall in $destination", "Separatistische Störsignale unterbrechen die zivile Versorgung. ${report.detail} Treibstoff gingen verloren. Ein Verband vor Ort kann den Korridor sichern.", Republic.Amber)
-        DispatchKind.RELIEF -> Brief("VERSORGUNG", "Korridor wieder offen", "$fleet sichert Vulpter. Die Versorgung schreibt dem Flottenkonto 900 Credits und 24 Treibstoff gut.", Republic.Mint)
-        DispatchKind.COMMERCE -> Brief("HANDEL", "Zivile Lieferung verbucht", "$destination meldet den Abschluss eines Transportauftrags. Dem Flottenkonto wurden ${report.detail} Credits gutgeschrieben.", Republic.Neutral)
+    val fleet = fleets.find { it.id == report.subjectId }
+    val fleetName = fleet?.name.orEmpty()
+    val fleetCommanderId = fleet?.let { f ->
+        ships.firstOrNull { it.fleetId == f.id && it.commanderId != null }?.commanderId
     }
+    return when (report.kind) {
+        DispatchKind.BRIEFING -> Brief(
+            category = "KOMMANDO",
+            channel = "Militär",
+            title = "Einsatzverband bereit",
+            body = "Der Verband und die Orbitalwerft stehen in Kuat bereit. Beobachte den neutralen Korridor von Vulpter.",
+            color = Republic.Blue,
+            senderId = EntityId("person.keth"),
+        )
+        DispatchKind.DEPARTURE -> Brief(
+            category = "FLUGLEITUNG",
+            channel = "Militär",
+            title = "Abflug nach $destination",
+            body = "$fleetName ist in den Hyperraum eingetreten. Die Treibstoffkosten wurden gebucht.",
+            color = Republic.Blue,
+            senderId = fleetCommanderId ?: EntityId("person.rin"),
+        )
+        DispatchKind.ARRIVAL -> Brief(
+            category = "FLUGLEITUNG",
+            channel = "Militär",
+            title = "Ankunft in $destination",
+            body = "$fleetName hat das Ziel erreicht und wartet auf weitere Befehle.",
+            color = Republic.Mint,
+            senderId = fleetCommanderId ?: EntityId("person.rin"),
+        )
+        DispatchKind.ORDER -> Brief(
+            category = "WERFT",
+            channel = "Werft",
+            title = "Bauauftrag angenommen",
+            body = "Die Orbitalwerft Kuat hat die Fertigung der Klasse ${report.detail} begonnen. Budget und Legierung sind gebucht.",
+            color = Republic.Blue,
+            senderId = shipyards.firstOrNull()?.supervisorId ?: EntityId("person.tal"),
+        )
+        DispatchKind.COMMISSIONED -> Brief(
+            category = "WERFT",
+            channel = "Werft",
+            title = "Schiff in Dienst gestellt",
+            body = "${ships.find { it.id == report.subjectId }?.name.orEmpty()} wurde dem Verband vor Ort in $destination zugeteilt.",
+            color = Republic.Mint,
+            senderId = shipyards.firstOrNull()?.supervisorId ?: EntityId("person.tal"),
+        )
+        DispatchKind.DISRUPTION -> Brief(
+            category = "DRINGEND",
+            channel = "Versorgung",
+            title = "Zwischenfall in $destination",
+            body = "Separatistische Störsignale unterbrechen die zivile Versorgung. ${report.detail} Treibstoff gingen verloren. Ein Verband vor Ort kann den Korridor sichern.",
+            color = Republic.Amber,
+            senderId = EntityId("person.bex"),
+        )
+        DispatchKind.RELIEF -> Brief(
+            category = "VERSORGUNG",
+            channel = "Versorgung",
+            title = "Korridor wieder offen",
+            body = "$fleetName sichert Vulpter. Die Versorgung schreibt dem Flottenkonto 900 Credits und 24 Treibstoff gut.",
+            color = Republic.Mint,
+            senderId = EntityId("person.oss"),
+        )
+        DispatchKind.COMMERCE -> Brief(
+            category = "HANDEL",
+            channel = "Zivil",
+            title = "Zivile Lieferung verbucht",
+            body = "$destination meldet den Abschluss eines Transportauftrags. Dem Flottenkonto wurden ${report.detail} Credits gutgeschrieben.",
+            color = Republic.Neutral,
+            senderId = EntityId("person.sarn"),
+        )
+    }
+}
+
+internal fun WorldState.sender(report: Dispatch): Person? {
+    val id = brief(report).senderId ?: return null
+    return people.find { it.id == id }
 }
 
 internal fun LedgerReason.label() = when (this) {
@@ -80,4 +180,10 @@ internal fun Resources.label() = buildList {
     if (credits != 0L) add("${number(credits)} Credits")
     if (alloy != 0L) add("${number(alloy)} Legierung")
     if (fuel != 0L) add("${number(fuel)} Treibstoff")
+}.joinToString(" · ")
+
+internal fun Resources.signedLabel() = buildList {
+    if (credits != 0L) add("${signedNumber(credits)} Cr")
+    if (alloy != 0L) add("${signedNumber(alloy)} Leg.")
+    if (fuel != 0L) add("${signedNumber(fuel)} Trb.")
 }.joinToString(" · ")

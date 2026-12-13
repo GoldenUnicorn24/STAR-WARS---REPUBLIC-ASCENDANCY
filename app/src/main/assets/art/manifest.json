@@ -6,107 +6,214 @@
       "type": "scene",
       "variant": "hero",
       "path": "orbital-dawn.webp",
-      "width": 1672,
-      "height": 941,
-      "bytes": 152152,
-      "sha256": "21eaf5dfee7e2ba6733780bd60ff91a3ee57fd77b46b9928cb452a1c32ef1c5d",
-      "source": "Originale Exoplaneten-Illustration, generiert mit OpenAI ImageGen und visuell geprüft für P01.",
-      "license": "Projektinternes Entwicklungsasset gemäß OpenAI-Nutzungsbedingungen. Öffentliche Freigabe offen.",
-      "status": "development"
+      "width": 1600,
+      "height": 900,
+      "bytes": 116226,
+      "sha256": "d3fdd7583094abf4298de9d7ed6dee01a70b32371afffc387b70a46a45d19934",
+      "source": "Cinematische Orbitalszene eines republikanischen Flottenverbands (Venator, Arquitens, Eskorte), generiert via Antigravity generate_image (1344x756 nativ -> 1600x900 WebP) und visuell für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
     },
     {
       "id": "ship.venator",
       "type": "ship",
       "variant": "hero",
-      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
-      "license": "Ausstehend",
-      "status": "pending"
+      "path": "ships/venator-hero.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 116664,
+      "sha256": "dc7747d6a03efefc38b5dda03a902238b05976318512f7ae93f3a9fe72721e65",
+      "source": "Photorealistisches 3D-Rendering im Star-Wars-Klonkriegs-Stil, generiert via Antigravity generate_image (1344x756 bzw. 1024x1024 nativ), freigestellt und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
     },
     {
       "id": "ship.venator",
       "type": "ship",
       "variant": "cutout",
-      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
-      "license": "Ausstehend",
-      "status": "pending"
+      "path": "ships/venator-cutout.webp",
+      "width": 1024,
+      "height": 576,
+      "bytes": 66538,
+      "sha256": "1ba1e9466e49e6ba389f667cc0ed757c1b4e95979575f77bed99a8b23b9ea758",
+      "source": "Photorealistisches 3D-Rendering im Star-Wars-Klonkriegs-Stil, generiert via Antigravity generate_image (1344x756 bzw. 1024x1024 nativ), freigestellt und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
     },
     {
       "id": "ship.venator",
       "type": "ship",
       "variant": "thumbnail",
-      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
-      "license": "Ausstehend",
-      "status": "pending"
+      "path": "ships/venator-thumbnail.webp",
+      "width": 512,
+      "height": 288,
+      "bytes": 16226,
+      "sha256": "61703c5595a1a067a0f56c8bd9500670a31c74c0e400f3c89dab5c7f1cd749e2",
+      "source": "Photorealistisches 3D-Rendering im Star-Wars-Klonkriegs-Stil, generiert via Antigravity generate_image (1344x756 bzw. 1024x1024 nativ), freigestellt und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
+    },
+    {
+      "id": "ship.venator",
+      "type": "ship",
+      "variant": "tactical",
+      "path": "ships/venator-tactical.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 25170,
+      "sha256": "ae5b8a4a227fae22e449b142dbcb6e378957a795e8d28540ee757eeff1756475",
+      "source": "Photorealistisches 3D-Rendering im Star-Wars-Klonkriegs-Stil, generiert via Antigravity generate_image (1344x756 bzw. 1024x1024 nativ), freigestellt und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
     },
     {
       "id": "ship.arquitens",
       "type": "ship",
       "variant": "hero",
-      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
-      "license": "Ausstehend",
-      "status": "pending"
+      "path": "ships/arquitens-hero.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 130774,
+      "sha256": "ed6c0499f19b8b6d0e39c92659c221dd799ba1814c554508ec73bff3600b7154",
+      "source": "Photorealistisches 3D-Rendering im Star-Wars-Klonkriegs-Stil, generiert via Antigravity generate_image (1344x756 bzw. 1024x1024 nativ), freigestellt und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
     },
     {
       "id": "ship.arquitens",
       "type": "ship",
       "variant": "cutout",
-      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
-      "license": "Ausstehend",
-      "status": "pending"
+      "path": "ships/arquitens-cutout.webp",
+      "width": 1024,
+      "height": 576,
+      "bytes": 75490,
+      "sha256": "8f3e2ed5bad24250ecc2bba9a616caf77a9a8ff973b595aa9077a7c259bd03f5",
+      "source": "Photorealistisches 3D-Rendering im Star-Wars-Klonkriegs-Stil, generiert via Antigravity generate_image (1344x756 bzw. 1024x1024 nativ), freigestellt und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
     },
     {
       "id": "ship.arquitens",
       "type": "ship",
       "variant": "thumbnail",
-      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
-      "license": "Ausstehend",
-      "status": "pending"
+      "path": "ships/arquitens-thumbnail.webp",
+      "width": 512,
+      "height": 288,
+      "bytes": 17746,
+      "sha256": "fd28666017e2cd40a30a6729c6a95b3e51141fbbb71578ccde391345f06c1ee6",
+      "source": "Photorealistisches 3D-Rendering im Star-Wars-Klonkriegs-Stil, generiert via Antigravity generate_image (1344x756 bzw. 1024x1024 nativ), freigestellt und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
+    },
+    {
+      "id": "ship.arquitens",
+      "type": "ship",
+      "variant": "tactical",
+      "path": "ships/arquitens-tactical.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 28520,
+      "sha256": "f701e6f4f29cc414666b52ade7598168381c56d68abc705ec9c959199812916b",
+      "source": "Photorealistisches 3D-Rendering im Star-Wars-Klonkriegs-Stil, generiert via Antigravity generate_image (1344x756 bzw. 1024x1024 nativ), freigestellt und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
     },
     {
       "id": "ship.pelta",
       "type": "ship",
       "variant": "hero",
-      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
-      "license": "Ausstehend",
-      "status": "pending"
+      "path": "ships/pelta-hero.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 126482,
+      "sha256": "376d10a0e045cbbdec37b7208e42ebc339f1f2f2ca77b01fb26384526a93226c",
+      "source": "Photorealistisches 3D-Rendering im Star-Wars-Klonkriegs-Stil, generiert via Antigravity generate_image (1344x756 bzw. 1024x1024 nativ), freigestellt und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
     },
     {
       "id": "ship.pelta",
       "type": "ship",
       "variant": "cutout",
-      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
-      "license": "Ausstehend",
-      "status": "pending"
+      "path": "ships/pelta-cutout.webp",
+      "width": 1024,
+      "height": 576,
+      "bytes": 80752,
+      "sha256": "2d2ce5ad8d7717288eacf0c222d10c1ff46c6a290371307c9a5803dde233fd23",
+      "source": "Photorealistisches 3D-Rendering im Star-Wars-Klonkriegs-Stil, generiert via Antigravity generate_image (1344x756 bzw. 1024x1024 nativ), freigestellt und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
     },
     {
       "id": "ship.pelta",
       "type": "ship",
       "variant": "thumbnail",
-      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
-      "license": "Ausstehend",
-      "status": "pending"
+      "path": "ships/pelta-thumbnail.webp",
+      "width": 512,
+      "height": 288,
+      "bytes": 18490,
+      "sha256": "958e55ee424577fbdbd08189bd9b3259e05d68368de18ce4655d0bf28741baac",
+      "source": "Photorealistisches 3D-Rendering im Star-Wars-Klonkriegs-Stil, generiert via Antigravity generate_image (1344x756 bzw. 1024x1024 nativ), freigestellt und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
+    },
+    {
+      "id": "ship.pelta",
+      "type": "ship",
+      "variant": "tactical",
+      "path": "ships/pelta-tactical.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 37312,
+      "sha256": "8b7751ff3edcf9e03efa89e023ab81cdd616c291d85e1630461bcff560609442",
+      "source": "Photorealistisches 3D-Rendering im Star-Wars-Klonkriegs-Stil, generiert via Antigravity generate_image (1344x756 bzw. 1024x1024 nativ), freigestellt und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
     },
     {
       "id": "system.kuat",
       "type": "planet",
       "variant": "hero",
-      "source": "P02 Gemini · Pilotasset. Freigegebene Referenzen erforderlich.",
-      "license": "Ausstehend",
-      "status": "pending"
+      "path": "systems/kuat-hero.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 309116,
+      "sha256": "f12331d1fc8e1f735be2451c9e167a5f88adfb17e23069b544a1797856653d47",
+      "source": "Photorealistische Orbitalaufnahme eines Sternensystems, generiert via Antigravity generate_image (1344x756 nativ -> 1600x900 WebP) und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
     },
     {
       "id": "system.vulpter",
       "type": "planet",
       "variant": "hero",
-      "source": "P02 Gemini · Pilotasset. Freigegebene Referenzen erforderlich.",
-      "license": "Ausstehend",
-      "status": "pending"
+      "path": "systems/vulpter-hero.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 126018,
+      "sha256": "7c049a7b29ecf9b0bbdac0127372f258aaf0fb8ee8c8a76955c12558dd44e45c",
+      "source": "Photorealistische Orbitalaufnahme eines Sternensystems, generiert via Antigravity generate_image (1344x756 nativ -> 1600x900 WebP) und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
+    },
+    {
+      "id": "system.coruscant",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/coruscant-hero.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 316850,
+      "sha256": "2252676780099f418bbd679bd004a489aeb608f8243b6707676f63664ccae0b8",
+      "source": "Photorealistische Orbitalaufnahme eines Sternensystems, generiert via Antigravity generate_image (1344x756 nativ -> 1600x900 WebP) und visuell im Kontaktbogen für V0.1.1 geprüft.",
+      "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.1.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
+      "status": "reviewed"
     },
     {
       "id": "portrait.vey",
       "type": "portrait",
       "variant": "thumbnail",
-      "source": "P02 Gemini · Pilotasset. Freigegebene Referenzen erforderlich.",
+      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
       "license": "Ausstehend",
       "status": "pending"
     },
@@ -114,7 +221,119 @@
       "id": "portrait.tal",
       "type": "portrait",
       "variant": "thumbnail",
-      "source": "P02 Gemini · Pilotasset. Freigegebene Referenzen erforderlich.",
+      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "system.anaxes",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "system.corellia",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "system.bothawui",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "system.naboo",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "system.ryloth",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "system.geonosis",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "system.muunilinst",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.acclamator",
+      "type": "ship",
+      "variant": "hero",
+      "source": "Ausstehend · Republikanische Pilotklasse Batch 2.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.consular",
+      "type": "ship",
+      "variant": "hero",
+      "source": "Ausstehend · Republikanische Pilotklasse Batch 2.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.cr90",
+      "type": "ship",
+      "variant": "hero",
+      "source": "Ausstehend · Republikanische Pilotklasse Batch 2.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.providence",
+      "type": "ship",
+      "variant": "hero",
+      "source": "Ausstehend · Separatistische Pilotklasse Batch 2.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.munificent",
+      "type": "ship",
+      "variant": "hero",
+      "source": "Ausstehend · Separatistische Pilotklasse Batch 2.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.recusant",
+      "type": "ship",
+      "variant": "hero",
+      "source": "Ausstehend · Separatistische Pilotklasse Batch 2.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.lucrehulk",
+      "type": "ship",
+      "variant": "hero",
+      "source": "Ausstehend · Separatistische Pilotklasse Batch 2.",
       "license": "Ausstehend",
       "status": "pending"
     }

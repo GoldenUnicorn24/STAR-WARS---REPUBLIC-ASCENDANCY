@@ -1,6 +1,13 @@
 package ascendancy.app.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.*
@@ -9,8 +16,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ascendancy.app.CampaignViewModel
 import ascendancy.app.art.Artwork
@@ -28,99 +40,311 @@ internal fun DetailContent(
     open: (Detail) -> Unit,
     close: () -> Unit,
     clock: () -> Unit,
+    embedded: Boolean = false,
 ) {
     val subject = detail.id
     val isFavorite = detail.key in model.favorites
-    SheetColumn {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(close) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Zurück") }
-            Spacer(Modifier.weight(1f))
-            if (detail.kind in setOf(DetailKind.FLEET, DetailKind.SHIP, DetailKind.SYSTEM, DetailKind.PERSON, DetailKind.REPORT)) {
+    val canBookmark = detail.kind in setOf(
+        DetailKind.FLEET, DetailKind.SHIP, DetailKind.SYSTEM, DetailKind.PERSON, DetailKind.REPORT,
+    )
+
+    Column(Modifier.fillMaxSize().background(if (embedded) Republic.Base else Republic.Oled)) {
+        // Dedicated crisp Detail AppBar
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(close) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Zurück", tint = Republic.Paper)
+            }
+            Text(
+                text = when (detail.kind) {
+                    DetailKind.FLEET -> "Verbandsakte"
+                    DetailKind.SHIP -> "Schiffsakte"
+                    DetailKind.SYSTEM -> "Systemakte"
+                    DetailKind.PERSON -> "Personalakte"
+                    DetailKind.YARD -> "Orbitalwerft"
+                    DetailKind.REPORT -> "HoloNet-Bericht"
+                    DetailKind.COURSE -> "Flugbefehl"
+                    DetailKind.BUILD -> "Bauauftrag"
+                    DetailKind.LEDGER -> "Dienstkonto"
+                },
+                style = MaterialTheme.typography.titleMedium,
+                color = Republic.Paper,
+                modifier = Modifier.weight(1f),
+            )
+            if (canBookmark) {
                 IconButton({ model.toggleFavorite(detail.key) }) {
                     Icon(
                         if (isFavorite) Glyphs.BookmarkAdded else Glyphs.BookmarkBorder,
                         if (isFavorite) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen",
+                        tint = if (isFavorite) Republic.Blue else Republic.Muted,
                     )
                 }
             }
-            TextButton(clock, Modifier.heightIn(min = 48.dp)) {
-                Icon(if (model.speed == 0) Glyphs.PauseCircle else Glyphs.PlayCircle, null, Modifier.size(19.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(if (model.speed == 0) "Pause" else "${model.speed}×")
+            if (!embedded) {
+                ClockPill(model.speed, clock)
             }
         }
-        when (detail.kind) {
-            DetailKind.FLEET -> world.fleets.find { it.id == subject }?.let { FleetFile(world, it, open) } ?: Missing()
-            DetailKind.SHIP -> world.ships.find { it.id == subject }?.let { ShipFile(world, it, open) } ?: Missing()
-            DetailKind.SYSTEM -> world.systems.find { it.id == subject }?.let { SystemFile(world, it, open) } ?: Missing()
-            DetailKind.PERSON -> world.people.find { it.id == subject }?.let { PersonFile(world, it, open) } ?: Missing()
-            DetailKind.YARD -> world.shipyards.find { it.id == subject }?.let { ShipyardFile(world, it, open) } ?: Missing()
-            DetailKind.REPORT -> world.dispatches.find { it.id == subject }?.let { ReportFile(world, it, open) } ?: Missing()
-            DetailKind.COURSE -> world.fleets.find { it.id == subject }?.let { CourseFile(world, it, detail, model, close) } ?: Missing()
-            DetailKind.BUILD -> {
-                val yard = world.shipyards.find { it.id == subject }
-                val hull = world.hulls.find { it.id == detail.auxiliary }
-                if (yard != null && hull != null) BuildFile(world, yard, hull, model, close) else Missing()
+        RepublicHairline()
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Republic.Inset, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            when (detail.kind) {
+                DetailKind.FLEET -> world.fleets.find { it.id == subject }?.let { FleetFile(world, it, open) } ?: Missing()
+                DetailKind.SHIP -> world.ships.find { it.id == subject }?.let { ShipFile(world, it, open) } ?: Missing()
+                DetailKind.SYSTEM -> world.systems.find { it.id == subject }?.let { SystemFile(world, it, open) } ?: Missing()
+                DetailKind.PERSON -> world.people.find { it.id == subject }?.let { PersonFile(world, it, open) } ?: Missing()
+                DetailKind.YARD -> world.shipyards.find { it.id == subject }?.let { ShipyardFile(world, it, open) } ?: Missing()
+                DetailKind.REPORT -> world.dispatches.find { it.id == subject }?.let { ReportFile(world, it, open) } ?: Missing()
+                DetailKind.COURSE -> world.fleets.find { it.id == subject }?.let { CourseFile(world, it, detail, model, close) } ?: Missing()
+                DetailKind.BUILD -> {
+                    val yard = world.shipyards.find { it.id == subject }
+                    val hull = world.hulls.find { it.id == detail.auxiliary }
+                    if (yard != null && hull != null) BuildFile(world, yard, hull, model, close) else Missing()
+                }
+                DetailKind.LEDGER -> LedgerFile(world)
             }
-            DetailKind.LEDGER -> LedgerFile(world)
+            InlineNotice(model)
+            Spacer(Modifier.height(12.dp))
         }
-        InlineNotice(model)
     }
 }
 
 @Composable
 private fun Missing() {
-    SectionTitle("Eintrag nicht verfügbar")
-    Caption("Dieser Eintrag ist im geladenen Spielstand nicht vorhanden.")
+    EmptyStatePanel(
+        icon = Glyphs.WarningAmber,
+        title = "Eintrag nicht verfügbar",
+        body = "Dieser Eintrag ist im aktuell geladenen Spielstand nicht vorhanden.",
+    )
+}
+
+@Composable
+private fun HeroArtworkBanner(
+    assetId: AssetId,
+    eyebrow: String,
+    title: String,
+    subtitle: String,
+    badge: (@Composable () -> Unit)? = null,
+    eyebrowColor: Color = Republic.Blue,
+) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(16f / 9f)
+            .clip(Republic.LargeCorner)
+            .background(Republic.Oled)
+            .border(0.75.dp, Republic.Line.copy(alpha = 0.7f), Republic.LargeCorner),
+    ) {
+        Artwork(assetId, Modifier.matchParentSize())
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(
+                    0.0f to Republic.Oled.copy(alpha = 0.16f),
+                    0.38f to Color.Transparent,
+                    0.62f to Republic.Oled.copy(alpha = 0.68f),
+                    0.84f to Republic.Oled.copy(alpha = 0.92f),
+                    1.0f to Republic.Oled.copy(alpha = 0.98f),
+                ),
+            ),
+        )
+        if (badge != null) {
+            Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { badge() }
+        }
+        Column(
+            Modifier.align(Alignment.BottomStart).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Eyebrow(eyebrow, eyebrowColor)
+            Text(title, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Republic.Paper.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
 
 @Composable
 private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
     val ships = world.ships.filter { it.fleetId == fleet.id }
+    val flagship = world.flagshipHull(fleet)
     val transit = fleet.voyage
     val canMove = world.hasPermission(world.playerId, fleet.factionId, Permission.ISSUE_FLIGHT_ORDERS)
+    val avgCondition = ships.map { it.condition }.average().toInt().coerceIn(0, 100)
     var tab by rememberSaveable { mutableStateOf("Übersicht") }
-    DetailHeading("EINSATZVERBAND", fleet.name, world.location(fleet))
-    StatusText(if (transit == null) "Stationiert" else "Im Transit", if (transit == null) Republic.Mint else Republic.Blue)
-    Row(horizontalArrangement = Arrangement.spacedBy(25.dp)) {
-        ResourceMetric(ships.size.toString(), "Schiffe")
-        ResourceMetric("${ships.map { it.condition }.average().toInt()} %", "Mittlerer Zustand")
+
+    // Flagship visual showcase header
+    if (flagship != null && hasArtwork(flagship.artwork, variant = "cutout")) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(172.dp)
+                .clip(Republic.LargeCorner)
+                .background(
+                    Brush.radialGradient(
+                        listOf(Republic.Elevated, Republic.Base, Republic.Oled),
+                    ),
+                )
+                .border(0.75.dp, Republic.Line.copy(alpha = 0.7f), Republic.LargeCorner),
+        ) {
+            Artwork(
+                id = flagship.artwork,
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp),
+                variant = "cutout",
+                contentScale = ContentScale.Fit,
+            )
+            Box(Modifier.align(Alignment.TopStart).padding(12.dp)) {
+                StatusBadge(
+                    text = if (transit == null) "Stationiert" else "Im Transit",
+                    color = if (transit == null) Republic.Mint else Republic.Blue,
+                )
+            }
+            Text(
+                text = world.compositionSummary(fleet),
+                style = MaterialTheme.typography.labelSmall,
+                color = Republic.Muted,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(12.dp)
+                    .background(Republic.Oled.copy(alpha = 0.78f), Republic.Pill)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
     }
+
+    DetailHeading("EINSATZVERBAND", fleet.name, world.location(fleet))
+    if (flagship == null || !hasArtwork(flagship.artwork, variant = "cutout")) {
+        StatusBadge(if (transit == null) "Stationiert" else "Im Transit", if (transit == null) Republic.Mint else Republic.Blue)
+    }
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        ResourceMetric(ships.size.toString(), "Schiffe", Modifier.weight(1f), Glyphs.Ship, Republic.Blue)
+        ResourceMetric("$avgCondition %", "Mittl. Zustand", Modifier.weight(1f), Glyphs.Shield, conditionColor(avgCondition))
+    }
+
+    if (transit != null) {
+        val progress = ((world.hour - transit.departureHour).toFloat() /
+            (transit.arrivalHour - transit.departureHour).coerceAtLeast(1L)).coerceIn(0f, 1f)
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Raised) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Eyebrow("HYPERRAUMTRANSIT", Republic.Mint)
+                Text("${(progress * 100).toInt()} %", style = MaterialTheme.typography.labelLarge, color = Republic.Mint)
+            }
+            Text(
+                transit.legs.joinToString(" → ") { world.system(it).name },
+                style = MaterialTheme.typography.titleMedium,
+                color = Republic.Paper,
+            )
+            RepublicProgressBar(progress, color = Republic.Mint)
+            Caption("Ankunft ${timestamp(transit.arrivalHour)} (${duration(transit.arrivalHour - world.hour)} verbleibend)")
+        }
+    }
+
     PrimaryAction(
-        "Kurs setzen", { open(Detail(DetailKind.COURSE, fleet.id)) },
-        Modifier.fillMaxWidth().testTag("course"), Glyphs.AltRoute,
+        label = "Kurs setzen",
+        onClick = { open(Detail(DetailKind.COURSE, fleet.id)) },
+        modifier = Modifier.fillMaxWidth().testTag("course"),
+        icon = Glyphs.AltRoute,
         enabled = transit == null && canMove,
     )
     if (transit != null) {
-        val fraction = (world.hour - transit.departureHour).toFloat() / (transit.arrivalHour - transit.departureHour)
-        LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
-        Caption("Neuer Kurs nach Ankunft verfügbar. Ziel: ${world.system(transit.legs.last()).name}.")
-    } else if (!canMove) Caption("Für diesen Verband fehlt die Befehlsvollmacht.")
-    FilterLine(listOf("Übersicht", "Schiffe", "Verlauf"), tab) { tab = it }
+        Caption("Neuer Kurs erst nach Ankunft in ${world.system(transit.legs.last()).name} verfügbar.")
+    } else if (!canMove) {
+        Caption("Für diesen Verband fehlt die Befehlsvollmacht.")
+    }
+
+    SegmentedTabs(listOf("Übersicht", "Schiffe", "Verlauf"), tab, onSelect = { tab = it })
+
     when (tab) {
         "Verlauf" -> {
             val reports = world.dispatches.filter { it.subjectId == fleet.id }.asReversed()
-            if (reports.isEmpty()) Caption("Für diesen Verband sind noch keine Meldungen eingegangen.")
-            reports.take(15).forEach {
-                ReportRow(world, it) { open(Detail(DetailKind.REPORT, it.id)) }
+            if (reports.isEmpty()) {
+                EmptyStatePanel(Glyphs.History, "Noch keine Verbandsmeldungen", "Sobald der Verband Befehle ausführt, erscheint hier die Einsatzchronik.")
+            } else {
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                    reports.take(15).forEachIndexed { idx, dispatch ->
+                        ReportRow(world, dispatch) { open(Detail(DetailKind.REPORT, dispatch.id)) }
+                        if (idx < minOf(reports.size, 15) - 1) RepublicHairline()
+                    }
+                }
             }
         }
         else -> {
             if (tab == "Übersicht") {
                 val place = world.system(fleet.systemId)
-                RepublicRow(if (transit == null) "Standort" else "Abflugort", place.name, icon = Glyphs.Public,
-                    onClick = { open(Detail(DetailKind.SYSTEM, place.id)) }, trailing = { RowArrow() })
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                    RepublicRow(
+                        title = if (transit == null) "Standort · ${place.name}" else "Abflugort · ${place.name}",
+                        subtitle = "${place.region} · ${allegianceLabel(world.allegiance(place))}",
+                        icon = Glyphs.Public,
+                        onClick = { open(Detail(DetailKind.SYSTEM, place.id)) },
+                        trailing = { RowArrow() },
+                    )
+                }
             }
-            ships.forEach { ship ->
-                val hull = world.hull(ship.hullId)
-                val thumbnail: (@Composable () -> Unit)? = if (hasArtwork(hull.artwork, variant = "thumbnail")) {
-                    { Artwork(hull.artwork, Modifier.size(44.dp).clip(Republic.Corner), variant = "thumbnail") }
-                } else null
-                RepublicRow(
-                    ship.name, "${hull.name} · ${ship.condition} %",
-                    icon = Glyphs.Description, leading = thumbnail,
-                    onClick = { open(Detail(DetailKind.SHIP, ship.id)) }, trailing = { RowArrow() },
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ships.forEach { ship ->
+                    val hull = world.hull(ship.hullId)
+                    val officer = world.people.find { it.id == ship.commanderId }
+                    Surface(
+                        onClick = { open(Detail(DetailKind.SHIP, ship.id)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = Republic.Corner,
+                        color = Republic.Base,
+                        border = BorderStroke(0.75.dp, Republic.Hairline),
+                    ) {
+                        Row(
+                            Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (hasArtwork(hull.artwork, variant = "thumbnail")) {
+                                Box(
+                                    Modifier
+                                        .size(96.dp, 54.dp)
+                                        .clip(Republic.SmallCorner)
+                                        .border(0.75.dp, Republic.Hairline, Republic.SmallCorner),
+                                ) {
+                                    Artwork(hull.artwork, Modifier.fillMaxSize(), variant = "thumbnail")
+                                }
+                            } else {
+                                Box(
+                                    Modifier.size(54.dp).clip(Republic.SmallCorner).background(Republic.Raised),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(Glyphs.Ship, null, Modifier.size(22.dp), tint = Republic.Blue)
+                                }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(ship.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+                                Text(
+                                    "${hull.name} · ${officer?.name ?: "Kein Kommandant"}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Republic.Muted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    RepublicProgressBar(
+                                        ship.condition / 100f,
+                                        modifier = Modifier.weight(1f),
+                                        color = conditionColor(ship.condition),
+                                        height = 5.dp,
+                                    )
+                                    Text("${ship.condition} %", style = MaterialTheme.typography.labelSmall, color = conditionColor(ship.condition))
+                                }
+                            }
+                            RowArrow()
+                        }
+                    }
+                }
             }
         }
     }
@@ -133,36 +357,182 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit) {
     val officer = world.people.find { it.id == ship.commanderId }
     val canMove = fleet.voyage == null && world.hasPermission(world.playerId, fleet.factionId, Permission.ISSUE_FLIGHT_ORDERS)
     var tab by rememberSaveable { mutableStateOf("Übersicht") }
-    if (hasArtwork(hull.artwork)) Artwork(hull.artwork, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(Republic.Corner))
-    DetailHeading(hull.name.uppercase(), ship.name, hull.specification)
-    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        ResourceMetric("${ship.condition} %", "Zustand")
-        ResourceMetric("${ship.commissionedHour / 24 + 1}", "Tag der Indienststellung")
+
+    if (hasArtwork(hull.artwork)) {
+        HeroArtworkBanner(
+            assetId = hull.artwork,
+            eyebrow = "${hull.name.uppercase()}-KLASSE",
+            title = ship.name,
+            subtitle = hull.specification,
+            badge = {
+                StatusBadge(
+                    text = if (fleet.voyage == null) "Einsatzbereit" else "Im Transit",
+                    color = if (fleet.voyage == null) Republic.Mint else Republic.Blue,
+                )
+            },
+        )
+    } else {
+        DetailHeading("${hull.name.uppercase()}-KLASSE", ship.name, hull.specification)
     }
+
+    // Core simulated ship metrics
+    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Eyebrow("RUMPFINTEGRITÄT", conditionColor(ship.condition))
+            Text(
+                "${ship.condition} %",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = conditionColor(ship.condition),
+            )
+        }
+        RepublicProgressBar(ship.condition / 100f, color = conditionColor(ship.condition), height = 8.dp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ResourceMetric(world.location(fleet), "Standort", Modifier.weight(1.1f), Glyphs.Public, Republic.Blue)
+            ResourceMetric("Tag ${ship.commissionedHour / 24 + 1}", "In Dienst seit", Modifier.weight(0.95f), Glyphs.Clock, Republic.Muted)
+        }
+    }
+
     PrimaryAction(
-        "Schiff verlegen", { open(Detail(DetailKind.COURSE, fleet.id, ship.id)) },
-        Modifier.fillMaxWidth(), Glyphs.AltRoute, enabled = canMove,
+        label = "Schiff verlegen",
+        onClick = { open(Detail(DetailKind.COURSE, fleet.id, ship.id)) },
+        modifier = Modifier.fillMaxWidth(),
+        icon = Glyphs.AltRoute,
+        enabled = canMove,
     )
-    if (!canMove) Caption(if (fleet.voyage != null) "Das Schiff befindet sich im Transit." else "Für dieses Schiff fehlt die Befehlsvollmacht.")
-    FilterLine(listOf("Übersicht", "Details", "Verlauf"), tab) { tab = it }
+    if (!canMove) {
+        Caption(
+            if (fleet.voyage != null) "Das Schiff befindet sich im Hyperraumtransit und kann erst nach Ankunft neu beordert werden."
+            else "Für dieses Schiff fehlt die Befehlsvollmacht.",
+        )
+    }
+
+    SegmentedTabs(listOf("Übersicht", "Details", "Verlauf"), tab, onSelect = { tab = it })
+
     when (tab) {
         "Übersicht" -> {
-            RepublicRow(fleet.name, world.location(fleet), icon = Glyphs.Hub,
-                onClick = { open(Detail(DetailKind.FLEET, fleet.id)) }, trailing = { RowArrow() })
-            RepublicRow("Kommando", officer?.name ?: "Dienstposten unbesetzt", icon = Glyphs.Badge,
-                onClick = officer?.let { { open(Detail(DetailKind.PERSON, officer.id)) } })
-        }
-        "Details" -> {
-            Caption("Klasse · ${hull.name}")
-            Caption("Eigentümer · ${world.factions.first { it.id == fleet.factionId }.name}")
-            Caption("Kennung · ${ship.id.value}")
-        }
-        "Verlauf" -> {
-            RepublicRow("Indienststellung", timestamp(ship.commissionedHour), icon = Glyphs.History)
-            world.dispatches.filter { it.subjectId == ship.id }.asReversed().take(15).forEach {
-                ReportRow(world, it) { open(Detail(DetailKind.REPORT, it.id)) }
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                RepublicRow(
+                    title = fleet.name,
+                    subtitle = "Zugehöriger Verband · ${world.location(fleet)}",
+                    icon = Glyphs.Hub,
+                    onClick = { open(Detail(DetailKind.FLEET, fleet.id)) },
+                    trailing = { RowArrow() },
+                )
+                RepublicHairline()
+                RepublicRow(
+                    title = officer?.name ?: "Dienstposten unbesetzt",
+                    subtitle = officer?.duty ?: "Kommando noch nicht zugewiesen",
+                    leading = officer?.let { { PersonPortrait(it, null, 40, Allegiance.REPUBLIC) } },
+                    icon = Glyphs.Badge,
+                    onClick = officer?.let { { open(Detail(DetailKind.PERSON, officer.id)) } },
+                    trailing = officer?.let { { RowArrow() } },
+                )
+            }
+
+            // Orthographic tactical blueprint preview when tactical sprite exists
+            if (hasArtwork(hull.artwork, variant = "tactical")) {
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Eyebrow("TAKTISCHE DRAUFSICHT", Republic.Blue)
+                        Text("2D-Schlacht-Asset", style = MaterialTheme.typography.labelSmall, color = Republic.Subtle)
+                    }
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(176.dp)
+                            .clip(Republic.SmallCorner)
+                            .background(Republic.Oled)
+                            .border(0.75.dp, Republic.Hairline, Republic.SmallCorner),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Canvas(Modifier.matchParentSize()) {
+                            val step = 28.dp.toPx()
+                            var x = step
+                            while (x < size.width) {
+                                drawLine(Republic.Hairline.copy(alpha = 0.45f), Offset(x, 0f), Offset(x, size.height), 0.75f)
+                                x += step
+                            }
+                            var y = step
+                            while (y < size.height) {
+                                drawLine(Republic.Hairline.copy(alpha = 0.45f), Offset(0f, y), Offset(size.width, y), 0.75f)
+                                y += step
+                            }
+                        }
+                        Artwork(
+                            id = hull.artwork,
+                            modifier = Modifier.fillMaxHeight().padding(14.dp),
+                            variant = "tactical",
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
+                }
             }
         }
+
+        "Details" -> {
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                Eyebrow("REGISTRIERTE STAMMDATEN", Republic.Blue)
+                KeyValueRow("Schiffsklasse", hull.name)
+                RepublicHairline()
+                KeyValueRow("Aufgabenprofil", hull.specification)
+                RepublicHairline()
+                KeyValueRow("Eigentümer", world.factions.first { it.id == fleet.factionId }.name)
+                RepublicHairline()
+                KeyValueRow("Kennung", ship.id.value)
+                RepublicHairline()
+                KeyValueRow("Baukosten Klasse", hull.cost.label())
+            }
+
+            // Prepared layout for future V0.3/V0.8 combat systems — strictly honest, zero fabricated simulated numbers!
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Eyebrow("SCHIFFSSYSTEME", Republic.Muted)
+                    StatusBadge("Geplant ab V0.3", Republic.Subtle)
+                }
+                Caption("Die folgenden Systemwerte werden mit dem Militär- und Gefechtsmodul an die Simulationsengine angebunden:")
+                PreparedSystemRow("Deflektorschilde")
+                PreparedSystemRow("Bewaffnung & Turbolaser")
+                PreparedSystemRow("Hangarkapazität")
+                PreparedSystemRow("Besatzung & Bereitschaft")
+                PreparedSystemRow("Antrieb & Subsysteme")
+            }
+        }
+
+        "Verlauf" -> {
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                RepublicRow("Indienststellung", galacticDate(ship.commissionedHour), icon = Glyphs.History)
+                val shipReports = world.dispatches.filter { it.subjectId == ship.id || it.subjectId == fleet.id }.asReversed()
+                shipReports.take(15).forEach { dispatch ->
+                    RepublicHairline()
+                    ReportRow(world, dispatch) { open(Detail(DetailKind.REPORT, dispatch.id)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreparedSystemRow(label: String) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(Republic.Oled.copy(alpha = 0.55f))
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = Republic.Muted)
+        Text("Noch nicht simuliert", style = MaterialTheme.typography.labelSmall, color = Republic.Subtle)
+    }
+}
+
+@Composable
+private fun KeyValueRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = Republic.Muted)
+        Spacer(Modifier.width(12.dp))
+        Text(value, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
     }
 }
 
@@ -172,117 +542,352 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
     val operation = world.corridor.takeIf { it.systemId == system.id }
     var tab by rememberSaveable { mutableStateOf("Übersicht") }
     val artwork = system.artwork ?: AssetId(system.id.value)
-    if (hasArtwork(artwork)) Artwork(artwork, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(Republic.Corner))
-    DetailHeading(system.region.uppercase(), system.name, system.description)
-    StatusText(allegianceLabel(faction), allegianceColor(faction))
+
+    if (hasArtwork(artwork)) {
+        HeroArtworkBanner(
+            assetId = artwork,
+            eyebrow = system.region.uppercase(),
+            title = system.name,
+            subtitle = system.description,
+            eyebrowColor = allegianceColor(faction),
+            badge = { StatusBadge(allegianceLabel(faction), allegianceColor(faction)) },
+        )
+    } else {
+        DetailHeading(system.region.uppercase(), system.name, system.description, allegianceColor(faction))
+        StatusBadge(allegianceLabel(faction), allegianceColor(faction))
+    }
+
     if (operation != null) {
-        when (operation.status) {
-            CorridorStatus.WATCH -> Caption("Ziviler Transit unter Beobachtung.")
-            CorridorStatus.DISRUPTED -> StatusText("Versorgung unterbrochen", Republic.Amber)
-            CorridorStatus.SECURED -> StatusText("Transit gesichert", Republic.Mint)
+        val statusColor = when (operation.status) {
+            CorridorStatus.WATCH -> Republic.Blue
+            CorridorStatus.DISRUPTED -> Republic.Amber
+            CorridorStatus.SECURED -> Republic.Mint
+        }
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Raised) {
+            Eyebrow("KORRIDORSTATUS", statusColor)
+            Text(
+                when (operation.status) {
+                    CorridorStatus.WATCH -> "Ziviler Transit unter Beobachtung."
+                    CorridorStatus.DISRUPTED -> "Versorgung durch separatistische Störsignale unterbrochen."
+                    CorridorStatus.SECURED -> "Transitkorridor durch republikanische Präsenz gesichert."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = Republic.Paper,
+            )
         }
     }
+
     val candidate = world.fleets.firstOrNull {
         Rules.flight(world, world.playerId, it.id, system.id) is Quote.Available
     }
     if (candidate != null) {
         PrimaryAction(
-            "Verband hierher beordern",
-            { open(Detail(DetailKind.COURSE, candidate.id, target = system.id)) },
-            Modifier.fillMaxWidth(), Glyphs.AltRoute,
+            label = "Verband hierher beordern",
+            onClick = { open(Detail(DetailKind.COURSE, candidate.id, target = system.id)) },
+            modifier = Modifier.fillMaxWidth(),
+            icon = Glyphs.AltRoute,
         )
     } else {
         val firstFleet = world.fleets.first()
         val quote = Rules.flight(world, world.playerId, firstFleet.id, system.id)
         if (quote is Quote.Blocked) Caption(rejectionText(quote.reason))
     }
-    FilterLine(listOf("Übersicht", "Details", "Verlauf"), tab) { tab = it }
+
+    SegmentedTabs(listOf("Übersicht", "Details", "Verlauf"), tab, onSelect = { tab = it })
+
     when (tab) {
         "Übersicht" -> {
-            world.fleets.filter { it.systemId == system.id && it.voyage == null }.forEach {
-                RepublicRow(it.name, "Stationiert", icon = Glyphs.Hub,
-                    onClick = { open(Detail(DetailKind.FLEET, it.id)) }, trailing = { RowArrow() })
-            }
-            world.shipyards.filter { it.systemId == system.id }.forEach {
-                RepublicRow(it.name, "Orbitale Fertigung", icon = Glyphs.Construction,
-                    onClick = { open(Detail(DetailKind.YARD, it.id)) }, trailing = { RowArrow() })
+            val stationed = world.fleets.filter { it.systemId == system.id && it.voyage == null }
+            val yards = world.shipyards.filter { it.systemId == system.id }
+            if (stationed.isEmpty() && yards.isEmpty()) {
+                EmptyStatePanel(Glyphs.Public, "Keine eigenen Einrichtungen", "In ${system.name} sind derzeit weder republikanische Verbände noch Werften stationiert.")
+            } else {
+                stationed.forEach { fleet -> FleetCommandCard(world, fleet, open) }
+                yards.forEach { yard ->
+                    ShipyardSummaryCard(world, yard, world.orders.find { it.shipyardId == yard.id }, open)
+                }
             }
         }
         "Details" -> {
-            Caption("Besitz · ${world.factions.first { it.id == system.ownerId }.name}")
-            Caption("Kontrolle · ${world.factions.first { it.id == system.controllerId }.name}")
-            for (route in world.routes.filter { it.from == system.id || it.to == system.id }) {
-                val neighbor = world.system(if (route.from == system.id) route.to else route.from)
-                RepublicRow(neighbor.name, duration(route.hours.toLong()), icon = Glyphs.AltRoute,
-                    onClick = { open(Detail(DetailKind.SYSTEM, neighbor.id)) }, trailing = { RowArrow() })
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                KeyValueRow("Besitz", world.factions.first { it.id == system.ownerId }.name)
+                RepublicHairline()
+                KeyValueRow("Kontrolle", world.factions.first { it.id == system.controllerId }.name)
+                RepublicHairline()
+                KeyValueRow("Region", system.region)
+            }
+            RepublicSectionHeader("Direkte Hyperraumrouten", "VERBINDUNGEN")
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                val connected = world.routes.filter { it.from == system.id || it.to == system.id }
+                connected.forEachIndexed { idx, route ->
+                    val neighbor = world.system(if (route.from == system.id) route.to else route.from)
+                    RepublicRow(
+                        title = neighbor.name,
+                        subtitle = "${duration(route.hours.toLong())} · ${allegianceLabel(world.allegiance(neighbor))}",
+                        icon = Glyphs.AltRoute,
+                        tint = allegianceColor(world.allegiance(neighbor)),
+                        onClick = { open(Detail(DetailKind.SYSTEM, neighbor.id)) },
+                        trailing = { RowArrow() },
+                    )
+                    if (idx < connected.lastIndex) RepublicHairline()
+                }
             }
         }
         "Verlauf" -> {
             val reports = world.dispatches.filter { it.systemId == system.id }.asReversed()
-            if (reports.isEmpty()) Caption("Zu diesem System liegen noch keine Berichte vor.")
-            reports.take(15).forEach { ReportRow(world, it) { open(Detail(DetailKind.REPORT, it.id)) } }
+            if (reports.isEmpty()) {
+                EmptyStatePanel(Glyphs.Article, "Keine Systemberichte", "Zu ${system.name} liegen im HoloNet noch keine Meldungen vor.")
+            } else {
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                    reports.take(15).forEachIndexed { idx, dispatch ->
+                        ReportRow(world, dispatch) { open(Detail(DetailKind.REPORT, dispatch.id)) }
+                        if (idx < minOf(reports.size, 15) - 1) RepublicHairline()
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun PersonFile(world: WorldState, person: Person, open: (Detail) -> Unit) {
-    PersonPortrait(person, if (person.id == world.playerId) world.portrait else null, 68)
-    DetailHeading("PERSONALAKTE", person.name, person.duty)
-    Caption(listOfNotNull("${person.age} Jahre", person.pronouns.takeIf { it.isNotBlank() },
-        world.factions.first { it.id == person.factionId }.name).joinToString(" · "))
-    RepublicRow("Herkunft", world.system(person.origin).name, icon = Glyphs.Public,
-        onClick = { open(Detail(DetailKind.SYSTEM, person.origin)) }, trailing = { RowArrow() })
+    val faction = world.factions.first { it.id == person.factionId }
+    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            PersonPortrait(person, if (person.id == world.playerId) world.portrait else null, 72, faction.allegiance)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Eyebrow("PERSONALAKTE", allegianceColor(faction.allegiance))
+                Text(person.name, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+                Caption(person.duty)
+            }
+        }
+        RepublicHairline()
+        KeyValueRow("Fraktion", faction.name)
+        KeyValueRow("Alter", "${person.age} Jahre")
+        if (person.pronouns.isNotBlank()) KeyValueRow("Pronomen", person.pronouns)
+    }
+
+    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+        RepublicRow(
+            title = "Herkunft · ${world.system(person.origin).name}",
+            subtitle = world.system(person.origin).region,
+            icon = Glyphs.Public,
+            onClick = { open(Detail(DetailKind.SYSTEM, person.origin)) },
+            trailing = { RowArrow() },
+        )
+        world.ships.filter { it.commanderId == person.id }.forEach { ship ->
+            RepublicHairline()
+            RepublicRow(
+                title = "Kommando · ${ship.name}",
+                subtitle = "${world.hull(ship.hullId).name}-Klasse",
+                icon = Glyphs.Ship,
+                onClick = { open(Detail(DetailKind.SHIP, ship.id)) },
+                trailing = { RowArrow() },
+            )
+        }
+    }
 }
 
 @Composable
 private fun ShipyardFile(world: WorldState, yard: Shipyard, open: (Detail) -> Unit) {
     val order = world.orders.find { it.shipyardId == yard.id }
     val supervisor = world.people.first { it.id == yard.supervisorId }
-    DetailHeading("FERTIGUNG", yard.name, "Werftleitung · ${supervisor.name}")
-    StatusText(if (order == null) "Werftplatz frei" else "Fertigung läuft", if (order == null) Republic.Mint else Republic.Blue)
+    val yardArt = AssetId(yard.systemId.value)
+
+    if (hasArtwork(yardArt)) {
+        HeroArtworkBanner(
+            assetId = yardArt,
+            eyebrow = "ORBITALE FERTIGUNG",
+            title = yard.name,
+            subtitle = "Werftleitung · ${supervisor.name}",
+            badge = {
+                StatusBadge(
+                    text = if (order == null) "Werftplatz frei" else "Fertigung läuft",
+                    color = if (order == null) Republic.Mint else Republic.Blue,
+                )
+            },
+        )
+    } else {
+        DetailHeading("FERTIGUNG", yard.name, "Werftleitung · ${supervisor.name}")
+        StatusBadge(if (order == null) "Werftplatz frei" else "Fertigung läuft", if (order == null) Republic.Mint else Republic.Blue)
+    }
+
+    BalanceStrip(world.account.balance) { open(Detail(DetailKind.LEDGER)) }
+
     if (order != null) {
-        val name = world.hull(order.hullId).name
-        val progress = (world.hour - order.startHour).toFloat() / (order.readyHour - order.startHour)
+        val hull = world.hull(order.hullId)
+        val progress = ((world.hour - order.startHour).toFloat() /
+            (order.readyHour - order.startHour).coerceAtLeast(1L)).coerceIn(0f, 1f)
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Raised) {
-            SectionTitle(name)
-            Caption("Indienststellung in ${duration(order.readyHour - world.hour)}")
-            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-            Caption("Gebucht · ${order.paid.label()}")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Eyebrow("AKTIVER BAUAUFTRAG", Republic.Blue)
+                Text("${(progress * 100).toInt()} %", style = MaterialTheme.typography.titleMedium, color = Republic.Blue)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (hasArtwork(hull.artwork, variant = "thumbnail")) {
+                    Box(Modifier.size(96.dp, 54.dp).clip(Republic.SmallCorner)) {
+                        Artwork(hull.artwork, Modifier.fillMaxSize(), variant = "thumbnail")
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("${hull.name}-Klasse", style = MaterialTheme.typography.titleLarge, color = Republic.Paper)
+                    Caption("Indienststellung in ${duration(order.readyHour - world.hour)}")
+                }
+            }
+            RepublicProgressBar(progress, color = Republic.Blue, height = 7.dp)
+            Caption("Gebucht · ${order.paid.label()} · Fertig ${timestamp(order.readyHour)}")
         }
     }
-    SectionTitle("Schiffsklassen")
-    for (hull in world.hulls) {
-        RepublicRow(hull.name, "${hull.cost.label()} · ${duration(hull.buildHours.toLong())}",
-            icon = Glyphs.Description, onClick = { open(Detail(DetailKind.BUILD, yard.id, hull.id)) },
-            trailing = { RowArrow() })
-        HorizontalDivider()
+
+    RepublicSectionHeader("Schiffskatalog", "FREIGEGEBENE BAUPLÄNE")
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (hull in world.hulls) {
+            val quote = Rules.commission(world, world.playerId, yard.id, hull.id)
+            val affordable = world.account.balance.covers(hull.cost)
+            Surface(
+                onClick = { open(Detail(DetailKind.BUILD, yard.id, hull.id)) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = Republic.Corner,
+                color = Republic.Base,
+                border = BorderStroke(0.75.dp, if (quote is Quote.Available) Republic.Line else Republic.Hairline),
+            ) {
+                Column {
+                    if (hasArtwork(hull.artwork, variant = "hero")) {
+                        Box(Modifier.fillMaxWidth().height(138.dp).background(Republic.Oled)) {
+                            Artwork(hull.artwork, Modifier.fillMaxSize())
+                            Box(
+                                Modifier.matchParentSize().background(
+                                    Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color.Transparent, 1f to Republic.Base),
+                                ),
+                            )
+                            Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) {
+                                StatusBadge(
+                                    text = when {
+                                        order != null -> "Werft belegt"
+                                        affordable -> "Verfügbar"
+                                        else -> "Budget fehlt"
+                                    },
+                                    color = when {
+                                        order != null -> Republic.Muted
+                                        affordable -> Republic.Mint
+                                        else -> Republic.Amber
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(hull.name, style = MaterialTheme.typography.headlineSmall, color = Republic.Paper)
+                                Caption(hull.specification)
+                            }
+                            RowArrow()
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CostPill("${number(hull.cost.credits)} Cr", world.account.balance.credits >= hull.cost.credits)
+                            CostPill("${number(hull.cost.alloy)} Leg.", world.account.balance.alloy >= hull.cost.alloy)
+                            CostPill(duration(hull.buildHours.toLong()), true)
+                        }
+                    }
+                }
+            }
+        }
     }
-    Caption("Fertige Schiffe werden einem Verband in Kuat zugeteilt. Ist keiner stationiert, entsteht die Werftreserve.")
+
+    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+        RepublicRow(
+            title = "Werftleitung · ${supervisor.name}",
+            subtitle = supervisor.duty,
+            leading = { PersonPortrait(supervisor, null, 40, Allegiance.REPUBLIC) },
+            onClick = { open(Detail(DetailKind.PERSON, supervisor.id)) },
+            trailing = { RowArrow() },
+        )
+    }
+    Caption("Fertige Schiffe werden einem stationierten Verband in Kuat zugeteilt. Ist kein Verband vor Ort, entsteht automatisch die Werftreserve Kuat.")
+}
+
+@Composable
+private fun CostPill(text: String, covered: Boolean) {
+    val tint = if (covered) Republic.Paper else Republic.Amber
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = tint,
+        modifier = Modifier
+            .clip(Republic.Pill)
+            .background(if (covered) Republic.Raised else Republic.AmberDim)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    )
 }
 
 @Composable
 private fun BuildFile(world: WorldState, yard: Shipyard, hull: Hull, model: CampaignViewModel, close: () -> Unit) {
-    if (hasArtwork(hull.artwork)) Artwork(hull.artwork, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(Republic.Corner))
-    DetailHeading("BAUAUFTRAG", hull.name, hull.specification)
+    if (hasArtwork(hull.artwork)) {
+        HeroArtworkBanner(
+            assetId = hull.artwork,
+            eyebrow = "BAUAUFTRAG · ${yard.name.uppercase()}",
+            title = "${hull.name}-Klasse",
+            subtitle = hull.specification,
+        )
+    } else {
+        DetailHeading("BAUAUFTRAG", hull.name, hull.specification)
+    }
+
     val quote = Rules.commission(world, world.playerId, yard.id, hull.id)
-    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Raised) {
-        Eyebrow("KOSTEN UND FERTIGUNG")
-        Text(hull.cost.label(), style = MaterialTheme.typography.titleLarge)
-        Caption("${duration(hull.buildHours.toLong())} · 1 Werftplatz in Kuat")
-        if (quote is Quote.Available) {
-            Caption("Budget danach · ${number(world.account.balance.credits - hull.cost.credits)} Credits")
+    val balance = world.account.balance
+    val creditsAfter = balance.credits - hull.cost.credits
+    val alloyAfter = balance.alloy - hull.cost.alloy
+
+    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        Eyebrow("KOSTEN- & ZEITÜBERSICHT", Republic.Blue)
+        KeyValueRow("Bauzeit", "${duration(hull.buildHours.toLong())} · Fertig ${timestamp(world.hour + hull.buildHours)}")
+        RepublicHairline()
+        BudgetComparisonRow("Credits", balance.credits, hull.cost.credits, creditsAfter)
+        RepublicHairline()
+        BudgetComparisonRow("Legierung", balance.alloy, hull.cost.alloy, alloyAfter)
+    }
+
+    if (quote is Quote.Blocked) {
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.AmberDim) {
+            StatusText(rejectionText(quote.reason), Republic.Amber)
+            if (quote.reason == ascendancy.simulation.Rejection.INSUFFICIENT_RESOURCES) {
+                val missing = buildList {
+                    if (creditsAfter < 0) add("${number(-creditsAfter)} Credits")
+                    if (alloyAfter < 0) add("${number(-alloyAfter)} Legierung")
+                }.joinToString(" und ")
+                if (missing.isNotEmpty()) Caption("Es fehlen $missing auf dem Dienstkonto.", color = Republic.Paper)
+            }
         }
     }
-    if (quote is Quote.Blocked) Caption(rejectionText(quote.reason))
+
     PrimaryAction(
-        "Bau beauftragen", { model.commission(yard.id, hull.id, close) },
-        Modifier.fillMaxWidth().testTag("confirm_build"), Glyphs.Construction,
+        label = "Bau beauftragen",
+        onClick = { model.commission(yard.id, hull.id, close) },
+        modifier = Modifier.fillMaxWidth().testTag("confirm_build"),
+        icon = Glyphs.Construction,
         enabled = quote is Quote.Available && !model.busy,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BudgetComparisonRow(label: String, current: Long, cost: Long, remaining: Long) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Column {
+            Text(label, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
+            Text("Verfügbar: ${number(current)}", style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text("-${number(cost)}", style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
+            Text(
+                text = if (remaining >= 0) "Danach: ${number(remaining)}" else "Defizit: ${number(-remaining)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (remaining >= 0) Republic.Mint else Republic.Amber,
+            )
+        }
+    }
+}
+
 @Composable
 private fun CourseFile(world: WorldState, fleet: Fleet, detail: Detail, model: CampaignViewModel, close: () -> Unit) {
     var selected by rememberSaveable { mutableStateOf(detail.target?.value) }
@@ -291,23 +896,34 @@ private fun CourseFile(world: WorldState, fleet: Fleet, detail: Detail, model: C
     val destination = selected?.let(::EntityId)
     val quote = destination?.let { Rules.flight(world, world.playerId, fleet.id, it, ship?.id) }
     val start = world.system(fleet.systemId)
-    DetailHeading("FLUGBEFEHL", ship?.name ?: fleet.name, "Abflug aus ${start.name}")
+
+    DetailHeading("FLUGBEFEHL", ship?.name ?: fleet.name, "Abflug aus ${start.name} · Treibstoffbestand ${number(world.account.balance.fuel)}")
+
     Box {
         SecondaryAction(
-            destination?.let { world.system(it).name } ?: "Zielsystem auswählen",
-            { expanded = true }, Modifier.fillMaxWidth().testTag("pick_destination"),
+            label = destination?.let { "Ziel · ${world.system(it).name}" } ?: "Zielsystem auswählen",
+            onClick = { expanded = true },
+            modifier = Modifier.fillMaxWidth().testTag("pick_destination"),
+            icon = Glyphs.Crosshair,
         )
-        DropdownMenu(expanded, { expanded = false }) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = Republic.Raised,
+        ) {
             world.systems.filter { it.id != start.id }.sortedBy { it.name }.forEach { system ->
                 val candidate = Rules.flight(world, world.playerId, fleet.id, system.id, ship?.id)
                 DropdownMenuItem(
                     text = {
                         Column {
-                            Text(system.name)
-                            Caption(when (candidate) {
-                                is Quote.Available -> duration(candidate.value.hours.toLong())
-                                is Quote.Blocked -> rejectionText(candidate.reason)
-                            })
+                            Text(system.name, color = Republic.Paper, style = MaterialTheme.typography.titleSmall)
+                            Caption(
+                                when (candidate) {
+                                    is Quote.Available -> "${duration(candidate.value.hours.toLong())} · ${candidate.value.fuel} Treibstoff"
+                                    is Quote.Blocked -> rejectionText(candidate.reason)
+                                },
+                                color = if (candidate is Quote.Available) Republic.Mint else Republic.Muted,
+                            )
                         }
                     },
                     onClick = { selected = system.id.value; expanded = false },
@@ -316,67 +932,155 @@ private fun CourseFile(world: WorldState, fleet: Fleet, detail: Detail, model: C
             }
         }
     }
+
     when (quote) {
         is Quote.Available -> {
             val plan = quote.value
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Raised) {
-                Eyebrow("ROUTENVORSCHAU")
-                Text(plan.legs.joinToString(" → ") { world.system(it).name }, style = MaterialTheme.typography.titleMedium)
-                Caption("${duration(plan.hours.toLong())} · ${plan.fuel} Treibstoff · Ankunft ${timestamp(world.hour + plan.hours)}")
+                Eyebrow("ROUTENVORSCHAU", Republic.Blue)
+                Text(
+                    plan.legs.joinToString(" → ") { world.system(it).name },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Republic.Paper,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ResourceMetric(duration(plan.hours.toLong()), "Flugdauer", Modifier.weight(1f), Glyphs.Clock, Republic.Blue)
+                    ResourceMetric("${plan.fuel} Trb.", "Verbrauch", Modifier.weight(1f), Glyphs.Fuel, Republic.Mint)
+                }
+                Caption("Ankunft ${timestamp(world.hour + plan.hours)} · Restbestand ${number(world.account.balance.fuel - plan.fuel)} Treibstoff")
                 if (ship != null && world.ships.count { it.fleetId == fleet.id } > 1) {
-                    Caption("Das Schiff wird für den Flug als eigener Verband geführt.")
+                    StatusText("Das Schiff wird für diesen Flug als eigenes Detachement geführt.", Republic.Blue)
                 }
                 if (destination == world.corridor.systemId && world.corridor.status != CorridorStatus.SECURED) {
-                    Caption("Ein stationierter Verband sichert den Korridor bei einer Versorgungsstörung.")
+                    StatusText("Ein stationierter Verband sichert den Korridor Vulpter.", Republic.Mint)
                 }
             }
             PrimaryAction(
-                "Flugbefehl bestätigen",
-                { model.move(fleet.id, destination, ship?.id, plan, close) },
-                Modifier.fillMaxWidth().testTag("confirm_flight"), Glyphs.AltRoute, enabled = !model.busy,
+                label = "Flugbefehl bestätigen",
+                onClick = { model.move(fleet.id, destination, ship?.id, plan, close) },
+                modifier = Modifier.fillMaxWidth().testTag("confirm_flight"),
+                icon = Glyphs.AltRoute,
+                enabled = !model.busy,
             )
         }
-        is Quote.Blocked -> Caption(rejectionText(quote.reason))
-        null -> Caption("Die Vorschau zeigt Route, Dauer und Treibstoff vor der Bestätigung.")
+        is Quote.Blocked -> {
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.AmberDim) {
+                StatusText(rejectionText(quote.reason), Republic.Amber)
+            }
+        }
+        null -> Caption("Wähle ein Zielsystem aus, um Hyperraumroute, Flugdauer und Treibstoffbedarf vor der Bestätigung zu prüfen.")
     }
 }
 
 @Composable
 private fun ReportFile(world: WorldState, report: Dispatch, open: (Detail) -> Unit) {
     val brief = world.brief(report)
-    DetailHeading(brief.category, brief.title, timestamp(report.hour), brief.color)
-    Text(brief.body, style = MaterialTheme.typography.bodyLarge)
-    report.systemId?.let { id ->
-        RepublicRow(world.system(id).name, "Systemakte", icon = Glyphs.Public,
-            onClick = { open(Detail(DetailKind.SYSTEM, id)) }, trailing = { RowArrow() })
+    val sender = world.sender(report)
+    val senderAllegiance = sender?.let { s ->
+        world.factions.find { it.id == s.factionId }?.allegiance
+    } ?: Allegiance.REPUBLIC
+
+    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            StatusBadge("${brief.category} · ${brief.channel}", brief.color)
+            Text(timestamp(report.hour), style = MaterialTheme.typography.labelMedium, color = Republic.Muted)
+        }
+        Text(brief.title, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+        if (sender != null) {
+            RepublicRow(
+                title = sender.name,
+                subtitle = sender.duty,
+                leading = { PersonPortrait(sender, null, 42, senderAllegiance) },
+                onClick = { open(Detail(DetailKind.PERSON, sender.id)) },
+                trailing = { RowArrow() },
+            )
+            RepublicHairline()
+        }
+        Text(brief.body, style = MaterialTheme.typography.bodyLarge, color = Republic.Paper.copy(alpha = 0.92f))
     }
-    world.fleets.find { it.id == report.subjectId }?.let { fleet ->
-        RepublicRow(fleet.name, "Verbandsakte", icon = Glyphs.Hub,
-            onClick = { open(Detail(DetailKind.FLEET, fleet.id)) }, trailing = { RowArrow() })
-    }
-    world.ships.find { it.id == report.subjectId }?.let { ship ->
-        RepublicRow(ship.name, "Schiffsakte", icon = Glyphs.Description,
-            onClick = { open(Detail(DetailKind.SHIP, ship.id)) }, trailing = { RowArrow() })
+
+    RepublicSectionHeader("Verknüpfte Akten", "DIREKTZUGRIFF")
+    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+        var added = false
+        report.systemId?.let { id ->
+            val sys = world.system(id)
+            RepublicRow(
+                title = sys.name,
+                subtitle = "Systemakte · ${sys.region}",
+                icon = Glyphs.Public,
+                onClick = { open(Detail(DetailKind.SYSTEM, id)) },
+                trailing = { RowArrow() },
+            )
+            added = true
+        }
+        world.fleets.find { it.id == report.subjectId }?.let { fleet ->
+            if (added) RepublicHairline()
+            RepublicRow(
+                title = fleet.name,
+                subtitle = "Verbandsakte · ${world.location(fleet)}",
+                icon = Glyphs.Hub,
+                onClick = { open(Detail(DetailKind.FLEET, fleet.id)) },
+                trailing = { RowArrow() },
+            )
+            added = true
+        }
+        world.ships.find { it.id == report.subjectId }?.let { ship ->
+            if (added) RepublicHairline()
+            val hull = world.hull(ship.hullId)
+            RepublicRow(
+                title = ship.name,
+                subtitle = "Schiffsakte · ${hull.name}-Klasse",
+                leading = if (hasArtwork(hull.artwork, variant = "thumbnail")) {
+                    {
+                        Box(Modifier.size(64.dp, 36.dp).clip(RoundedCornerShape(8.dp))) {
+                            Artwork(hull.artwork, Modifier.fillMaxSize(), variant = "thumbnail")
+                        }
+                    }
+                } else null,
+                icon = Glyphs.Ship,
+                onClick = { open(Detail(DetailKind.SHIP, ship.id)) },
+                trailing = { RowArrow() },
+            )
+        }
     }
 }
 
 @Composable
 private fun LedgerFile(world: WorldState) {
-    DetailHeading("FLOTTENLOGISTIK", "Dienstkonto", world.playerFaction.name)
-    BalanceStrip(world.account.balance)
-    SectionTitle("Letzte Buchungen")
-    if (world.ledger.isEmpty()) Caption("Die Startbestände sind verfügbar. Es gab noch keine Buchungen.")
-    for (entry in world.ledger.asReversed().take(20)) {
-        RepublicRow(entry.reason.label(), "${entry.change.label()} · ${timestamp(entry.hour)}", icon = Glyphs.ReceiptLong)
-        HorizontalDivider()
+    DetailHeading("FLOTTENLOGISTIK", "Dienstkonto", "${world.playerFaction.name} · Tägliche Zuteilung +360 Cr / +12 Leg. / +8 Trb.")
+    BalanceStrip(world.account.balance, showDailyAllocation = true)
+    RepublicSectionHeader("Letzte Buchungen", "KONTOAUSZUG")
+    if (world.ledger.isEmpty()) {
+        EmptyStatePanel(Glyphs.ReceiptLong, "Noch keine Buchungen", "Die Startbestände sind verfügbar. Alle Aufträge und Zuteilungen werden hier protokolliert.")
+    } else {
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+            val entries = world.ledger.asReversed().take(25)
+            entries.forEachIndexed { idx, entry ->
+                val isPositive = entry.change.credits >= 0 && entry.change.alloy >= 0 && entry.change.fuel >= 0
+                RepublicRow(
+                    title = entry.reason.label(),
+                    subtitle = timestamp(entry.hour),
+                    icon = Glyphs.ReceiptLong,
+                    tint = if (isPositive) Republic.Mint else Republic.Amber,
+                    trailing = {
+                        Text(
+                            entry.change.signedLabel(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (isPositive) Republic.Mint else Republic.Paper,
+                        )
+                    },
+                )
+                if (idx < entries.lastIndex) RepublicHairline()
+            }
+        }
     }
 }
 
 @Composable
 private fun DetailHeading(label: String, title: String, body: String, tint: Color = Republic.Blue) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Eyebrow(label, tint)
-        Text(title, style = MaterialTheme.typography.headlineLarge)
+        Text(title, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
         Caption(body)
     }
 }
