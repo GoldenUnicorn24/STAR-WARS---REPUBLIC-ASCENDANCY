@@ -13,7 +13,7 @@ python3 scripts/verify_assets.py
 
 Die Debug-APK liegt unter `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions stellt sie nach bestandenem Lauf als Artefakt bereit. Der Entwicklungsbuild verwendet die lokale Debug-Signatur.
 
-Mit angeschlossenem Testgerät oder Emulator:
+Die Geräteprüfung benötigt ein angeschlossenes Testgerät oder einen Emulator.
 
 ```sh
 ./gradlew :core:data:connectedDebugAndroidTest :app:connectedDebugAndroidTest

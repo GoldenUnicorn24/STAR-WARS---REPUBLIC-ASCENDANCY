@@ -112,9 +112,13 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
                     onClick = { open(Detail(DetailKind.SYSTEM, place.id)) }, trailing = { RowArrow() })
             }
             ships.forEach { ship ->
+                val hull = world.hull(ship.hullId)
+                val thumbnail: (@Composable () -> Unit)? = if (hasArtwork(hull.artwork, variant = "thumbnail")) {
+                    { Artwork(hull.artwork, Modifier.size(44.dp).clip(Republic.Corner), variant = "thumbnail") }
+                } else null
                 RepublicRow(
-                    ship.name, "${world.hull(ship.hullId).name} · ${ship.condition} %",
-                    icon = Glyphs.Description,
+                    ship.name, "${hull.name} · ${ship.condition} %",
+                    icon = Glyphs.Description, leading = thumbnail,
                     onClick = { open(Detail(DetailKind.SHIP, ship.id)) }, trailing = { RowArrow() },
                 )
             }
@@ -167,7 +171,8 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
     val faction = world.allegiance(system)
     val operation = world.corridor.takeIf { it.systemId == system.id }
     var tab by rememberSaveable { mutableStateOf("Übersicht") }
-    system.artwork?.let { if (hasArtwork(it)) Artwork(it, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(Republic.Corner)) }
+    val artwork = system.artwork ?: AssetId(system.id.value)
+    if (hasArtwork(artwork)) Artwork(artwork, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(Republic.Corner))
     DetailHeading(system.region.uppercase(), system.name, system.description)
     StatusText(allegianceLabel(faction), allegianceColor(faction))
     if (operation != null) {
@@ -222,7 +227,7 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
 
 @Composable
 private fun PersonFile(world: WorldState, person: Person, open: (Detail) -> Unit) {
-    Portrait(if (person.id == world.playerId) world.portrait else null, person.name, 68)
+    PersonPortrait(person, if (person.id == world.playerId) world.portrait else null, 68)
     DetailHeading("PERSONALAKTE", person.name, person.duty)
     Caption(listOfNotNull("${person.age} Jahre", person.pronouns.takeIf { it.isNotBlank() },
         world.factions.first { it.id == person.factionId }.name).joinToString(" · "))

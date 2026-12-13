@@ -9,6 +9,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ascendancy.app.CampaignViewModel
 import ascendancy.data.SaveKind
@@ -32,14 +34,14 @@ internal fun SettingsSheet(model: CampaignViewModel) {
         RepublicRow("Haptisches Feedback", "Kurze Rückmeldung bei der Zeitsteuerung.", trailing = {
             Switch(
                 checked = model.haptics, onCheckedChange = model::toggleHaptics,
-                modifier = Modifier.testTag("haptic_toggle"),
+                modifier = Modifier.testTag("haptic_toggle").semantics { contentDescription = "Haptisches Feedback" },
             )
         })
         HorizontalDivider()
         RepublicRow("Automatische Krisenpause", "Hält die Uhr bei einer neuen akuten Versorgungsstörung an.", trailing = {
             Switch(
                 checked = model.crisisPause, onCheckedChange = model::toggleCrisisPause,
-                modifier = Modifier.testTag("crisis_toggle"),
+                modifier = Modifier.testTag("crisis_toggle").semantics { contentDescription = "Automatische Krisenpause" },
             )
         })
         HorizontalDivider()

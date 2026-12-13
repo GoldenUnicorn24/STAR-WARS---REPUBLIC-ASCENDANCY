@@ -33,11 +33,14 @@ import androidx.compose.ui.unit.sp
 import ascendancy.app.CampaignViewModel
 import ascendancy.app.art.ArtCatalog
 import ascendancy.app.art.Artwork
+import ascendancy.app.art.hasArtwork
 import ascendancy.designsystem.*
+import ascendancy.model.AssetId
 import ascendancy.model.CommanderDraft
 import ascendancy.model.CommanderPortrait
 import ascendancy.model.EntityId
 import ascendancy.model.OpeningScenario
+import ascendancy.model.Person
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Base64
@@ -243,5 +246,18 @@ internal fun Portrait(portrait: CommanderPortrait?, name: String, size: Int) {
             val initials = name.trim().split(Regex("\\s+")).take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase()
             Text(initials, style = MaterialTheme.typography.titleLarge, color = Republic.Blue)
         }
+    }
+}
+
+@Composable
+internal fun PersonPortrait(person: Person, uploaded: CommanderPortrait?, size: Int) {
+    val id = person.portrait ?: AssetId("portrait.${person.id.value.removePrefix("person.")}")
+    if (uploaded == null && hasArtwork(id, variant = "thumbnail")) {
+        Artwork(
+            id, Modifier.size(size.dp).clip(CircleShape),
+            description = "Porträt von ${person.name}", variant = "thumbnail",
+        )
+    } else {
+        Portrait(uploaded, person.name, size)
     }
 }

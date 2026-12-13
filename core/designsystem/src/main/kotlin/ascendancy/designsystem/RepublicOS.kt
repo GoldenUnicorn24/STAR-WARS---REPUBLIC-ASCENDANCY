@@ -180,6 +180,7 @@ fun RepublicRow(
     tint: Color = Republic.Blue,
     onClick: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
+    leading: @Composable (() -> Unit)? = null,
 ) {
     val interactive = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
     Row(
@@ -187,7 +188,9 @@ fun RepublicRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
+        if (leading != null) {
+            leading()
+        } else if (icon != null) {
             Box(Modifier.size(36.dp).background(Republic.Raised, RoundedCornerShape(10.dp)), Alignment.Center) {
                 Icon(icon, null, Modifier.size(19.dp), tint)
             }

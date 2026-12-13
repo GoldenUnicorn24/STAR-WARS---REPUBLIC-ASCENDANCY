@@ -85,6 +85,38 @@
       "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
       "license": "Ausstehend",
       "status": "pending"
+    },
+    {
+      "id": "system.kuat",
+      "type": "planet",
+      "variant": "hero",
+      "source": "P02 Gemini · Pilotasset. Freigegebene Referenzen erforderlich.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "system.vulpter",
+      "type": "planet",
+      "variant": "hero",
+      "source": "P02 Gemini · Pilotasset. Freigegebene Referenzen erforderlich.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.vey",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "P02 Gemini · Pilotasset. Freigegebene Referenzen erforderlich.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.tal",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "P02 Gemini · Pilotasset. Freigegebene Referenzen erforderlich.",
+      "license": "Ausstehend",
+      "status": "pending"
     }
   ]
 }

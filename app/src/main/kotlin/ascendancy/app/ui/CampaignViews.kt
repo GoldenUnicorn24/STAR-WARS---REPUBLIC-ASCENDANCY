@@ -182,7 +182,7 @@ internal fun Profile(
         item {
             RepublicPanel(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Portrait(world.portrait, person.name, 58)
+                    PersonPortrait(person, world.portrait, 58)
                     Column(Modifier.weight(1f)) {
                         Text(person.name, style = MaterialTheme.typography.headlineMedium)
                         Caption("${person.duty} · ${world.system(person.origin).name}")
