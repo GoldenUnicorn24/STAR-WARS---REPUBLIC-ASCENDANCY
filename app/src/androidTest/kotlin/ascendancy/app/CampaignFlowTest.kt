@@ -20,9 +20,11 @@ class CampaignFlowTest {
     @Test
     fun campaignActionsSaveAndAdaptiveNavigation() {
         portrait()
-        waitFor("Neues Spiel")
+        compose.waitUntil(45_000) {
+            compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
         capture("01-hauptmenue")
-        tap("Neues Spiel")
+        tag("new_campaign").performClick()
         waitFor("Dein Kommando")
         capture("02-neues-spiel")
         compose.onNodeWithTag("commander_name").performScrollTo().performTextInput("Ari Sol")

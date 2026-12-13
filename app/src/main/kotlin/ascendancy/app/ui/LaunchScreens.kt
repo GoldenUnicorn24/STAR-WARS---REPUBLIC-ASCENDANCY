@@ -221,8 +221,9 @@ internal fun NewCampaign(model: CampaignViewModel, wide: Boolean, back: () -> Un
 
 @Composable
 internal fun Portrait(portrait: CommanderPortrait?, name: String, size: Int) {
-    val bitmap by produceState<ImageBitmap?>(null, portrait) {
-        value = portrait?.let {
+    var bitmap by remember(portrait) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(portrait) {
+        bitmap = portrait?.let {
             withContext(Dispatchers.IO) {
                 val bytes = Base64.getDecoder().decode(it.jpegBase64)
                 val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }

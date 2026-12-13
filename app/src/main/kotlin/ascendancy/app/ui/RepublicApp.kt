@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
@@ -54,6 +55,8 @@ internal data class Detail(
     }
 }
 
+private val detailKeysSaver = listSaver<List<String>, String>(save = { it }, restore = { it.toList() })
+
 private enum class Page { MENU, START, CAMPAIGN }
 private enum class Overlay { SLOTS, SETTINGS, SEARCH, CLOCK }
 
@@ -64,7 +67,7 @@ fun RepublicApp(model: CampaignViewModel) {
     var page by rememberSaveable { mutableStateOf(Page.MENU) }
     var tab by rememberSaveable { mutableStateOf(Destination.TODAY) }
     var overlay by rememberSaveable { mutableStateOf<Overlay?>(null) }
-    var detailStack by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var detailStack by rememberSaveable(stateSaver = detailKeysSaver) { mutableStateOf(emptyList()) }
     var sheetEpoch by remember { mutableIntStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
     val stateHolder = rememberSaveableStateHolder()
@@ -73,25 +76,25 @@ fun RepublicApp(model: CampaignViewModel) {
     val detail = detailStack.lastOrNull()?.let(Detail::from)
 
     fun open(value: Detail) {
-        if (detailStack.lastOrNull() != value.key) detailStack = ArrayList(detailStack + value.key)
+        if (detailStack.lastOrNull() != value.key) detailStack = detailStack + value.key
         if (value.kind in setOf(DetailKind.FLEET, DetailKind.SHIP, DetailKind.SYSTEM, DetailKind.PERSON, DetailKind.REPORT)) {
             model.visit(value.key)
         }
     }
 
     fun closeDetail() {
-        detailStack = ArrayList(detailStack.dropLast(1))
+        detailStack = detailStack.dropLast(1)
     }
 
     fun returnToMenu() {
         model.changeSpeed(0)
-        detailStack = arrayListOf()
+        detailStack = emptyList()
         page = Page.MENU
     }
 
     fun enterCampaign(resetTab: Boolean) {
         overlay = null
-        detailStack = arrayListOf()
+        detailStack = emptyList()
         if (resetTab) tab = Destination.TODAY
         page = Page.CAMPAIGN
     }
@@ -118,7 +121,7 @@ fun RepublicApp(model: CampaignViewModel) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Republic.Oled)) {
             val wide = maxWidth >= 600.dp
             val snapshot = world
-            Crossfade(page, animationSpec = RepublicMotion(), label = "RepublicOS") { screen ->
+            Crossfade(page, animationSpec = republicMotion(), label = "RepublicOS") { screen ->
                 when (screen) {
                     Page.MENU -> MainMenu(
                         wide, snapshot?.player?.name, snapshot?.hour, model.busy,
@@ -136,7 +139,7 @@ fun RepublicApp(model: CampaignViewModel) {
                             model = model,
                             select = { value ->
                                 if (tab != value) {
-                                    detailStack = arrayListOf()
+                                    detailStack = emptyList()
                                     tab = value
                                 }
                             },
@@ -203,7 +206,10 @@ fun RepublicApp(model: CampaignViewModel) {
                 key(sheetEpoch) {
                     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
                     ModalBottomSheet(
-                        onDismissRequest = { sheetEpoch++; closeDetail() },
+                        onDismissRequest = {
+                            sheetEpoch++
+                            closeDetail()
+                        },
                         sheetState = sheet,
                         containerColor = Republic.Base,
                     ) {

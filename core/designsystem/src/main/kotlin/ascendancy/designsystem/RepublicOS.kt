@@ -201,5 +201,5 @@ fun RepublicRow(
 }
 
 @Composable
-fun <T> RepublicMotion(duration: Int = 200): FiniteAnimationSpec<T> =
+fun <T> republicMotion(duration: Int = 200): FiniteAnimationSpec<T> =
     if (!ValueAnimator.areAnimatorsEnabled()) snap() else tween(duration)
