@@ -38,4 +38,15 @@ python3 scripts/verify_assets.py
 
 Der Gradle-Wrapper prüft die Distribution per SHA-256. Der Workflow pinnt Actions, Temurin und die Build-Tools. Debug-Schlüssel entstehen pro Build-Umgebung, daher können die signierten APK-Dateien trotz gleicher Quellen unterschiedliche Hashes haben.
 
-Die Ergebnisse der finalen Abnahme werden hier nachgeführt.
+- Build-Commit `bfc0f33c7d37fc70312a2212bcf425b2d2b40ee9`. Der separate saubere Checkout von `83f169e026e5c3f26c4ba2bc29a88706023a3936` baute App und beide Android-Testpakete mit Temurin 21.0.5+11, SDK 35 und Build Tools 35.0.0. Der anschließende Build mit Kontrast-, Splashscreen- und Überlaufkorrektur bestand erneut Lint und JVM-Tests.
+- 16 JVM-Tests bestanden. Sie prüfen Kosten, Bestände, Ämter, doppelte Commands, Reisezeiten, Flottenzuordnung, Krisenfolgen, deterministische Ticks, 1/5/20 simulierte Jahre mit drei Seeds, Zahlenüberlauf, JSON-Roundtrip und Altformat.
+- Lint meldet null Fehler. Die verbleibenden Warnungen betreffen verfügbare neuere Abhängigkeiten, das API-33-Attribut für Predictive Back und den Hinweis auf Backup-Regeln für Android 11 und älter. Automatische Backups sind über `allowBackup=false` deaktiviert.
+- Die Asset-Prüfung bestätigte 14 Manifest-Einträge und ein eingebundenes Entwicklungsbild.
+- Die APK ist mit Androids v2-Schema debug-signiert. SHA-256 `49fe2bd895429ec9c8f38b99cdc5b1dfb0f9e888023c133722e8022465b91c7f`.
+- GitHub Actions startete den Runner wegen der Zahlungs- oder Ausgabeneinstellungen des Kontos nicht. Der alternative Upload eines privaten Release-Assets wurde mit HTTP 401 abgewiesen. Die signierte APK und die Prüfsumme stehen als lokale Download-Dateien bereit. [CI-Lauf](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/actions/runs/49172376609)
+
+### Geräteabnahme
+
+Der Android-15-Emulator war im Flugmodus. Der Entwicklungsbuild aus dem sauberen Checkout wurde installiert und bis zum sichtbaren Hauptmenü gestartet. Auf dieser Basis wurden der Startbildschirm und die Textkontraste korrigiert.
+
+Beide Instrumentierungsläufe endeten mit `Process crashed`. Die Android-Systemprotokolle zeigten wiederholte Startzeitüberschreitungen in Systemdiensten und im instrumentierten Prozess. Daher sind die vollständige Geräte-Spielschleife, Rotation und Wiederherstellung nach Prozessende weiterhin offen. Die Simulations-, Format- und Integritätsprüfungen liefen auf der JVM.
