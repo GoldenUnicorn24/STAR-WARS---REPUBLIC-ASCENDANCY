@@ -47,6 +47,6 @@ Der Gradle-Wrapper prüft die Distribution per SHA-256. Der Workflow pinnt Actio
 
 ### Geräteabnahme
 
-Der Android-15-Emulator war im Flugmodus. Der Entwicklungsbuild aus dem sauberen Checkout wurde installiert und bis zum sichtbaren Hauptmenü gestartet. Auf dieser Basis wurden der Startbildschirm und die Textkontraste korrigiert.
+Der Android-15-Emulator war im Flugmodus. Der Entwicklungsbuild aus dem sauberen Checkout wurde installiert und bis zum sichtbaren Hauptmenü gestartet. Auf dieser Basis wurden der Startbildschirm und die Textkontraste korrigiert. Die korrigierte APK wurde installiert. [Aufnahme und Prüfprotokoll](qa/README.md)
 
 Beide Instrumentierungsläufe endeten mit `Process crashed`. Die Android-Systemprotokolle zeigten wiederholte Startzeitüberschreitungen in Systemdiensten und im instrumentierten Prozess. Daher sind die vollständige Geräte-Spielschleife, Rotation und Wiederherstellung nach Prozessende weiterhin offen. Die Simulations-, Format- und Integritätsprüfungen liefen auf der JVM.
