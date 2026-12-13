@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "id": "scene.orbital-dawn",
+      "type": "scene",
+      "variant": "hero",
+      "path": "orbital-dawn.webp",
+      "width": 1672,
+      "height": 941,
+      "bytes": 152152,
+      "sha256": "21eaf5dfee7e2ba6733780bd60ff91a3ee57fd77b46b9928cb452a1c32ef1c5d",
+      "source": "Originale Exoplaneten-Illustration, generiert mit OpenAI ImageGen und visuell geprüft für P01.",
+      "license": "Projektinternes Entwicklungsasset gemäß OpenAI-Nutzungsbedingungen. Öffentliche Freigabe offen.",
+      "status": "development"
+    },
+    {
+      "id": "ship.venator",
+      "type": "ship",
+      "variant": "hero",
+      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.venator",
+      "type": "ship",
+      "variant": "cutout",
+      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.venator",
+      "type": "ship",
+      "variant": "thumbnail",
+      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.arquitens",
+      "type": "ship",
+      "variant": "hero",
+      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.arquitens",
+      "type": "ship",
+      "variant": "cutout",
+      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.arquitens",
+      "type": "ship",
+      "variant": "thumbnail",
+      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.pelta",
+      "type": "ship",
+      "variant": "hero",
+      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.pelta",
+      "type": "ship",
+      "variant": "cutout",
+      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
+      "license": "Ausstehend",
+      "status": "pending"
+    },
+    {
+      "id": "ship.pelta",
+      "type": "ship",
+      "variant": "thumbnail",
+      "source": "P02 Gemini · Pilotklasse. Freigegebene Referenzen erforderlich.",
+      "license": "Ausstehend",
+      "status": "pending"
+    }
+  ]
+}

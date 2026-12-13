@@ -1,0 +1,137 @@
+package ascendancy.data
+
+import ascendancy.model.*
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import java.security.MessageDigest
+import java.util.Base64
+
+object SaveCodec {
+    const val VERSION = 2
+    const val MAX_BYTES = 16 * 1024 * 1024
+    private val json = Json { encodeDefaults = true }
+
+    @Serializable
+    internal data class Envelope(val version: Int, val sha256: String, val payload: String)
+
+    data class Decoded(val world: WorldState, val sourceVersion: Int)
+
+    fun encode(world: WorldState): ByteArray {
+        val payload = json.encodeToString(WorldState.serializer(), world)
+        val versioned = Envelope(VERSION, digest(payload), payload)
+        return json.encodeToString(Envelope.serializer(), versioned).encodeToByteArray().also {
+            check(it.size <= MAX_BYTES) { "Spielstand überschreitet das Größenlimit." }
+        }
+    }
+
+    fun decode(bytes: ByteArray): Decoded {
+        require(bytes.size in 1..MAX_BYTES) { "Spielstand hat eine ungültige Größe." }
+        val envelope = json.decodeFromString(Envelope.serializer(), bytes.decodeToString(throwOnInvalidSequence = true))
+        require(envelope.version in 1..VERSION) { "Diese Spielstandversion wird nicht unterstützt." }
+        require(envelope.sha256 == digest(envelope.payload)) { "Die Prüfsumme des Spielstands stimmt nicht." }
+        val world = json.decodeFromString(WorldState.serializer(), envelope.payload)
+        validate(world)
+        return Decoded(world, envelope.version)
+    }
+
+    internal fun isInvalid(error: Exception): Boolean =
+        error is IllegalArgumentException || error is SerializationException || error is java.nio.charset.CharacterCodingException
+
+    internal fun digest(payload: String): String = MessageDigest.getInstance("SHA-256")
+        .digest(payload.encodeToByteArray()).joinToString("") { "%02x".format(it) }
+
+    fun validate(world: WorldState) {
+        require(world.contentVersion == OpeningScenario.CONTENT_VERSION && world.hour >= 0 && world.nextId > 0) {
+            "Szenarioversion oder Spielzeit ist ungültig."
+        }
+        require(world.fleets.isNotEmpty() && world.shipyards.isNotEmpty() && world.dispatches.isNotEmpty()) {
+            "Dem Kampagnenstand fehlen Flotte, Werft oder Einsatzberichte."
+        }
+        val ids = buildList {
+            addAll(world.factions.map { it.id })
+            addAll(world.roles.map { it.id })
+            addAll(world.people.map { it.id })
+            addAll(world.appointments.map { it.id })
+            addAll(world.systems.map { it.id })
+            addAll(world.routes.map { it.id })
+            add(world.account.id)
+            addAll(world.ledger.map { it.id })
+            addAll(world.hulls.map { it.id })
+            addAll(world.fleets.map { it.id })
+            addAll(world.fleets.mapNotNull { it.voyage?.id })
+            addAll(world.ships.map { it.id })
+            addAll(world.shipyards.map { it.id })
+            addAll(world.orders.map { it.id })
+            addAll(world.dispatches.map { it.id })
+            add(world.corridor.id)
+            addAll(world.acceptedCommands)
+        }
+        require(ids.all { it.value.matches(ID) } && ids.toSet().size == ids.size) { "Entitäts-IDs sind ungültig." }
+        require(ids.all {
+            val suffix = it.value.substringAfter(".run.", "")
+            suffix.isEmpty() || (suffix.toLongOrNull() ?: 0L) in 1 until world.nextId
+        })
+        require(world.playerId in world.people.map { it.id })
+        val factions = world.factions.map { it.id }.toSet()
+        val systems = world.systems.map { it.id }.toSet()
+        val hulls = world.hulls.associateBy { it.id }
+        val people = world.people.associateBy { it.id }
+        val roles = world.roles.map { it.id }.toSet()
+        val fleets = world.fleets.associateBy { it.id }
+        val yards = world.shipyards.associateBy { it.id }
+        require(world.account.factionId == world.player.factionId && world.account.balance.covers(ZERO))
+        require(world.people.all { it.factionId in factions && it.origin in systems && it.name.isNotBlank() && it.age in 0..150 })
+        require(world.appointments.all {
+            people[it.personId]?.factionId == it.factionId && it.roleId in roles
+        })
+        require(world.appointments.distinctBy { it.personId to it.roleId }.size == world.appointments.size)
+        require(world.systems.all {
+            it.ownerId in factions && it.controllerId in factions && it.mapX in 0..1000 && it.mapY in 0..1000
+        })
+        val routeHours = world.routes.associate { setOf(it.from, it.to) to it.hours }
+        require(routeHours.size == world.routes.size && world.routes.all {
+            it.from in systems && it.to in systems && it.from != it.to && it.hours in 1..100_000
+        })
+        require(world.fleets.all {
+            it.factionId in factions && it.systemId in systems &&
+                (it.voyage?.let { voyage ->
+                    val legs = voyage.legs.zipWithNext().map { (from, to) -> routeHours[setOf(from, to)] }
+                    voyage.legs.firstOrNull() == it.systemId && legs.isNotEmpty() &&
+                        legs.all { duration -> duration != null } &&
+                        voyage.departureHour in 0..world.hour && voyage.arrivalHour > world.hour &&
+                        voyage.arrivalHour - voyage.departureHour == legs.sumOf { duration -> duration?.toLong() ?: 0L }
+                } ?: true)
+        })
+        require(world.ships.all {
+            it.fleetId in fleets && it.hullId in hulls && it.condition in 0..100 &&
+                it.commissionedHour in 0..world.hour && (it.commanderId == null || it.commanderId in people)
+        })
+        require(world.ships.map { it.fleetId }.toSet() == fleets.keys)
+        require(world.hulls.all { it.cost.covers(ZERO) && it.buildHours > 0 })
+        require(world.shipyards.all {
+            it.systemId in systems && it.factionId in factions && it.supervisorId in people
+        })
+        require(world.orders.distinctBy { it.shipyardId }.size == world.orders.size && world.orders.all {
+            it.shipyardId in yards && it.hullId in hulls && it.startHour in 0..world.hour &&
+                it.readyHour > world.hour && it.paid == hulls.getValue(it.hullId).cost &&
+                it.readyHour - it.startHour == hulls.getValue(it.hullId).buildHours.toLong()
+        })
+        require(world.ledger.all { it.accountId == world.account.id && it.hour in 0..world.hour })
+        val subjects = ids.toSet()
+        require(world.dispatches.all {
+            it.hour in 0..world.hour && it.subjectId in subjects && (it.systemId == null || it.systemId in systems)
+        })
+        require(world.corridor.systemId in systems && world.corridor.disruptionHour > 0)
+        require((world.corridor.status == CorridorStatus.WATCH) == (world.hour < world.corridor.disruptionHour))
+        require(world.acceptedCommands.all { it.value.startsWith("cmd.") })
+        world.portrait?.let {
+            require(it.jpegBase64.length <= 384_000)
+            val bytes = Base64.getDecoder().decode(it.jpegBase64)
+            require(bytes.size >= 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte())
+        }
+    }
+
+    private val ZERO = Resources(0, 0, 0)
+    private val ID = Regex("[a-zA-Z0-9][a-zA-Z0-9.-]{0,95}")
+}

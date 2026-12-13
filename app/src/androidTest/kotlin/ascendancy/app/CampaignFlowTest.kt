@@ -1,0 +1,133 @@
+package ascendancy.app
+
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.espresso.Espresso
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+@RunWith(AndroidJUnit4::class)
+class CampaignFlowTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun campaignActionsSaveAndAdaptiveNavigation() {
+        portrait()
+        waitFor("Neues Spiel")
+        capture("01-hauptmenue")
+        tap("Neues Spiel")
+        waitFor("Dein Kommando")
+        capture("02-neues-spiel")
+        compose.onNodeWithTag("commander_name").performScrollTo().performTextInput("Ari Sol")
+        Espresso.closeSoftKeyboard()
+        tag("start_campaign").performScrollTo().performClick()
+        waitFor("Bereit für den Einsatz")
+        capture("03-heute")
+
+        tap("Galaxis")
+        waitFor("10 Systeme · Hyperraumkorridore")
+        capture("04-galaxis")
+        tap("Heute")
+        tap("Einsatzverband öffnen")
+        waitFor("Stationiert")
+        capture("05-flotte")
+        tap("RS Vigilanz")
+        waitFor("Schiff verlegen")
+        capture("06-schiff")
+        back()
+        tag("course").performScrollTo().performClick()
+        tag("pick_destination").performScrollTo().performClick()
+        tag("destination_system.vulpter").performScrollTo().performClick()
+        tag("confirm_flight").performScrollTo().performClick()
+        waitFor("Im Transit")
+        back()
+
+        tap("Verwalten")
+        compose.onNodeWithText("Orbitalwerft Kuat").performScrollTo().performClick()
+        waitFor("Werftplatz frei")
+        tap("Arquitens")
+        tag("confirm_build").performScrollTo().performClick()
+        waitFor("Fertigung läuft")
+        back()
+
+        tap("HoloNet")
+        waitFor("Bauauftrag angenommen")
+        capture("07-holonet")
+        tag("clock").performClick()
+        tag("speed_100").performClick()
+        waitFor("Schiff in Dienst gestellt", timeout = 45_000)
+        waitFor("Korridor wieder offen", timeout = 45_000)
+        tag("clock").performClick()
+        tag("speed_0").performClick()
+        tap("Profil")
+        waitFor("Dienstakte")
+        capture("08-profil")
+        compose.onNodeWithText("Speicherstände").performScrollTo().performClick()
+        tag("save_name").performScrollTo().performTextInput("Vulpter gesichert")
+        Espresso.closeSoftKeyboard()
+        tag("save_confirm").performScrollTo().performClick()
+        waitFor("Vulpter gesichert")
+        back()
+
+        compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        compose.waitUntil(30_000) {
+            compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        }
+        tap("Galaxis")
+        waitFor("10 Systeme · Hyperraumkorridore")
+        capture("09-galaxis-querformat")
+        tap("Verwalten")
+        waitFor("Flotten, Fertigung und Dienstkonto")
+        tap("1. Einsatzverband")
+        waitFor("Stationiert")
+        capture("10-flotte-querformat")
+        compose.activityRule.scenario.recreate()
+        waitFor("Stationiert")
+        back()
+        tap("HoloNet")
+        waitFor("Korridor wieder offen")
+    }
+
+    private fun portrait() {
+        compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+        compose.waitUntil(30_000) {
+            compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+        }
+    }
+
+    private fun waitFor(text: String, timeout: Long = 30_000) {
+        compose.waitUntil(timeout) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun tap(text: String) {
+        waitFor(text)
+        compose.onAllNodesWithText(text).filter(hasClickAction()).onFirst().performClick()
+    }
+
+    private fun tag(value: String): SemanticsNodeInteraction {
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag(value).fetchSemanticsNodes().isNotEmpty() }
+        return compose.onNodeWithTag(value)
+    }
+
+    private fun back() {
+        Espresso.pressBack()
+        compose.waitForIdle()
+    }
+
+    private fun capture(name: String) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        if (InstrumentationRegistry.getArguments().getString("captureQa") != "true") return
+        compose.waitForIdle()
+        val image = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        val folder = checkNotNull(instrumentation.targetContext.getExternalFilesDir("qa"))
+        File(folder, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        image.recycle()
+    }
+}
