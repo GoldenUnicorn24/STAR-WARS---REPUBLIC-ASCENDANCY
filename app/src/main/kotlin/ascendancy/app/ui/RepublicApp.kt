@@ -335,41 +335,53 @@ private fun CampaignFrame(
         if (wide && !fullMap) {
             NavigationRail(
                 containerColor = Republic.Base,
-                modifier = Modifier.fillMaxHeight().width(86.dp),
+                modifier = Modifier.fillMaxHeight().width(84.dp),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 header = {
                     Box(
                         Modifier
-                            .padding(top = 10.dp, bottom = 6.dp)
-                            .size(40.dp)
+                            .padding(top = 4.dp, bottom = 2.dp)
+                            .size(32.dp)
                             .clip(CircleShape)
                             .background(Republic.Oled)
                             .border(0.75.dp, Republic.Blue.copy(alpha = 0.5f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Glyphs.Crest, "Republik", Modifier.size(21.dp), tint = Republic.Blue)
+                        Icon(Glyphs.Crest, "Republik", Modifier.size(18.dp), tint = Republic.Blue)
                     }
                 },
             ) {
-                for (destination in Destination.entries) {
-                    NavigationRailItem(
-                        selected = tab == destination,
-                        onClick = { select(destination) },
-                        icon = {
-                            DestinationIcon(
-                                icon = destination.icon,
-                                badge = destination == Destination.HOLONET && unreadCount > 0,
-                            )
-                        },
-                        label = { Text(destination.title, style = MaterialTheme.typography.labelSmall) },
-                        colors = NavigationRailItemDefaults.colors(
-                            selectedIconColor = Republic.Blue,
-                            selectedTextColor = Republic.Paper,
-                            indicatorColor = Republic.BlueDim,
-                            unselectedIconColor = Republic.Muted,
-                            unselectedTextColor = Republic.Muted,
-                        ),
-                    )
+                Column(
+                    modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    for (destination in Destination.entries) {
+                        NavigationRailItem(
+                            selected = tab == destination,
+                            onClick = { select(destination) },
+                            icon = {
+                                DestinationIcon(
+                                    icon = destination.icon,
+                                    badge = destination == Destination.HOLONET && unreadCount > 0,
+                                )
+                            },
+                            label = {
+                                Text(
+                                    destination.title,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            },
+                            colors = NavigationRailItemDefaults.colors(
+                                selectedIconColor = Republic.Blue,
+                                selectedTextColor = Republic.Paper,
+                                indicatorColor = Republic.BlueDim,
+                                unselectedIconColor = Republic.Muted,
+                                unselectedTextColor = Republic.Muted,
+                            ),
+                        )
+                    }
                 }
             }
             VerticalDivider(thickness = 0.75.dp, color = Republic.Hairline)
