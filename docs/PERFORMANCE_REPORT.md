@@ -30,3 +30,14 @@ Der Lauf teilte sich die VM mit dem Android-Build. Je nach Auslastung variieren 
 ```
 
 Die Langzeitregression prüft drei Seeds nach jeweils 1, 5 und 20 Jahren auf konsistente Bestände, Buchungen, IDs und unveränderte Schiffszuordnung.
+
+## 0.2.3 · JVM-Vergleich
+
+Die beiden Läufe nutzten OpenJDK 21.0.13, zwei virtuelle CPUs und denselben WorldPerformanceTest. 600 Systeme, 1.001 Personen, 365 Tagesaufrufe. Der alte Stand stammt aus einem separaten Archiv von 9055438. Die Messungen liefen unter unterschiedlicher paralleler Buildlast.
+
+| Stand | Gesamt ms | Thread-CPU ms | Median µs | P95 µs | beobachteter Heap MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.2.2 | 703 | 224 | 542 | 4906 | 117 |
+| 0.2.3 erster lokaler Lauf | 413 | 236 | 687 | 1863 | 110 |
+
+Die höhere mediane Laufzeit und niedrigere verstrichene Gesamtzeit erlauben bei je einem Lauf keine belastbare Aussage über einen Geschwindigkeitsgewinn. Der Benchmark beginnt nach der Erzeugung der Welt. Er misst weder die erstmalige Portraitzuweisung noch das Dekodieren, die UI oder Android-Framezeiten. SimulationTest prüft 1, 5 und 20 Jahre mit Seeds 7, 220194 und −80.

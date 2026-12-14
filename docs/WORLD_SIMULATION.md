@@ -18,3 +18,7 @@ Koordinaten und Verbindungen bilden eine schematische Spielkarte. Die Zuordnung 
 - Die Galaxiskarte zeigt Regionen, stationsgebundene Verbände, Werften, Basen, Krisen und Transit. Priorität und gemessene Labelabmessungen bestimmen, welche Beschriftungen Platz finden. Gruppen in dichtem Kartenraum lassen sich öffnen. Reisedauern erscheinen auf höheren Detailstufen.
 - Der Szenariokalender verwendet 24 Stunden pro Tag und zwölf Monate mit insgesamt 365 Tagen. Nach dem 22. verstrichenen Jahr beginnt 0 NSY. Geburtstag, Dienstzeit, Amtszeit und Vertragsfristen beziehen sich auf dieselbe Zeitachse. Pause hält die Fortschreibung an.
 - Galaktische Kontrolle, Wirtschaft und Konflikte sind in diesem Stand auf das Startbild, die Vulpter-Operation und monatliche Versorgung beschränkt. Weiterführende Handelsketten, Fronten, detaillierte Sektorgrenzen und Sensorwissen sind Folgeausbau.
+
+## 0.2.3 · Personen
+
+Die Szenarioerstellung weist NPCs vor dem ersten Speichern eine Portrait-ID zu. Karriere, Fraktionswechsel und Ticks behalten sie bei. Die Initialisierung nutzt keine Zufallswerte der Simulation. Das Entscheidungsbudget bleibt bei acht NPC-Befehlen pro Spieltag.

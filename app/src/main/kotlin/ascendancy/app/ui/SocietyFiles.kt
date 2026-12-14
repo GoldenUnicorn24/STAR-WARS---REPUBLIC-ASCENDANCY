@@ -110,6 +110,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                     )
                     val metaLine = listOfNotNull(
                         "$age Jahre",
+                        person.gender.takeIf { it.isNotBlank() },
                         person.pronouns.takeIf { it.isNotBlank() },
                         location?.name,
                     ).joinToString(" · ")
@@ -456,6 +457,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                             badges.take(3).forEach { (label, color) -> StatusBadge(label, color) }
                         }
                     }
+                    Caption("Von dir zu ${person.name} →   ·   Zurück zu dir ←")
                     RelationshipAxisBar("Vertrauen", own?.trust ?: 0, theirs?.trust ?: 0, Republic.Blue)
                     RelationshipAxisBar("Sympathie", own?.sympathy ?: 0, theirs?.sympathy ?: 0, Republic.Mint)
                     RelationshipAxisBar("Respekt", own?.respect ?: 0, theirs?.respect ?: 0, Color(0xFF93A8E8))
@@ -488,6 +490,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                         trailing = { RowArrow() },
                     )
                     if (pRel != null || reverseRel != null) {
+                        Caption("Links · ${person.name} → ${partner.name}\nRechts · ${partner.name} → ${person.name}")
                         RelationshipAxisBar("Zuneigung", pRel?.affection ?: 0, reverseRel?.affection ?: 0, Color(0xFFE09CC0))
                         RelationshipAxisBar("Vertrauen", pRel?.trust ?: 0, reverseRel?.trust ?: 0, Republic.Blue)
                     }
@@ -987,7 +990,7 @@ private fun OrganizationListRow(
     val members = world.memberships.count { it.organizationId == org.id }
     val positions = world.positions.filter { it.organizationId == org.id }
     val openPositions = positions.count { it.id !in world.appointmentsByPosition }
-    val lead = positions.firstOrNull { it.kind == PositionKind.LEAD }?.let { world.appointmentsByPosition[it.id]?.personId }?.let { world.peopleById[it] }
+    val lead = positions.singleOrNull { it.kind == PositionKind.LEAD }?.let { world.appointmentsByPosition[it.id]?.personId }?.let { world.peopleById[it] }
     val playerCommands = world.hasAuthority(world.playerId, org.id, Permission.APPOINT) ||
         org.ownerPersonId == world.playerId ||
         lead?.id == world.playerId
@@ -1426,11 +1429,11 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
         }
     }
 
-    var pendingAppointee by remember { mutableStateOf<Person?>(null) }
+    var pendingAppointee by remember(position.id) { mutableStateOf<EntityId?>(null) }
 
     // Incumbent Card
     RepublicSectionHeader("Aktuelle Besetzung", "AMTSINHABER")
-    if (incumbent != null && active != null) {
+    if (incumbent != null) {
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
             RepublicRow(
                 title = incumbent.name,
@@ -1513,7 +1516,7 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
                     if (canAppoint && incumbent == null) {
                         PremiumPrimaryButton(
                             label = "Ernennen",
-                            onClick = { pendingAppointee = candidate },
+                            onClick = { pendingAppointee = candidate.id },
                             modifier = Modifier.weight(1f),
                             icon = Glyphs.PersonAdd,
                             enabled = !model.busy,
@@ -1525,10 +1528,16 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
     }
 
     // RepublicOS 4.0 Premium Decision Sheet: Person ernennen
-    val nominee = pendingAppointee
+    val nominee = pendingAppointee?.let { world.peopleById[it] }
     if (nominee != null) {
         val nomineeRank = world.primaryRank(nominee.id)
-        val nomineeCheck = CareerRules.qualifications(world, nominee, position)
+        val lockReason = when {
+            !canAppoint -> "Die Befugnis zur Ernennung fehlt."
+            incumbent != null -> "Dieser Dienstposten wurde inzwischen besetzt."
+            applications.none { it.personId == nominee.id } -> "Die Bewerbung ist nicht mehr offen."
+            world.rules.freeAppointments -> null
+            else -> CareerRules.qualifications(world, nominee, position)?.let(::rejectionText)
+        }
         PremiumDecisionSheet(
             eyebrow = "ENTSCHEIDUNG · ERNENNUNG",
             title = "${nominee.name} ernennen",
@@ -1536,8 +1545,8 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
             onDismiss = { pendingAppointee = null },
             confirmLabel = "Ernennung verbindlich bestätigen",
             confirmIcon = Glyphs.PersonAdd,
-            confirmEnabled = !model.busy && (nomineeCheck == null || world.rules.freeAppointments),
-            confirmDisabledReason = nomineeCheck?.takeUnless { world.rules.freeAppointments }?.let(::rejectionText),
+            confirmEnabled = !model.busy && lockReason == null,
+            confirmDisabledReason = lockReason,
             onConfirm = {
                 model.submit { id, actor -> SocietyOrder.Appoint(id, actor, nominee.id, position.id) }
                 pendingAppointee = null

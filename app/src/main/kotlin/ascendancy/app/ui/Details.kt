@@ -254,7 +254,7 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         ResourceMetric(ships.size.toString(), "Schiffe", Modifier.weight(1f), Glyphs.Ship, Republic.Blue)
-        ResourceMetric("$avgCondition %", "Mittl. Zustand", Modifier.weight(1f), Glyphs.Shield, conditionColor(avgCondition))
+        ResourceMetric(if (ships.isEmpty()) "—" else "$avgCondition %", "Mittl. Zustand", Modifier.weight(1f), Glyphs.Shield, conditionColor(avgCondition))
     }
 
     if (transit != null) {
@@ -280,8 +280,9 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
         onClick = { open(Detail(DetailKind.COURSE, fleet.id)) },
         modifier = Modifier.fillMaxWidth().testTag("course"),
         icon = Glyphs.AltRoute,
-        enabled = transit == null && canMove,
+        enabled = ships.isNotEmpty() && transit == null && canMove,
         disabledReason = when {
+            ships.isEmpty() -> "Dieser Verband hat keine Schiffe."
             transit != null -> "Neuer Kurs erst nach Ankunft in ${world.system(transit.legs.last()).name} verfügbar."
             !canMove -> "Für diesen Verband fehlt die Befehlsvollmacht."
             else -> null

@@ -21,6 +21,8 @@ import ascendancy.simulation.FlightPlan
 import ascendancy.simulation.Order
 import ascendancy.simulation.OrderResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -122,8 +124,17 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun onCleared() {
-        // Compose may still draw the previous frame. Let Android release it after the last reference.
-        pendingCropBitmap = null
+        discardPortraitCrop()
+        // The ViewModel scope is already cancelled. Finish the serialized checkpoint and close
+        // SQLite off the main thread, without retaining this ViewModel in the closing job.
+        val store = repository
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                store.close()
+            } catch (error: Exception) {
+                Log.w(TAG, "Letzter Speicherpunkt fehlgeschlagen", error)
+            }
+        }
         super.onCleared()
     }
 

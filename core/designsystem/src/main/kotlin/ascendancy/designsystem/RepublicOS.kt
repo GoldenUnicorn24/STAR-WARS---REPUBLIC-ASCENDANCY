@@ -750,7 +750,7 @@ fun RelationshipAxisBar(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = Republic.Paper)
             Text(
-                "Eigene $ownValue · Gegenüber $incomingValue",
+                "→ $ownValue   ← $incomingValue",
                 style = MaterialTheme.typography.labelSmall,
                 color = Republic.Muted,
             )

@@ -39,7 +39,7 @@ class CampaignFlowTest {
         waitFor("Kommandoakte prüfen")
         tag("start_campaign").performClick()
         waitFor("Bereit für den Einsatz")
-        tag("monogram.person.commander").assertIsDisplayed()
+        compose.onNodeWithTag("monogram.person.commander", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("Porträt von Ari Sol").assertDoesNotExist()
         capture("03-heute")
 

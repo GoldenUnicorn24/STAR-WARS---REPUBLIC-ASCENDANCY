@@ -39,7 +39,7 @@ class PremiumUiQaTest {
         completeNewCampaignWizard("Ari Sol")
         waitFor("Bereit für den Einsatz")
         val activity = compose.activity
-        val vm = androidx.lifecycle.ViewModelProvider(activity)[CampaignViewModel::class.java]
+        val vm = compose.runOnIdle { androidx.lifecycle.ViewModelProvider(activity)[CampaignViewModel::class.java] }
         val file = File(activity.cacheDir, "synthetic.png")
         val pattern = Bitmap.createBitmap(240, 120, Bitmap.Config.ARGB_8888)
         fun select(color: Int) {
@@ -49,11 +49,28 @@ class PremiumUiQaTest {
             waitFor("Ausschnitt festlegen")
         }
         fun checkColor(expected: Int) {
-            val images = compose.onAllNodesWithContentDescription("Porträt von Ari Sol", useUnmergedTree = true)
-            compose.waitUntil(15_000) { images.fetchSemanticsNodes().isNotEmpty() }
+            fun images() = compose.onAllNodesWithContentDescription("Porträt von Ari Sol", useUnmergedTree = true)
+            compose.waitUntil(15_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); !vm.busy }
+            assertTrue("No saved portrait: ${vm.notice}", vm.world.value?.portrait != null)
+            try {
+                compose.waitUntil(10_000) { images().fetchSemanticsNodes().isNotEmpty() }
+            } catch (error: ComposeTimeoutException) {
+                throw AssertionError(compose.onRoot(useUnmergedTree = true).printToString(10), error)
+            }
             compose.waitForIdle()
-            val image = images[0].captureToImage().asAndroidBitmap()
-            val pixel = image.getPixel(image.width / 2, image.height / 2)
+            val target = images()[0]
+            if (!target.isDisplayed()) target.performScrollTo()
+            compose.waitForIdle()
+            // PixelCopy callbacks can block under Robolectric. Render the actual activity
+            // hierarchy with native graphics and sample the image node in window coordinates.
+            target.assertIsDisplayed()
+            val center = target.fetchSemanticsNode().boundsInWindow.center
+            val pixel = compose.runOnIdle {
+                val root = activity.window.decorView
+                val frame = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+                root.draw(Canvas(frame))
+                frame.getPixel(center.x.toInt(), center.y.toInt()).also { frame.recycle() }
+            }
             for (shift in listOf(0, 8, 16)) {
                 assertTrue("Wrong portrait pixel $pixel", kotlin.math.abs(((pixel shr shift) and 255) - ((expected shr shift) and 255)) <= 5)
             }
@@ -71,12 +88,31 @@ class PremiumUiQaTest {
         checkColor(blue)
         select(green)
         compose.runOnIdle { vm.confirmPortraitCrop(0.5f, 0.5f, 1f) }
-        compose.waitUntil(15_000) { !vm.busy }
+        compose.waitUntil(15_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); !vm.busy }
         checkColor(green)
         tap("Heute")
         checkColor(green)
+        compose.onNodeWithContentDescription("Suche und Befehle").performClick()
+        waitFor("UNIVERSALE SUCHE")
+        tap("Eigene Personalakte")
+        waitFor("Personalakte")
+        checkColor(green)
+        pressBackButton()
+        tap("Verwalten")
+        tag("manage_organizations").performClick()
+        scrollDetailAndTap("1. Einsatzverband")
+        waitFor("Führung & Stellvertretung")
+        checkColor(green)
+        tap("Dienstposten")
+        waitFor("Besetzt: Ari Sol")
+        checkColor(green)
+        pressBackButton()
+        pressBackButton()
+        tap("Heute")
         compose.runOnIdle { vm.clearActivePortrait() }
-        waitForTag("monogram.person.commander")
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithTag("monogram.person.commander", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithContentDescription("Porträt von Ari Sol").assertDoesNotExist()
         file.delete()
     }
@@ -105,7 +141,7 @@ class PremiumUiQaTest {
         capture("02c-neues-spiel-zusammenfassung")
         tag("start_campaign").performClick()
         waitFor("Bereit für den Einsatz")
-        tag("monogram.person.commander").assertIsDisplayed()
+        compose.onNodeWithTag("monogram.person.commander", useUnmergedTree = true).assertIsDisplayed()
         capture("03-heute")
 
         // Compact Control Center Sheet

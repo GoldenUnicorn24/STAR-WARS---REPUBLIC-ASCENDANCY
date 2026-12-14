@@ -334,6 +334,7 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
     val listings = remember(
         world.systems, world.bodies, world.factions, world.organizations, world.positions,
         world.people, world.fleets, world.ships, world.shipyards, world.dispatches, world.chronicle,
+        world.memberships, world.ranks, world.appointments, world.playerId, world.hulls,
     ) {
         buildList {
             // Actions
@@ -346,7 +347,7 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
             }
             // Factions (links to root organization or organizations browser)
             world.factions.forEach { faction ->
-                val rootOrg = world.organizations.firstOrNull { it.factionId == faction.id && it.parentId == null }
+                val rootOrg = world.organizations.singleOrNull { it.factionId == faction.id && it.parentId == null }
                 val targetDetail = rootOrg?.let { Detail(DetailKind.ORGANIZATION, it.id) } ?: Detail(DetailKind.ORGANIZATIONS)
                 val sysCount = world.systems.count { it.controllerId == faction.id }
                 add(
@@ -491,7 +492,7 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
             }
         }
     }
-    val favorites = listings.filter { it.detail.key in model.favorites }
+    val favorites = listings.filter { it.detail.key in model.favorites }.distinctBy { it.detail.key }
     val recent = model.recent.mapNotNull { key -> listings.find { it.detail.key == key } }
 
     SheetColumn {

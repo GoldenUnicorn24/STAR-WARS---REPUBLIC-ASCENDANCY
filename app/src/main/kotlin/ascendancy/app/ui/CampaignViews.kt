@@ -460,7 +460,8 @@ internal fun FleetCommandCard(world: WorldState, fleet: Fleet, open: (Detail) ->
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    StatusText("Stationiert · Zustand $avgCondition %", conditionColor(avgCondition))
+                    if (ships.isEmpty()) StatusText("Keine Schiffe zugewiesen", Republic.Muted)
+                    else StatusText("Stationiert · Zustand $avgCondition %", conditionColor(avgCondition))
                     if (ships.isNotEmpty() && world.canCommand(world.playerId, fleet)) {
                         PremiumActionButton(
                             label = "Kurs setzen",
@@ -746,8 +747,8 @@ internal fun HoloNet(world: WorldState, model: CampaignViewModel, open: (Detail)
 
 @Composable
 private fun HoloEventRow(world: WorldState, event: WorldEvent, onClick: () -> Unit) {
-    val leadPerson = event.people.firstOrNull()?.let { world.peopleById[it] }
-    val leadOrg = event.organizations.firstOrNull()?.let { world.organizationsById[it] }
+    val leadPerson = event.people.singleOrNull()?.let { world.peopleById[it] }
+    val leadOrg = event.organizations.singleOrNull()?.let { world.organizationsById[it] }
     val color = eventKindColor(event.kind)
 
     Row(
@@ -969,7 +970,7 @@ internal fun Profile(
                         }
                         Caption("${person.duty} · Herkunft ${world.system(person.origin).name}")
                         Caption(
-                            listOfNotNull("${GalacticCalendar.age(person, world.hour)} Jahre", person.pronouns.takeIf { it.isNotBlank() }).joinToString(" · "),
+                            listOfNotNull("${GalacticCalendar.age(person, world.hour)} Jahre", person.gender.takeIf { it.isNotBlank() }, person.pronouns.takeIf { it.isNotBlank() }).joinToString(" · "),
                             color = Republic.Subtle,
                         )
                     }
