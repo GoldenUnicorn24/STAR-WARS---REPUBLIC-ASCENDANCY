@@ -64,6 +64,17 @@ class PremiumUiQaTest {
         pressBackButton()
         tap("Vollbild verlassen")
 
+        tap("Verwalten")
+        tag("manage_organizations").assertIsDisplayed().performClick()
+        waitFor("Organisationsverzeichnis")
+        scrollDetailAndTap("1. Einsatzverband")
+        waitFor("Organisationsakte")
+        capture("18-organisationsakte")
+        tap("Dienstposten")
+        capture("19-dienstposten")
+        pressBackButton()
+        pressBackButton()
+
         tap("Heute")
         waitFor("Einsatzverband öffnen")
         tap("Einsatzverband öffnen")
@@ -85,15 +96,6 @@ class PremiumUiQaTest {
         pressBackButton()
         tap("Verwalten")
         waitFor("Flotten, Fertigung und Dienstkonto")
-        scrollListAndTap("Organisationen")
-        waitFor("Organisationsverzeichnis")
-        scrollDetailAndTap("1. Einsatzverband")
-        waitFor("Organisationsakte")
-        capture("18-organisationsakte")
-        tap("Dienstposten")
-        capture("19-dienstposten")
-        pressBackButton()
-        pressBackButton()
         scrollListAndTap("Orbitalwerft Kuat")
         waitFor("Werftplatz frei")
         capture("07-werft-kuat")
@@ -120,7 +122,8 @@ class PremiumUiQaTest {
         tap("Profil")
         waitFor("Dienstakte")
         capture("10-profil")
-        scrollListAndTap("Vollständige Personalakte")
+        tag("campaign_list").performScrollToNode(hasTestTag("profile_file"))
+        tag("profile_file").assertIsDisplayed().performClick()
         waitFor("Personalakte")
         capture("20-personalakte")
         tap("Werte")
@@ -232,8 +235,12 @@ class PremiumUiQaTest {
     }
 
     private fun waitFor(text: String, timeout: Long = 15_000) {
-        compose.waitUntil(timeout) {
-            compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+        try {
+            compose.waitUntil(timeout) {
+                compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (error: ComposeTimeoutException) {
+            throw AssertionError("Fehlender Text: $text\n${compose.onRoot().printToString(3)}", error)
         }
     }
 

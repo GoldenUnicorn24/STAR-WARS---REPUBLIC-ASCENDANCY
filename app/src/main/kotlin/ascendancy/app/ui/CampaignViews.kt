@@ -397,7 +397,7 @@ internal fun Manage(world: WorldState, open: (Detail) -> Unit) {
     CampaignList {
         item { ViewHeading("Verwalten", "Flotten, Fertigung und Dienstkonto") }
         item {
-            FileLink("Organisationen", "Hierarchien, Mitglieder und Dienstposten", Glyphs.Hub) {
+            FileLink("Organisationen", "Hierarchien, Mitglieder und Dienstposten", Glyphs.Hub, Modifier.testTag("manage_organizations")) {
                 open(Detail(DetailKind.ORGANIZATIONS))
             }
         }
@@ -761,7 +761,7 @@ internal fun Profile(
         }
 
         item {
-            FileLink("Vollständige Personalakte", "Dienstposten, Werte und Beziehungen", Glyphs.Badge) {
+            FileLink("Vollständige Personalakte", "Dienstposten, Werte und Beziehungen", Glyphs.Badge, Modifier.testTag("profile_file")) {
                 open(Detail(DetailKind.PERSON, person.id))
             }
             FileLink("Chronik", "Laufbahn und galaktische Ereignisse", Glyphs.Article) { open(Detail(DetailKind.CHRONICLE)) }

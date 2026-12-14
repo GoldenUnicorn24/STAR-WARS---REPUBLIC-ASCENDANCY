@@ -419,8 +419,11 @@ private fun PositionLink(world: WorldState, position: Position, open: (Detail) -
 }
 
 @Composable
-internal fun FileLink(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, open: () -> Unit) {
-    RepublicRow(title, subtitle.ifBlank { null }, icon = icon, onClick = open, trailing = { RowArrow() })
+internal fun FileLink(
+    title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier, open: () -> Unit,
+) {
+    RepublicRow(title, subtitle.ifBlank { null }, modifier = modifier, icon = icon, onClick = open, trailing = { RowArrow() })
     RepublicHairline()
 }
 

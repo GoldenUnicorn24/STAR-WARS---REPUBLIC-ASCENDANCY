@@ -72,10 +72,11 @@ jobs:
           fi
           yes | "$sdkmanager_bin" --licenses >/dev/null || true
           "$sdkmanager_bin" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64"
-          echo no | avdmanager create avd --name Ascendancy-CI --package "system-images;android-34;google_apis;x86_64"
+          echo no | "$(dirname "$sdkmanager_bin")/avdmanager" create avd --name Ascendancy-CI --package "system-images;android-34;google_apis;x86_64"
       - name: Run Android instrumentation
         run: |
           mkdir -p build/emulator-qa
+          export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
           "${ANDROID_HOME}/emulator/emulator" -avd Ascendancy-CI -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel on > build/emulator-qa/boot.log 2>&1 &
           trap 'adb emu kill || true' EXIT
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'
