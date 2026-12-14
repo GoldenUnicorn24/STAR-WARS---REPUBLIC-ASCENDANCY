@@ -347,7 +347,7 @@ internal fun MainMenu(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Eyebrow("V${BuildConfig.VERSION_NAME} · REPUBLICOS 2.0", Republic.Subtle)
+                        Eyebrow("V${BuildConfig.VERSION_NAME} · REPUBLICOS 3.0", Republic.Subtle)
                         Text(
                             "OFFLINE · LOKAL",
                             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
@@ -802,18 +802,23 @@ internal fun PersonPortrait(
     uploaded: CommanderPortrait?,
     size: Int,
     allegiance: Allegiance = Allegiance.REPUBLIC,
+    track: ServiceTrack? = null,
 ) {
     val accent = allegianceColor(allegiance)
-    val id = person.portrait ?: AssetId("portrait.${person.id.value.removePrefix("person.")}")
-    if (uploaded == null && hasArtwork(id, variant = "thumbnail")) {
+    val catalog = ascendancy.app.art.currentArtCatalog()
+    val resolved = if (uploaded == null) {
+        catalog.resolvePortrait(person, allegiance, track = track, preferHero = size >= 72)
+    } else null
+
+    if (resolved != null) {
         Artwork(
-            id = id,
+            id = resolved.id,
             modifier = Modifier
                 .size(size.dp)
                 .clip(CircleShape)
-                .border(1.25.dp, accent.copy(alpha = 0.55f), CircleShape),
+                .border(1.25.dp, accent.copy(alpha = 0.65f), CircleShape),
             description = "Porträt von ${person.name}",
-            variant = "thumbnail",
+            variant = resolved.variant,
         )
     } else {
         Portrait(uploaded, person.name, size, accent)

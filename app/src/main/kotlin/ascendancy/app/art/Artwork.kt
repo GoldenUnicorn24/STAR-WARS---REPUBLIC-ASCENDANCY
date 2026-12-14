@@ -21,7 +21,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import ascendancy.designsystem.republicMotion
+import ascendancy.model.Allegiance
 import ascendancy.model.AssetId
+import ascendancy.model.EntityId
+import ascendancy.model.Person
+import ascendancy.model.ServiceTrack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -36,6 +40,11 @@ data class ArtMeta(
     val status: String,
 )
 
+data class ResolvedArt(
+    val id: AssetId,
+    val variant: String,
+)
+
 class ArtCatalog private constructor(
     private val entries: Map<Pair<String, String>, ArtMeta>,
 ) {
@@ -45,15 +54,134 @@ class ArtCatalog private constructor(
 
     fun count(): Int = entries.size
 
+    fun idsWithPrefix(prefix: String, variant: String): List<AssetId> = entries.values
+        .asSequence()
+        .filter { it.variant == variant && it.id.startsWith(prefix) }
+        .map { AssetId(it.id) }
+        .sortedBy { it.value }
+        .toList()
+
+    /**
+     * Resolves a reviewed portrait asset for [person] with deterministic, permanent fallback:
+     * 1. Explicit [Person.portrait] AssetId if reviewed.
+     * 2. Individual named AssetId (`portrait.<slug>`) if reviewed.
+     * 3. Deterministic pool asset (`portrait.pool.<track>.<gender>.*` -> broader pools) selected
+     *    via stable FNV-1a hash of [person.id], ensuring NPC faces never change between opens.
+     */
+    fun resolvePortrait(
+        person: Person,
+        allegiance: Allegiance,
+        track: ServiceTrack? = null,
+        preferHero: Boolean = false,
+    ): ResolvedArt? {
+        val variants = if (preferHero) listOf("hero", "thumbnail") else listOf("thumbnail", "hero")
+        val directCandidates = buildList {
+            person.portrait?.let(::add)
+            add(AssetId("portrait.${person.id.value.removePrefix("person.")}"))
+        }.distinct()
+        for (candidate in directCandidates) {
+            for (variant in variants) {
+                if (path(candidate, variant) != null) return ResolvedArt(candidate, variant)
+            }
+        }
+        val genderKey = inferGenderPoolKey(person)
+        val trackKey = when (track) {
+            ServiceTrack.NAVY -> "navy"
+            ServiceTrack.ARMY -> "army"
+            ServiceTrack.CIVIL -> "civil"
+            ServiceTrack.CORPORATE -> "corporate"
+            null -> null
+        }
+        val factionKey = when (allegiance) {
+            Allegiance.REPUBLIC -> "republic"
+            Allegiance.SEPARATIST -> "cis"
+            Allegiance.NEUTRAL -> "neutral"
+        }
+        val prefixes = buildList {
+            if (allegiance == Allegiance.SEPARATIST) {
+                add("portrait.pool.cis.$genderKey.")
+                add("portrait.pool.cis.")
+            } else {
+                if (trackKey != null) {
+                    add("portrait.pool.$trackKey.$genderKey.")
+                    add("portrait.pool.$trackKey.")
+                }
+                add("portrait.pool.$factionKey.$genderKey.")
+                add("portrait.pool.$factionKey.")
+            }
+            add("portrait.pool.$genderKey.")
+            add("portrait.pool.")
+        }.distinct()
+
+        val hash = stableHash(person.id.value)
+        for (prefix in prefixes) {
+            for (variant in variants) {
+                val pool = idsWithPrefix(prefix, variant)
+                if (pool.isNotEmpty()) {
+                    val chosen = pool[(hash % pool.size.toUInt()).toInt()]
+                    return ResolvedArt(chosen, variant)
+                }
+            }
+        }
+        return null
+    }
+
+    /** Resolves an organization emblem, thumbnail, or hero banner; supports generic pool for custom orgs. */
+    fun resolveOrganization(
+        orgId: EntityId,
+        artwork: AssetId? = null,
+        variant: String = "emblem",
+    ): ResolvedArt? {
+        val fallbackOrder = when (variant) {
+            "emblem" -> listOf("emblem", "thumbnail")
+            "thumbnail" -> listOf("thumbnail", "emblem")
+            else -> listOf(variant)
+        }
+        val ids = buildList {
+            artwork?.let(::add)
+            add(AssetId(orgId.value))
+        }.distinct()
+        for (id in ids) {
+            for (v in fallbackOrder) {
+                if (path(id, v) != null) return ResolvedArt(id, v)
+            }
+        }
+        if (orgId.value.startsWith("org.custom.")) {
+            val hash = stableHash(orgId.value)
+            for (v in fallbackOrder) {
+                val pool = idsWithPrefix("org.pool.", v)
+                if (pool.isNotEmpty()) {
+                    return ResolvedArt(pool[(hash % pool.size.toUInt()).toInt()], v)
+                }
+            }
+        }
+        return null
+    }
+
+    /** Resolves a planet/system illustration (`hero` or `thumbnail`). */
+    fun resolvePlanet(systemId: EntityId, variant: String = "hero"): ResolvedArt? {
+        val id = AssetId(systemId.value)
+        val order = if (variant == "thumbnail") listOf("thumbnail", "hero") else listOf("hero", "thumbnail")
+        for (v in order) {
+            if (path(id, v) != null) return ResolvedArt(id, v)
+        }
+        return null
+    }
+
     companion object {
         val Empty = ArtCatalog(emptyMap())
         val Opening = AssetId("scene.orbital-dawn")
 
         suspend fun load(context: Context): ArtCatalog = withContext(Dispatchers.IO) {
-            val root = JSONObject(context.assets.open("art/manifest.json").bufferedReader().use { it.readText() })
+            val text = context.assets.open("art/manifest.json").bufferedReader().use { it.readText() }
+            fromManifestJson(text)
+        }
+
+        fun fromManifestJson(jsonText: String): ArtCatalog {
+            val root = JSONObject(jsonText)
             check(root.getInt("schema") == 1)
             val list = root.getJSONArray("entries")
-            ArtCatalog(buildMap {
+            return ArtCatalog(buildMap {
                 for (i in 0 until list.length()) {
                     val entry = list.getJSONObject(i)
                     val status = entry.getString("status")
@@ -76,6 +204,24 @@ class ArtCatalog private constructor(
                     }
                 }
             })
+        }
+
+        internal fun stableHash(value: String): UInt {
+            var hash = 0x811c9dc5u
+            for (ch in value) {
+                hash = hash xor ch.code.toUInt()
+                hash *= 0x01000193u
+            }
+            return hash
+        }
+
+        private fun inferGenderPoolKey(person: Person): String {
+            val cue = "${person.gender} ${person.pronouns}".lowercase()
+            return when {
+                "sie" in cue || "weib" in cue || "female" in cue || "frau" in cue -> "female"
+                "er/" in cue || "ihm" in cue || "männ" in cue || "male" in cue || "mann" in cue -> "male"
+                else -> "neutral"
+            }
         }
     }
 }
@@ -105,6 +251,9 @@ fun ProvideArt(catalog: ArtCatalog, content: @Composable () -> Unit) {
 }
 
 @Composable
+fun currentArtCatalog(): ArtCatalog = LocalArt.current
+
+@Composable
 fun hasArtwork(id: AssetId?, variant: String = "hero"): Boolean =
     id != null && LocalArt.current.path(id, variant) != null
 
@@ -115,7 +264,11 @@ fun Artwork(
     description: String? = null,
     variant: String = "hero",
     alignment: Alignment = Alignment.Center,
-    contentScale: ContentScale = if (variant == "cutout" || variant == "tactical") ContentScale.Fit else ContentScale.Crop,
+    contentScale: ContentScale = if (variant == "cutout" || variant == "tactical" || variant == "emblem") {
+        ContentScale.Fit
+    } else {
+        ContentScale.Crop
+    },
 ) {
     val context = LocalContext.current
     val path = LocalArt.current.path(id, variant) ?: return

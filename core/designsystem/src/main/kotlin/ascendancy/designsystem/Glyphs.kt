@@ -65,4 +65,19 @@ object Glyphs {
     val Crop = icon("Zuschneiden", "M7 3V17H21 M3 7H17V21")
     val Delete = icon("Entfernen", "M4 7H20 M9 4H15 M7 7V19.5H17V7 M10 11V16 M14 11V16")
     val Clock = icon("Zeit", "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12Z M12 7V12L15.5 14")
+
+    // RepublicOS 3.0 additions: hierarchy, careers, relationships, compact HUD, orbital bodies
+    val ExpandMore = icon("Aufklappen", "M6 9.5L12 15.5L18 9.5")
+    val ExpandLess = icon("Einklappen", "M6 14.5L12 8.5L18 14.5")
+    val Star = icon("Stärke", "M12 3.5L14.7 9L20.5 9.8L16.2 14L17.2 19.8L12 17L6.8 19.8L7.8 14L3.5 9.8L9.3 9Z")
+    val Heart = icon("Partnerschaft", "M12 20C12 20 4.5 14.8 4.5 9.4A4.2 4.2 0 0 1 12 6.8A4.2 4.2 0 0 1 19.5 9.4C19.5 14.8 12 20 12 20Z")
+    val Award = icon("Rang", "M12 3.5A5.5 5.5 0 1 1 6.5 9A5.5 5.5 0 1 1 12 3.5Z M8.5 13.8L7 20.5L12 18L17 20.5L15.5 13.8")
+    val TrendingUp = icon("Entwicklung", "M4 17L9.5 11.5L13.5 15L20 7.5 M15 7.5H20V12.5")
+    val Handshake = icon("Beziehung", "M3.5 11.5L8 7H12L15.5 10.5 M20.5 11.5L16 7H13.5 M7.5 14.5L10.5 17.5C11.5 18.5 13 18.5 14 17.5L19 12.5 M4 12.5L7.5 16")
+    val Filter = icon("Filter", "M4 6H20 M7 12H17 M10 18H14")
+    val Fullscreen = icon("Vollbild", "M4 9V4H9 M15 4H20V9 M20 15V20H15 M9 20H4V15")
+    val FullscreenExit = icon("Vollbild verlassen", "M9 4V9H4 M20 9H15V4 M15 20V15H20 M4 15H9V20")
+    val Orbit = icon("Orbit", "M14.5 12A2.5 2.5 0 1 1 9.5 12A2.5 2.5 0 1 1 14.5 12Z M20.5 9.5C21.5 11.8 18.5 15 13.8 16.8C9.1 18.6 4.5 18.2 3.5 15.9C2.5 13.6 5.5 10.4 10.2 8.6C14.9 6.8 19.5 7.2 20.5 9.5Z")
+    val Flag = icon("Kontrolle", "M5.5 20.5V4.5H18.5L15.5 9.5L18.5 14.5H5.5")
+    val Compare = icon("Vergleich", "M9 4V20 M4 8H9 M4 12H9 M4 16H9 M15 4V20 M15 8H20 M15 12H20 M15 16H20")
 }

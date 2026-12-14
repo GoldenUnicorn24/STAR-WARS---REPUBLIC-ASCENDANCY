@@ -22,21 +22,29 @@ def webp_size(data):
     return tuple(value & 0x3FFF for value in struct.unpack_from("<HH", data, 26))
 
 
+VALID_VARIANTS = {"hero", "cutout", "thumbnail", "tactical", "emblem"}
+VALID_TYPES = {"scene", "ship", "planet", "portrait", "organization", "unit", "facility", "rank"}
+
+
 def main():
     manifest = json.loads((ROOT / "manifest.json").read_text())
     assert manifest["schema"] == 1
     keys = set()
     hashes = set()
     paths = set()
+    reviewed = 0
+    pending = 0
     for entry in manifest["entries"]:
         asset_id, variant = key = (entry["id"], entry["variant"])
         assert re.fullmatch(r"[a-z]+\.[a-z0-9.-]+", asset_id), key
-        assert variant in {"hero", "cutout", "thumbnail", "tactical"}, key
+        assert entry["type"] in VALID_TYPES, key
+        assert variant in VALID_VARIANTS, key
         assert key not in keys and entry["source"] and entry["license"], key
         keys.add(key)
         status = entry["status"]
         if status == "pending":
             assert not {"path", "sha256", "width", "height", "bytes"} & entry.keys(), key
+            pending += 1
             continue
         assert status in {"reviewed", "development"}, key
         assert status != "development" or entry["type"] != "ship", key
@@ -49,8 +57,10 @@ def main():
         assert webp_size(data) == (entry["width"], entry["height"]), key
         hashes.add(digest)
         paths.add(path)
+        if status == "reviewed":
+            reviewed += 1
     assert paths == set(ROOT.rglob("*.webp")), "Unregistered runtime art"
-    print(f"{len(keys)} manifest entries, {len(paths)} verified WebP file(s)")
+    print(f"{len(keys)} manifest entries ({reviewed} reviewed, {pending} pending), {len(paths)} verified WebP file(s)")
 
 
 if __name__ == "__main__":

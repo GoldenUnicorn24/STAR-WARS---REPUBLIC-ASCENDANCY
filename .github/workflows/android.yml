@@ -1,4 +1,4 @@
-name: Android Living Galaxy
+name: Android Republic Identity
 on:
   push:
     branches: [main, "codex/**", "gemini/**", "antigravity/**"]
@@ -36,14 +36,14 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: republic-ascendancy-v0.2.0-debug
+          name: republic-ascendancy-v0.2.1-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: living-galaxy-verification
+          name: republic-identity-verification
           path: |
             **/build/reports/tests/**
             **/build/reports/lint-results-debug.*
@@ -90,7 +90,7 @@ jobs:
           mkdir -p build/emulator-qa
           export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
           export ANDROID_I_WANT_MY_TCG=yes
-          "${ANDROID_HOME}/emulator/emulator" -avd Ascendancy-CI -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -feature -Vulkan -memory 2048 -cores 2 -accel "$ASCENDANCY_ACCELERATION" > build/emulator-qa/boot.log 2>&1 &
+          "${ANDROID_HOME}/emulator/emulator" -avd Ascendancy-CI -no-window -no-audio -no-snapshot -no-boot-anim -gpu guest -feature -Vulkan -memory 2048 -cores 2 -accel "$ASCENDANCY_ACCELERATION" > build/emulator-qa/boot.log 2>&1 &
           export ASCENDANCY_EMULATOR_PID=$!
           trap 'adb emu kill || true' EXIT
           if ! timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do kill -0 "$ASCENDANCY_EMULATOR_PID" || exit 1; sleep 2; done'; then
@@ -112,7 +112,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: living-galaxy-emulator-verification
+          name: republic-identity-emulator-verification
           path: |
             build/emulator-qa/**
             **/build/reports/androidTests/**

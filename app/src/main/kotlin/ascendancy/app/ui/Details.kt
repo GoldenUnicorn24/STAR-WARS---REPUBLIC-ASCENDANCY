@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -549,8 +550,13 @@ private fun KeyValueRow(label: String, value: String) {
 @Composable
 private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> Unit) {
     val faction = world.allegiance(system)
+    val accent = allegianceColor(faction)
+    val ownerFaction = world.factions.first { it.id == system.ownerId }
+    val controllerFaction = world.factions.first { it.id == system.controllerId }
+    val contested = system.ownerId != system.controllerId
     val operation = world.corridor.takeIf { it.systemId == system.id }
-    var tab by rememberSaveable { mutableStateOf("Übersicht") }
+    val bodies = remember(world.bodies, system.id) { world.bodies.filter { it.systemId == system.id } }
+    var tab by rememberSaveable(system.id.value) { mutableStateOf("Übersicht") }
     val artwork = system.artwork ?: AssetId(system.id.value)
 
     if (hasArtwork(artwork)) {
@@ -559,12 +565,59 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
             eyebrow = system.region.uppercase(),
             title = system.name,
             subtitle = system.description,
-            eyebrowColor = allegianceColor(faction),
-            badge = { StatusBadge(allegianceLabel(faction), allegianceColor(faction)) },
+            eyebrowColor = accent,
+            badge = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (contested) StatusBadge("Umkämpft", Republic.Amber)
+                    StatusBadge(allegianceLabel(faction), accent)
+                }
+            },
         )
     } else {
-        DetailHeading(system.region.uppercase(), system.name, system.description, allegianceColor(faction))
-        StatusBadge(allegianceLabel(faction), allegianceColor(faction))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(Republic.Corner)
+                .background(
+                    Brush.linearGradient(
+                        listOf(accent.copy(alpha = 0.20f), Republic.Base, Republic.Oled),
+                    ),
+                )
+                .border(0.75.dp, accent.copy(alpha = 0.38f), Republic.Corner)
+                .padding(16.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Eyebrow(system.region.uppercase(), accent)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (contested) StatusBadge("Umkämpft", Republic.Amber)
+                        StatusBadge(allegianceLabel(faction), accent)
+                    }
+                }
+                Text(system.name, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+                if (system.description.isNotBlank()) {
+                    Caption(system.description, color = Republic.Paper.copy(alpha = 0.85f))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatusBadge("Besitz: ${ownerFaction.name}", Republic.Muted)
+                    if (contested) StatusBadge("Kontrolle: ${controllerFaction.name}", Republic.Red)
+                }
+            }
+        }
+    }
+
+    system.economy?.let { econ ->
+        val totalPop = econ.population.civilian + econ.population.industrial + econ.population.service
+        CompactMetricStrip(
+            listOf(
+                Triple("STRATEGIE", "${system.strategicValue}/100", accent),
+                Triple("SICHERHEIT", "${econ.security}%", conditionColor(econ.security)),
+                Triple("EINWOHNER", compactPopulation(totalPop), Republic.Paper),
+            ),
+        )
+        if (econ.shortage) {
+            StatusBadge("Aktiver Materialengpass im System", Republic.Amber)
+        }
     }
 
     if (operation != null) {
@@ -588,65 +641,137 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
     }
 
     val commanded = world.fleets.filter { world.canCommand(world.playerId, it) }
-    if (commanded.isEmpty()) Caption("Kein Verband im eigenen Befehlsbereich.")
-    commanded.forEach { fleet ->
-        when (val quote = Rules.flight(world, world.playerId, fleet.id, system.id)) {
-            is Quote.Available -> SecondaryAction(
-                label = if (commanded.size == 1) "Verband hierher beordern" else "${fleet.name} hierher beordern",
-                onClick = { open(Detail(DetailKind.COURSE, fleet.id, target = system.id)) },
-                modifier = Modifier.fillMaxWidth(),
-                icon = Glyphs.AltRoute,
-            )
-            is Quote.Blocked -> Caption("${fleet.name} · ${rejectionText(quote.reason)}")
+    if (commanded.isEmpty()) {
+        Caption("Kein Verband im eigenen Befehlsbereich.")
+    } else {
+        commanded.forEach { fleet ->
+            when (val quote = Rules.flight(world, world.playerId, fleet.id, system.id)) {
+                is Quote.Available -> SecondaryAction(
+                    label = if (commanded.size == 1) "Verband hierher beordern" else "${fleet.name} hierher beordern",
+                    onClick = { open(Detail(DetailKind.COURSE, fleet.id, target = system.id)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = Glyphs.AltRoute,
+                )
+                is Quote.Blocked -> Caption("${fleet.name} · ${rejectionText(quote.reason)}")
+            }
         }
     }
 
-    SegmentedTabs(listOf("Übersicht", "Details", "Verlauf"), tab, onSelect = { tab = it })
+    ScrollableTabs(listOf("Übersicht", "Wirtschaft & Orbit", "Verlauf"), tab, onSelect = { tab = it })
 
     when (tab) {
         "Übersicht" -> {
+            if (bodies.isNotEmpty()) {
+                RepublicSectionHeader("Lokales Sternensystem", "SCHEMATISCHE HIMMELSKÖRPER (${bodies.size})")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    bodies.take(4).forEach { body ->
+                        val bodyTint = when (body.kind) {
+                            BodyKind.STAR -> Republic.Amber
+                            BodyKind.PLANET -> accent
+                            BodyKind.MOON -> Republic.Muted
+                        }
+                        Surface(
+                            onClick = { open(Detail(DetailKind.BODY, body.id)) },
+                            modifier = Modifier.weight(1f),
+                            shape = Republic.SmallCorner,
+                            color = Republic.Base,
+                            border = BorderStroke(0.75.dp, bodyTint.copy(alpha = 0.4f)),
+                        ) {
+                            Column(
+                                Modifier.padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Box(
+                                    Modifier.size(28.dp).clip(CircleShape).background(bodyTint.copy(alpha = 0.18f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(Glyphs.Orbit, null, Modifier.size(15.dp), tint = bodyTint)
+                                }
+                                Text(body.name, style = MaterialTheme.typography.labelMedium, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(body.kind.label, style = MaterialTheme.typography.labelSmall, color = Republic.Subtle)
+                            }
+                        }
+                    }
+                }
+            }
+
             val stationed = world.fleets.filter { it.systemId == system.id && it.voyage == null }
             val yards = world.shipyards.filter { it.systemId == system.id }
             val installations = world.facilities.filter { it.systemId == system.id }
+            RepublicSectionHeader("Präsenz & Einrichtungen", "STATIONIERUNG")
             if (stationed.isEmpty() && yards.isEmpty() && installations.isEmpty()) {
                 EmptyStatePanel(Glyphs.Public, "Keine stationierten Einheiten", "Für ${system.name} sind derzeit keine Verbände oder Einrichtungen verzeichnet.")
             } else {
                 stationed.forEach { fleet -> FleetCommandCard(world, fleet, open) }
                 yards.forEach { yard -> ShipyardSummaryCard(world, yard, world.ordersByYard[yard.id], open) }
                 installations.forEach { facility ->
-                    FileLink(facility.name, facility.kind.label, Glyphs.Hub) {
-                        open(Detail(DetailKind.ORGANIZATION, facility.organizationId))
-                    }
+                    val org = world.organizationsById[facility.organizationId]
+                    RepublicRow(
+                        title = facility.name,
+                        subtitle = "${facility.kind.label} · ${org?.name.orEmpty()}",
+                        leading = org?.let { { OrganizationEmblem(it, world, size = 38) } },
+                        icon = Glyphs.Construction,
+                        tint = Republic.Mint,
+                        onClick = { open(Detail(DetailKind.ORGANIZATION, facility.organizationId)) },
+                        trailing = { RowArrow() },
+                    )
+                    RepublicHairline()
                 }
             }
         }
-        "Details" -> {
+        "Wirtschaft & Orbit" -> {
+            RepublicSectionHeader("Politische Lage", "BESITZ & KONTROLLE")
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                KeyValueRow("Besitz", world.factions.first { it.id == system.ownerId }.name)
+                KeyValueRow("Politischer Eigentümer", ownerFaction.name)
                 RepublicHairline()
-                KeyValueRow("Kontrolle", world.factions.first { it.id == system.controllerId }.name)
+                KeyValueRow("Tatsächliche Kontrolle", controllerFaction.name)
                 RepublicHairline()
                 KeyValueRow("Region", system.region)
-                world.sectors.find { it.id == system.sectorId }?.let { KeyValueRow("Sektor", it.name) }
-                KeyValueRow("Strategischer Wert", "${system.strategicValue} / 100")
-                Caption("Politische Lage, Bestände und Reisezeiten sind Szenariowerte.")
+                world.sectors.find { it.id == system.sectorId }?.let {
+                    RepublicHairline()
+                    KeyValueRow("Sektor", it.name)
+                }
+                RepublicHairline()
+                SkillBarRow("Strategische Bedeutung", system.strategicValue, accent = accent)
+                Caption("Politische Lage, Bestände und Orbitalstruktur sind spielmechanische Szenariowerte.")
                 system.reference?.let { Caption("Databank · $it") }
             }
             system.economy?.let { economy ->
-                SectionTitle("Lokale Infrastruktur")
-                KeyValueRow("Sicherheit", "${economy.security} / 100")
-                KeyValueRow("Infrastruktur", "${economy.infrastructure} / 100")
-                KeyValueRow("Zivilbevölkerung", number(economy.population.civilian))
-                KeyValueRow("Industrie", number(economy.population.industrial))
-                KeyValueRow("Dienstleistung", number(economy.population.service))
-                KeyValueRow("Vorräte", economy.stock.label().ifBlank { "Erschöpft" })
-                KeyValueRow("Ausstoß pro Monat", economy.output.label())
-                if (economy.shortage) StatusBadge("Materialengpass", Republic.Amber)
+                RepublicSectionHeader("Infrastruktur & Versorgung", "LOKALE WIRTSCHAFT")
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    SkillBarRow("Sicherheitslage", economy.security, accent = conditionColor(economy.security))
+                    RepublicHairline()
+                    SkillBarRow("Infrastruktur", economy.infrastructure, accent = Republic.Blue)
+                    RepublicHairline()
+                    Eyebrow("BEVÖLKERUNGSGRUPPEN", Republic.Muted)
+                    KeyValueRow("Zivilbevölkerung", number(economy.population.civilian))
+                    KeyValueRow("Industrie", number(economy.population.industrial))
+                    KeyValueRow("Dienstleistung", number(economy.population.service))
+                    RepublicHairline()
+                    KeyValueRow("Lagervorräte", economy.stock.label().ifBlank { "Erschöpft" })
+                    KeyValueRow("Monatsausstoß", economy.output.label().ifBlank { "—" })
+                    KeyValueRow("Monatsbedarf", economy.demand.label().ifBlank { "—" })
+                }
             }
-            val bodies = world.bodies.filter { it.systemId == system.id }
-            if (bodies.isNotEmpty()) SectionTitle("Himmelskörper")
-            bodies.forEach {
-                FileLink(it.name, it.kind.label, Glyphs.Public) { open(Detail(DetailKind.BODY, it.id)) }
+            if (bodies.isNotEmpty()) {
+                RepublicSectionHeader("Himmelskörper", "${bodies.size} OBJEKTE")
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                    bodies.forEachIndexed { idx, body ->
+                        if (idx > 0) RepublicHairline()
+                        RepublicRow(
+                            title = body.name,
+                            subtitle = body.kind.label + (body.parentId?.let { pid -> world.bodies.find { it.id == pid }?.let { " · umkreist ${it.name}" } }.orEmpty()),
+                            icon = Glyphs.Orbit,
+                            tint = if (body.kind == BodyKind.STAR) Republic.Amber else accent,
+                            onClick = { open(Detail(DetailKind.BODY, body.id)) },
+                            trailing = { RowArrow() },
+                        )
+                    }
+                }
             }
             RepublicSectionHeader("Direkte Hyperraumrouten", "VERBINDUNGEN")
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
@@ -667,20 +792,43 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
         }
         "Verlauf" -> {
             val reports = world.dispatches.filter { it.systemId == system.id }.asReversed()
-            val events = world.chronicle.searchable().filter { it.systemId == system.id }
-            events.take(15).forEach { EventLink(it, open) }
+            val events = world.chronicle.searchable().filter { it.systemId == system.id }.take(15)
             if (reports.isEmpty() && events.isEmpty()) {
                 EmptyStatePanel(Glyphs.Article, "Keine Systemberichte", "Zu ${system.name} liegen im HoloNet noch keine Meldungen vor.")
             } else {
-                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
-                    reports.take(15).forEachIndexed { idx, dispatch ->
-                        ReportRow(world, dispatch) { open(Detail(DetailKind.REPORT, dispatch.id)) }
-                        if (idx < minOf(reports.size, 15) - 1) RepublicHairline()
+                if (reports.isNotEmpty()) {
+                    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                        reports.take(12).forEachIndexed { idx, dispatch ->
+                            ReportRow(world, dispatch) { open(Detail(DetailKind.REPORT, dispatch.id)) }
+                            if (idx < minOf(reports.size, 12) - 1) RepublicHairline()
+                        }
+                    }
+                }
+                if (events.isNotEmpty()) {
+                    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                        events.forEachIndexed { idx, event ->
+                            TimelineEntryRow(
+                                date = galacticDate(event.hour),
+                                category = event.kind.label,
+                                categoryColor = eventKindColor(event.kind),
+                                title = event.effect,
+                                subtitle = event.cause,
+                                isLast = idx == events.lastIndex,
+                                onClick = { open(Detail(DetailKind.EVENT, event.id)) },
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+private fun compactPopulation(value: Long): String = when {
+    value >= 1_000_000_000L -> "${"%.1f".format(value / 1_000_000_000.0)} Mrd."
+    value >= 1_000_000L -> "${"%.1f".format(value / 1_000_000.0)} Mio."
+    value >= 1_000L -> "${value / 1_000L} Tsd."
+    else -> value.toString()
 }
 
 @Composable
