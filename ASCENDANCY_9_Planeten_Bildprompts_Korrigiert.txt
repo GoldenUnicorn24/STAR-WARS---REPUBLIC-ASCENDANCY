@@ -1,0 +1,66 @@
+ASCENDANCY – 9 verbleibende Planeten-/Mond-Bildprompts
+
+Formatvorgaben für alle Motive:
+- 16:9, 1920x1080 oder höher
+- Motiv rechts, links ruhige dunkle Fläche für die UI
+- Klonkriegs-Epoche: keine späteren imperialen Anlagen oder Wracks
+- Jede Datei separat, keine Collage; Dateinamen exakt übernehmen
+- Bei wenig dokumentierten Welten ist die Darstellung eine künstlerische Interpretation
+- Cinematic premium hero artwork
+- Kein Text, keine UI, keine Wasserzeichen
+- Stil konsistent mit den vorhandenen ASCENDANCY-Planetenbildern
+- Hochwertige finale Ingame-Illustration
+
+1. Sullust
+Asset-ID: system.sullust
+Dateiname: system.sullust.hero.png
+Prompt:
+Volcanic industrial world with smoking calderas, black basalt continents, fiery orange lava seams, heavy ash clouds, and distant refinery lights in orbit or on the horizon. Cinematic orbit-style hero artwork, premium sci-fi realism, no text, no UI.
+
+2. Jakku
+Asset-ID: system.jakku
+Dateiname: system.jakku.hero.png
+Prompt:
+Arid desert world with endless ochre dunes, harsh sunlight, sparse rocky mesas and a small remote settlement, no Imperial or New Republic wreckage, no post-Clone-Wars structures. Cinematic wide hero artwork, premium realism, no text, no UI.
+
+3. Abregado-rae
+Asset-ID: system.abregado
+Dateiname: system.abregado.hero.png
+Prompt:
+Developed core-world style planet with blue atmosphere, orbital traffic and refined urban-industrial regions, visually distinct and elegant. Cinematic orbit-style hero artwork, premium sci-fi realism, no text, no UI.
+
+4. Aargau
+Asset-ID: system.aargau
+Dateiname: system.aargau.hero.png
+Prompt:
+Financial core world with clean luminous cities, blue-white planetary glow, refined economic hub identity and subtle orbital infrastructure. Cinematic premium hero artwork, no text, no UI.
+
+5. Sarrish
+Asset-ID: system.sarrish
+Dateiname: system.sarrish.hero.png
+Prompt:
+Remote rugged world with dramatic terrain, dry rocky continents and subdued frontier atmosphere, still visually unique and premium. Cinematic orbit-style hero artwork, no text, no UI.
+
+6. Nar Shaddaa
+Asset-ID: body.nar-shaddaa
+Dateiname: body.nar-shaddaa.hero.png
+Prompt:
+Dense vertical ecumenopolis moon at night, covered in neon-lit megacity layers, traffic streams and glowing towers under a dark atmosphere. Cinematic premium hero artwork, no text, no UI.
+
+7. Concordia
+Asset-ID: body.concordia
+Dateiname: body.concordia.hero.png
+Prompt:
+Mandalorian moon with rugged forested mountains, grey rock outcrops and discreet abandoned mining structures and a cold martial atmosphere. Cinematic premium hero artwork, no text, no UI.
+
+8. Rori
+Asset-ID: body.rori
+Dateiname: body.rori.hero.png
+Prompt:
+Natural moon with softer Naboo-adjacent identity, green-brown wetlands, dense swamp forests, mist and meandering waterways, distinct from Naboo itself. Cinematic premium hero artwork, no text, no UI.
+
+9. Forest Moon of Endor
+Asset-ID: body.forest-moon
+Dateiname: body.forest-moon.hero.png
+Prompt:
+Lush forest moon with deep green woodlands, mist, lakes and a calm natural atmosphere, distinct from Endor system artwork. Cinematic premium hero artwork, no text, no UI.

@@ -1,0 +1,1984 @@
+{
+  "schema": 1,
+  "baseline_zip_sha256": "326dd9a2e5b7b3dbb6204d3509da5672bbcbe5948f689e8be42e1f7a1290e52b",
+  "required_baseline": [
+    {
+      "id": "body.yavin-iv",
+      "type": "planet",
+      "variant": "hero",
+      "path": "bodies/yavin-iv-hero.webp",
+      "sha256": "c58e6eeebf95485cc2a5dfef756c3aba8204295ff4173653c4dd13f9e38be3b6",
+      "width": 1664,
+      "height": 936,
+      "bytes": 281048
+    },
+    {
+      "id": "org.confederacy",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/confederacy-emblem.webp",
+      "sha256": "f60cfc04070a33e673a074b5c17027810d5c0aeaba56824039cbecf7bc625864",
+      "width": 512,
+      "height": 512,
+      "bytes": 44324
+    },
+    {
+      "id": "org.confederacy",
+      "type": "organization",
+      "variant": "hero",
+      "path": "organizations/confederacy-hero.webp",
+      "sha256": "dad7dcf9865bbb0b1954c007f15aac941c281114f09222a0716e462cb3ac553d",
+      "width": 1600,
+      "height": 900,
+      "bytes": 119558
+    },
+    {
+      "id": "org.first",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/first-emblem.webp",
+      "sha256": "f63aa642d1c897d24e4c04628c61e33c06cd1ada36d9a4807a324c1236ec4afb",
+      "width": 512,
+      "height": 512,
+      "bytes": 100442
+    },
+    {
+      "id": "org.gar",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/gar-emblem.webp",
+      "sha256": "f9909adfeb7377c5f9a50f89f245e99262a7d107998bb99710a5e08dc93e29f1",
+      "width": 512,
+      "height": 512,
+      "bytes": 85340
+    },
+    {
+      "id": "org.gar",
+      "type": "organization",
+      "variant": "hero",
+      "path": "organizations/gar-hero.webp",
+      "sha256": "18d5314c33755a2bd4b3a149062532fe2fe9d6f9b8469f18a9533abfee0b5016",
+      "width": 1600,
+      "height": 900,
+      "bytes": 188036
+    },
+    {
+      "id": "org.high-command",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/high-command-emblem.webp",
+      "sha256": "55bdec8a45c15ddd9d937d53699ca803873391ab9e2c36ed601fc42ffa84f956",
+      "width": 512,
+      "height": 512,
+      "bytes": 141968
+    },
+    {
+      "id": "org.high-command",
+      "type": "organization",
+      "variant": "hero",
+      "path": "organizations/high-command-hero.webp",
+      "sha256": "7f3a6456ff4c90a022939f7b4f65b86b538e1b42300539749b2ac50504f8a2ed",
+      "width": 1600,
+      "height": 900,
+      "bytes": 137040
+    },
+    {
+      "id": "org.intelligence",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/intelligence-emblem.webp",
+      "sha256": "bf13f7904c0c1d052331995376ab4699fa083bc94bb1b8bb0e6f1e3ca061ba95",
+      "width": 512,
+      "height": 512,
+      "bytes": 95600
+    },
+    {
+      "id": "org.jedi",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/jedi-emblem.webp",
+      "sha256": "bb48ca614709d75dc245a09d09b2be5ecbdb9fbc667b371d4f6cc302f50248c7",
+      "width": 512,
+      "height": 512,
+      "bytes": 46628
+    },
+    {
+      "id": "org.jedi",
+      "type": "organization",
+      "variant": "hero",
+      "path": "organizations/jedi-hero.webp",
+      "sha256": "cc3a1fa2fba0f02c1ac9e42663e00807b8da934a09d100d0c0d0bf3915efeab8",
+      "width": 1600,
+      "height": 900,
+      "bytes": 126068
+    },
+    {
+      "id": "org.kamino-training",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/kamino-training-emblem.webp",
+      "sha256": "8991989305a84648813001ed384cd89267256a169bb6689003dbc2a8d32e2e05",
+      "width": 512,
+      "height": 512,
+      "bytes": 103812
+    },
+    {
+      "id": "org.kdy",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/kdy-emblem.webp",
+      "sha256": "c8aab2de956439f3c7498026ce09324f1d1a5c664956bbdbbc71994aab3ce14a",
+      "width": 512,
+      "height": 512,
+      "bytes": 28912
+    },
+    {
+      "id": "org.kdy",
+      "type": "organization",
+      "variant": "hero",
+      "path": "organizations/kdy-hero.webp",
+      "sha256": "225143ee5c6188fb2f950c6198bdd3c4f5a1cddeb128318388f32a26b0be4880",
+      "width": 1600,
+      "height": 900,
+      "bytes": 173376
+    },
+    {
+      "id": "org.navy",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/navy-emblem.webp",
+      "sha256": "e086be3f856261c17d79d68198886ef312ebabcc9657fec7891a54101d42b07c",
+      "width": 512,
+      "height": 512,
+      "bytes": 80438
+    },
+    {
+      "id": "org.navy",
+      "type": "organization",
+      "variant": "hero",
+      "path": "organizations/navy-hero.webp",
+      "sha256": "24749cd4c13ff45144ab701269d10719e4a1d4cdf8b5bf9c0d0e2ddeda41189b",
+      "width": 1600,
+      "height": 900,
+      "bytes": 127802
+    },
+    {
+      "id": "org.patrol",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/patrol-emblem.webp",
+      "sha256": "a684753b0a719d3dc83bfe71ee46292b48ae1025f79f8071738be715a6ad8cdb",
+      "width": 512,
+      "height": 512,
+      "bytes": 97864
+    },
+    {
+      "id": "org.pool.01",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/pool.01-emblem.webp",
+      "sha256": "a941151844486c88dc1658d23b482c75f565342e0ed0f05b9f2878847bb57bfa",
+      "width": 512,
+      "height": 512,
+      "bytes": 91766
+    },
+    {
+      "id": "org.pool.02",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/pool.02-emblem.webp",
+      "sha256": "dc1c02c4e7e81c94e6ad90b0c3890ea4ea5fb8c73a59e8fbeff15af660da7e20",
+      "width": 512,
+      "height": 512,
+      "bytes": 94696
+    },
+    {
+      "id": "org.republic",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/republic-emblem.webp",
+      "sha256": "129a3819751d33cb6f252ca36605a83ae13383d2822cd1208ae05ea0d608dd8b",
+      "width": 512,
+      "height": 512,
+      "bytes": 35778
+    },
+    {
+      "id": "org.republic",
+      "type": "organization",
+      "variant": "hero",
+      "path": "organizations/republic-hero.webp",
+      "sha256": "510ba20a36b9df7b638ae13975e5f50d89b972eb0070f747c32cd4dbd736bb4e",
+      "width": 1600,
+      "height": 900,
+      "bytes": 194106
+    },
+    {
+      "id": "org.sector-command",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/sector-command-emblem.webp",
+      "sha256": "91c90a7b9ed83e82961c6a86b07591203f9fa6c4d49c517f1d0b2c3c769eca34",
+      "width": 512,
+      "height": 512,
+      "bytes": 68152
+    },
+    {
+      "id": "org.techno-union",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/techno-union-emblem.webp",
+      "sha256": "6114f894d8c4fe516882e18dd2464bc4a37975132527ea3c0c8d3a0a4af6d7dd",
+      "width": 512,
+      "height": 512,
+      "bytes": 88282
+    },
+    {
+      "id": "org.trade",
+      "type": "organization",
+      "variant": "emblem",
+      "path": "organizations/trade-emblem.webp",
+      "sha256": "8d5bc35992e3e26887400611b92ad647b933104fb2d0e4ddd2e54aee996f5663",
+      "width": 512,
+      "height": 512,
+      "bytes": 97968
+    },
+    {
+      "id": "portrait.bex",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/bex-thumbnail.webp",
+      "sha256": "93f5f27157773104b7d70baeead33816753dd2a6ce4995f25418539b905f5c06",
+      "width": 512,
+      "height": 512,
+      "bytes": 46266
+    },
+    {
+      "id": "portrait.keth",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/keth-thumbnail.webp",
+      "sha256": "97fefb2cb805536f43551443b87f9d2cc9dac2846f1f566945da0281f5a7fa48",
+      "width": 512,
+      "height": 512,
+      "bytes": 43244
+    },
+    {
+      "id": "portrait.mere",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/mere-thumbnail.webp",
+      "sha256": "2688eecd59f9c0194ca0fee88f8ad3175a67ca35c5f874381ddb8ff780a5e98b",
+      "width": 512,
+      "height": 512,
+      "bytes": 35368
+    },
+    {
+      "id": "portrait.mon-mothma",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/mon-mothma-thumbnail.webp",
+      "sha256": "20045f019f6a71f60bac58fef7766968f48c79d4885f2994ef54c2414bca0b18",
+      "width": 512,
+      "height": 512,
+      "bytes": 30684
+    },
+    {
+      "id": "portrait.orr",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/orr-thumbnail.webp",
+      "sha256": "1d7f94ed82291096ce4fb79b887cea454dd93d80ff00532d357d0a92b088a932",
+      "width": 512,
+      "height": 512,
+      "bytes": 36238
+    },
+    {
+      "id": "portrait.oss",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/oss-thumbnail.webp",
+      "sha256": "65c2cf66c1fd9401762869ea211fbb3cfa0fff2282db1acb359f7b526849d227",
+      "width": 512,
+      "height": 512,
+      "bytes": 31140
+    },
+    {
+      "id": "portrait.patrol",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/patrol-thumbnail.webp",
+      "sha256": "73ad4e3ac83b87f6d98303ec5782f73b55dc87006fedb1fcba8bde911a407eeb",
+      "width": 512,
+      "height": 512,
+      "bytes": 31704
+    },
+    {
+      "id": "portrait.pool.army.female.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/pool/army.female.01-thumbnail.webp",
+      "sha256": "7b8d8c2ecd1061f53b54518d9d756320cfa022bbd67cc5b7094862b721209f9f",
+      "width": 512,
+      "height": 512,
+      "bytes": 35044
+    },
+    {
+      "id": "portrait.pool.army.male.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/pool/army.male.01-thumbnail.webp",
+      "sha256": "0e3e46d821dfc1bcd5bf80ad6c4d46318151ae55ea2ca25446b9fc11c55c86b0",
+      "width": 512,
+      "height": 512,
+      "bytes": 45882
+    },
+    {
+      "id": "portrait.pool.cis.female.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/pool/cis.female.01-thumbnail.webp",
+      "sha256": "92b0fde6474d06bd8de7de8673bd9064930452b959dd18e7a8d9dffe54cf3060",
+      "width": 512,
+      "height": 512,
+      "bytes": 34218
+    },
+    {
+      "id": "portrait.pool.cis.male.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/pool/cis.male.01-thumbnail.webp",
+      "sha256": "28bca1e9f9a28ae0bffe4bd192fb0de63f90872ce5ab2dd8a1092cf24bd34014",
+      "width": 512,
+      "height": 512,
+      "bytes": 41372
+    },
+    {
+      "id": "portrait.pool.civil.female.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/pool/civil.female.01-thumbnail.webp",
+      "sha256": "6e98f7e439606fe60feb3748aa1f02a133eef0491985ef3ec915eacb7dad969d",
+      "width": 512,
+      "height": 512,
+      "bytes": 32064
+    },
+    {
+      "id": "portrait.pool.civil.male.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/pool/civil.male.01-thumbnail.webp",
+      "sha256": "2d4f70d82fb02fda5be139f4cad6101f3615aaeff565daddefcdc47c7c66a62b",
+      "width": 512,
+      "height": 512,
+      "bytes": 43192
+    },
+    {
+      "id": "portrait.pool.navy.female.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/pool/navy.female.01-thumbnail.webp",
+      "sha256": "5b4d1273d9f1617f68937dc3b9fb1dee38bda462a1804512661687e4067aca06",
+      "width": 512,
+      "height": 512,
+      "bytes": 36454
+    },
+    {
+      "id": "portrait.pool.navy.female.02",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/pool/navy.female.02-thumbnail.webp",
+      "sha256": "073231f6601d7d3c7ffbe6c8b14a94ab18106fe0f3727adf6c3320768e642661",
+      "width": 512,
+      "height": 512,
+      "bytes": 32022
+    },
+    {
+      "id": "portrait.pool.navy.female.03",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/pool/navy.female.03-thumbnail.webp",
+      "sha256": "6c2989070a7a5c73d62a69273fc2c7576739f608c91d316226f98ba7c60c5599",
+      "width": 512,
+      "height": 512,
+      "bytes": 37134
+    },
+    {
+      "id": "portrait.pool.navy.male.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/pool/navy.male.01-thumbnail.webp",
+      "sha256": "1a04ae5de463e8ccb79f7ac0e0319646296c8eba4b09c1eb642a08321ec027ea",
+      "width": 512,
+      "height": 512,
+      "bytes": 35404
+    },
+    {
+      "id": "portrait.pool.navy.male.02",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/pool/navy.male.02-thumbnail.webp",
+      "sha256": "907442b387ad8349bb88740e54dbc72d53d16ece63d8d080c2753b8c196ce35c",
+      "width": 512,
+      "height": 512,
+      "bytes": 34988
+    },
+    {
+      "id": "portrait.pool.navy.male.03",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/pool/navy.male.03-thumbnail.webp",
+      "sha256": "1008f0d6d729259fef71906e925d5f763f49a48741977d765193f461681173b3",
+      "width": 512,
+      "height": 512,
+      "bytes": 44134
+    },
+    {
+      "id": "portrait.reserve",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/reserve-thumbnail.webp",
+      "sha256": "d3c1d968c7058f13ea70c3f0a63ab78ec1b8dae4c836c15ead1299a658ad82db",
+      "width": 512,
+      "height": 512,
+      "bytes": 40182
+    },
+    {
+      "id": "portrait.rin",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/rin-thumbnail.webp",
+      "sha256": "1f7be91fd4aaeee85e55acd616513b726263aebcaa44f512ef07a69b28a3febf",
+      "width": 512,
+      "height": 512,
+      "bytes": 33762
+    },
+    {
+      "id": "portrait.sarn",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/sarn-thumbnail.webp",
+      "sha256": "013776dd0bfa8c0e94c54dc17717f4deab5e43c7fe402e19387a1bb4711fc81f",
+      "width": 512,
+      "height": 512,
+      "bytes": 33822
+    },
+    {
+      "id": "portrait.sen",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/sen-thumbnail.webp",
+      "sha256": "bdca09c4b09baa26a8a779e6496438275c74118407633e4e62a25040f358c695",
+      "width": 512,
+      "height": 512,
+      "bytes": 37260
+    },
+    {
+      "id": "portrait.supreme",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/supreme-thumbnail.webp",
+      "sha256": "7dd55472c47b1e9affebe4381603193f3db8fc9665826d13b0532f0f9519aae5",
+      "width": 512,
+      "height": 512,
+      "bytes": 34364
+    },
+    {
+      "id": "portrait.tal",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/tal-thumbnail.webp",
+      "sha256": "0d20067d8858180b5af066475f9ae50c29c452acbdece4f10f609d6bf0ce0682",
+      "width": 512,
+      "height": 512,
+      "bytes": 43768
+    },
+    {
+      "id": "portrait.thae",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/thae-thumbnail.webp",
+      "sha256": "e0d01ce9ed4302140a5af1010c18baf73b6bafd7b6d52663cbf3011e3ca5148e",
+      "width": 512,
+      "height": 512,
+      "bytes": 38248
+    },
+    {
+      "id": "portrait.vekk",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/vekk-thumbnail.webp",
+      "sha256": "29aee2df1af2d96339d412a726e7d0534fd4c73ca25680da21a006c931ef3dd1",
+      "width": 512,
+      "height": 512,
+      "bytes": 34194
+    },
+    {
+      "id": "portrait.vey",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "path": "portraits/vey-thumbnail.webp",
+      "sha256": "ae98dcb7fd72e4eea19b6ef9f3d750e8418dfc39d41d41d50d594da8afdb721b",
+      "width": 512,
+      "height": 512,
+      "bytes": 36340
+    },
+    {
+      "id": "scene.orbital-dawn",
+      "type": "scene",
+      "variant": "hero",
+      "path": "orbital-dawn.webp",
+      "sha256": "d3fdd7583094abf4298de9d7ed6dee01a70b32371afffc387b70a46a45d19934",
+      "width": 1600,
+      "height": 900,
+      "bytes": 116226
+    },
+    {
+      "id": "ship.acclamator",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/acclamator-cutout.webp",
+      "sha256": "c530ac987b0ecf00bdceeb8683b36216ae955a4361c135fedc1fbfb68b8ba41e",
+      "width": 1024,
+      "height": 576,
+      "bytes": 58472
+    },
+    {
+      "id": "ship.acclamator",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/acclamator-hero.webp",
+      "sha256": "9df8109ef3a6ee463d87339f5fbd0f27a057fc140bd2bd576a30465d55f4ab14",
+      "width": 1600,
+      "height": 900,
+      "bytes": 126512
+    },
+    {
+      "id": "ship.acclamator",
+      "type": "ship",
+      "variant": "tactical",
+      "path": "ships/acclamator-tactical.webp",
+      "sha256": "3971794d200288e99e9b893afe28010b5bf31f44e2688e090a998861ab30a08d",
+      "width": 512,
+      "height": 512,
+      "bytes": 33832
+    },
+    {
+      "id": "ship.acclamator",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/acclamator-thumbnail.webp",
+      "sha256": "74873d001c2c29599914a70ea3d0b7fa68e885e150495c1c40a59e9087eba849",
+      "width": 512,
+      "height": 288,
+      "bytes": 20218
+    },
+    {
+      "id": "ship.arc-170",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/arc-170-cutout.webp",
+      "sha256": "2323f6be8ce89e467d7f2d35100024ff16a074ce75f1289a2dc515d91d01cd0a",
+      "width": 1024,
+      "height": 576,
+      "bytes": 59910
+    },
+    {
+      "id": "ship.arc-170",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/arc-170-hero.webp",
+      "sha256": "b622e6fb45c1da9590840af34993a6f95394fbf4a2daf26beab461ce312ba64c",
+      "width": 1600,
+      "height": 900,
+      "bytes": 107264
+    },
+    {
+      "id": "ship.arc-170",
+      "type": "ship",
+      "variant": "tactical",
+      "path": "ships/arc-170-tactical.webp",
+      "sha256": "edd3c1a41c90f39895d7250ccaa25597c6f85d7d4cf4724a3f332819ed775b0a",
+      "width": 512,
+      "height": 512,
+      "bytes": 34874
+    },
+    {
+      "id": "ship.arc-170",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/arc-170-thumbnail.webp",
+      "sha256": "9323a90853bd0aa74f7bde8c2004b594455d654303d09166b139a6d392997591",
+      "width": 512,
+      "height": 288,
+      "bytes": 22300
+    },
+    {
+      "id": "ship.arquitens",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/arquitens-cutout.webp",
+      "sha256": "8f3e2ed5bad24250ecc2bba9a616caf77a9a8ff973b595aa9077a7c259bd03f5",
+      "width": 1024,
+      "height": 576,
+      "bytes": 75490
+    },
+    {
+      "id": "ship.arquitens",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/arquitens-hero.webp",
+      "sha256": "ed6c0499f19b8b6d0e39c92659c221dd799ba1814c554508ec73bff3600b7154",
+      "width": 1600,
+      "height": 900,
+      "bytes": 130774
+    },
+    {
+      "id": "ship.arquitens",
+      "type": "ship",
+      "variant": "tactical",
+      "path": "ships/arquitens-tactical.webp",
+      "sha256": "f701e6f4f29cc414666b52ade7598168381c56d68abc705ec9c959199812916b",
+      "width": 512,
+      "height": 512,
+      "bytes": 28520
+    },
+    {
+      "id": "ship.arquitens",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/arquitens-thumbnail.webp",
+      "sha256": "fd28666017e2cd40a30a6729c6a95b3e51141fbbb71578ccde391345f06c1ee6",
+      "width": 512,
+      "height": 288,
+      "bytes": 17746
+    },
+    {
+      "id": "ship.consular",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/consular-cutout.webp",
+      "sha256": "276e4dcb790ea503f23558a2435f9e6a9485c9eced5a170e97a26988080f1511",
+      "width": 1024,
+      "height": 576,
+      "bytes": 51920
+    },
+    {
+      "id": "ship.consular",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/consular-hero.webp",
+      "sha256": "8a0c76d22c9ddaeb3d2e3561b365b9b9e97b15b730f1e295c95955195b8899c5",
+      "width": 1600,
+      "height": 900,
+      "bytes": 118650
+    },
+    {
+      "id": "ship.consular",
+      "type": "ship",
+      "variant": "tactical",
+      "path": "ships/consular-tactical.webp",
+      "sha256": "7c145aa9764f67b24fae6d623af6edc783d6342efdd360afa3c5e62814c7167a",
+      "width": 512,
+      "height": 512,
+      "bytes": 31128
+    },
+    {
+      "id": "ship.consular",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/consular-thumbnail.webp",
+      "sha256": "4cedcef4ddafc45136da60b173fd03dd3b7c55cb133becbe58fbf1492cf11f6a",
+      "width": 512,
+      "height": 288,
+      "bytes": 18412
+    },
+    {
+      "id": "ship.cr90",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/cr90-cutout.webp",
+      "sha256": "b141c9cd69c7a236a0a3ee44d7d68f80510f4c9ca2426fbcba0c57f631322d21",
+      "width": 1024,
+      "height": 576,
+      "bytes": 61218
+    },
+    {
+      "id": "ship.cr90",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/cr90-hero.webp",
+      "sha256": "c9d52cba92891c2ffb8521a38ab9baabe5bb546201f9fae43914f8ccfd9512bc",
+      "width": 1600,
+      "height": 900,
+      "bytes": 125852
+    },
+    {
+      "id": "ship.cr90",
+      "type": "ship",
+      "variant": "tactical",
+      "path": "ships/cr90-tactical.webp",
+      "sha256": "46d9c9b2f9bb3ee321632aa835c7bf85cb338eccc4c57d96169bfead3f737524",
+      "width": 512,
+      "height": 512,
+      "bytes": 27246
+    },
+    {
+      "id": "ship.cr90",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/cr90-thumbnail.webp",
+      "sha256": "cb43485766edbaa19b2105ce47ab2f28f2ce72024a96813929e736d0f0ee769b",
+      "width": 512,
+      "height": 288,
+      "bytes": 20930
+    },
+    {
+      "id": "ship.hyena",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/hyena-cutout.webp",
+      "sha256": "23541ea8dd98b866a74fff5be207dffb8d9562d28b17bf7072888388a0e83ef3",
+      "width": 1024,
+      "height": 576,
+      "bytes": 90180
+    },
+    {
+      "id": "ship.hyena",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/hyena-hero.webp",
+      "sha256": "7f6f372090227e07e347687d44673fa08e4f94da19de87082a53fa77a559e60e",
+      "width": 1600,
+      "height": 900,
+      "bytes": 111228
+    },
+    {
+      "id": "ship.hyena",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/hyena-thumbnail.webp",
+      "sha256": "4d558c2e5ff7eedd8f12581ced4794fcac536087279d9efb0ae2c5d913f49ab8",
+      "width": 512,
+      "height": 288,
+      "bytes": 35648
+    },
+    {
+      "id": "ship.laat-c",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/laat-c-cutout.webp",
+      "sha256": "3cb2cea22ce4d10ee94a12ed21bead78e867dd07fbb2b80326a2b0455f5e8579",
+      "width": 1024,
+      "height": 576,
+      "bytes": 79144
+    },
+    {
+      "id": "ship.laat-c",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/laat-c-hero.webp",
+      "sha256": "f00dc3cc569d0a6cc521eaddb486e60c283090d7e1367511c571b63432f9a59d",
+      "width": 1600,
+      "height": 900,
+      "bytes": 152190
+    },
+    {
+      "id": "ship.laat-c",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/laat-c-thumbnail.webp",
+      "sha256": "261012065c6367a8ea87318b0cf651e3a0440ad203ee94484f2491da2f48c882",
+      "width": 512,
+      "height": 288,
+      "bytes": 29220
+    },
+    {
+      "id": "ship.laat-i",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/laat-i-cutout.webp",
+      "sha256": "984dd9b3cab8f450ada5516c9c6a69a229ad6e0702c29a2587d6e529773ef222",
+      "width": 1024,
+      "height": 576,
+      "bytes": 63918
+    },
+    {
+      "id": "ship.laat-i",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/laat-i-hero.webp",
+      "sha256": "5044421db62c304826376a1f2c6113540313b4f56f0768a4f57730ddc121c399",
+      "width": 1600,
+      "height": 900,
+      "bytes": 140696
+    },
+    {
+      "id": "ship.laat-i",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/laat-i-thumbnail.webp",
+      "sha256": "5da748b5fbe6e26c3e44e98ab1da8f31a72769e1bb8e19e118469c389b561bd1",
+      "width": 512,
+      "height": 288,
+      "bytes": 23650
+    },
+    {
+      "id": "ship.lucrehulk",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/lucrehulk-cutout.webp",
+      "sha256": "b9ad71e80fbf7dc44c05e3d7ff7c4e31fc0c4217e940cb3a4f0596844c404268",
+      "width": 1024,
+      "height": 576,
+      "bytes": 95838
+    },
+    {
+      "id": "ship.lucrehulk",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/lucrehulk-hero.webp",
+      "sha256": "a776125e03df28822daa76d11077d92eee97bf2b79b92815555301c0f538a143",
+      "width": 1600,
+      "height": 900,
+      "bytes": 208216
+    },
+    {
+      "id": "ship.lucrehulk",
+      "type": "ship",
+      "variant": "tactical",
+      "path": "ships/lucrehulk-tactical.webp",
+      "sha256": "e9fa004f5ff70fed7772a811f2f58273c88f757a8fce5f9429115d83759d62fc",
+      "width": 512,
+      "height": 512,
+      "bytes": 70096
+    },
+    {
+      "id": "ship.lucrehulk",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/lucrehulk-thumbnail.webp",
+      "sha256": "e4529e232f30412512fc823ee87c4d55f6010117663a940eafe367f604ba5987",
+      "width": 512,
+      "height": 288,
+      "bytes": 30366
+    },
+    {
+      "id": "ship.munificent",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/munificent-cutout.webp",
+      "sha256": "d3788daa89f8a3f9c21055d693aa37277e1cbcb4ec5c7e74a8191120bac1aa85",
+      "width": 1024,
+      "height": 576,
+      "bytes": 63006
+    },
+    {
+      "id": "ship.munificent",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/munificent-hero.webp",
+      "sha256": "84322750453609de2295c47022f456f643d361148327ab10899187cb8bed684d",
+      "width": 1600,
+      "height": 900,
+      "bytes": 137868
+    },
+    {
+      "id": "ship.munificent",
+      "type": "ship",
+      "variant": "tactical",
+      "path": "ships/munificent-tactical.webp",
+      "sha256": "21795f69d1c12aa96d6c195195d30e46f5f0e3aa1def7b24c9a348bd4369d18d",
+      "width": 512,
+      "height": 512,
+      "bytes": 24014
+    },
+    {
+      "id": "ship.munificent",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/munificent-thumbnail.webp",
+      "sha256": "e91a244e867993f6a7c4e1439bf0bc4bbd0a77d02efd46034318a50f00ef335d",
+      "width": 512,
+      "height": 288,
+      "bytes": 21276
+    },
+    {
+      "id": "ship.pelta",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/pelta-cutout.webp",
+      "sha256": "2d2ce5ad8d7717288eacf0c222d10c1ff46c6a290371307c9a5803dde233fd23",
+      "width": 1024,
+      "height": 576,
+      "bytes": 80752
+    },
+    {
+      "id": "ship.pelta",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/pelta-hero.webp",
+      "sha256": "376d10a0e045cbbdec37b7208e42ebc339f1f2f2ca77b01fb26384526a93226c",
+      "width": 1600,
+      "height": 900,
+      "bytes": 126482
+    },
+    {
+      "id": "ship.pelta",
+      "type": "ship",
+      "variant": "tactical",
+      "path": "ships/pelta-tactical.webp",
+      "sha256": "8b7751ff3edcf9e03efa89e023ab81cdd616c291d85e1630461bcff560609442",
+      "width": 512,
+      "height": 512,
+      "bytes": 37312
+    },
+    {
+      "id": "ship.pelta",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/pelta-thumbnail.webp",
+      "sha256": "958e55ee424577fbdbd08189bd9b3259e05d68368de18ce4655d0bf28741baac",
+      "width": 512,
+      "height": 288,
+      "bytes": 18490
+    },
+    {
+      "id": "ship.providence",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/providence-cutout.webp",
+      "sha256": "40297854c5bb9ba5e537a27f63a14696ac87c4f6b30e807344e4680b1d6de3bd",
+      "width": 1024,
+      "height": 576,
+      "bytes": 53984
+    },
+    {
+      "id": "ship.providence",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/providence-hero.webp",
+      "sha256": "7d9592f331721eb68806e99d106ef99dc8065c4580c4c2a1dc6c9996b8f36825",
+      "width": 1600,
+      "height": 900,
+      "bytes": 128332
+    },
+    {
+      "id": "ship.providence",
+      "type": "ship",
+      "variant": "tactical",
+      "path": "ships/providence-tactical.webp",
+      "sha256": "9c4e6b311ca0d1ae44970a9dd070899e4a9fe3c2bc322e8f6e3db2ca344b32e5",
+      "width": 512,
+      "height": 512,
+      "bytes": 20820
+    },
+    {
+      "id": "ship.providence",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/providence-thumbnail.webp",
+      "sha256": "65a43c4cfbecf657732562ec713513958cafcffe2c73dc6583a8a9ec033acbcd",
+      "width": 512,
+      "height": 288,
+      "bytes": 18276
+    },
+    {
+      "id": "ship.recusant",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/recusant-cutout.webp",
+      "sha256": "7f70e939c4f6a9d904d473c34781ce40db071037626e2cde03baee19e76ba0a8",
+      "width": 1024,
+      "height": 576,
+      "bytes": 59148
+    },
+    {
+      "id": "ship.recusant",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/recusant-hero.webp",
+      "sha256": "dcb3322f2608d24af0baca4e845dd0d343ce61f189f7fc61c53e8294f7d011ef",
+      "width": 1600,
+      "height": 900,
+      "bytes": 127802
+    },
+    {
+      "id": "ship.recusant",
+      "type": "ship",
+      "variant": "tactical",
+      "path": "ships/recusant-tactical.webp",
+      "sha256": "397f763f58e4541e0e07ba398f1d5d813f1b333da6e2902dd1c157a346a321aa",
+      "width": 512,
+      "height": 512,
+      "bytes": 24974
+    },
+    {
+      "id": "ship.recusant",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/recusant-thumbnail.webp",
+      "sha256": "f8749e0aa534b6a926c1af8404caac322ce27e1151817a4320f6667643c78e5d",
+      "width": 512,
+      "height": 288,
+      "bytes": 19828
+    },
+    {
+      "id": "ship.v-19",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/v-19-cutout.webp",
+      "sha256": "b921a538c333067b1c08a0e1fd350b5e4c643bf5f68b18d447963489ec344cac",
+      "width": 1024,
+      "height": 576,
+      "bytes": 52656
+    },
+    {
+      "id": "ship.v-19",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/v-19-hero.webp",
+      "sha256": "59b289f18c4b247b89dc88e796c7a6eabb583196b406abb39bec726dc2475430",
+      "width": 1600,
+      "height": 900,
+      "bytes": 108750
+    },
+    {
+      "id": "ship.v-19",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/v-19-thumbnail.webp",
+      "sha256": "ed359d6ad2978f65149eb882188e911e61e2068f304fcafcb584ce52fd1c5329",
+      "width": 512,
+      "height": 288,
+      "bytes": 18690
+    },
+    {
+      "id": "ship.v-wing",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/v-wing-cutout.webp",
+      "sha256": "ad5e287330d346827ff4773a47be76450b970df7d2b67c9c347fd969e02ce790",
+      "width": 1024,
+      "height": 576,
+      "bytes": 54678
+    },
+    {
+      "id": "ship.v-wing",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/v-wing-hero.webp",
+      "sha256": "222813a54adafcce7523320127ebccbe20a0fd4f02cb7a2d7fd2fabcdc1224e1",
+      "width": 1600,
+      "height": 900,
+      "bytes": 105638
+    },
+    {
+      "id": "ship.v-wing",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/v-wing-thumbnail.webp",
+      "sha256": "6fb2a0bd9b914725fd2455c08369eb5855196be3e9861d4fe478ed95481df1f3",
+      "width": 512,
+      "height": 288,
+      "bytes": 20068
+    },
+    {
+      "id": "ship.venator",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/venator-cutout.webp",
+      "sha256": "1ba1e9466e49e6ba389f667cc0ed757c1b4e95979575f77bed99a8b23b9ea758",
+      "width": 1024,
+      "height": 576,
+      "bytes": 66538
+    },
+    {
+      "id": "ship.venator",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/venator-hero.webp",
+      "sha256": "01e7c06b2babf29da1d6cfa0a899584bb342358f5e685e5a6a4a4f0fb4bb4e7e",
+      "width": 1600,
+      "height": 900,
+      "bytes": 190506
+    },
+    {
+      "id": "ship.venator",
+      "type": "ship",
+      "variant": "tactical",
+      "path": "ships/venator-tactical.webp",
+      "sha256": "ae5b8a4a227fae22e449b142dbcb6e378957a795e8d28540ee757eeff1756475",
+      "width": 512,
+      "height": 512,
+      "bytes": 25170
+    },
+    {
+      "id": "ship.venator",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/venator-thumbnail.webp",
+      "sha256": "61703c5595a1a067a0f56c8bd9500670a31c74c0e400f3c89dab5c7f1cd749e2",
+      "width": 512,
+      "height": 288,
+      "bytes": 16226
+    },
+    {
+      "id": "ship.vulture",
+      "type": "ship",
+      "variant": "cutout",
+      "path": "ships/vulture-cutout.webp",
+      "sha256": "701a6b189fd2640264855946520779e02676b50a4edb50da187617ed3ce2a9e4",
+      "width": 1024,
+      "height": 576,
+      "bytes": 84778
+    },
+    {
+      "id": "ship.vulture",
+      "type": "ship",
+      "variant": "hero",
+      "path": "ships/vulture-hero.webp",
+      "sha256": "7a1ef561c2840e5a62b400cf9387d2cf221a1b44aa992d807300497aaf33b736",
+      "width": 1600,
+      "height": 900,
+      "bytes": 102008
+    },
+    {
+      "id": "ship.vulture",
+      "type": "ship",
+      "variant": "thumbnail",
+      "path": "ships/vulture-thumbnail.webp",
+      "sha256": "126b1bae49a99bc369e23d92b150abff6ba1c6f66fefe00cee64f26afd2ef56d",
+      "width": 512,
+      "height": 288,
+      "bytes": 36312
+    },
+    {
+      "id": "system.alderaan",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/alderaan-hero.webp",
+      "sha256": "3ca423d778303aba07931c0f68839c9542d69373ada3947ffc80c2679c6e4de1",
+      "width": 1664,
+      "height": 936,
+      "bytes": 334192
+    },
+    {
+      "id": "system.anaxes",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/anaxes-hero.webp",
+      "sha256": "53d80406b66e156ba452ffeb19978bc032989fd237b4b59d3b7c3bfba50cf102",
+      "width": 1600,
+      "height": 900,
+      "bytes": 213524
+    },
+    {
+      "id": "system.anoat",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/anoat-hero.webp",
+      "sha256": "80593cfe87d76d1f9730e953fa08fdaa5240152eadcd23dacc18476a70b03ad3",
+      "width": 1664,
+      "height": 936,
+      "bytes": 407440
+    },
+    {
+      "id": "system.atollon",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/atollon-hero.webp",
+      "sha256": "bb57e252d4dac1b13e94ab7998556b4f0d529b8f215f43e760ad5a84113c0b5c",
+      "width": 1664,
+      "height": 936,
+      "bytes": 518372
+    },
+    {
+      "id": "system.bakura",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/bakura-hero.webp",
+      "sha256": "6e77a3d998a2561f94b82c56caa83aab21a8ea6eba8f56b5ced273e7f9f3a0de",
+      "width": 1664,
+      "height": 936,
+      "bytes": 387614
+    },
+    {
+      "id": "system.bespin",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/bespin-hero.webp",
+      "sha256": "61bb532a8d13b3fc8e0ef6fb746a2b2e7ae17544a52852afd2af0c9322d29f48",
+      "width": 1664,
+      "height": 936,
+      "bytes": 136612
+    },
+    {
+      "id": "system.bothawui",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/bothawui-hero.webp",
+      "sha256": "c6e8e156f91a54d7b8d7fb6d566282b04e4350ec94c399dd70c181ce6e4f177c",
+      "width": 1600,
+      "height": 900,
+      "bytes": 152922
+    },
+    {
+      "id": "system.brentaal",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/brentaal-hero.webp",
+      "sha256": "7853bc7a2bb7bcd649ea207cbe24e2cb5ca4f93574401402b5f290be95da2ea5",
+      "width": 1664,
+      "height": 936,
+      "bytes": 321332
+    },
+    {
+      "id": "system.cato-neimoidia",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/cato-neimoidia-hero.webp",
+      "sha256": "5ee6d4623428b170ca3028d094e5904968f74eb71891f7230c228e9176251f30",
+      "width": 1664,
+      "height": 936,
+      "bytes": 422986
+    },
+    {
+      "id": "system.celanon",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/celanon-hero.webp",
+      "sha256": "4817431aa6a14e509c3ea7d54f4da908a330953cba93f0aefdc4aebb6132e3da",
+      "width": 1664,
+      "height": 936,
+      "bytes": 259314
+    },
+    {
+      "id": "system.chandrila",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/chandrila-hero.webp",
+      "sha256": "eb1bf22e73b4f9ced2e21ae44a5d073ff644d0634dedd704be984544b700627b",
+      "width": 1664,
+      "height": 936,
+      "bytes": 305718
+    },
+    {
+      "id": "system.christophsis",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/christophsis-hero.webp",
+      "sha256": "5a248818887458777286572e4581dec691e1a213db77002b76d8531ec7f50037",
+      "width": 1600,
+      "height": 900,
+      "bytes": 178700
+    },
+    {
+      "id": "system.columex",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/columex-hero.webp",
+      "sha256": "5ff0680a19a8b9821c25a49fe039a9315d22149a686261e12f40ad43ff984db9",
+      "width": 1664,
+      "height": 936,
+      "bytes": 296842
+    },
+    {
+      "id": "system.concord-dawn",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/concord-dawn-hero.webp",
+      "sha256": "657d105a194e602da5664bfdfa5ae4c29464b7f0e212732ec71dbf4a8caf1320",
+      "width": 1664,
+      "height": 936,
+      "bytes": 282384
+    },
+    {
+      "id": "system.corellia",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/corellia-hero.webp",
+      "sha256": "d6b66d7bd3add860478e0a81ed1a6c025e99815f3f942d3681dbebb949be9d66",
+      "width": 1600,
+      "height": 900,
+      "bytes": 245266
+    },
+    {
+      "id": "system.coruscant",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/coruscant-hero.webp",
+      "sha256": "2252676780099f418bbd679bd004a489aeb608f8243b6707676f63664ccae0b8",
+      "width": 1600,
+      "height": 900,
+      "bytes": 316850
+    },
+    {
+      "id": "system.dantooine",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/dantooine-hero.webp",
+      "sha256": "99de57f322d0c7648555c94e41d0f4084d649959fccd1fdc35ec533679a19dd9",
+      "width": 1664,
+      "height": 936,
+      "bytes": 246768
+    },
+    {
+      "id": "system.dathomir",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/dathomir-hero.webp",
+      "sha256": "cc44277372781b0062c9f9bc7d9a6d6d8082aa4e3f9f438d52d07457264aeac0",
+      "width": 1664,
+      "height": 936,
+      "bytes": 152298
+    },
+    {
+      "id": "system.druckenwell",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/druckenwell-hero.webp",
+      "sha256": "a18600fe32eb354a4ac124872b89e674613f36de31d5ed4c4ce42c1690dac262",
+      "width": 1664,
+      "height": 936,
+      "bytes": 560716
+    },
+    {
+      "id": "system.empress-teta",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/empress-teta-hero.webp",
+      "sha256": "9fd865cd85aa8526e4624213a82de7f57cf6c6c1c7a1c2c5f07ba266c83fbd68",
+      "width": 1664,
+      "height": 936,
+      "bytes": 512850
+    },
+    {
+      "id": "system.endor",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/endor-hero.webp",
+      "sha256": "9d612d7d8f69313ef7d4e9a752849dd042a29f9d7ab9c06dfd2989d8c413ea69",
+      "width": 1664,
+      "height": 936,
+      "bytes": 273846
+    },
+    {
+      "id": "system.eriadu",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/eriadu-hero.webp",
+      "sha256": "735c18fdb87660d8f71f426a4f9960099ca7e04d06bf0c9974819b24c3934479",
+      "width": 1664,
+      "height": 936,
+      "bytes": 225452
+    },
+    {
+      "id": "system.felucia",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/felucia-hero.webp",
+      "sha256": "877b31a17bf184fe52c8836f1a9ef4e65696b3dc362a80b5252f54b02383ab90",
+      "width": 1664,
+      "height": 936,
+      "bytes": 282074
+    },
+    {
+      "id": "system.formos",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/formos-hero.webp",
+      "sha256": "967675ff76b030bdb6033500425788d5ca1acd935659ad52315d25edff38b908",
+      "width": 1664,
+      "height": 936,
+      "bytes": 191132
+    },
+    {
+      "id": "system.geonosis",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/geonosis-hero.webp",
+      "sha256": "d6cca9113c73931f8cccac70f3b39929a08cbd844a468c0afec51480561c86c3",
+      "width": 1600,
+      "height": 900,
+      "bytes": 162186
+    },
+    {
+      "id": "system.hoth",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/hoth-hero.webp",
+      "sha256": "aee9e784187bf86a9dbf8c45a88fa8a617e1c13b92d061a9414efc8bf3e91cd2",
+      "width": 1664,
+      "height": 936,
+      "bytes": 376680
+    },
+    {
+      "id": "system.ilum",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/ilum-hero.webp",
+      "sha256": "b73effb9f9271c020da721d037c4dff0e160bbf94f4586399606a4dc9a6262dd",
+      "width": 1600,
+      "height": 900,
+      "bytes": 125928
+    },
+    {
+      "id": "system.jabiim",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/jabiim-hero.webp",
+      "sha256": "eb83546e5d4c334fef6dd026f5eea1bfbde4f2f8b3206fb024d0e535b296fbb7",
+      "width": 1664,
+      "height": 936,
+      "bytes": 375862
+    },
+    {
+      "id": "system.kalevala",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/kalevala-hero.webp",
+      "sha256": "a831e34643ccabe20ec1bac9d1b191c0d7c438fa7a83098438cc06dbfa377002",
+      "width": 1664,
+      "height": 936,
+      "bytes": 351002
+    },
+    {
+      "id": "system.kamino",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/kamino-hero.webp",
+      "sha256": "204eca36dd474f1f49e9e16391dbcf98fa8028cffc14e97f328f9c82d318eb57",
+      "width": 1600,
+      "height": 900,
+      "bytes": 170394
+    },
+    {
+      "id": "system.kashyyyk",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/kashyyyk-hero.webp",
+      "sha256": "5fbbba8b4cf0e28780ea97b741c5aa7a3c738074db34bc078f88a7701d03ac27",
+      "width": 1600,
+      "height": 900,
+      "bytes": 188760
+    },
+    {
+      "id": "system.kessel",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/kessel-hero.webp",
+      "sha256": "d4f3a5fd3461f1f756c00ae46d59b00483ae9311dbd557336f6102437e008221",
+      "width": 1664,
+      "height": 936,
+      "bytes": 271918
+    },
+    {
+      "id": "system.kothlis",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/kothlis-hero.webp",
+      "sha256": "20bd8fedd13b59f384da8883bac4882b31f1dbe0df893e2ea23463eb990b2b7b",
+      "width": 1664,
+      "height": 936,
+      "bytes": 560984
+    },
+    {
+      "id": "system.kuat",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/kuat-hero.webp",
+      "sha256": "f12331d1fc8e1f735be2451c9e167a5f88adfb17e23069b544a1797856653d47",
+      "width": 1600,
+      "height": 900,
+      "bytes": 309116
+    },
+    {
+      "id": "system.malastare",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/malastare-hero.webp",
+      "sha256": "46fd5343cb1d2c951642bc1ec288dbb0cab6b03c42cbb99f7f9d223e68184c85",
+      "width": 1664,
+      "height": 936,
+      "bytes": 296692
+    },
+    {
+      "id": "system.mandalore",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/mandalore-hero.webp",
+      "sha256": "a7762376964fa4081ff95c1b5b216fb0728b21e882d0e7b24e5401229cc4e27c",
+      "width": 1600,
+      "height": 900,
+      "bytes": 261876
+    },
+    {
+      "id": "system.mimban",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/mimban-hero.webp",
+      "sha256": "c66a5f073b44abba9c34bd70b4a76e5f74069e9150c18a7e4dd7a4fe96a32e70",
+      "width": 1664,
+      "height": 936,
+      "bytes": 391470
+    },
+    {
+      "id": "system.mon-cala",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/mon-cala-hero.webp",
+      "sha256": "7436998dcbea420aea69a10d3535c05d132d4bb8e07a7abd2581ed24c0cff6b7",
+      "width": 1600,
+      "height": 900,
+      "bytes": 208498
+    },
+    {
+      "id": "system.mustafar",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/mustafar-hero.webp",
+      "sha256": "376fceb6aa58bf3b96f3b2d4d838824140f01ebf5503011b442833f308fb6a85",
+      "width": 1664,
+      "height": 936,
+      "bytes": 220876
+    },
+    {
+      "id": "system.muunilinst",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/muunilinst-hero.webp",
+      "sha256": "45881ae27b019e9344ab9744e58998ebbbd85c82821e71d0d8bbaa32abbcbcce",
+      "width": 1600,
+      "height": 900,
+      "bytes": 154462
+    },
+    {
+      "id": "system.mygeeto",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/mygeeto-hero.webp",
+      "sha256": "297c8e9ce79416a411f71c8d0de4d328cc6a28959a3fc0bf5d214b4f56e82201",
+      "width": 1600,
+      "height": 900,
+      "bytes": 163120
+    },
+    {
+      "id": "system.naboo",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/naboo-hero.webp",
+      "sha256": "568494de5bee36e3d11d71a53b049277e3d3d67a4cd849b2c882bef801b88d9f",
+      "width": 1600,
+      "height": 900,
+      "bytes": 145370
+    },
+    {
+      "id": "system.nal-hutta",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/nal-hutta-hero.webp",
+      "sha256": "9fb28649dcf8ad8f9a9f29893ee657fc304b72c3a5e855cf0dbe0c6734d83e0b",
+      "width": 1664,
+      "height": 936,
+      "bytes": 386442
+    },
+    {
+      "id": "system.neimoidia",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/neimoidia-hero.webp",
+      "sha256": "6bfa223401be6fbe9f8fdd245b0817fb940bbf63583077eaae69ee030afcd7bc",
+      "width": 1664,
+      "height": 936,
+      "bytes": 458176
+    },
+    {
+      "id": "system.onderon",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/onderon-hero.webp",
+      "sha256": "edbc34ef8ebb8b605a4ad7a51147e2902b7ff6fbf50f95e5ad4932b7a01e17d4",
+      "width": 1664,
+      "height": 936,
+      "bytes": 328206
+    },
+    {
+      "id": "system.ord-mantell",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/ord-mantell-hero.webp",
+      "sha256": "a107355adcbfca078632a5370af9a102580dc2b0d554cfd3bc314c217f21f3d9",
+      "width": 1664,
+      "height": 936,
+      "bytes": 324278
+    },
+    {
+      "id": "system.ossus",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/ossus-hero.webp",
+      "sha256": "31c6b63e2457816201f24d6c871efce50ef0f0b01a370e9bd46481ffd3928fb2",
+      "width": 1664,
+      "height": 936,
+      "bytes": 386144
+    },
+    {
+      "id": "system.polis-massa",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/polis-massa-hero.webp",
+      "sha256": "efb53e692a742ca74863f965ae51ebf5d3afb3fa3d88cc705707873c9ee93d5d",
+      "width": 1664,
+      "height": 936,
+      "bytes": 336654
+    },
+    {
+      "id": "system.ralltiir",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/ralltiir-hero.webp",
+      "sha256": "b2620ffc060dc83a151cfba2e5ecaaa1cde642a7a11515e0cc3189b1da550f84",
+      "width": 1664,
+      "height": 936,
+      "bytes": 306382
+    },
+    {
+      "id": "system.rishi",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/rishi-hero.webp",
+      "sha256": "5606daaf29a38b361259f6da226e4f82882d00840225e9623a6bde57d97f13da",
+      "width": 1664,
+      "height": 936,
+      "bytes": 351330
+    },
+    {
+      "id": "system.roche",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/roche-hero.webp",
+      "sha256": "b625fb3596aa4e3ed65d6671db1e5b0fd1d1a13bebff328eeb132be048f8058e",
+      "width": 1664,
+      "height": 936,
+      "bytes": 173984
+    },
+    {
+      "id": "system.rothana",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/rothana-hero.webp",
+      "sha256": "99abbbdaa3b296c3edf0d1c324c420c3b7a8bd579ec8ce7e96c8bbefde70f0c2",
+      "width": 1664,
+      "height": 936,
+      "bytes": 297454
+    },
+    {
+      "id": "system.ryloth",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/ryloth-hero.webp",
+      "sha256": "168243498b3eabd8a2d0f42dd45de55707ac76c2eeb5eaf69fbdf13449fbfead",
+      "width": 1600,
+      "height": 900,
+      "bytes": 125158
+    },
+    {
+      "id": "system.saleucami",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/saleucami-hero.webp",
+      "sha256": "74946fbb5066e16055d42371a2cf66934eb117b829044bf7e3ff894e3a661133",
+      "width": 1664,
+      "height": 936,
+      "bytes": 325180
+    },
+    {
+      "id": "system.serenno",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/serenno-hero.webp",
+      "sha256": "19b7631c7539d8e4001c3f00732069974cd2930729c6a5551305209e13e88fe0",
+      "width": 1664,
+      "height": 936,
+      "bytes": 317200
+    },
+    {
+      "id": "system.subterrel",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/subterrel-hero.webp",
+      "sha256": "0f5b00b3227a74e793a8bba2817cb593ec08f317ae003bbeb6fb19a04dccd69a",
+      "width": 1664,
+      "height": 936,
+      "bytes": 367818
+    },
+    {
+      "id": "system.taris",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/taris-hero.webp",
+      "sha256": "5c60cf49f791f3799ef6e5512641e5ffaf768cf57a52037709c4c4059d52242b",
+      "width": 1664,
+      "height": 936,
+      "bytes": 349040
+    },
+    {
+      "id": "system.tatooine",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/tatooine-hero.webp",
+      "sha256": "5d28d9d9c92765f5a290b824e935c5557b7f4455d6f6529a720f107ae37dd1f8",
+      "width": 1600,
+      "height": 900,
+      "bytes": 151542
+    },
+    {
+      "id": "system.thyferra",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/thyferra-hero.webp",
+      "sha256": "0ff016be7f72ba883f0273ffd3ed3f5529f7ad5d8c6f0ca37edb33bab4bf7626",
+      "width": 1664,
+      "height": 936,
+      "bytes": 340176
+    },
+    {
+      "id": "system.trandosha",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/trandosha-hero.webp",
+      "sha256": "a9b542dd737d0fab055accf233b57f17ac4ba6fa0e49780b38312bc233a2514f",
+      "width": 1664,
+      "height": 936,
+      "bytes": 302346
+    },
+    {
+      "id": "system.tython",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/tython-hero.webp",
+      "sha256": "a994e21422058dcce2658646b5f7ad63066f4a9eea41743bdd12ab2c8f16a689",
+      "width": 1664,
+      "height": 936,
+      "bytes": 507986
+    },
+    {
+      "id": "system.umbara",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/umbara-hero.webp",
+      "sha256": "8f7ca3592c65d442c6881db11f6e2048dc3e24630b98c32792ed955cf9132a78",
+      "width": 1600,
+      "height": 900,
+      "bytes": 51724
+    },
+    {
+      "id": "system.utapau",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/utapau-hero.webp",
+      "sha256": "a70d3e9d5acd2e1f50c2dad500bcf12d6ba5902959ea65293375e171c879a5e4",
+      "width": 1664,
+      "height": 936,
+      "bytes": 355654
+    },
+    {
+      "id": "system.vulpter",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/vulpter-hero.webp",
+      "sha256": "7c049a7b29ecf9b0bbdac0127372f258aaf0fb8ee8c8a76955c12558dd44e45c",
+      "width": 1600,
+      "height": 900,
+      "bytes": 126018
+    },
+    {
+      "id": "system.wayland",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/wayland-hero.webp",
+      "sha256": "df060bb75817e973df32fc06fdb26cbbd17b3dd9553ba37f6ac3b4671a266b19",
+      "width": 1664,
+      "height": 936,
+      "bytes": 291314
+    },
+    {
+      "id": "system.yavin",
+      "type": "planet",
+      "variant": "hero",
+      "path": "systems/yavin-hero.webp",
+      "sha256": "ae75608f064e7081dec505c96871e6b8fd303a98a865df1d51c638cf74a98781",
+      "width": 1664,
+      "height": 936,
+      "bytes": 151284
+    },
+    {
+      "id": "unit.aat",
+      "type": "unit",
+      "variant": "cutout",
+      "path": "units/aat-cutout.webp",
+      "sha256": "bfc748e9fb623f2ecc93deccee8cc2e246c0930c9f49a78c3fbb3d88773917ad",
+      "width": 1024,
+      "height": 576,
+      "bytes": 109698
+    },
+    {
+      "id": "unit.aat",
+      "type": "unit",
+      "variant": "hero",
+      "path": "units/aat-hero.webp",
+      "sha256": "b96cdae22eae269fc0f373b6714efe3e185d822e2ba2497cd15c12fbb6a388c6",
+      "width": 1600,
+      "height": 900,
+      "bytes": 123454
+    },
+    {
+      "id": "unit.arc-trooper",
+      "type": "unit",
+      "variant": "thumbnail",
+      "path": "units/arc-trooper-thumbnail.webp",
+      "sha256": "79ebe971e0ae9c4021c6958c2e29868befc4309299b0195caf6afa2cd768ea7c",
+      "width": 512,
+      "height": 512,
+      "bytes": 43020
+    },
+    {
+      "id": "unit.at-rt",
+      "type": "unit",
+      "variant": "hero",
+      "path": "units/at-rt-hero.webp",
+      "sha256": "981c8f21e4d1df486561fc83cf17645193333a128ecdb3cf514ea96005430c94",
+      "width": 1600,
+      "height": 900,
+      "bytes": 163868
+    },
+    {
+      "id": "unit.at-te",
+      "type": "unit",
+      "variant": "cutout",
+      "path": "units/at-te-cutout.webp",
+      "sha256": "6920571df5c086585b9c7b97b3cc2a8a8170f6f1d5125f99022bc89556c5f54f",
+      "width": 1024,
+      "height": 576,
+      "bytes": 98034
+    },
+    {
+      "id": "unit.at-te",
+      "type": "unit",
+      "variant": "hero",
+      "path": "units/at-te-hero.webp",
+      "sha256": "7f0050cf83fff2256dc016489f97608d1f71b4e2ef4d3ec3265bc429d0d30ab7",
+      "width": 1600,
+      "height": 900,
+      "bytes": 204612
+    },
+    {
+      "id": "unit.b1",
+      "type": "unit",
+      "variant": "hero",
+      "path": "units/b1-hero.webp",
+      "sha256": "cd97884427a4f99d04b58d15d69f5550c09a48ea02989dcfa21663bada5582e0",
+      "width": 1600,
+      "height": 900,
+      "bytes": 99490
+    },
+    {
+      "id": "unit.b1",
+      "type": "unit",
+      "variant": "thumbnail",
+      "path": "units/b1-thumbnail.webp",
+      "sha256": "d29b9a9969ea0e83c78c70f3c6481519cd2c77acb1010794c13653d41b1677ed",
+      "width": 512,
+      "height": 512,
+      "bytes": 52096
+    },
+    {
+      "id": "unit.b2",
+      "type": "unit",
+      "variant": "thumbnail",
+      "path": "units/b2-thumbnail.webp",
+      "sha256": "34f9634f70e0ef215dc88ebd969945becd448e882bd6080dd854f1a4630e109a",
+      "width": 512,
+      "height": 512,
+      "bytes": 46182
+    },
+    {
+      "id": "unit.clone-p1",
+      "type": "unit",
+      "variant": "hero",
+      "path": "units/clone-p1-hero.webp",
+      "sha256": "69a138bcd7940ec64637ef72c32a940b65ee63c3993c8a47632d6f73cc2fd310",
+      "width": 1600,
+      "height": 900,
+      "bytes": 110280
+    },
+    {
+      "id": "unit.clone-p1",
+      "type": "unit",
+      "variant": "thumbnail",
+      "path": "units/clone-p1-thumbnail.webp",
+      "sha256": "cdaa77eb96d30b2d0f2338c1a2fa7c47d8c47956e0586c19a9fceebf276220fc",
+      "width": 512,
+      "height": 512,
+      "bytes": 46830
+    },
+    {
+      "id": "unit.clone-p2",
+      "type": "unit",
+      "variant": "thumbnail",
+      "path": "units/clone-p2-thumbnail.webp",
+      "sha256": "14e494a9739369909d58c7e8e108c4fb522e3f2db5a95f7e5c763bd152af44c6",
+      "width": 512,
+      "height": 512,
+      "bytes": 40668
+    },
+    {
+      "id": "unit.droideka",
+      "type": "unit",
+      "variant": "thumbnail",
+      "path": "units/droideka-thumbnail.webp",
+      "sha256": "6860b7ad5474e785a2bc7d5e0c7f6178c3b6c03bc91e9b5dfebe4ae7c858c258",
+      "width": 512,
+      "height": 512,
+      "bytes": 40618
+    }
+  ],
+  "required_additions": [
+    {
+      "id": "system.sullust",
+      "variant": "hero"
+    },
+    {
+      "id": "system.jakku",
+      "variant": "hero"
+    },
+    {
+      "id": "system.abregado",
+      "variant": "hero"
+    },
+    {
+      "id": "system.aargau",
+      "variant": "hero"
+    },
+    {
+      "id": "system.sarrish",
+      "variant": "hero"
+    },
+    {
+      "id": "body.nar-shaddaa",
+      "variant": "hero"
+    },
+    {
+      "id": "body.concordia",
+      "variant": "hero"
+    },
+    {
+      "id": "body.rori",
+      "variant": "hero"
+    },
+    {
+      "id": "body.forest-moon",
+      "variant": "hero"
+    }
+  ]
+}
