@@ -79,8 +79,8 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
         if (primaryOrg != null) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 .clickable { open(Detail(DetailKind.ORGANIZATION, primaryOrg.id)) },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(organizationSealIcon(primaryOrg), null, Modifier.size(20.dp), tint = organizationAccent(primaryOrg, world))
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OrganizationEmblem(primaryOrg, world, size = 26)
                 Text(primaryOrg.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Republic.Blue)
                 RowArrow()
             }
@@ -1725,19 +1725,32 @@ internal fun BodyFile(world: WorldState, body: CelestialBody, open: (Detail) -> 
     val system = world.system(body.systemId)
     val parent = body.parentId?.let { id -> world.bodies.find { it.id == id } }
     val children = world.bodies.filter { it.parentId == body.id }
+    val catalog = ascendancy.app.art.currentArtCatalog()
+    val resolvedArt = catalog.resolveBody(body, variant = "hero")
     val tint = when (body.kind) {
         BodyKind.STAR -> Republic.Amber
         BodyKind.PLANET -> allegianceColor(world.allegiance(system))
-        BodyKind.MOON -> Republic.Muted
+        BodyKind.MOON -> Republic.Blue
     }
 
-    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow(body.kind.label.uppercase(), tint)
-            StatusBadge(system.region, Republic.Muted)
+    if (resolvedArt != null) {
+        HeroArtworkBanner(
+            assetId = resolvedArt.id,
+            eyebrow = "${body.kind.label.uppercase()} · ${system.name.uppercase()}",
+            title = body.name,
+            subtitle = "Schematischer Himmelskörper im System ${system.name} · ${system.region}",
+            eyebrowColor = tint,
+            badge = { StatusBadge(body.kind.label, tint) },
+        )
+    } else {
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Eyebrow(body.kind.label.uppercase(), tint)
+                StatusBadge(system.region, Republic.Muted)
+            }
+            Text(body.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+            Caption("Schematischer Himmelskörper innerhalb des Systems ${system.name}. Orbitalpositionen sind spielmechanisch vereinfacht.")
         }
-        Text(body.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
-        Caption("Schematischer Himmelskörper innerhalb des Systems ${system.name}. Orbitalpositionen sind spielmechanisch vereinfacht.")
     }
 
     FileLink(system.name, "Zugehöriges Sternensystem · ${system.region}", Glyphs.Public, allegianceColor(world.allegiance(system))) {
@@ -1751,9 +1764,28 @@ internal fun BodyFile(world: WorldState, body: CelestialBody, open: (Detail) -> 
     if (children.isNotEmpty()) {
         RepublicSectionHeader("Satelliten & Monde", "${children.size}")
         children.forEach { child ->
-            FileLink(child.name, child.kind.label, Glyphs.Orbit, Republic.Muted) {
-                open(Detail(DetailKind.BODY, child.id))
-            }
+            val childArt = catalog.resolveBody(child, variant = "thumbnail")
+            RepublicRow(
+                title = child.name,
+                subtitle = child.kind.label,
+                leading = if (childArt != null) {
+                    {
+                        Box(
+                            Modifier
+                                .size(48.dp, 32.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .border(0.75.dp, Republic.Line, RoundedCornerShape(8.dp)),
+                        ) {
+                            ascendancy.app.art.Artwork(childArt.id, Modifier.fillMaxSize(), variant = childArt.variant, description = child.name)
+                        }
+                    }
+                } else null,
+                icon = if (childArt == null) Glyphs.Orbit else null,
+                tint = Republic.Muted,
+                onClick = { open(Detail(DetailKind.BODY, child.id)) },
+                trailing = { RowArrow() },
+            )
+            RepublicHairline()
         }
     }
 }

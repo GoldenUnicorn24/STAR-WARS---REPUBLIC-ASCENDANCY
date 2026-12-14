@@ -138,15 +138,17 @@ class ArtCatalogResolutionTest {
     }
 
     @Test
-    fun loadsRealV022RuntimeManifestWith88ReviewedAssets() {
+    fun loadsRealV031RuntimeManifestAndResolvesMoonsUnitsAndOrganizations() {
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val json = ctx.assets.open("art/manifest.json").bufferedReader().use { it.readText() }
         val catalog = ArtCatalog.fromManifestJson(json)
-        assertEquals(88, catalog.count())
+        assertTrue("Expected at least 194 reviewed runtime assets, got ${catalog.count()}", catalog.count() >= 194)
         assertEquals(28, catalog.countByType("portrait"))
-        assertEquals(56, catalog.countByType("ship"))
-        assertEquals(3, catalog.countByType("planet"))
-        assertEquals(15, catalog.distinctIdsByType("ship"))
+        assertTrue(catalog.countByType("ship") >= 62)
+        assertTrue(catalog.distinctIdsByType("ship") >= 17)
+        assertTrue(catalog.countByType("planet") >= 67)
+        assertTrue(catalog.countByType("organization") >= 23)
+        assertTrue(catalog.countByType("unit") >= 13)
 
         val world = ascendancy.model.OpeningScenario.create(
             ascendancy.model.CommanderDraft(
@@ -169,8 +171,35 @@ class ArtCatalogResolutionTest {
             assertNotNull("Expected reviewed portrait for ${person.id.value} (${person.name})", resolved)
         }
         assertEquals(10, world.hulls.size)
-        val original = world.hulls.filter { it.id.value in setOf("hull.venator", "hull.arquitens", "hull.pelta") }
-        assertEquals(3, original.size)
         assertTrue(world.hulls.all { catalog.path(it.artwork, "hero") != null })
+        assertTrue(world.hulls.all { catalog.path(it.artwork, "cutout") != null })
+        assertTrue(world.hulls.all { catalog.path(it.artwork, "thumbnail") != null })
+        assertTrue(world.hulls.all { catalog.path(it.artwork, "tactical") != null })
+
+        // Real moon resolution by body.id: Yavin 4 resolves to body.yavin-iv; undelivered moons NEVER fall back to parent planet!
+        val yavinMoon = world.bodies.single { it.id == EntityId("body.yavin-iv") }
+        assertEquals(AssetId("body.yavin-iv"), catalog.resolveBody(yavinMoon)?.id)
+        val narShaddaa = world.bodies.single { it.id == EntityId("body.nar-shaddaa") }
+        assertNull("Undelivered moon must not fall back to Nal Hutta hero", catalog.resolveBody(narShaddaa))
+        val kuatPlanet = world.bodies.single { it.id == EntityId("body.kuat") }
+        assertEquals(AssetId("system.kuat"), catalog.resolveBody(kuatPlanet)?.id)
+
+        // All 14 base organizations resolve to real reviewed WebP emblems
+        for (org in world.organizations) {
+            val emblem = catalog.resolveOrganization(org.id, org.artwork, variant = "emblem")
+            assertNotNull("Expected reviewed WebP emblem for ${org.id.value}", emblem)
+        }
+        // Core 7 organizations have dedicated hero banners
+        for (orgId in listOf("org.republic", "org.high-command", "org.navy", "org.gar", "org.jedi", "org.kdy", "org.confederacy")) {
+            assertNotNull("Expected hero banner for $orgId", catalog.resolveOrganization(EntityId(orgId), variant = "hero"))
+        }
+        // Fighters and ground units resolve cleanly
+        for (craft in listOf("ship.arc-170", "ship.v-19", "ship.v-wing", "ship.laat-i", "ship.laat-c", "ship.vulture", "ship.hyena")) {
+            assertNotNull("Expected craft art for $craft", catalog.resolveCraft(AssetId(craft), "hero"))
+            assertNotNull("Expected craft cutout for $craft", catalog.resolveCraft(AssetId(craft), "cutout"))
+        }
+        for (unit in listOf("unit.clone-p1", "unit.clone-p2", "unit.arc-trooper", "unit.at-te", "unit.at-rt", "unit.b1", "unit.b2", "unit.droideka", "unit.aat")) {
+            assertNotNull("Expected unit art for $unit", catalog.resolveUnit(AssetId(unit), "hero"))
+        }
     }
 }

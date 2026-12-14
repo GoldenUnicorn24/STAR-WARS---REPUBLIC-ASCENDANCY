@@ -141,7 +141,7 @@ private fun Missing() {
 }
 
 @Composable
-private fun HeroArtworkBanner(
+internal fun HeroArtworkBanner(
     assetId: AssetId,
     eyebrow: String,
     title: String,
@@ -643,6 +643,7 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
     when (tab) {
         "Übersicht" -> {
             if (bodies.isNotEmpty()) {
+                val artCatalog = ascendancy.app.art.currentArtCatalog()
                 RepublicSectionHeader("Lokales Sternensystem", "SCHEMATISCHE HIMMELSKÖRPER (${bodies.size})")
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -652,8 +653,9 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
                         val bodyTint = when (body.kind) {
                             BodyKind.STAR -> Republic.Amber
                             BodyKind.PLANET -> accent
-                            BodyKind.MOON -> Republic.Muted
+                            BodyKind.MOON -> Republic.Blue
                         }
+                        val bodyArt = artCatalog.resolveBody(body, variant = "thumbnail")
                         Surface(
                             onClick = { open(Detail(DetailKind.BODY, body.id)) },
                             modifier = Modifier.weight(1f),
@@ -666,11 +668,20 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Box(
-                                    Modifier.size(28.dp).clip(CircleShape).background(bodyTint.copy(alpha = 0.18f)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(Glyphs.Orbit, null, Modifier.size(15.dp), tint = bodyTint)
+                                if (bodyArt != null) {
+                                    Box(
+                                        Modifier.size(40.dp, 28.dp).clip(RoundedCornerShape(6.dp))
+                                            .border(0.75.dp, bodyTint.copy(alpha = 0.45f), RoundedCornerShape(6.dp)),
+                                    ) {
+                                        Artwork(bodyArt.id, Modifier.fillMaxSize(), variant = bodyArt.variant, description = body.name)
+                                    }
+                                } else {
+                                    Box(
+                                        Modifier.size(28.dp).clip(CircleShape).background(bodyTint.copy(alpha = 0.18f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(Glyphs.Orbit, null, Modifier.size(15.dp), tint = bodyTint)
+                                    }
                                 }
                                 Text(body.name, style = MaterialTheme.typography.labelMedium, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(body.kind.label, style = MaterialTheme.typography.labelSmall, color = Republic.Subtle)

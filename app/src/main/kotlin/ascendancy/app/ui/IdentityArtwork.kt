@@ -102,13 +102,31 @@ internal fun FactionEmblem(
     val resolved = catalog.resolveOrganization(orgId, variant = "emblem")
     val shape = RoundedCornerShape((size * 0.3f).dp.coerceIn(6.dp, 14.dp))
 
-    if (!showMedallion && resolved == null) {
-        Icon(
-            imageVector = factionEmblemIcon(allegiance),
-            contentDescription = allegianceLabel(allegiance),
-            modifier = modifier.size(size.dp),
-            tint = accent,
-        )
+    if (!showMedallion) {
+        if (resolved != null) {
+            Artwork(
+                id = resolved.id,
+                variant = resolved.variant,
+                modifier = modifier.size(size.dp),
+                description = allegianceLabel(allegiance),
+                contentScale = ContentScale.Fit,
+                fallback = {
+                    Icon(
+                        imageVector = factionEmblemIcon(allegiance),
+                        contentDescription = allegianceLabel(allegiance),
+                        modifier = Modifier.size(size.dp),
+                        tint = accent,
+                    )
+                },
+            )
+        } else {
+            Icon(
+                imageVector = factionEmblemIcon(allegiance),
+                contentDescription = allegianceLabel(allegiance),
+                modifier = modifier.size(size.dp),
+                tint = accent,
+            )
+        }
         return
     }
 

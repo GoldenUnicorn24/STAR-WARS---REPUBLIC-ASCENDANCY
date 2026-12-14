@@ -21,11 +21,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import ascendancy.designsystem.republicMotion
-import ascendancy.model.WorldState
 import ascendancy.model.AssetId
+import ascendancy.model.BodyKind
+import ascendancy.model.CelestialBody
+import ascendancy.model.CommanderPortrait
 import ascendancy.model.EntityId
 import ascendancy.model.Person
-import ascendancy.model.CommanderPortrait
+import ascendancy.model.WorldState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -119,6 +121,52 @@ class ArtCatalog private constructor(
         val order = if (variant == "thumbnail") listOf("thumbnail", "hero") else listOf("hero", "thumbnail")
         for (v in order) {
             if (path(id, v) != null) return ResolvedArt(id, v)
+        }
+        return null
+    }
+
+    /**
+     * Resolves a celestial body illustration by its real `body.id` (e.g. `body.yavin-iv`).
+     * Moons and stars NEVER fall back to the parent system hero artwork.
+     */
+    fun resolveBody(body: CelestialBody, variant: String = "hero"): ResolvedArt? {
+        val order = if (variant == "thumbnail") listOf("thumbnail", "hero") else listOf("hero", "thumbnail")
+        val own = AssetId(body.id.value)
+        for (v in order) {
+            if (path(own, v) != null) return ResolvedArt(own, v)
+        }
+        if (body.kind == BodyKind.PLANET) {
+            val systemSlug = body.systemId.value.removePrefix("system.")
+            if (body.id.value == "body.$systemSlug") {
+                return resolvePlanet(body.systemId, variant)
+            }
+        }
+        return null
+    }
+
+    /** Resolves a ground unit or vehicle asset (`unit.*`) with clean variant fallback. */
+    fun resolveUnit(assetId: AssetId, variant: String = "hero"): ResolvedArt? {
+        val order = when (variant) {
+            "thumbnail" -> listOf("thumbnail", "cutout", "hero")
+            "cutout" -> listOf("cutout", "hero", "thumbnail")
+            else -> listOf("hero", "cutout", "thumbnail")
+        }
+        for (v in order) {
+            if (meta(assetId, v)?.type == "unit") return ResolvedArt(assetId, v)
+        }
+        return null
+    }
+
+    /** Resolves a capital ship, fighter, or gunship asset (`ship.*`) with clean variant fallback. */
+    fun resolveCraft(assetId: AssetId, variant: String = "cutout"): ResolvedArt? {
+        val order = when (variant) {
+            "hero" -> listOf("hero", "cutout", "thumbnail")
+            "thumbnail" -> listOf("thumbnail", "cutout", "hero")
+            "tactical" -> listOf("tactical", "cutout", "thumbnail")
+            else -> listOf("cutout", "thumbnail", "hero")
+        }
+        for (v in order) {
+            if (meta(assetId, v)?.type == "ship") return ResolvedArt(assetId, v)
         }
         return null
     }

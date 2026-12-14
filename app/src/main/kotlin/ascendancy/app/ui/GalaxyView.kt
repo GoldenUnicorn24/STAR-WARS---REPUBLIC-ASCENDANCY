@@ -363,6 +363,8 @@ private fun SystemPreviewOverlay(
     val yardsHere = world.shipyards.count { it.systemId == system.id }
     val contested = system.ownerId != system.controllerId
 
+    val artId = system.artwork ?: AssetId(system.id.value)
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = Republic.Corner,
@@ -371,9 +373,21 @@ private fun SystemPreviewOverlay(
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically) {
-                FactionEmblem(faction, size = 38)
+                if (hasArtwork(artId)) {
+                    Box(
+                        Modifier
+                            .size(64.dp, 42.dp)
+                            .clip(Republic.SmallCorner)
+                            .border(0.75.dp, accent.copy(alpha = 0.55f), Republic.SmallCorner),
+                    ) {
+                        Artwork(artId, Modifier.fillMaxSize(), description = "Ansicht von ${system.name}")
+                    }
+                } else {
+                    FactionEmblem(faction, size = 38)
+                }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FactionEmblem(faction, size = 14, showMedallion = false)
                         Eyebrow(system.region.uppercase(), accent)
                         if (contested) StatusBadge("Umkämpft", Republic.Amber)
                     }

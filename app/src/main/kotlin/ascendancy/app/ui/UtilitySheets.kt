@@ -321,6 +321,7 @@ private data class SearchItem(
     val orgId: EntityId? = null,
     val allegiance: Allegiance? = null,
     val hullArtwork: AssetId? = null,
+    val planetArtwork: AssetId? = null,
 )
 
 /**
@@ -334,7 +335,7 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
     val listings = remember(
         world.systems, world.bodies, world.factions, world.organizations, world.positions,
         world.people, world.fleets, world.ships, world.shipyards, world.dispatches, world.chronicle,
-        world.memberships, world.ranks, world.appointments, world.playerId, world.hulls,
+        world.memberships, world.ranks, world.appointments, world.playerId, world.hulls, model.art,
     ) {
         buildList {
             // Actions
@@ -434,11 +435,13 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
                         icon = Glyphs.Public,
                         tint = allegianceColor(alg),
                         allegiance = alg,
+                        planetArtwork = sys.artwork ?: AssetId(sys.id.value),
                     ),
                 )
             }
             // Planets & Bodies
             world.bodies.filter { it.kind != BodyKind.STAR }.forEach { body ->
+                val bodyArt = model.art.resolveBody(body, variant = "thumbnail")?.id
                 add(
                     SearchItem(
                         detail = Detail(DetailKind.BODY, body.id),
@@ -447,6 +450,7 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
                         group = SearchGroup.PLANETS,
                         icon = Glyphs.Orbit,
                         tint = Republic.Blue,
+                        planetArtwork = bodyArt,
                     ),
                 )
             }
@@ -564,6 +568,20 @@ private fun SearchResultRow(world: WorldState, item: SearchItem, select: (Detail
                     contentAlignment = Alignment.Center,
                 ) {
                     Artwork(item.hullArtwork, Modifier.fillMaxSize().padding(3.dp), variant = "thumbnail", contentScale = ContentScale.Fit)
+                }
+            }
+        }
+        item.planetArtwork != null && hasArtwork(item.planetArtwork, "hero") -> {
+            {
+                Box(
+                    Modifier
+                        .size(width = 48.dp, height = 34.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Republic.Oled)
+                        .border(0.75.dp, Republic.Hairline, RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Artwork(item.planetArtwork, Modifier.fillMaxSize(), variant = "hero", contentScale = ContentScale.Crop)
                 }
             }
         }
