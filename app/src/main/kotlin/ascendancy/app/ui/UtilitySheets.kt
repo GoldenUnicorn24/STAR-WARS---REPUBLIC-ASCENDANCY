@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import ascendancy.app.BuildConfig
 import ascendancy.app.CampaignViewModel
 import ascendancy.data.SaveKind
 import ascendancy.designsystem.*
@@ -58,7 +59,7 @@ internal fun SettingsSheet(model: CampaignViewModel) {
         }
         Caption("Systemweite Einstellungen für reduzierte Bewegung werden stets respektiert. Alle Daten bleiben offline auf diesem Gerät.")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Eyebrow("V0.1.1 · PREMIUM VISUAL", Republic.Muted)
+            Eyebrow("V${BuildConfig.VERSION_NAME} · THE LIVING GALAXY", Republic.Muted)
             Eyebrow("${model.art.count()} ASSETS GELADEN", Republic.Blue)
         }
         InlineNotice(model)

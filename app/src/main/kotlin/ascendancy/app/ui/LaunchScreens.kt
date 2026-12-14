@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ascendancy.app.BuildConfig
 import ascendancy.app.CampaignViewModel
 import ascendancy.app.art.ArtCatalog
 import ascendancy.app.art.Artwork
@@ -346,7 +347,7 @@ internal fun MainMenu(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Eyebrow("V0.1.1 · REPUBLICOS 2.0", Republic.Subtle)
+                        Eyebrow("V${BuildConfig.VERSION_NAME} · REPUBLICOS 2.0", Republic.Subtle)
                         Text(
                             "OFFLINE · LOKAL",
                             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
