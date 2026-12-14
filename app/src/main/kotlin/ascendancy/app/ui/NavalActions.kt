@@ -90,6 +90,18 @@ internal fun ShipMaintenance(world: WorldState, ship: Ship, model: CampaignViewM
         else Caption("Reparatur an einer eigenen Werft möglich.")
     }
     if (ship.systems.supply < 100) PremiumSecondaryButton("Nachversorgen", { repair = false }, Modifier.fillMaxWidth().testTag("supply"))
+    if (ship.missingCrew > 0) {
+        val crewQuote = NavalRules.crewQuote(world, world.playerId, ship.id)
+        PremiumSecondaryButton(
+            label = if (crewQuote is Quote.Available) "Besatzung ergänzen (+${ship.missingCrew} · ${crewQuote.value.label()})" else "Besatzung ergänzen",
+            onClick = {
+                model.submitNaval({}) { id, actor -> Order.ReplenishCrew(id, actor, ship.id) }
+            },
+            modifier = Modifier.fillMaxWidth().testTag("replenish_crew"),
+            enabled = crewQuote is Quote.Available && !model.busy,
+            disabledReason = (crewQuote as? Quote.Blocked)?.let { rejectionText(it.reason) },
+        )
+    }
     val fixing = repair ?: return
     if (fixing && yard == null) return
     val draft = Maintain(preview, world.playerId, ship.id, if (fixing) yard?.id else null)

@@ -394,18 +394,22 @@ class PremiumUiQaTest {
         val target = world().fleets.single { it.name == "Aurora" }.id
         pressBackButton()
         tap("Verwalten")
+        waitFor("Flotten, Fertigung und Dienstkonto")
         scrollListAndTap("Orbitalwerft Kuat")
+        waitFor("Werftplatz frei")
         clickTag("quick_order_hull.consular")
         tap("Bauauftrag verbindlich erteilen")
         settle()
-        assertTrue(world().orders.size == 1)
-        runUntil { world().orders.isEmpty() }
+        assertTrue(world().orders.any { it.hullId.value == "hull.consular" })
+        runUntil { world().orders.none { it.hullId.value == "hull.consular" } }
         val ship = world().ships.single { it.hullId.value == "hull.consular" }
         pressBackButton()
         fun openFleet(id: String) {
             val card = "fleet_card_$id"
             tag("campaign_list").performScrollToNode(hasTestTag(card))
-            tag(card).performClick()
+            tag(card).performTouchInput {
+                click(androidx.compose.ui.geometry.Offset(width * 0.25f, height * 0.25f))
+            }
             settle()
         }
         openFleet(ship.fleetId.value)
@@ -445,8 +449,8 @@ class PremiumUiQaTest {
         captureSheet("36-reparatur")
         tap("Reparatur beauftragen")
         settle()
-        assertTrue(world().orders.single().repairOf == ship.id)
-        runUntil { world().orders.isEmpty() }
+        assertTrue(world().orders.any { it.repairOf == ship.id })
+        runUntil { world().orders.none { it.repairOf == ship.id } }
         val saved = world()
         assertTrue(saved.ships.single { it.id == ship.id } == ship.copy(fleetId = target))
         compose.runOnIdle { vm.save("Werfttest") {} }
@@ -504,8 +508,12 @@ class PremiumUiQaTest {
     }
 
     private fun waitForTag(value: String, timeout: Long = 15_000) {
-        compose.waitUntil(timeout) {
-            compose.onAllNodes(hasTestTag(value) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        try {
+            compose.waitUntil(timeout) {
+                compose.onAllNodes(hasTestTag(value) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (error: ComposeTimeoutException) {
+            throw AssertionError("Fehlender Tag: $value\n${compose.onAllNodes(isRoot()).onLast().printToString(3)}", error)
         }
     }
 
@@ -515,7 +523,7 @@ class PremiumUiQaTest {
                 compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
             }
         } catch (error: ComposeTimeoutException) {
-            throw AssertionError("Fehlender Text: $text\n${compose.onRoot().printToString(3)}", error)
+            throw AssertionError("Fehlender Text: $text\n${compose.onAllNodes(isRoot()).onLast().printToString(3)}", error)
         }
     }
 
@@ -551,13 +559,79 @@ class PremiumUiQaTest {
         return compose.onNodeWithTag(value)
     }
 
+    @Test
+    @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+    fun v031MilitaryAndAssetsEndToEnd() {
+        completeNewCampaignWizard("Ari Sol")
+        waitFor("Bereit für den Einsatz")
+        waitForArtLoaded()
+
+        // 1. Fleet + Strategic Mission Sheet with live CombatForecast uncertainty range
+        tap("Einsatzverband öffnen")
+        waitFor("Stationiert")
+        capture("v031-01-flotte-412dp")
+        tag("strategic_mission").performScrollTo().performClick()
+        waitFor("EINSATZBEFEHL")
+        captureSheet("v031-02-einsatzbefehl-prognose")
+        tap("Abbrechen")
+
+        // 2. Venator Ship File with real V-19, LAAT/i, LAAT/c Hangar Squadrons
+        scrollDetailAndTap("RS Vigilanz")
+        waitFor("Hangar & Luftgruppen")
+        capture("v031-03-schiff-hangar-staffeln")
+        pressBackButton()
+        pressBackButton()
+
+        // 3. Manage -> Multi-Slot Kuat Shipyard (Ships + Staffeln Tab)
+        tap("Verwalten")
+        scrollListAndTap("Orbitalwerft Kuat")
+        waitFor("Werftplatz frei")
+        capture("v031-04-werft-kuat-multislot")
+        tap("Staffeln")
+        waitFor("V-19 Torrent")
+        capture("v031-05-werft-staffeln")
+        pressBackButton()
+
+        // 4. Manage -> Bodenkräfte (GAR Formations + Tipoca City Clone Academy)
+        tap("Bodenkräfte")
+        waitFor("1. Landungsregiment")
+        capture("v031-06-bodenkraefte-gar")
+        tap("1. Landungsregiment")
+        waitFor("Auf Flotte einschiffen")
+        capture("v031-07-gar-formation")
+        pressBackButton()
+        tap("Ausbildungszentrum Tipoca City")
+        waitFor("Klonsoldaten Phase I")
+        capture("v031-08-kamino-ausbildung")
+        pressBackButton()
+
+        // 5. Real Moon Dossier (body.yavin-iv) via Universal Search
+        compose.onNodeWithContentDescription("Suche und Befehle").performClick()
+        waitFor("UNIVERSALE SUCHE")
+        tap("Planeten")
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("Yavin 4")
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("Yavin 4", substring = true)
+                .filter(hasClickAction() and !hasSetTextAction())
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onAllNodesWithText("Yavin 4", substring = true)
+            .filter(hasClickAction() and !hasSetTextAction())
+            .onFirst()
+            .performClick()
+        compose.waitForIdle()
+        waitFor("Himmelskörper")
+        capture("v031-09-mond-yavin4")
+        pressBackButton()
+    }
+
     private fun captureSheet(name: String) {
         repeat(4) {
             Thread.sleep(120)
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.2.3").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.1").canonicalFile.apply { mkdirs() }
         lateinit var drawn: Bitmap
         compose.activityRule.scenario.onActivity { activity ->
             val root = activity.window.decorView.rootView
@@ -588,7 +662,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.2.3").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.1").canonicalFile.apply { mkdirs() }
         val bitmap = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }

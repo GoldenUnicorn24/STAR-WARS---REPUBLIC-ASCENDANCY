@@ -521,7 +521,8 @@ private fun StarChartMap(
     val fleetSystems = world.fleets.filter { it.voyage == null }.map { it.systemId }.toSet()
     val yardSystems = world.shipyards.map { it.systemId }.toSet()
     val baseSystems = world.facilities.map { it.systemId }.toSet()
-    val crisisSystems = world.systems.filter { it.economy?.shortage == true }.map { it.id }.toMutableSet()
+    val conflictSystems = (world.battles.map { it.systemId } + world.groundOperations.map { it.systemId }).toSet()
+    val crisisSystems = (world.systems.filter { it.economy?.shortage == true || it.occupied }.map { it.id } + conflictSystems).toMutableSet()
     if (world.corridor.status == CorridorStatus.DISRUPTED) crisisSystems += world.corridor.systemId
     val targetFocus = world.systemsById[selected] ?: world.systemsById[world.player.locationId]
     val moving = world.fleets.filter { it.voyage != null }

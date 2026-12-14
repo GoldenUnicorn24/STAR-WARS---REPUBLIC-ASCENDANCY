@@ -114,9 +114,9 @@ internal fun ControlCenterSheet(
 
         CompactMetricStrip(
             listOf(
-                Triple("GRAFIKEN", "${model.art.count()} aktiv", Republic.Blue),
-                Triple("PORTRÄTS", "$portraitCount aktiv", Republic.Mint),
-                Triple("SCHIFFE", "$shipClasses Kl. · $planetCount Pl.", Republic.Paper),
+                Triple("GRAFIKEN", "${model.art.count()} WebP", Republic.Blue),
+                Triple("FLOTTE/EINH.", "$shipClasses Kl. · ${model.art.distinctIdsByType("unit")} Einh.", Republic.Mint),
+                Triple("WELTEN/ORGS", "$planetCount Pl. · ${model.art.distinctIdsByType("organization")} Org.", Republic.Paper),
             ),
         )
     }
@@ -127,9 +127,11 @@ internal fun SettingsSheet(model: CampaignViewModel) {
     val portraitCount = model.art.countByType("portrait")
     val shipAssets = model.art.countByType("ship")
     val planetCount = model.art.countByType("planet")
+    val unitCount = model.art.countByType("unit")
+    val orgCount = model.art.countByType("organization")
 
     SheetColumn {
-        Eyebrow("REPUBLICOS 5.0 · PILOT")
+        Eyebrow("REPUBLICOS 5.0 · MILITARY PREMIUM")
         Text("Einstellungen", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
             PremiumSwitchRow(
@@ -143,7 +145,7 @@ internal fun SettingsSheet(model: CampaignViewModel) {
             RepublicHairline()
             PremiumSwitchRow(
                 title = "Automatische Krisenpause",
-                subtitle = "Hält die Spielzeit bei einer akuten Versorgungsstörung an.",
+                subtitle = "Hält die Spielzeit bei Versorgungsstörungen oder Gefechtskontakt an.",
                 checked = model.crisisPause,
                 onCheckedChange = model::toggleCrisisPause,
                 icon = Glyphs.WarningAmber,
@@ -167,16 +169,16 @@ internal fun SettingsSheet(model: CampaignViewModel) {
             CompactMetricStrip(
                 listOf(
                     Triple("GESAMT", "${model.art.count()} WebP", Republic.Paper),
-                    Triple("PORTRÄTS", "$portraitCount", Republic.Mint),
-                    Triple("SCHIFFE / PL.", "$shipAssets / $planetCount", Republic.Blue),
+                    Triple("SCHIFFE / E.", "$shipAssets / $unitCount", Republic.Blue),
+                    Triple("PL. / ORG / P.", "$planetCount / $orgCount / $portraitCount", Republic.Mint),
                 ),
             )
             Caption("Systemweite Einstellungen für reduzierte Bewegung werden stets respektiert. Alle Spielstände und Grafiken bleiben vollständig offline auf diesem Gerät.")
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Eyebrow("V${BuildConfig.VERSION_NAME} · PREMIUM EXPERIENCE", Republic.Muted)
-            Eyebrow("SAVE-FORMAT 4", Republic.Subtle)
+            Eyebrow("V${BuildConfig.VERSION_NAME} · MILITARY PREMIUM", Republic.Muted)
+            Eyebrow("SAVE-FORMAT 5", Republic.Subtle)
         }
         InlineNotice(model)
     }
@@ -344,7 +346,24 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
             add(SearchItem(Detail(DetailKind.CHRONICLE), "Chronik durchsuchen", "Aktion · Weltgeschichte", SearchGroup.ACTIONS, Glyphs.History, Republic.Blue))
             add(SearchItem(Detail(DetailKind.PERSON, world.playerId), "Eigene Personalakte", "Aktion · Rang, Skills & Beziehungen", SearchGroup.ACTIONS, Glyphs.Badge, Republic.Blue, personId = world.playerId))
             world.shipyards.forEach {
-                add(SearchItem(Detail(DetailKind.YARD, it.id), it.name, "Aktion · Werft & Produktion", SearchGroup.ACTIONS, Glyphs.Construction, Republic.Amber))
+                add(SearchItem(Detail(DetailKind.YARD, it.id), it.name, "Aktion · Werft & Produktion (${it.slots} Plätze)", SearchGroup.ACTIONS, Glyphs.Construction, Republic.Amber))
+            }
+            world.facilities.filter { it.kind in setOf(FacilityKind.ACADEMY, FacilityKind.FOUNDRY) }.forEach { fac ->
+                add(SearchItem(Detail(DetailKind.TRAINING, fac.id), fac.name, "Aktion · ${fac.kind.label} (${world.system(fac.systemId).name})", SearchGroup.ACTIONS, Glyphs.Shield, Republic.Crimson))
+            }
+            world.groundFormations.forEach { formation ->
+                val alg = world.factions.first { it.id == formation.factionId }.allegiance
+                add(
+                    SearchItem(
+                        detail = Detail(DetailKind.FORMATION, formation.id),
+                        title = formation.name,
+                        subtitle = "${formation.tier.label} · ${number(formation.manpower.toLong())} Personal · ${world.system(formation.systemId).name}",
+                        group = SearchGroup.FLEETS,
+                        icon = Glyphs.Flag,
+                        tint = allegianceColor(alg),
+                        allegiance = alg,
+                    ),
+                )
             }
             // Factions (links to root organization or organizations browser)
             world.factions.forEach { faction ->
