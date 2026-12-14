@@ -99,14 +99,24 @@ internal data class Brief(
     val senderId: EntityId?,
 )
 
+internal fun WorldState.fleetCommander(fleet: Fleet): Person? {
+    val organization = fleet.organizationId ?: return null
+    val post = positions.singleOrNull { it.organizationId == organization && it.kind == PositionKind.LEAD } ?: return null
+    val holder = appointmentsByPosition[post.id] ?: return null
+    return peopleById[holder.personId]
+}
+
 internal fun WorldState.brief(report: Dispatch): Brief {
     val destination = report.systemId?.let { system(it).name }.orEmpty()
     val fleet = fleets.find { it.id == report.subjectId }
-    val fleetName = fleet?.name.orEmpty()
-    val fleetCommanderId = fleet?.let { f ->
-        ships.firstOrNull { it.fleetId == f.id && it.commanderId != null }?.commanderId
-    }
+    val fleetName = report.detail ?: fleet?.name.orEmpty()
+    val fleetCommanderId = fleet?.let { fleetCommander(it)?.id }
+    val yardSupervisor = shipyards.singleOrNull { it.systemId == report.systemId }?.supervisorId
     return when (report.kind) {
+        DispatchKind.NAVAL -> Brief(
+            "FLOTTENDIENST", "Militär", "Flottendienst · $destination",
+            report.detail.orEmpty(), Republic.Blue, fleetCommanderId,
+        )
         DispatchKind.BRIEFING -> Brief(
             category = "KOMMANDO",
             channel = "Militär",
@@ -121,7 +131,7 @@ internal fun WorldState.brief(report: Dispatch): Brief {
             title = "Abflug nach $destination",
             body = "$fleetName ist in den Hyperraum eingetreten. Die Treibstoffkosten wurden gebucht.",
             color = Republic.Blue,
-            senderId = fleetCommanderId ?: EntityId("person.rin"),
+            senderId = fleetCommanderId,
         )
         DispatchKind.ARRIVAL -> Brief(
             category = "FLUGLEITUNG",
@@ -129,7 +139,7 @@ internal fun WorldState.brief(report: Dispatch): Brief {
             title = "Ankunft in $destination",
             body = "$fleetName hat das Ziel erreicht und wartet auf weitere Befehle.",
             color = Republic.Mint,
-            senderId = fleetCommanderId ?: EntityId("person.rin"),
+            senderId = fleetCommanderId,
         )
         DispatchKind.ORDER -> Brief(
             category = "WERFT",
@@ -137,7 +147,7 @@ internal fun WorldState.brief(report: Dispatch): Brief {
             title = "Bauauftrag angenommen",
             body = "Die Werft${if (destination.isNotBlank()) " in $destination" else ""} hat mit der Fertigung der Klasse ${report.detail} begonnen.",
             color = Republic.Blue,
-            senderId = shipyards.find { it.systemId == report.systemId }?.supervisorId ?: EntityId("person.tal"),
+            senderId = yardSupervisor,
         )
         DispatchKind.COMMISSIONED -> Brief(
             category = "WERFT",
@@ -145,7 +155,7 @@ internal fun WorldState.brief(report: Dispatch): Brief {
             title = "Schiff in Dienst gestellt",
             body = "${ships.find { it.id == report.subjectId }?.name.orEmpty()} wurde dem Verband vor Ort in $destination zugeteilt.",
             color = Republic.Mint,
-            senderId = shipyards.find { it.systemId == report.systemId }?.supervisorId ?: EntityId("person.tal"),
+            senderId = yardSupervisor,
         )
         DispatchKind.DISRUPTION -> Brief(
             category = "DRINGEND",
@@ -180,6 +190,8 @@ internal fun WorldState.sender(report: Dispatch): Person? {
 }
 
 internal fun LedgerReason.label() = when (this) {
+    LedgerReason.RESUPPLY -> "Nachversorgung"
+    LedgerReason.REPAIR -> "Reparatur"
     LedgerReason.COMMISSION -> "Fertigung"
     LedgerReason.DEPARTURE -> "Flottenabflug"
     LedgerReason.DAILY_ALLOCATION -> "Zuteilung"

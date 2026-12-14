@@ -6,6 +6,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,9 +71,9 @@ object Republic {
     val Inset = 18.dp
     val Gap = 16.dp
     val SmallGap = 8.dp
-    val Corner = RoundedCornerShape(16.dp)
+    val Corner = RoundedCornerShape(12.dp)
     val LargeCorner = RoundedCornerShape(20.dp)
-    val SmallCorner = RoundedCornerShape(12.dp)
+    val SmallCorner = RoundedCornerShape(8.dp)
     val Pill = RoundedCornerShape(50)
 
     val TimeStyle = TextStyle(fontFamily = FontFamily.SansSerif, fontFeatureSettings = "tnum")
@@ -290,8 +294,7 @@ fun SegmentedTabs(
         modifier = modifier
             .fillMaxWidth()
             .clip(Republic.SmallCorner)
-            .background(Republic.Oled.copy(alpha = 0.65f))
-            .border(0.75.dp, Republic.Hairline, Republic.SmallCorner)
+            .background(Republic.Oled)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
@@ -300,7 +303,7 @@ fun SegmentedTabs(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 42.dp)
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(9.dp))
                     .background(if (active) Republic.Raised else Color.Transparent)
                     .clickable(role = Role.Tab) { onSelect(option) }
@@ -311,8 +314,7 @@ fun SegmentedTabs(
                     text = option,
                     style = MaterialTheme.typography.labelLarge,
                     color = if (active) Republic.Paper else Republic.Muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+
                 )
             }
         }
@@ -362,7 +364,7 @@ fun RepublicPanel(
     modifier: Modifier = Modifier,
     color: Color = Republic.Base,
     shape: Shape = Republic.Corner,
-    border: Boolean = true,
+    border: Boolean = false,
     padding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -485,30 +487,21 @@ fun ScrollableTabs(
 ) {
     val scroll = rememberScrollState()
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(scroll)
-            .clip(Republic.SmallCorner)
-            .background(Republic.Oled.copy(alpha = 0.72f))
-            .border(0.75.dp, Republic.Hairline, Republic.SmallCorner)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        modifier = modifier.fillMaxWidth().horizontalScroll(scroll),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEach { option ->
             val active = option == selected
             Box(
                 modifier = Modifier
-                    .heightIn(min = 40.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(if (active) Republic.Raised else Color.Transparent)
-                    .border(
-                        width = if (active) 0.75.dp else 0.dp,
-                        color = if (active) Republic.Blue.copy(alpha = 0.45f) else Color.Transparent,
-                        shape = RoundedCornerShape(9.dp),
-                    )
-                    .clickable(role = Role.Tab) { onSelect(option) }
-                    .padding(horizontal = 13.dp, vertical = 8.dp),
+                    .heightIn(min = 48.dp)
+                    .drawBehind {
+                        if (active) drawRect(Republic.Blue, topLeft = Offset(0f, size.height - 2.dp.toPx()),
+                            size = Size(size.width, 2.dp.toPx()))
+                    }
+                    .selectable(selected = active, role = Role.Tab) { onSelect(option) }
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -534,10 +527,7 @@ fun CompactMetricStrip(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(Republic.SmallCorner)
-            .background(Republic.Base)
-            .border(0.75.dp, Republic.Hairline, Republic.SmallCorner)
-            .padding(vertical = 11.dp, horizontal = 8.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEachIndexed { index, (label, value, tint) ->
@@ -555,17 +545,15 @@ fun CompactMetricStrip(
             ) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.2.sp),
                     color = Republic.Muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+
                 )
                 Text(
                     text = value,
                     style = MaterialTheme.typography.titleMedium,
                     color = tint,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+
                 )
             }
         }
@@ -750,7 +738,7 @@ fun RelationshipAxisBar(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = Republic.Paper)
             Text(
-                "Eigene $ownValue · Gegenüber $incomingValue",
+                "→ $ownValue   ← $incomingValue",
                 style = MaterialTheme.typography.labelSmall,
                 color = Republic.Muted,
             )

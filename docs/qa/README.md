@@ -1,3 +1,7 @@
+# Visuelle QA · 0.2.3
+
+[Aufnahmen der laufenden App](v0.2.3/) · [Pilotvergleich und Flottendialoge](../PREMIUM_UI_REVIEW.md) · [Prüfbericht](../V0.2.3_TEST_REPORT.md)
+
 # Visuelle QA · V0.2.2 Premium Experience (RepublicOS 4.0)
 
 Die V0.2.2-Serie enthält **37 gerenderte PNG-Nachweise** (35 UI-Screenshots + Vorher/Nachher-Vergleichstafel + 88-Grafiken-Kontaktbogen) aus der laufenden `MainActivity` mit Jetpack Compose, Robolectric Native Graphics und Android SDK 34 (`./gradlew :app:testDebugUnitTest -DcaptureQa=true`). Die früheren Referenzserien bleiben unter [`v0.2.1/`](v0.2.1/) und [`v0.2.0/`](v0.2.0/) unverändert erhalten.

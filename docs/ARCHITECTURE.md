@@ -1,4 +1,4 @@
-# Architektur · V0.2.0
+# Architektur · V0.2.3
 
 | Modul | Verantwortung |
 | --- | --- |
@@ -17,8 +17,14 @@ Ein Command wird vollständig geprüft, bevor er einen neuen Weltzustand liefert
 
 ## Speicherformate
 
-SQLite-Schema 1, Speicherformat 3 und Szenario 2 werden unabhängig geführt. Der JSON-Umschlag trägt weiterhin SHA-256 und ein 16-MiB-Limit. Beim Laden der Formate 1 und 2 wird zuerst der alte Weltzustand geprüft. Die Migration ergänzt Orte, Personen, Mitgliedschaften, Zuständigkeiten und einen Karriere-Regelsatz. Bestehende IDs und aktive Aufträge bleiben erhalten. SQLite schreibt Sicherung der Originalbytes und neuen Autospeicher zusammen in einer Transaktion. Manuelle Altstände werden beim Wiederherstellen migriert. Beschädigte Stände bleiben für Wiederherstellung und Diagnose erhalten.
+SQLite-Schema 1, Speicherformat 4 und Szenario 2 werden unabhängig geführt. Der JSON-Umschlag trägt weiterhin SHA-256 und ein 16-MiB-Limit. Beim Laden der Formate 1 und 2 wird zuerst der alte Weltzustand geprüft. Die Migration ergänzt Orte, Personen, Mitgliedschaften, Zuständigkeiten und einen Karriere-Regelsatz. Bestehende IDs und aktive Aufträge bleiben erhalten. SQLite schreibt Sicherung der Originalbytes und neuen Autospeicher zusammen in einer Transaktion. Manuelle Altstände werden beim Wiederherstellen migriert. Beschädigte Stände bleiben für Wiederherstellung und Diagnose erhalten.
 
 Spielerbefehle und bedeutende Zeitereignisse schreiben einen unmittelbaren Autospeicher. Ruhige Zeitschritte werden in der App spätestens nach sechs Sekunden laufender Simulation sowie bei Pause und Hintergrundwechsel gespeichert. Ein abrupter Prozessverlust kann Fortschritt seit dem letzten Checkpoint kosten. Drei gültige Autospeicher rotieren weiterhin. Werft, Flotte, Person und Chronik erhalten Indizes im Bedarf ihrer jeweiligen Abfragen. Vollständige JSON-Snapshots bleiben das Austausch- und Checkpointformat.
 
 Historie wird schrittweise verdichtet. Die jüngsten 512 Weltereignisse behalten Details. Bis zu 384 ausgewählte Meilensteine bleiben als durchsuchbare Einzelereignisse erhalten. Jahreszähler fassen ältere Ereignisse zusammen. Handel und tägliche Buchungen haben eigene Fenster. Archivierte Ledger-Beträge bleiben in einer fortgeführten Summe nachvollziehbar.
+
+## 0.2.3 · Identität und Sicherung
+
+[Personenidentität](CHARACTER_IDENTITY_ARCHITECTURE.md) beschreibt den einzigen Auflösungspfad. Der Codec meldet auch Änderungen innerhalb von Format 4 über `needsBackup`. Die Slot-Vorschau liest ohne Veröffentlichung oder Speichervorgang. Die bestehende Migration und Sicherung bleiben vom SQLite-Schema unabhängig.
+
+Format 4 speichert Systeme je Schiff, Verbandsebene, beteiligte Schiffs-IDs neuer Meldungen und das optionale Reparaturziel eines Werftauftrags. Beim Lesen von Format 1–3 ergänzt der Codec fehlende Klassendefinitionen. Er übernimmt den Rumpfzustand als Startwert für anwendbare Systeme. Die Besatzung startet auf Sollstärke, der Vorrat bei 100. Laufende Reisen sind bereits bezahlt. Es erfolgt keine rückwirkende Abbuchung. Originale bleiben im Wiederherstellungsslot. Der ältere Client kann nur die alte Datei öffnen.

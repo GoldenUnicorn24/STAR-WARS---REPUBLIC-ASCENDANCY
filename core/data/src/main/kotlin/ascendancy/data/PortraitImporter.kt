@@ -20,9 +20,13 @@ object PortraitImporter {
         val info = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, info)
         require(info.outWidth in 64..16_384 && info.outHeight in 64..16_384) { "Bildgröße wird nicht unterstützt." }
+        require(info.outMimeType in setOf("image/jpeg", "image/png", "image/webp", "image/heif", "image/heic", "image/avif")) {
+            "Bildformat wird nicht unterstützt."
+        }
         var sample = 1
         val longest = maxOf(info.outWidth, info.outHeight)
         while (longest / sample > 1280) sample *= 2
+        require(minOf(info.outWidth, info.outHeight) / sample >= 32) { "Bild ist zu schmal für den Zuschnitt." }
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         val source = requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)) {
             "Das Bild konnte nicht geöffnet werden."
@@ -39,6 +43,19 @@ object PortraitImporter {
         oriented
     }
 
+    fun cropBounds(source: Bitmap, centerX: Float, centerY: Float, zoom: Float): android.graphics.Rect {
+        val clampedZoom = zoom.coerceIn(1f, 4f)
+        val baseSide = minOf(source.width, source.height).toFloat()
+        val cropSide = (baseSide / clampedZoom).roundToInt().coerceIn(32, minOf(source.width, source.height))
+        val half = cropSide / 2f
+        val cx = (centerX.coerceIn(0f, 1f) * source.width).coerceIn(half, source.width - half)
+        val cy = (centerY.coerceIn(0f, 1f) * source.height).coerceIn(half, source.height - half)
+        val left = (cx - half).roundToInt().coerceIn(0, source.width - cropSide)
+        val top = (cy - half).roundToInt().coerceIn(0, source.height - cropSide)
+
+        return android.graphics.Rect(left, top, left + cropSide, top + cropSide)
+    }
+
     /**
      * Extracts a square crop centered around normalized coordinates (centerX, centerY in 0..1)
      * with zoom (1f..4f), scales to <= 512px, strips all EXIF metadata by JPEG re-encoding.
@@ -49,16 +66,9 @@ object PortraitImporter {
         centerY: Float = 0.5f,
         zoom: Float = 1f,
     ): CommanderPortrait = withContext(Dispatchers.IO) {
-        val clampedZoom = zoom.coerceIn(1f, 4f)
-        val baseSide = minOf(source.width, source.height).toFloat()
-        val cropSide = (baseSide / clampedZoom).roundToInt().coerceIn(32, minOf(source.width, source.height))
-        val half = cropSide / 2f
-        val cx = (centerX.coerceIn(0f, 1f) * source.width).coerceIn(half, source.width - half)
-        val cy = (centerY.coerceIn(0f, 1f) * source.height).coerceIn(half, source.height - half)
-        val left = (cx - half).roundToInt().coerceIn(0, source.width - cropSide)
-        val top = (cy - half).roundToInt().coerceIn(0, source.height - cropSide)
-
-        val cropped = Bitmap.createBitmap(source, left, top, cropSide, cropSide)
+        val bounds = cropBounds(source, centerX, centerY, zoom)
+        val cropSide = bounds.width()
+        val cropped = Bitmap.createBitmap(source, bounds.left, bounds.top, cropSide, cropSide)
         val pixelSize = minOf(cropSide, 512)
         val scaled = if (cropSide == pixelSize) cropped else Bitmap.createScaledBitmap(cropped, pixelSize, pixelSize, true)
         val output = ByteArrayOutputStream()
@@ -66,6 +76,7 @@ object PortraitImporter {
         check(scaled.compress(Bitmap.CompressFormat.JPEG, 86, output))
         if (scaled !== cropped) scaled.recycle()
         if (cropped !== source) cropped.recycle()
+        require(output.size() <= 288_000) { "Porträt überschreitet das Speicherlimit." }
         CommanderPortrait(Base64.getEncoder().encodeToString(output.toByteArray()))
     }
 

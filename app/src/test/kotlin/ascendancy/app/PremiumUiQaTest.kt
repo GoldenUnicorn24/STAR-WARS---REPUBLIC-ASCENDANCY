@@ -2,7 +2,6 @@ package ascendancy.app
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -34,6 +33,112 @@ class PremiumUiQaTest {
     val chain: RuleChain = RuleChain.outerRule(cleanDbRule).around(compose)
 
     @Test
+    @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+    fun syntheticPortraitPixelsFollowCampaignAndRemoval() {
+        val activity = compose.activity
+        val vm = compose.runOnIdle { androidx.lifecycle.ViewModelProvider(activity)[CampaignViewModel::class.java] }
+        val file = File(activity.cacheDir, "synthetic.png")
+        val pattern = Bitmap.createBitmap(240, 120, Bitmap.Config.ARGB_8888)
+        fun select(color: Int, active: Boolean = true) {
+            pattern.eraseColor(color)
+            file.outputStream().use { pattern.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            compose.runOnIdle { vm.loadPortrait(android.net.Uri.fromFile(file), active) }
+            waitFor("Ausschnitt festlegen")
+        }
+        fun checkColor(expected: Int) {
+            fun images() = compose.onAllNodesWithContentDescription("Porträt von Ari Sol", useUnmergedTree = true)
+            compose.waitUntil(15_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); !vm.busy }
+            assertTrue("No saved portrait: ${vm.notice}", vm.world.value?.portrait != null)
+            try {
+                compose.waitUntil(10_000) { images().fetchSemanticsNodes().isNotEmpty() }
+            } catch (error: ComposeTimeoutException) {
+                throw AssertionError(compose.onRoot(useUnmergedTree = true).printToString(10), error)
+            }
+            compose.waitForIdle()
+            val target = images()[0]
+            if (!target.isDisplayed()) target.performScrollTo()
+            compose.waitForIdle()
+            // PixelCopy callbacks can block under Robolectric. Render the actual activity
+            // hierarchy with native graphics and sample the image node in window coordinates.
+            target.assertIsDisplayed()
+            val center = target.fetchSemanticsNode().boundsInWindow.center
+            val pixel = compose.runOnIdle {
+                val root = activity.window.decorView
+                val frame = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+                root.draw(Canvas(frame))
+                frame.getPixel(center.x.toInt(), center.y.toInt()).also { frame.recycle() }
+            }
+            for (shift in listOf(0, 8, 16)) {
+                assertTrue("Wrong portrait pixel $pixel", kotlin.math.abs(((pixel shr shift) and 255) - ((expected shr shift) and 255)) <= 5)
+            }
+        }
+        val blue = android.graphics.Color.BLUE
+        val green = android.graphics.Color.GREEN
+        completeNewCampaignWizard("Ari Sol") {
+            select(blue, active = false)
+            compose.runOnIdle { vm.confirmPortraitCrop(0.7f, 0.5f, 1.5f) }
+            compose.waitUntil(15_000) {
+                ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS)
+                !vm.busy && vm.draftPortrait != null
+            }
+        }
+        waitFor("Bereit für den Einsatz")
+        checkColor(blue)
+        tap("Profil")
+        waitFor("Dienstakte")
+        checkColor(blue)
+        select(green)
+        compose.runOnIdle { vm.discardPortraitCrop() }
+        checkColor(blue)
+        select(green)
+        compose.runOnIdle { vm.confirmPortraitCrop(0.5f, 0.5f, 1f) }
+        compose.waitUntil(15_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); !vm.busy }
+        checkColor(green)
+        tap("Heute")
+        checkColor(green)
+        compose.onNodeWithContentDescription("Suche und Befehle").performClick()
+        waitFor("UNIVERSALE SUCHE")
+        tap("Eigene Personalakte")
+        waitFor("Personalakte")
+        checkColor(green)
+        pressBackButton()
+        tap("Verwalten")
+        tag("manage_organizations").performClick()
+        scrollDetailAndTap("1. Einsatzverband")
+        waitFor("Führung & Stellvertretung")
+        checkColor(green)
+        tap("Dienstposten")
+        waitFor("Besetzt: Ari Sol")
+        checkColor(green)
+        pressBackButton()
+        pressBackButton()
+        tap("Heute")
+        tap("Einsatzverband öffnen")
+        waitFor("Stationiert")
+        checkColor(green)
+        scrollDetailAndTap("RS Vigilanz")
+        waitFor("Schiff verlegen")
+        checkColor(green)
+        pressBackButton()
+        tag("course").performScrollTo().performClick()
+        tag("pick_destination").performScrollTo().performClick()
+        tag("destination_system.vulpter").performScrollTo().performClick()
+        tag("confirm_flight").performScrollTo().performClick()
+        waitFor("Im Transit")
+        pressBackButton()
+        tap("HoloNet")
+        waitFor("Abflug nach Vulpter")
+        checkColor(green)
+        tap("Heute")
+        compose.runOnIdle { vm.clearActivePortrait() }
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithTag("monogram.person.commander", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Porträt von Ari Sol").assertDoesNotExist()
+        file.delete()
+    }
+
+    @Test
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
     fun portraitEndToEndCampaignAndScreenshots() {
         waitForTag("new_campaign")
@@ -57,6 +162,7 @@ class PremiumUiQaTest {
         capture("02c-neues-spiel-zusammenfassung")
         tag("start_campaign").performClick()
         waitFor("Bereit für den Einsatz")
+        compose.onNodeWithTag("monogram.person.commander", useUnmergedTree = true).assertIsDisplayed()
         capture("03-heute")
 
         // Compact Control Center Sheet
@@ -251,7 +357,107 @@ class PremiumUiQaTest {
         capture("27-karte-grosse-schrift")
     }
 
-    private fun completeNewCampaignWizard(name: String) {
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    fun navalCampaignThroughServiceAndRestore() {
+        completeNewCampaignWizard("Ari Sol")
+        waitFor("Bereit für den Einsatz")
+        val activity = compose.activity
+        val vm = compose.runOnIdle { androidx.lifecycle.ViewModelProvider(activity)[CampaignViewModel::class.java] }
+        fun world() = requireNotNull(vm.world.value)
+        fun settle() {
+            compose.waitUntil(15_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); !vm.busy }
+            compose.waitForIdle()
+        }
+        fun runUntil(done: () -> Boolean) {
+            compose.waitUntil(20_000) {
+                if (!done()) {
+                    if (vm.speed == 0) vm.changeSpeed(100)
+                    ShadowLooper.idleMainLooper(1_250, TimeUnit.MILLISECONDS)
+                }
+                done()
+            }
+            compose.runOnIdle { vm.changeSpeed(0) }
+            settle()
+        }
+        fun clickTag(id: String) {
+            waitForTag(id)
+            tag(id).performScrollTo().performClick()
+            settle()
+        }
+        tap("Einsatzverband öffnen")
+        clickTag("reform")
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("formation_name"))).performTextInput("Aurora")
+        captureSheet("33-flottille")
+        tap("Gründen bestätigen")
+        settle()
+        val target = world().fleets.single { it.name == "Aurora" }.id
+        pressBackButton()
+        tap("Verwalten")
+        scrollListAndTap("Orbitalwerft Kuat")
+        clickTag("quick_order_hull.consular")
+        tap("Bauauftrag verbindlich erteilen")
+        settle()
+        assertTrue(world().orders.size == 1)
+        runUntil { world().orders.isEmpty() }
+        val ship = world().ships.single { it.hullId.value == "hull.consular" }
+        pressBackButton()
+        fun openFleet(id: String) {
+            val card = "fleet_card_$id"
+            tag("campaign_list").performScrollToNode(hasTestTag(card))
+            tag(card).performClick()
+            settle()
+        }
+        openFleet(ship.fleetId.value)
+        clickTag("reform")
+        tap("Transfer")
+        scrollDetailAndTap("Aurora")
+        compose.onNode(hasText(ship.name) and hasClickAction() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+        captureSheet("34-transfer")
+        tap("Transfer bestätigen")
+        settle()
+        assertTrue(world().ships.single { it.id == ship.id }.fleetId == target)
+        pressBackButton()
+        openFleet(target.value)
+        fun travel(system: String) {
+            val fuel = world().account.balance.fuel
+            clickTag("course")
+            clickTag("pick_destination")
+            tag("destination_query").performTextInput(system)
+            tag("destination_system.$system").performClick()
+            clickTag("confirm_flight")
+            assertTrue(world().account.balance.fuel < fuel)
+            runUntil { world().fleet(target).voyage == null }
+            assertTrue(world().fleet(target).systemId.value == "system.$system")
+        }
+        travel("anaxes")
+        travel("kuat")
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.onNodeWithText("Schiffe").performScrollTo().performClick()
+        clickTag("fleet_ship_${ship.id.value}")
+        waitFor("Schiff verlegen")
+        assertTrue(world().ships.single { it.id == ship.id }.systems.supply < 100)
+        clickTag("supply")
+        captureSheet("35-versorgung")
+        tap("Vorrat auffüllen")
+        settle()
+        clickTag("repair")
+        captureSheet("36-reparatur")
+        tap("Reparatur beauftragen")
+        settle()
+        assertTrue(world().orders.single().repairOf == ship.id)
+        runUntil { world().orders.isEmpty() }
+        val saved = world()
+        assertTrue(saved.ships.single { it.id == ship.id } == ship.copy(fleetId = target))
+        compose.runOnIdle { vm.save("Werfttest") {} }
+        settle()
+        runUntil { world().hour > saved.hour }
+        compose.runOnIdle { vm.restore(vm.slots.single { it.name == "Werfttest" }) {} }
+        settle()
+        assertTrue(saved == world())
+    }
+
+    private fun completeNewCampaignWizard(name: String, portrait: () -> Unit = {}) {
         waitForTag("new_campaign")
         waitForArtLoaded()
         tag("new_campaign").performScrollTo().performClick()
@@ -263,6 +469,7 @@ class PremiumUiQaTest {
         compose.onNodeWithTag("commander_name").performScrollTo().performTextInput(name)
         tag("step_next").performClick()
         waitFor("Optionales Dienstporträt")
+        portrait()
         tag("step_next").performClick()
         waitFor("Kommandoakte prüfen")
         tag("start_campaign").performClick()
@@ -350,7 +557,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.2.2").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.2.3").canonicalFile.apply { mkdirs() }
         lateinit var drawn: Bitmap
         compose.activityRule.scenario.onActivity { activity ->
             val root = activity.window.decorView.rootView
@@ -381,18 +588,10 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.2.2").canonicalFile.apply { mkdirs() }
-        val bitmap: Bitmap = runCatching {
-            compose.onRoot(useUnmergedTree = true).captureToImage().asAndroidBitmap()
-        }.getOrElse {
-            lateinit var drawn: Bitmap
-            compose.activityRule.scenario.onActivity { activity ->
-                val root = activity.window.decorView.rootView
-                drawn = Bitmap.createBitmap(root.width.coerceAtLeast(1), root.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(drawn)
-                root.draw(canvas)
-            }
-            drawn
+        val qaDir = File("../docs/qa/v0.2.3").canonicalFile.apply { mkdirs() }
+        val bitmap = compose.runOnIdle {
+            val root = compose.activity.window.decorView.rootView
+            Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
         }
         assertTrue("Screenshot $name must have non-zero dimensions", bitmap.width > 0 && bitmap.height > 0)
         File(qaDir, "$name.png").outputStream().use { out ->

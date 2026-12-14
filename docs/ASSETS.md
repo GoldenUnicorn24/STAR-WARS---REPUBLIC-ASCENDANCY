@@ -41,3 +41,9 @@ python3 scripts/verify_assets.py
 ## 4. Rechte- & Lizenzhinweis
 
 Jeder Eintrag in `app/src/main/assets/art/manifest.json` dokumentiert Herkunft, Auflösung, Bytegröße, SHA-256 und Lizenzstatus explizit. Für sämtliche KI-generierten bzw. extern gelieferten Star-Wars-Motive gilt: **Nur zur lokalen Entwicklungsprüfung; vor jeder öffentlichen oder kommerziellen Verbreitung ist eine eigenständige Star-Wars-IP- und Rechteklärung erforderlich.**
+
+## 0.2.3 · Zuordnung
+
+Unveränderter Bestand mit 88 geprüften WebPs. Die 28 Portraits sind 16 Einzelbilder und 12 Poolbilder. Der Katalog wechselt nur die Variante derselben gespeicherten ID. Private JPEGs bleiben außerhalb von Manifest und Repository. Der lokale Importweg und die Rechtehinweise oben gelten unverändert.
+
+Zehn Klassen verwenden die bestehenden Schiffs-IDs. Acclamator, Consular, CR90, Providence, Munificent, Recusant und Lucrehulk folgen den [Werftregeln](V0.3_MILITARY_FOUNDATION.md). Die übrigen fünf Klassen bleiben für Gruppen reserviert. Eine taktische Ansicht erscheint nur bei vorhandener Variante.

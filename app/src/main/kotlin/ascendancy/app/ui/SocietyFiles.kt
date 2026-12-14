@@ -57,86 +57,36 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
     val outgoingToPerson = world.relationshipsByPerson[world.playerId].orEmpty().find { it.to == person.id }
     val incomingFromPerson = world.relationshipsByPerson[person.id].orEmpty().find { it.to == world.playerId }
 
-    // Premium Character Header
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(Republic.Corner)
-            .background(
-                Brush.linearGradient(
-                    listOf(accent.copy(alpha = 0.16f), Republic.Base, Republic.Oled),
-                ),
-            )
-            .border(0.75.dp, accent.copy(alpha = 0.32f), Republic.Corner)
-            .padding(16.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FactionEmblem(allegiance, size = 18, showMedallion = false)
-                    Eyebrow(allegianceLabel(allegiance).uppercase(), accent)
-                    if (person.knownCharacter) {
-                        StatusBadge("Kanon", Republic.Amber)
-                    } else if (isPlayer) {
-                        StatusBadge("Eigene Akte", Republic.Mint)
-                    }
-                }
-                if (primaryRank != null) {
-                    RankPlaque(
-                        level = primaryRank.level,
-                        trackColor = trackAccent(primaryRank.track),
-                        rankLabel = primaryRank.name,
-                        compact = true,
-                    )
-                }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            PersonPortrait(world, person.id, 96)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(person.name, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+                primaryRank?.let { Text(it.name, style = MaterialTheme.typography.titleMedium, color = accent) }
+                Text(activePositions.joinToString(" · ") { it.name }.ifBlank { person.duty },
+                    style = MaterialTheme.typography.bodyMedium, color = Republic.Muted)
             }
-
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PersonPortrait(
-                    person = person,
-                    uploaded = if (isPlayer) world.portrait else null,
-                    size = 74,
-                    allegiance = allegiance,
-                    track = primaryRank?.track,
-                )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(person.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
-                    Text(
-                        activePositions.firstOrNull()?.name ?: person.duty,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = accent,
-                    )
-                    val metaLine = listOfNotNull(
-                        "$age Jahre",
-                        person.pronouns.takeIf { it.isNotBlank() },
-                        location?.name,
-                    ).joinToString(" · ")
-                    Text(metaLine, style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
-                    if (primaryOrg != null) {
-                        Row(
-                            modifier = Modifier
-                                .clip(Republic.Pill)
-                                .background(Republic.Oled.copy(alpha = 0.65f))
-                                .clickable { open(Detail(DetailKind.ORGANIZATION, primaryOrg.id)) }
-                                .padding(horizontal = 9.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(organizationSealIcon(primaryOrg), null, Modifier.size(13.dp), tint = organizationAccent(primaryOrg, world))
-                            Text(primaryOrg.name, style = MaterialTheme.typography.labelSmall, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
+        }
+        val origin = world.systemsById[person.origin]?.name
+        val faction = world.factions.find { it.id == person.factionId }?.name
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FactionEmblem(allegiance, size = 20, showMedallion = false)
+            Text(listOfNotNull(faction, if (person.knownCharacter) "Kanon" else if (isPlayer) "Eigene Akte" else null)
+                .joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = Republic.Muted)
+        }
+        Caption(listOfNotNull("$age Jahre", person.gender.takeIf { it.isNotBlank() }, person.pronouns.takeIf { it.isNotBlank() },
+            origin?.let { "Aus $it" }, location?.name?.let { "Standort $it" }).joinToString(" · "))
+        if (primaryOrg != null) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .clickable { open(Detail(DetailKind.ORGANIZATION, primaryOrg.id)) },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(organizationSealIcon(primaryOrg), null, Modifier.size(20.dp), tint = organizationAccent(primaryOrg, world))
+                Text(primaryOrg.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Republic.Blue)
+                RowArrow()
             }
-
+        }
+        RepublicHairline()
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CompactMetricStrip(
                 listOf(
                     Triple("ERFAHRUNG", person.condition.experience.toString(), Republic.Blue),
@@ -218,7 +168,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                             if (pRel != null) append(" · Zuneigung ${pRel.affection} · Vertrauen ${pRel.trust}")
                         },
                         leading = {
-                            PersonPortrait(partner, null, 44, world.allegianceOf(partner), world.primaryRank(partner.id)?.track)
+                            PersonPortrait(world, partner.id, 44)
                         },
                         onClick = { open(Detail(DetailKind.PERSON, partner.id)) },
                         trailing = { RowArrow() },
@@ -462,6 +412,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                             badges.take(3).forEach { (label, color) -> StatusBadge(label, color) }
                         }
                     }
+                    Caption("Von dir zu ${person.name} →   ·   Zurück zu dir ←")
                     RelationshipAxisBar("Vertrauen", own?.trust ?: 0, theirs?.trust ?: 0, Republic.Blue)
                     RelationshipAxisBar("Sympathie", own?.sympathy ?: 0, theirs?.sympathy ?: 0, Republic.Mint)
                     RelationshipAxisBar("Respekt", own?.respect ?: 0, theirs?.respect ?: 0, Color(0xFF93A8E8))
@@ -489,11 +440,12 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                     RepublicRow(
                         title = partner.name,
                         subtitle = "${partner.duty} · ${world.systemsById[partner.locationId]?.name.orEmpty()}",
-                        leading = { PersonPortrait(partner, null, 48, world.allegianceOf(partner), world.primaryRank(partner.id)?.track) },
+                        leading = { PersonPortrait(world, partner.id, 48) },
                         onClick = { open(Detail(DetailKind.PERSON, partner.id)) },
                         trailing = { RowArrow() },
                     )
                     if (pRel != null || reverseRel != null) {
+                        Caption("Links · ${person.name} → ${partner.name}\nRechts · ${partner.name} → ${person.name}")
                         RelationshipAxisBar("Zuneigung", pRel?.affection ?: 0, reverseRel?.affection ?: 0, Color(0xFFE09CC0))
                         RelationshipAxisBar("Vertrauen", pRel?.trust ?: 0, reverseRel?.trust ?: 0, Republic.Blue)
                     }
@@ -521,7 +473,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                             title = other.name,
                             subtitle = listOfNotNull(otherOrg, other.duty).joinToString(" · "),
                             leading = {
-                                PersonPortrait(other, null, 44, world.allegianceOf(other), world.primaryRank(other.id)?.track)
+                                PersonPortrait(world, other.id, 44)
                             },
                             onClick = { open(Detail(DetailKind.PERSON, other.id)) },
                             trailing = { RowArrow() },
@@ -744,7 +696,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
             },
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                PersonPortrait(person, null, 48, allegiance, primaryRank?.track)
+                PersonPortrait(world, person.id, 48)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(activePositions.firstOrNull()?.name ?: person.duty, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
                     Caption(if (sameLocation) "Gemeinsamer Standort: ${location?.name.orEmpty()}" else "Standort: ${location?.name.orEmpty()} (anderes System)")
@@ -993,7 +945,7 @@ private fun OrganizationListRow(
     val members = world.memberships.count { it.organizationId == org.id }
     val positions = world.positions.filter { it.organizationId == org.id }
     val openPositions = positions.count { it.id !in world.appointmentsByPosition }
-    val lead = positions.firstOrNull { it.kind == PositionKind.LEAD }?.let { world.appointmentsByPosition[it.id]?.personId }?.let { world.peopleById[it] }
+    val lead = positions.singleOrNull { it.kind == PositionKind.LEAD }?.let { world.appointmentsByPosition[it.id]?.personId }?.let { world.peopleById[it] }
     val playerCommands = world.hasAuthority(world.playerId, org.id, Permission.APPOINT) ||
         org.ownerPersonId == world.playerId ||
         lead?.id == world.playerId
@@ -1131,7 +1083,7 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
                                 title = holder.name,
                                 subtitle = "${post.name} · ${positionKindLabel(post.kind)}",
                                 leading = {
-                                    PersonPortrait(holder, null, 44, world.allegianceOf(holder), world.primaryRank(holder.id)?.track)
+                                    PersonPortrait(world, holder.id, 44)
                                 },
                                 onClick = { open(Detail(DetailKind.PERSON, holder.id)) },
                                 trailing = { RowArrow() },
@@ -1154,7 +1106,7 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
                         RepublicRow(
                             title = owner.name,
                             subtitle = "Eigentümer (getrennt von operativen Führungsrechten)",
-                            leading = { PersonPortrait(owner, null, 38, world.allegianceOf(owner)) },
+                            leading = { PersonPortrait(world, owner.id, 38) },
                             onClick = { open(Detail(DetailKind.PERSON, owner.id)) },
                             trailing = { RowArrow() },
                         )
@@ -1269,7 +1221,7 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
                             },
                             leading = {
                                 if (holder != null) {
-                                    PersonPortrait(holder, null, 42, world.allegianceOf(holder), world.primaryRank(holder.id)?.track)
+                                    PersonPortrait(world, holder.id, 42)
                                 } else {
                                     Box(
                                         Modifier.size(42.dp).clip(CircleShape).background(Republic.AmberDim),
@@ -1323,7 +1275,7 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
                 RepublicRow(
                     title = member.name,
                     subtitle = "${rank?.name ?: member.duty} · Leistung ${membership.assessment}",
-                    leading = { PersonPortrait(member, null, 40, world.allegianceOf(member), rank?.track) },
+                    leading = { PersonPortrait(world, member.id, 40) },
                     onClick = { open(Detail(DetailKind.PERSON, member.id)) },
                     trailing = { RowArrow() },
                 )
@@ -1432,16 +1384,16 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
         }
     }
 
-    var pendingAppointee by remember { mutableStateOf<Person?>(null) }
+    var pendingAppointee by remember(position.id) { mutableStateOf<EntityId?>(null) }
 
     // Incumbent Card
     RepublicSectionHeader("Aktuelle Besetzung", "AMTSINHABER")
-    if (incumbent != null && active != null) {
+    if (incumbent != null) {
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
             RepublicRow(
                 title = incumbent.name,
                 subtitle = "${world.primaryRank(incumbent.id)?.name ?: incumbent.duty} · seit ${galacticDate(active.startsHour)}",
-                leading = { PersonPortrait(incumbent, null, 48, world.allegianceOf(incumbent), world.primaryRank(incumbent.id)?.track) },
+                leading = { PersonPortrait(world, incumbent.id, 48) },
                 onClick = { open(Detail(DetailKind.PERSON, incumbent.id)) },
                 trailing = { RowArrow() },
             )
@@ -1503,7 +1455,7 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
                 RepublicRow(
                     title = candidate.name,
                     subtitle = "${world.primaryRank(candidate.id)?.name ?: candidate.duty} · $recCount Empfehlung(en) · ${timestamp(app.hour)}",
-                    leading = { PersonPortrait(candidate, null, 44, world.allegianceOf(candidate), world.primaryRank(candidate.id)?.track) },
+                    leading = { PersonPortrait(world, candidate.id, 44) },
                     onClick = { open(Detail(DetailKind.PERSON, candidate.id)) },
                     trailing = { RowArrow() },
                 )
@@ -1519,7 +1471,7 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
                     if (canAppoint && incumbent == null) {
                         PremiumPrimaryButton(
                             label = "Ernennen",
-                            onClick = { pendingAppointee = candidate },
+                            onClick = { pendingAppointee = candidate.id },
                             modifier = Modifier.weight(1f),
                             icon = Glyphs.PersonAdd,
                             enabled = !model.busy,
@@ -1531,11 +1483,16 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
     }
 
     // RepublicOS 4.0 Premium Decision Sheet: Person ernennen
-    val nominee = pendingAppointee
+    val nominee = pendingAppointee?.let { world.peopleById[it] }
     if (nominee != null) {
         val nomineeRank = world.primaryRank(nominee.id)
-        val nomineeAlg = world.allegianceOf(nominee)
-        val nomineeCheck = CareerRules.qualifications(world, nominee, position)
+        val lockReason = when {
+            !canAppoint -> "Die Befugnis zur Ernennung fehlt."
+            incumbent != null -> "Dieser Dienstposten wurde inzwischen besetzt."
+            applications.none { it.personId == nominee.id } -> "Die Bewerbung ist nicht mehr offen."
+            world.rules.freeAppointments -> null
+            else -> CareerRules.qualifications(world, nominee, position)?.let(::rejectionText)
+        }
         PremiumDecisionSheet(
             eyebrow = "ENTSCHEIDUNG · ERNENNUNG",
             title = "${nominee.name} ernennen",
@@ -1543,15 +1500,15 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
             onDismiss = { pendingAppointee = null },
             confirmLabel = "Ernennung verbindlich bestätigen",
             confirmIcon = Glyphs.PersonAdd,
-            confirmEnabled = !model.busy && (nomineeCheck == null || world.rules.freeAppointments),
-            confirmDisabledReason = nomineeCheck?.takeUnless { world.rules.freeAppointments }?.let(::rejectionText),
+            confirmEnabled = !model.busy && lockReason == null,
+            confirmDisabledReason = lockReason,
             onConfirm = {
                 model.submit { id, actor -> SocietyOrder.Appoint(id, actor, nominee.id, position.id) }
                 pendingAppointee = null
             },
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                PersonPortrait(nominee, null, 52, nomineeAlg, nomineeRank?.track)
+                PersonPortrait(world, nominee.id, 52)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(nominee.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
                     if (nomineeRank != null) {
@@ -1843,7 +1800,7 @@ private fun PersonCompactLink(world: WorldState, person: Person, open: (Detail) 
     RepublicRow(
         title = person.name,
         subtitle = listOfNotNull(rank?.name, person.duty).distinct().joinToString(" · "),
-        leading = { PersonPortrait(person, null, 38, world.allegianceOf(person), rank?.track) },
+        leading = { PersonPortrait(world, person.id, 38) },
         onClick = { open(Detail(DetailKind.PERSON, person.id)) },
         trailing = { RowArrow() },
     )

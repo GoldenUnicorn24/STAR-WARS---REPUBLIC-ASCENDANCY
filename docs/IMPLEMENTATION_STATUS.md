@@ -1,3 +1,13 @@
+# Implementierungsstand 0.2.3
+
+VersionCode 6 · com.goldenunicorn24.republicascendancy · SQLite 1 · Spielstand 4 · Szenario 2
+
+- **A** – Zentraler Portraitpfad, stabile NPC-Zuordnungen und Sicherung bei Migration. [Fehler und Grenzen](V0.2.3_BUG_AUDIT.md)
+- **B** – RepublicOS 5 mit vier verglichenen Pilotansichten und weiteren Änderungen. [Vergleich](PREMIUM_UI_REVIEW.md) und [Testumfang](V0.2.3_TEST_REPORT.md). Die vollständige Geräteabnahme bleibt offen.
+- **C1 Partial, C2 Partial** – [Flotten, Fertigung, Reise und Wartung](V0.3_MILITARY_FOUNDATION.md). **C3 Not started, C4 Not started** – [Folgeauftrag](V0.3_REMAINING_HANDOVER.md).
+
+Die folgenden Abschnitte dokumentieren ausschließlich den Ausgangsstand.
+
 # Implementierungsstand · V0.2.2 Premium Experience (RepublicOS 4.0)
 
 Stand: 2026-12-14 | Branch: `antigravity/v0.2.2-premium-experience` | Ausgangsbasis: `antigravity/v0.2.1-republic-identity` (`afe0bae1b9a6e747cb42db94129f406a52e1a824`)

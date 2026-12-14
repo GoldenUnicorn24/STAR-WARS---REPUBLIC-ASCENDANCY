@@ -70,7 +70,7 @@ internal fun ControlCenterSheet(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Eyebrow("STEUERZENTRALE · REPUBLICOS 4.0", Republic.Blue)
+                Eyebrow("STEUERZENTRALE · REPUBLICOS 5.0 · PILOT", Republic.Blue)
                 Text(galacticDate(world.hour), style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
             }
             StatusBadge(
@@ -129,7 +129,7 @@ internal fun SettingsSheet(model: CampaignViewModel) {
     val planetCount = model.art.countByType("planet")
 
     SheetColumn {
-        Eyebrow("REPUBLICOS 4.0")
+        Eyebrow("REPUBLICOS 5.0 · PILOT")
         Text("Einstellungen", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
             PremiumSwitchRow(
@@ -176,7 +176,7 @@ internal fun SettingsSheet(model: CampaignViewModel) {
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Eyebrow("V${BuildConfig.VERSION_NAME} · PREMIUM EXPERIENCE", Republic.Muted)
-            Eyebrow("SAVE-FORMAT 3", Republic.Subtle)
+            Eyebrow("SAVE-FORMAT 4", Republic.Subtle)
         }
         InlineNotice(model)
     }
@@ -251,6 +251,24 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
                     trailing = { RowArrow() },
                 )
                 if (selected == slot.id) {
+                    if (!slot.damaged) key(slot.id) {
+                        var preview by remember { mutableStateOf<WorldState?>(null) }
+                        var loading by remember { mutableStateOf(true) }
+                        LaunchedEffect(slot.id) {
+                            preview = model.preview(slot.id)
+                            loading = false
+                        }
+                        val snapshot = preview
+                        if (snapshot != null) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                PersonPortrait(snapshot, snapshot.playerId, 48)
+                                Column {
+                                    Text(snapshot.player.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+                                    Caption(snapshot.primaryRank(snapshot.playerId)?.name ?: snapshot.player.duty)
+                                }
+                            }
+                        } else Caption(if (loading) "Vorschau wird geladen …" else "Vorschau nicht verfügbar")
+                    }
                     Caption(
                         if (slot.damaged) "Die Datei wurde für eine mögliche Wiederherstellung erhalten."
                         else "Der gewählte Spielstand wird sofort als aktive Kampagne geladen.",
@@ -316,6 +334,7 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
     val listings = remember(
         world.systems, world.bodies, world.factions, world.organizations, world.positions,
         world.people, world.fleets, world.ships, world.shipyards, world.dispatches, world.chronicle,
+        world.memberships, world.ranks, world.appointments, world.playerId, world.hulls,
     ) {
         buildList {
             // Actions
@@ -328,7 +347,7 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
             }
             // Factions (links to root organization or organizations browser)
             world.factions.forEach { faction ->
-                val rootOrg = world.organizations.firstOrNull { it.factionId == faction.id && it.parentId == null }
+                val rootOrg = world.organizations.singleOrNull { it.factionId == faction.id && it.parentId == null }
                 val targetDetail = rootOrg?.let { Detail(DetailKind.ORGANIZATION, it.id) } ?: Detail(DetailKind.ORGANIZATIONS)
                 val sysCount = world.systems.count { it.controllerId == faction.id }
                 add(
@@ -473,7 +492,7 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
             }
         }
     }
-    val favorites = listings.filter { it.detail.key in model.favorites }
+    val favorites = listings.filter { it.detail.key in model.favorites }.distinctBy { it.detail.key }
     val recent = model.recent.mapNotNull { key -> listings.find { it.detail.key == key } }
 
     SheetColumn {
@@ -524,13 +543,7 @@ private fun SearchResultRow(world: WorldState, item: SearchItem, select: (Detail
             val person = world.peopleById[item.personId]
             if (person != null) {
                 {
-                    PersonPortrait(
-                        person = person,
-                        uploaded = if (person.id == world.playerId) world.portrait else null,
-                        size = 38,
-                        allegiance = world.allegianceOf(person),
-                        track = world.primaryRank(person.id)?.track,
-                    )
+                    PersonPortrait(world, person.id, 38)
                 }
             } else null
         }
@@ -589,19 +602,12 @@ internal fun EntityQuickActionSheet(
             val detail = Detail(DetailKind.PERSON, person.id)
             val saved = detail.key in model.favorites
             val rank = world.primaryRank(person.id)
-            val alg = world.allegianceOf(person)
             PremiumQuickActionSheet(
                 eyebrow = "SCHNELLAKTION · PERSONAL",
                 title = person.name,
                 subtitle = listOfNotNull(rank?.name, person.duty.takeIf { it.isNotBlank() }).joinToString(" · "),
                 leading = {
-                    PersonPortrait(
-                        person = person,
-                        uploaded = if (person.id == world.playerId) world.portrait else null,
-                        size = 44,
-                        allegiance = alg,
-                        track = world.primaryRank(person.id)?.track,
-                    )
+                    PersonPortrait(world, person.id, 44)
                 },
                 actions = buildList {
                     add(

@@ -21,6 +21,8 @@ import ascendancy.simulation.FlightPlan
 import ascendancy.simulation.Order
 import ascendancy.simulation.OrderResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -122,8 +124,17 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun onCleared() {
-        pendingCropBitmap?.recycle()
-        pendingCropBitmap = null
+        discardPortraitCrop()
+        // The ViewModel scope is already cancelled. Finish the serialized checkpoint and close
+        // SQLite off the main thread, without retaining this ViewModel in the closing job.
+        val store = repository
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                store.close()
+            } catch (error: Exception) {
+                Log.w(TAG, "Letzter Speicherpunkt fehlgeschlagen", error)
+            }
+        }
         super.onCleared()
     }
 
@@ -171,6 +182,9 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun submit(create: (EntityId, EntityId) -> Order) =
         order({}) { actor -> create(commandId(), actor) }
 
+    fun submitNaval(done: () -> Unit, create: (EntityId, EntityId) -> Order) =
+        order(done) { actor -> create(commandId(), actor) }
+
     private fun order(done: () -> Unit, create: (EntityId) -> Order) = perform("Auftrag konnte nicht gespeichert werden.") {
         val actor = checkNotNull(world.value).playerId
         val command = create(actor)
@@ -183,6 +197,13 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
             is OrderResult.Refused -> notice = rejectionText(result.reason)
             OrderResult.AlreadyApplied -> done()
         }
+    }
+
+    suspend fun preview(id: Long) = try {
+        repository.preview(id)
+    } catch (error: Exception) {
+        if (error is CancellationException) throw error
+        null
     }
 
     fun refreshSlots() = perform("Speicherstände konnten nicht gelesen werden.") { slots = repository.slots() }
@@ -198,6 +219,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         speed = 0
         try {
             repository.restore(slot.id)
+            discardPortraitCrop()
         } finally {
             slots = repository.slots()
         }
@@ -218,7 +240,6 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun loadPortrait(uri: Uri, forActiveCampaign: Boolean = false) =
         perform("Das ausgewählte Porträt konnte nicht gelesen werden.") {
             val decoded = PortraitImporter.decodeForCrop(getApplication<Application>().contentResolver, uri)
-            pendingCropBitmap?.recycle()
             pendingCropBitmap = decoded
             pendingCropForActiveCampaign = forActiveCampaign
         }
@@ -246,7 +267,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun clearDraftPortrait() { draftPortrait = null }
 
     fun discardPortraitCrop() {
-        pendingCropBitmap?.recycle()
+        // Compose may still draw the previous frame. Let Android release it after the last reference.
         pendingCropBitmap = null
         pendingCropForActiveCampaign = false
     }

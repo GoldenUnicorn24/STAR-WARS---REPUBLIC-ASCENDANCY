@@ -23,10 +23,51 @@ import java.util.UUID
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class RepositoryAndPortraitTest {
     @Test
+    fun twoCampaignsSamePlayerIdKeepDistinctPortraitsAfterRestoreAndRemoval() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val name = "identity-${UUID.randomUUID()}.db"
+        val repository = CampaignRepository(context, name)
+        try {
+            val draft = CommanderDraft("Raen Sol", EntityId("system.naboo"), 28, "sie/ihr")
+            val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(Color.BLUE)
+            val first = PortraitImporter.encodeCrop(bitmap)
+            bitmap.eraseColor(Color.GREEN)
+            val second = PortraitImporter.encodeCrop(bitmap)
+            assertNotEquals(first, second)
+            repository.start(draft.copy(portrait = first))
+            val one = repository.save("Blau")
+            repository.start(draft.copy(portrait = second))
+            val two = repository.save("Grün")
+            assertEquals(first, repository.preview(one.id)?.portrait)
+            assertEquals(second, repository.world.value?.portrait)
+            repository.updatePortrait(null)
+            assertNull(repository.world.value?.portrait)
+            val exported = java.io.File(context.cacheDir, "$name.json")
+            val uri = android.net.Uri.fromFile(exported)
+            repository.export(one.id, uri)
+            val imported = repository.import(uri)
+            exported.delete()
+            assertEquals(first, repository.preview(imported.id)?.portrait)
+            repository.restore(one.id)
+            assertEquals(first, repository.world.value?.portrait)
+            repository.restore(two.id)
+            assertEquals(second, repository.world.value?.portrait)
+        } finally {
+            repository.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
     fun migratingAnAutoSlotKeepsItsOriginalBytesAndLoadsTheNewFormat() = runBlocking {
+        migrate(legacyFixture())
+        migrate(formatThreeFixture())
+    }
+
+    private suspend fun migrate(original: ByteArray) {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val name = "migration-${UUID.randomUUID()}.db"
-        val original = legacyFixture()
         SaveDatabase(context, name).use { db ->
             db.writableDatabase.execSQL(
                 "INSERT INTO saves(name, kind, hour, saved_at, data) VALUES (?, ?, ?, ?, ?)",
@@ -41,7 +82,7 @@ class RepositoryAndPortraitTest {
             val migrated = repository.slots().first { it.kind == SaveKind.AUTO }
             SaveDatabase(context, name).use { db ->
                 assertArrayEquals(original, db.read(backup.id)?.bytes)
-                assertEquals(3, SaveCodec.decode(checkNotNull(db.read(migrated.id)).bytes).sourceVersion)
+                assertEquals(SaveCodec.VERSION, SaveCodec.decode(checkNotNull(db.read(migrated.id)).bytes).sourceVersion)
             }
         } finally {
             repository.close()

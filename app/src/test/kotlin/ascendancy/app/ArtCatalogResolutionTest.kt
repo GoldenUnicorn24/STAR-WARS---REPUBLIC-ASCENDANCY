@@ -1,11 +1,9 @@
 package ascendancy.app
 
 import ascendancy.app.art.ArtCatalog
-import ascendancy.model.Allegiance
-import ascendancy.model.AssetId
-import ascendancy.model.EntityId
-import ascendancy.model.Person
-import ascendancy.model.ServiceTrack
+import ascendancy.app.art.CharacterIdentityResolver
+import ascendancy.app.ui.brief
+import ascendancy.model.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -16,6 +14,54 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class ArtCatalogResolutionTest {
+
+    private val start = OpeningScenario.create(CommanderDraft("Ari Sol", EntityId("system.naboo"), 28, ""))
+
+    private fun ArtCatalog.resolvePortrait(person: Person, allegiance: Allegiance, track: ServiceTrack?): ascendancy.app.art.ResolvedArt? {
+        val assigned = person.copy(portrait = PortraitAssignments.initial(person, allegiance, track))
+        val world = start.copy(people = listOf(start.player, assigned))
+        return CharacterIdentityResolver.resolve(world, person.id, this)?.art
+    }
+
+    @Test
+    fun playerNeverUsesAssetsEvenWithSameIdAndNameAcrossCampaigns() {
+        val catalog = ArtCatalog.fromManifestJson(sampleManifest)
+        val id = EntityId("person.vey")
+        val world = start.copy(playerId = id)
+        for (upload in listOf(null, CommanderPortrait("one"), CommanderPortrait("two"), null)) {
+            val result = checkNotNull(CharacterIdentityResolver.resolve(world.copy(portrait = upload), id, catalog))
+            assertNull(result.art)
+            assertEquals(upload, result.upload)
+        }
+        assertNull(CharacterIdentityResolver.resolve(world, EntityId("person.unknown"), catalog))
+    }
+
+    @Test
+    fun missingAssetNeverFallsThroughAndNewPoolMembersDoNotReplaceAnAssignment() {
+        val id = EntityId("person.roster-42")
+        val original = start.peopleById.getValue(id)
+        val fixed = AssetId("portrait.pool.navy.female.02")
+        val person = original.copy(portrait = fixed, duty = "Leitung", factionId = EntityId("faction.cis"))
+        val world = start.copy(people = listOf(start.player, person), memberships = emptyList())
+        val expanded = sampleManifest.replace("portrait.vey", "portrait.pool.navy.female.03")
+        for (manifest in listOf(sampleManifest, expanded)) {
+            val catalog = ArtCatalog.fromManifestJson(manifest)
+            assertEquals(fixed, CharacterIdentityResolver.resolve(world, id, catalog, true)?.art?.id)
+        }
+        val missing = ArtCatalog.fromManifestJson(sampleManifest.replace(fixed.value, "portrait.removed"))
+        assertNull(CharacterIdentityResolver.resolve(world, id, missing)?.art)
+        assertEquals(fixed, world.peopleById.getValue(id).portrait)
+    }
+
+    @Test
+    fun movementReportsDoNotPromoteTheFirstShipCaptainToFleetCommander() {
+        val fleet = start.fleet(EntityId("fleet.first"))
+        val report = Dispatch(EntityId("dispatch.test"), 0L, DispatchKind.DEPARTURE, fleet.id, fleet.systemId)
+        for (ships in listOf(start.ships, start.ships.reversed(), emptyList())) {
+            assertEquals(start.playerId, start.copy(ships = ships).brief(report).senderId)
+        }
+        assertNull(start.copy(appointments = emptyList()).brief(report).senderId)
+    }
 
     private val sampleManifest = """
         {
@@ -64,14 +110,17 @@ class ArtCatalogResolutionTest {
             duty = "Stabsoffizierin",
             factionId = EntityId("faction.republic"),
         )
-        val first = catalog.resolvePortrait(officerFemale, Allegiance.REPUBLIC, ServiceTrack.NAVY)
-        val second = catalog.resolvePortrait(officerFemale, Allegiance.REPUBLIC, ServiceTrack.NAVY)
+        val fullCatalog = ArtCatalog.fromManifestJson(sampleManifest.replace("portrait.vey", "portrait.pool.navy.female.03").replace("portrait.tal", "portrait.unused"))
+        val first = fullCatalog.resolvePortrait(officerFemale, Allegiance.REPUBLIC, ServiceTrack.NAVY)
+        val second = fullCatalog.resolvePortrait(officerFemale, Allegiance.REPUBLIC, ServiceTrack.NAVY)
         assertNotNull(first)
         assertEquals(first, second)
         assertTrue(first!!.id.value.startsWith("portrait.pool.navy.female."))
 
         val officerMale = officerFemale.copy(id = EntityId("person.roster-43"), pronouns = "er/ihm")
-        val maleResolved = catalog.resolvePortrait(officerMale, Allegiance.REPUBLIC, ServiceTrack.NAVY)
+        val maleId = checkNotNull(PortraitAssignments.initial(officerMale, Allegiance.REPUBLIC, ServiceTrack.NAVY))
+        assertTrue(maleId.value.startsWith("portrait.pool.navy.male."))
+        val maleResolved = catalog.resolvePortrait(officerMale.copy(portrait = AssetId("portrait.pool.navy.male.01")), Allegiance.REPUBLIC, ServiceTrack.NAVY)
         assertEquals(AssetId("portrait.pool.navy.male.01"), maleResolved?.id)
     }
 
@@ -109,13 +158,19 @@ class ArtCatalogResolutionTest {
         )
         // Every single NPC in the living galaxy resolves to a real portrait (named or deterministic pool)
         for (person in world.people) {
-            if (person.id == world.playerId) continue
-            val alg = world.factions.first { it.id == person.factionId }.allegiance
-            val track = world.membershipsByPerson[person.id].orEmpty().firstOrNull()?.let { world.ranksById[it.rankId]?.track }
-            val resolved = catalog.resolvePortrait(person, alg, track)
+            val result = checkNotNull(CharacterIdentityResolver.resolve(world, person.id, catalog))
+            if (person.id == world.playerId) {
+                assertNull(result.art)
+                assertNull(result.upload)
+                continue
+            }
+            val resolved = result.art
+            assertEquals(person.portrait, resolved?.id)
             assertNotNull("Expected reviewed portrait for ${person.id.value} (${person.name})", resolved)
         }
-        // Verify active V0.2.2 shipyard hulls remain strictly the 3 playable Republic classes (not V0.3 prep assets)
-        assertEquals(3, world.hulls.size)
+        assertEquals(10, world.hulls.size)
+        val original = world.hulls.filter { it.id.value in setOf("hull.venator", "hull.arquitens", "hull.pelta") }
+        assertEquals(3, original.size)
+        assertTrue(world.hulls.all { catalog.path(it.artwork, "hero") != null })
     }
 }

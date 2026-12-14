@@ -10,6 +10,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -26,6 +28,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -88,8 +92,8 @@ private fun pressScale(interactionSource: MutableInteractionSource, enabled: Boo
 }
 
 /**
- * 1/10 RepublicOS 4.0 Premium Button Family — Primary CTA.
- * Sculpted luminous sapphire-steel surface, crisp obsidian ink, press-scale animation,
+ * 1/10 RepublicOS 5.0 — Primary CTA.
+ * Flat accent surface, press-scale animation,
  * double-tap debounce, loading/success/error visual states, and optional disabled lock explanation.
  */
 @Composable
@@ -108,25 +112,15 @@ fun PremiumPrimaryButton(
     val scale = pressScale(interaction, active)
     val safeClick = rememberDebouncedAction(cooldownMs = cooldownMs, onClick = onClick)
 
-    val topColor by animateColorAsState(
+    val fill by animateColorAsState(
         targetValue = when {
             !enabled -> Republic.Raised
             state == ButtonVisualState.SUCCESS -> Republic.Mint
             state == ButtonVisualState.ERROR -> Republic.Red
-            else -> Color(0xFF91BCEF)
-        },
-        animationSpec = republicMotion(160),
-        label = "PrimaryTop",
-    )
-    val bottomColor by animateColorAsState(
-        targetValue = when {
-            !enabled -> Republic.Base
-            state == ButtonVisualState.SUCCESS -> Color(0xFF6AB994)
-            state == ButtonVisualState.ERROR -> Color(0xFFD9777B)
             else -> Republic.Blue
         },
-        animationSpec = republicMotion(160),
-        label = "PrimaryBottom",
+        animationSpec = republicMotion(150),
+        label = "PrimaryFill",
     )
     val contentColor = if (enabled) Republic.Oled else Republic.Subtle
     val showReason = !enabled && !disabledReason.isNullOrBlank()
@@ -135,15 +129,10 @@ fun PremiumPrimaryButton(
         Box(
             modifier = boxModifier
                 .fillMaxWidth()
-                .heightIn(min = 50.dp)
+                .heightIn(min = 48.dp)
                 .scale(scale)
                 .clip(Republic.SmallCorner)
-                .background(Brush.verticalGradient(listOf(topColor, bottomColor)))
-                .border(
-                    width = 0.75.dp,
-                    color = if (enabled) Color.White.copy(alpha = 0.24f) else Republic.Hairline,
-                    shape = Republic.SmallCorner,
-                )
+                .background(fill)
                 .clickable(
                     enabled = active,
                     role = Role.Button,
@@ -151,7 +140,7 @@ fun PremiumPrimaryButton(
                     indication = ripple(color = Republic.Oled.copy(alpha = 0.18f)),
                     onClick = safeClick,
                 )
-                .padding(horizontal = 18.dp, vertical = 13.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             Row(
@@ -178,8 +167,6 @@ fun PremiumPrimaryButton(
                     text = label,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -200,7 +187,7 @@ fun PremiumPrimaryButton(
 }
 
 /**
- * 2/10 RepublicOS 4.0 Premium Button Family — Secondary Action.
+ * 2/10 RepublicOS 5.0 — Secondary Action.
  * Quiet obsidian-slate surface with subtle titanium hairline; never visually noisy.
  */
 @Composable
@@ -213,19 +200,13 @@ fun PremiumSecondaryButton(
     accent: Color = Republic.Blue,
     state: ButtonVisualState = ButtonVisualState.NORMAL,
     disabledReason: String? = null,
-    cooldownMs: Long = 240L,
+    cooldownMs: Long = 0L,
 ) {
     val active = enabled && state != ButtonVisualState.LOADING
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction, active)
     val safeClick = rememberDebouncedAction(cooldownMs = cooldownMs, onClick = onClick)
 
-    val borderTint = when {
-        !enabled -> Republic.Hairline
-        state == ButtonVisualState.SUCCESS -> Republic.Mint.copy(alpha = 0.6f)
-        state == ButtonVisualState.ERROR -> Republic.Red.copy(alpha = 0.65f)
-        else -> Republic.Line
-    }
     val textColor = when {
         !enabled -> Republic.Subtle
         state == ButtonVisualState.SUCCESS -> Republic.Mint
@@ -248,7 +229,6 @@ fun PremiumSecondaryButton(
                 .scale(scale)
                 .clip(Republic.SmallCorner)
                 .background(if (enabled) Republic.Raised.copy(alpha = 0.84f) else Republic.Base.copy(alpha = 0.5f))
-                .border(0.85.dp, borderTint, Republic.SmallCorner)
                 .clickable(
                     enabled = active,
                     role = Role.Button,
@@ -256,7 +236,7 @@ fun PremiumSecondaryButton(
                     indication = ripple(color = accent.copy(alpha = 0.16f)),
                     onClick = safeClick,
                 )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             Row(
@@ -283,8 +263,6 @@ fun PremiumSecondaryButton(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
                     color = textColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -305,7 +283,7 @@ fun PremiumSecondaryButton(
 }
 
 /**
- * 3/10 RepublicOS 4.0 Premium Button Family — Tertiary / Quiet Action.
+ * 3/10 RepublicOS 5.0 — Tertiary / Quiet Action.
  * Borderless low-noise button for minor actions, links, and sheet cancellations so primary actions stay dominant.
  */
 @Composable
@@ -319,12 +297,12 @@ fun PremiumTertiaryButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction, enabled)
-    val safeClick = rememberDebouncedAction(cooldownMs = 220L, onClick = onClick)
+    val safeClick = rememberDebouncedAction(cooldownMs = 0L, onClick = onClick)
     val ink = if (enabled) color else Republic.Subtle
 
     Box(
         modifier = modifier
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .scale(scale)
             .clip(Republic.SmallCorner)
             .clickable(
@@ -346,15 +324,13 @@ fun PremiumTertiaryButton(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
                 color = ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
 /**
- * 4/10 RepublicOS 4.0 Premium Button Family — Destructive Action.
+ * 4/10 RepublicOS 5.0 — Destructive Action.
  * Reserved for irreversible or severe actions (resign, dismiss, remove portrait, revoke).
  */
 @Composable
@@ -392,7 +368,7 @@ fun PremiumDestructiveButton(
                     indication = ripple(color = Republic.Red.copy(alpha = 0.2f)),
                     onClick = safeClick,
                 )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             Row(
@@ -404,8 +380,6 @@ fun PremiumDestructiveButton(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
                     color = ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -422,7 +396,7 @@ fun PremiumDestructiveButton(
 }
 
 /**
- * 5/10 RepublicOS 4.0 Premium Button Family — Tactile Icon Button (48dp touch target).
+ * 5/10 RepublicOS 5.0 — Tactile Icon Button (48dp touch target).
  */
 @Composable
 fun PremiumIconButton(
@@ -438,25 +412,16 @@ fun PremiumIconButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction, enabled)
-    val safeClick = rememberDebouncedAction(cooldownMs = 200L, onClick = onClick)
+    val safeClick = rememberDebouncedAction(cooldownMs = 0L, onClick = onClick)
 
     val bg by animateColorAsState(
         targetValue = when {
             !enabled -> Republic.Base.copy(alpha = 0.45f)
             active -> accent.copy(alpha = 0.18f)
-            else -> Republic.Raised.copy(alpha = 0.82f)
+            else -> Color.Transparent
         },
         animationSpec = republicMotion(140),
         label = "IconBg",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = when {
-            !enabled -> Republic.Hairline
-            active -> accent.copy(alpha = 0.65f)
-            else -> Republic.Hairline
-        },
-        animationSpec = republicMotion(140),
-        label = "IconBorder",
     )
     val tint = when {
         !enabled -> Republic.Subtle
@@ -481,8 +446,7 @@ fun PremiumIconButton(
             modifier = Modifier
                 .size(size)
                 .clip(RoundedCornerShape(12.dp))
-                .background(bg)
-                .border(0.75.dp, borderColor, RoundedCornerShape(12.dp)),
+                .background(bg),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription, Modifier.size(19.dp), tint = tint)
@@ -501,7 +465,7 @@ fun PremiumIconButton(
 }
 
 /**
- * 6/10 RepublicOS 4.0 Premium Button Family — Compact Contextual Action Pill.
+ * 6/10 RepublicOS 5.0 — Compact Contextual Action Pill.
  * Ideal for dossier headers, quick actions, inline cards, and compact toolbars.
  */
 @Composable
@@ -516,7 +480,7 @@ fun PremiumActionButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction, enabled)
-    val safeClick = rememberDebouncedAction(cooldownMs = 240L, onClick = onClick)
+    val safeClick = rememberDebouncedAction(cooldownMs = 0L, onClick = onClick)
 
     val bg by animateColorAsState(
         targetValue = when {
@@ -531,7 +495,7 @@ fun PremiumActionButton(
         targetValue = when {
             !enabled -> Republic.Hairline
             selected -> accent.copy(alpha = 0.7f)
-            else -> Republic.Line.copy(alpha = 0.85f)
+            else -> Color.Transparent
         },
         animationSpec = republicMotion(140),
         label = "ActionPillBorder",
@@ -544,11 +508,11 @@ fun PremiumActionButton(
 
     Row(
         modifier = modifier
-            .heightIn(min = 40.dp)
+            .heightIn(min = 48.dp)
             .scale(scale)
-            .clip(Republic.Pill)
+            .clip(Republic.SmallCorner)
             .background(bg)
-            .border(0.75.dp, border, Republic.Pill)
+            .border(0.75.dp, border, Republic.SmallCorner)
             .clickable(
                 enabled = enabled,
                 role = Role.Button,
@@ -566,13 +530,12 @@ fun PremiumActionButton(
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = ink,
             maxLines = 1,
-            softWrap = false,
         )
     }
 }
 
 /**
- * 7/10 RepublicOS 4.0 Premium Button Family — Segmented Control.
+ * 7/10 RepublicOS 5.0 — Segmented Control.
  * Refined Apple-inspired capsule switcher with animated active surface and hairline accent.
  */
 @Composable
@@ -610,7 +573,7 @@ fun <T> PremiumSegmentedControl(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 40.dp)
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(9.dp))
                     .background(bg)
                     .border(0.75.dp, border, RoundedCornerShape(9.dp))
@@ -629,8 +592,6 @@ fun <T> PremiumSegmentedControl(
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                     ),
                     color = if (active) Republic.Paper else Republic.Muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -638,7 +599,7 @@ fun <T> PremiumSegmentedControl(
 }
 
 /**
- * 8/10 RepublicOS 4.0 Premium Button Family — Compact Filter Chip.
+ * 8/10 RepublicOS 5.0 — Compact Filter Chip.
  * Single-line sleek pill with animated accent selection; never wraps onto multiple lines.
  */
 @Composable
@@ -651,23 +612,23 @@ fun PremiumFilterChip(
     accent: Color = Republic.Blue,
     count: Int? = null,
 ) {
-    val safeClick = rememberDebouncedAction(cooldownMs = 150L, onClick = onClick)
+    val safeClick = rememberDebouncedAction(cooldownMs = 0L, onClick = onClick)
     val bg by animateColorAsState(
         targetValue = if (selected) accent.copy(alpha = 0.20f) else Republic.Base,
         animationSpec = republicMotion(140),
         label = "ChipBg",
     )
     val border by animateColorAsState(
-        targetValue = if (selected) accent.copy(alpha = 0.65f) else Republic.Hairline,
+        targetValue = if (selected) accent.copy(alpha = 0.65f) else Color.Transparent,
         animationSpec = republicMotion(140),
         label = "ChipBorder",
     )
     Row(
         modifier = modifier
-            .heightIn(min = 38.dp)
-            .clip(Republic.Pill)
+            .heightIn(min = 48.dp)
+            .clip(Republic.SmallCorner)
             .background(bg)
-            .border(0.75.dp, border, Republic.Pill)
+            .border(0.75.dp, border, Republic.SmallCorner)
             .clickable(role = Role.Tab, onClick = safeClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -681,7 +642,6 @@ fun PremiumFilterChip(
             ),
             color = if (selected) Republic.Paper else Republic.Muted,
             maxLines = 1,
-            softWrap = false,
         )
         if (count != null) {
             Text(
@@ -689,14 +649,13 @@ fun PremiumFilterChip(
                 style = MaterialTheme.typography.labelSmall,
                 color = if (selected) accent else Republic.Subtle,
                 maxLines = 1,
-                softWrap = false,
-            )
+                )
         }
     }
 }
 
 /**
- * 9/10 RepublicOS 4.0 Premium Button Family — Custom Navigation Item.
+ * 9/10 RepublicOS 5.0 — Custom Navigation Item.
  * Bespoke animated destination control for both Bottom Bar (vertical) and Landscape Navigation Rail.
  */
 @Composable
@@ -711,11 +670,6 @@ fun PremiumNavigationItem(
 ) {
     val hapticsEnabled = LocalRepublicHapticsEnabled.current
     val haptic = LocalHapticFeedback.current
-    val pillBg by animateColorAsState(
-        targetValue = if (selected) Republic.Blue.copy(alpha = 0.18f) else Color.Transparent,
-        animationSpec = republicMotion(180),
-        label = "NavPillBg",
-    )
     val tint by animateColorAsState(
         targetValue = if (selected) Republic.Blue else Republic.Muted,
         animationSpec = republicMotion(180),
@@ -723,14 +677,16 @@ fun PremiumNavigationItem(
     )
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .heightIn(min = 48.dp)
+            .clip(Republic.SmallCorner)
+            .semantics { this.selected = selected }
             .clickable(role = Role.Tab) {
                 if (!selected && hapticsEnabled) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 }
                 onClick()
             }
-            .padding(horizontal = if (compact) 4.dp else 6.dp, vertical = if (compact) 5.dp else 6.dp),
+            .padding(horizontal = 1.dp, vertical = if (compact) 5.dp else 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
@@ -738,16 +694,10 @@ fun PremiumNavigationItem(
             modifier = Modifier
                 .width(if (compact) 44.dp else 52.dp)
                 .height(if (compact) 28.dp else 30.dp)
-                .clip(Republic.Pill)
-                .background(pillBg)
-                .border(
-                    width = if (selected) 0.75.dp else 0.dp,
-                    color = if (selected) Republic.Blue.copy(alpha = 0.42f) else Color.Transparent,
-                    shape = Republic.Pill,
-                ),
+                .padding(bottom = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, label, Modifier.size(if (compact) 18.dp else 20.dp), tint = tint)
+            Icon(icon, null, Modifier.size(if (compact) 20.dp else 22.dp), tint = tint)
             if (badgeCount > 0) {
                 Box(
                     modifier = Modifier
@@ -766,15 +716,12 @@ fun PremiumNavigationItem(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             ),
             color = if (selected) Republic.Paper else Republic.Muted,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
 /**
- * 10/10 RepublicOS 4.0 Premium Button Family — Floating Contextual Action.
+ * 10/10 RepublicOS 5.0 — Floating Contextual Action.
  */
 @Composable
 fun PremiumFloatingAction(
@@ -787,9 +734,9 @@ fun PremiumFloatingAction(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction, true)
-    val safeClick = rememberDebouncedAction(cooldownMs = 240L, onClick = onClick)
+    val safeClick = rememberDebouncedAction(cooldownMs = 0L, onClick = onClick)
     Surface(
-        modifier = modifier.scale(scale).heightIn(min = 50.dp),
+        modifier = modifier.scale(scale).heightIn(min = 48.dp),
         shape = Republic.Pill,
         color = Republic.Elevated,
         border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
@@ -975,6 +922,7 @@ fun PremiumDecisionSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Republic.Base,
         contentColor = Republic.Paper,
         dragHandle = {
@@ -992,6 +940,7 @@ fun PremiumDecisionSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = Republic.Inset)
                 .padding(bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -1058,6 +1007,7 @@ fun PremiumQuickActionSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Republic.Base,
         contentColor = Republic.Paper,
         dragHandle = {
@@ -1075,6 +1025,7 @@ fun PremiumQuickActionSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = Republic.Inset)
                 .padding(bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

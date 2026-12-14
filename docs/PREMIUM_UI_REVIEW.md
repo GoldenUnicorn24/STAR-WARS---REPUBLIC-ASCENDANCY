@@ -1,4 +1,4 @@
-# Premium UI & Visual Review · RepublicOS 2.0 -> 4.0 (V0.1.1 – V0.2.2)
+# Premium UI & Visual Review · RepublicOS 2.0 -> 5.0 (V0.1.1 – V0.2.3)
 
 > **V0.2.2 Update (RepublicOS 4.0 · Premium Experience):** Das vollständige Screen-Inventar, die 10-teilige Premium-Button-Familie, die 88 integrierten Laufzeit-Grafiken, Klonkriegs-Embleme, Entscheidungs-Sheets, Steuerzentrale und alle 37 gerenderten Aufnahmen sind in [`docs/V0.2.2_UI_AUDIT.md`](V0.2.2_UI_AUDIT.md), [`docs/REPUBLIC_OS_4_DESIGN_SYSTEM.md`](REPUBLIC_OS_4_DESIGN_SYSTEM.md) und [`docs/qa/v0.2.2/`](qa/v0.2.2/) dokumentiert.
 >
@@ -89,3 +89,18 @@ Während der visuellen Kontrolle der ersten gerenderten V0.1.1-Screenshots wurde
 - Ausführung der reparierten `connectedDebugAndroidTest`-Suite auf einem physischen Android-Gerät bzw. KVM-Emulator inkl. TalkBack-Durchgang und realen Frame-Timing-/Kaltstart-Messungen.
 - Batch-2+-Grafiken (NPC-Porträts `portrait.vey`/`portrait.tal`, restliche 7 Systeme, weitere republikanische/separatistische Schiffsklassen, Jäger und Bodeneinheiten) nach Erneuerung des Bildgenerierungs-Kontingents.
 - Vollständige Auslagerung aller UI-Strings für englische Lokalisierung.
+
+## 0.2.3 · Pilotvergleich
+
+| Ansicht | Referenz | Aktueller Lauf | Beobachtung |
+| --- | --- | --- | --- |
+| Heute | [0.2.2](qa/v0.2.2/03-heute.png) | [0.2.3](qa/v0.2.3/03-heute.png) | Initialen statt eines fremden Gesichts beim Überspringen. Name und Rang können umbrechen. Dienstkonto ohne drei Unterkarten. |
+| Personalakte | [0.2.2](qa/v0.2.2/21-personalakte.png) | [0.2.3](qa/v0.2.3/21-personalakte.png) | Vollständiger Flottenkapitän, sichtbare Herkunft, aktueller Standort und direkte Organisation. |
+| Verband | [0.2.2](qa/v0.2.2/05-flotte.png) | [0.2.3](qa/v0.2.3/05-flotte.png) | Freigestelltes Schiff, benannte Führung, Schiffszeilen mit Trennlinien. |
+| Bestellung | [0.2.2](qa/v0.2.2/08-entscheidung-schiff-bestellen.png) | [0.2.3](qa/v0.2.3/08-entscheidung-schiff-bestellen.png) | Die erste Pilotaufnahme zeigte unten nur einen Teil der Bestätigung. Das vollständig geöffnete Sheet zeigt Kosten, Restbeträge und beide Aktionen. |
+
+Die Bilder stammen aus Robolectric Native Graphics. Die Dialogaufnahme setzt die echte Dialogansicht über die abgedunkelte Activity. Das ist keine Aufnahme vom Gerät. Der Vergleich erfasst die gezeigten Zustände. Für TalkBack, reduzierte Bewegung, alle Kombinationen aus Größe und Schrift und die Bedienung auf physischer Hardware steht eine vollständige Abnahme aus.
+
+## 0.2.3 · Flottenbefehle auf 360 dp
+
+[Gründung](qa/v0.2.3/33-flottille.png) und [Transfer](qa/v0.2.3/34-transfer.png) verwenden dieselbe Akte. Die horizontal scrollbare Auswahl zeigt auf kleinen Geräten nur einen Teil der letzten Option. Die Transferaufnahme zeigt die ausgewählte Consular, Zielorganisation und verbleibende Anzahl. [Versorgung](qa/v0.2.3/35-versorgung.png) und [Reparatur](qa/v0.2.3/36-reparatur.png) zeigen aufeinanderfolgende Kontostände mit sechs verbrauchten Treibstoffeinheiten. Beim zweiten Schritt ist die Werft vier Stunden gebunden. Der Text des Dienstkontos bricht um, beide Aktionen bleiben sichtbar.

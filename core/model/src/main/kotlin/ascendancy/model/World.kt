@@ -125,7 +125,7 @@ data class LedgerEntry(
 )
 
 @Serializable
-enum class LedgerReason { COMMISSION, DEPARTURE, DAILY_ALLOCATION, DISRUPTION, RELIEF }
+enum class LedgerReason { REPAIR, RESUPPLY, COMMISSION, DEPARTURE, DAILY_ALLOCATION, DISRUPTION, RELIEF }
 
 @Serializable
 data class Hull(
@@ -146,6 +146,7 @@ data class Ship(
     val commanderId: EntityId?,
     val condition: Int,
     val commissionedHour: Long,
+    val systems: ShipSystems = ShipSystems.initial(hullId, condition),
 )
 
 @Serializable
@@ -164,6 +165,7 @@ data class Fleet(
     val systemId: EntityId,
     val voyage: Voyage? = null,
     val organizationId: EntityId? = null,
+    val tier: FormationTier = FormationTier.TASK_FORCE,
 )
 
 @Serializable
@@ -184,10 +186,11 @@ data class BuildOrder(
     val paid: Resources,
     val startHour: Long,
     val readyHour: Long,
+    val repairOf: EntityId? = null,
 )
 
 @Serializable
-enum class DispatchKind { BRIEFING, DEPARTURE, ARRIVAL, ORDER, COMMISSIONED, DISRUPTION, RELIEF, COMMERCE }
+enum class DispatchKind { NAVAL, BRIEFING, DEPARTURE, ARRIVAL, ORDER, COMMISSIONED, DISRUPTION, RELIEF, COMMERCE }
 
 @Serializable
 data class Dispatch(
@@ -198,6 +201,7 @@ data class Dispatch(
     val systemId: EntityId? = null,
     val detail: String? = null,
     val causeId: EntityId? = null,
+    val participants: Set<EntityId> = emptySet(),
 )
 
 @Serializable

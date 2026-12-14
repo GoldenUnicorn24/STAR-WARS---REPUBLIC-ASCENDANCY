@@ -1,4 +1,12 @@
-# Republic Ascendancy · V0.2.2 Premium Experience (RepublicOS 4.0)
+# Republic Ascendancy · 0.2.3
+
+Der Spieler verwendet ausschließlich das Bild der aktuellen Kampagne oder seine Initialen. NPCs speichern ihre Portrait-ID im Spielstand. Die [Architektur](docs/CHARACTER_IDENTITY_ARCHITECTURE.md), der [Fehlerbericht](docs/V0.2.3_BUG_AUDIT.md) und die [Testergebnisse](docs/V0.2.3_TEST_REPORT.md) beschreiben den Umfang dieses Arbeitsstands. Die [militärische Übergabe](docs/V0.3_REMAINING_HANDOVER.md) führt offene Entwicklungsschritte auf.
+
+[RepublicOS 5](docs/REPUBLIC_OS_5_DESIGN_SYSTEM.md) verändert unter anderem Heute, Personalakten und Entscheidungsdialoge. Der [erste Flottenkreislauf](docs/V0.3_MILITARY_FOUNDATION.md) umfasst Gründung, Bau, Transfers, Reise, Versorgung und Reparatur. C1 und C2 sind teilweise umgesetzt. C3 und C4 sind offen.
+
+Spielstände der Formate 1 bis 3 werden beim Laden auf Format 4 migriert. Vor dem Update einen externen Export sichern. Eine ältere App kann das neue Format nicht lesen. Debug-APKs verschiedener Buildumgebungen können unterschiedliche Signaturen haben.
+
+## Ausgangsversion 0.2.2
 
 Native, vollständig offline spielbare Android-Grand-Strategy- und Lebenssimulation der Galaktischen Republik in deutscher Sprache (Start 22 VSY). Version **0.2.2** verbindet die lebende Galaxis (71 Sternensysteme, 143 Himmelskörper, 136 NPCs, 14 Organisationen) mit **88 integrierten Laufzeit-WebP-Grafiken** (16 benannte Porträts, 12 deterministische NPC-Pool-Porträts, 15 Schiffsklassen, 3 Kernwelten, Orbitalszene), authentischer Klonkriegs-Symbolik (8-speichiges Republik-Emblem, 6-eckiges CIS-Symbol, Jedi-, Navy-, GAR- & KDY-Wappen) und **RepublicOS 4.0**.
 
@@ -26,7 +34,7 @@ python3 scripts/verify_assets.py
   :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
 ```
 
-Die Debug-APK liegt unter `app/build/outputs/apk/debug/app-debug.apk` (`versionName 0.2.2`, `versionCode 5`, `15,74 MB`) und wird in GitHub Actions als `republic-ascendancy-v0.2.2-debug` bereitgestellt. Mit `-DcaptureQa=true` rendert die App-Test-Suite 35 aktuelle Aufnahmen in `docs/qa/v0.2.2/` (360 dp, 412×915 dp Flagship, 840×412 dp Querformat, 1,35× Schriftgröße).
+Die Debug-APK liegt unter `app/build/outputs/apk/debug/app-debug.apk` (`versionName 0.2.3`, `versionCode 6`) und wird in GitHub Actions als `republic-ascendancy-v0.2.3-debug` bereitgestellt. Mit `-DcaptureQa=true` rendert die App-Test-Suite QA-Aufnahmen in `docs/qa/v0.2.3/` (360 dp, 412×915 dp Flagship, 840×412 dp Querformat, 1,35× Schriftgröße).
 
 ```sh
 ./gradlew :core:data:connectedDebugAndroidTest :app:connectedDebugAndroidTest

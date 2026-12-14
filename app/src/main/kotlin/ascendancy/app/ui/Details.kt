@@ -105,8 +105,8 @@ internal fun DetailContent(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             when (detail.kind) {
-                DetailKind.FLEET -> world.fleets.find { it.id == subject }?.let { FleetFile(world, it, open) } ?: Missing()
-                DetailKind.SHIP -> world.ships.find { it.id == subject }?.let { ShipFile(world, it, open) } ?: Missing()
+                DetailKind.FLEET -> world.fleets.find { it.id == subject }?.let { FleetFile(world, it, open, model, close) } ?: Missing()
+                DetailKind.SHIP -> world.ships.find { it.id == subject }?.let { ShipFile(world, it, open, model) } ?: Missing()
                 DetailKind.SYSTEM -> world.systems.find { it.id == subject }?.let { SystemFile(world, it, open) } ?: Missing()
                 DetailKind.PERSON -> world.peopleById[subject]?.let { CharacterFile(world, it, model, open) } ?: Missing()
                 DetailKind.YARD -> world.shipyards.find { it.id == subject }?.let { ShipyardFile(world, it, model, open) } ?: Missing()
@@ -185,7 +185,7 @@ private fun HeroArtworkBanner(
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
+private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, model: CampaignViewModel, close: () -> Unit) {
     val openQuick = LocalQuickActionOpener.current
     val ships = world.shipsByFleet[fleet.id].orEmpty()
     val flagship = world.flagshipHull(fleet)
@@ -195,66 +195,27 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
     val fleetAllegiance = world.factions.find { it.id == fleet.factionId }?.allegiance ?: Allegiance.REPUBLIC
     var tab by rememberSaveable { mutableStateOf("Übersicht") }
 
-    // Flagship visual showcase header
-    if (flagship != null && hasArtwork(flagship.artwork, variant = "cutout")) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(172.dp)
-                .clip(Republic.LargeCorner)
-                .background(
-                    Brush.radialGradient(
-                        listOf(Republic.Elevated, Republic.Base, Republic.Oled),
-                    ),
-                )
-                .border(0.75.dp, Republic.Line.copy(alpha = 0.7f), Republic.LargeCorner),
-        ) {
-            Artwork(
-                id = flagship.artwork,
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp),
-                variant = "cutout",
-                contentScale = ContentScale.Fit,
-            )
-            Row(
-                Modifier.align(Alignment.TopStart).padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StatusBadge(
-                    text = if (transit == null) "Stationiert" else "Im Transit",
-                    color = if (transit == null) Republic.Mint else Republic.Blue,
-                )
-                FormationTierBadge(ships.size, allegianceColor(fleetAllegiance))
-            }
-            Text(
-                text = world.compositionSummary(fleet),
-                style = MaterialTheme.typography.labelSmall,
-                color = Republic.Muted,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(12.dp)
-                    .background(Republic.Oled.copy(alpha = 0.78f), Republic.Pill)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FactionEmblem(fleetAllegiance, size = 24, showMedallion = false)
+            Text(if (transit == null) "Stationiert" else "Im Transit", style = MaterialTheme.typography.labelLarge,
+                color = if (transit == null) Republic.Mint else Republic.Blue)
+            Text(world.location(fleet), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Republic.Muted)
         }
-    }
-
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        FactionEmblem(fleetAllegiance, size = 40)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Eyebrow("EINSATZVERBAND", allegianceColor(fleetAllegiance))
-            Text(fleet.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
-            Caption(world.location(fleet))
+        Text(fleet.name, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+        if (flagship != null && hasArtwork(flagship.artwork, variant = "cutout")) {
+            Artwork(flagship.artwork, Modifier.fillMaxWidth().height(132.dp), variant = "cutout", contentScale = ContentScale.Fit)
         }
+        Text(world.compositionSummary(fleet), style = MaterialTheme.typography.bodyMedium, color = Republic.Paper)
+        Caption(if (ships.isEmpty()) "Keine Schiffe zugewiesen" else "${ships.size} Schiffe · Mittlerer Zustand $avgCondition %")
     }
-
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        ResourceMetric(ships.size.toString(), "Schiffe", Modifier.weight(1f), Glyphs.Ship, Republic.Blue)
-        ResourceMetric("$avgCondition %", "Mittl. Zustand", Modifier.weight(1f), Glyphs.Shield, conditionColor(avgCondition))
+    val commander = world.fleetCommander(fleet)
+    if (commander != null) {
+        RepublicRow(
+            title = commander.name, subtitle = "Verbandskommando",
+            leading = { PersonPortrait(world, commander.id, 44) },
+            onClick = { open(Detail(DetailKind.PERSON, commander.id)) }, trailing = { RowArrow() },
+        )
     }
 
     if (transit != null) {
@@ -280,14 +241,18 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
         onClick = { open(Detail(DetailKind.COURSE, fleet.id)) },
         modifier = Modifier.fillMaxWidth().testTag("course"),
         icon = Glyphs.AltRoute,
-        enabled = transit == null && canMove,
+        enabled = ships.isNotEmpty() && transit == null && canMove && ships.none(world::inRepair),
         disabledReason = when {
+            ships.any(world::inRepair) -> "Reparatur läuft."
+            ships.isEmpty() -> "Dieser Verband hat keine Schiffe."
             transit != null -> "Neuer Kurs erst nach Ankunft in ${world.system(transit.legs.last()).name} verfügbar."
             !canMove -> "Für diesen Verband fehlt die Befehlsvollmacht."
             else -> null
         },
     )
 
+    if (ships.isNotEmpty()) Caption("${fleet.tier.label} · Bereitschaft ${ships.map { it.readiness }.average().toInt()} % · Vorrat ${ships.map { it.systems.supply }.average().toInt()} %")
+    if (canMove && transit == null) FormationActions(world, fleet, model, close)
     SegmentedTabs(listOf("Übersicht", "Schiffe", "Verlauf"), tab, onSelect = { tab = it })
 
     when (tab) {
@@ -320,22 +285,22 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ships.forEach { ship ->
+                    RepublicHairline()
                     val hull = world.hull(ship.hullId)
                     val officer = world.people.find { it.id == ship.commanderId }
                     Surface(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .fillMaxWidth().testTag("fleet_ship_${ship.id.value}")
                             .clip(Republic.Corner)
                             .combinedClickable(
                                 onClick = { open(Detail(DetailKind.SHIP, ship.id)) },
                                 onLongClick = { openQuick(QuickTarget.ShipTarget(ship.id)) },
                             ),
                         shape = Republic.Corner,
-                        color = Republic.Base,
-                        border = BorderStroke(0.75.dp, Republic.Hairline),
+                        color = Color.Transparent,
                     ) {
                         Row(
-                            Modifier.padding(12.dp),
+                            Modifier.padding(vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -343,8 +308,7 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
                                 Box(
                                     Modifier
                                         .size(96.dp, 54.dp)
-                                        .clip(Republic.SmallCorner)
-                                        .border(0.75.dp, Republic.Hairline, Republic.SmallCorner),
+                                        .clip(Republic.SmallCorner),
                                 ) {
                                     Artwork(hull.artwork, Modifier.fillMaxSize(), variant = "thumbnail")
                                 }
@@ -362,8 +326,6 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
                                     "${hull.name} · ${officer?.name ?: "Kein Kommandant"}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Republic.Muted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     RepublicProgressBar(
@@ -385,13 +347,13 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
 }
 
 @Composable
-private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit) {
+private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit, model: CampaignViewModel) {
     val openQuick = LocalQuickActionOpener.current
     val hull = world.hull(ship.hullId)
     val fleet = world.fleet(ship.fleetId)
     val fleetAllegiance = world.factions.find { it.id == fleet.factionId }?.allegiance ?: Allegiance.REPUBLIC
     val officer = world.people.find { it.id == ship.commanderId }
-    val canMove = fleet.voyage == null && world.canCommand(world.playerId, fleet)
+    val canMove = !world.inRepair(ship) && fleet.voyage == null && world.canCommand(world.playerId, fleet)
     var tab by rememberSaveable { mutableStateOf("Übersicht") }
 
     if (hasArtwork(hull.artwork)) {
@@ -404,7 +366,9 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     FactionBadge(fleetAllegiance)
                     StatusBadge(
-                        text = if (fleet.voyage == null) "Einsatzbereit" else "Im Transit",
+                        text = when { world.inRepair(ship) -> "Reparatur"
+                            fleet.voyage != null -> "Im Transit"
+                            else -> "${ship.readiness} % bereit" },
                         color = if (fleet.voyage == null) Republic.Mint else Republic.Blue,
                     )
                 }
@@ -438,11 +402,13 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit) {
         icon = Glyphs.AltRoute,
         enabled = canMove,
         disabledReason = if (!canMove) {
-            if (fleet.voyage != null) "Das Schiff befindet sich im Hyperraumtransit."
+            if (world.inRepair(ship)) "Reparatur läuft."
+            else if (fleet.voyage != null) "Das Schiff befindet sich im Hyperraumtransit."
             else "Für dieses Schiff fehlt die Befehlsvollmacht."
         } else null,
     )
 
+    ShipMaintenance(world, ship, model)
     SegmentedTabs(listOf("Übersicht", "Details", "Verlauf"), tab, onSelect = { tab = it })
 
     when (tab) {
@@ -456,12 +422,18 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit) {
                     onLongClick = { openQuick(QuickTarget.FleetTarget(fleet.id)) },
                     trailing = { RowArrow() },
                 )
+                world.fleetCommander(fleet)?.let { leader ->
+                    RepublicHairline()
+                    RepublicRow(leader.name, "Verbandskommando",
+                        leading = { PersonPortrait(world, leader.id, 42) },
+                        onClick = { open(Detail(DetailKind.PERSON, leader.id)) }, trailing = { RowArrow() })
+                }
                 RepublicHairline()
                 RepublicRow(
                     title = officer?.name ?: "Dienstposten unbesetzt",
                     subtitle = officer?.duty ?: "Kommando noch nicht zugewiesen",
                     leading = officer?.let {
-                        { PersonPortrait(it, null, 42, world.allegianceOf(it), world.primaryRank(it.id)?.track) }
+                        { PersonPortrait(world, it.id, 42) }
                     },
                     icon = Glyphs.Badge,
                     onClick = officer?.let { { open(Detail(DetailKind.PERSON, officer.id)) } },
@@ -524,17 +496,20 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit) {
                 KeyValueRow("Baukosten Klasse", hull.cost.label())
             }
 
-            // Modular RepublicOS 4.0 V0.3 readiness panel — zero fabricated simulated stats!
-            ShipSystemsReadinessPanel(
-                shipClassName = hull.name,
-                hullCondition = ship.condition,
-            )
+            with(ship.systems) {
+                ShipSystemsReadinessPanel(hull.name, listOf(
+                    "Hülle" to ship.condition, "Schilde" to shields, "Antrieb" to engines,
+                    "Hyperantrieb" to hyperdrive, "Bewaffnung" to weapons, "Sensoren" to sensors,
+                    "Hangar" to hangar, "Vorrat" to supply,
+                ))
+                Caption("Besatzung $crew / ${ship.profile.crew} · Bereitschaft ist der Mittelwert aus Systemen, Besetzung und Vorrat.")
+            }
         }
 
         "Verlauf" -> {
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
                 RepublicRow("Indienststellung", galacticDate(ship.commissionedHour), icon = Glyphs.History)
-                val shipReports = world.dispatches.filter { it.subjectId == ship.id || it.subjectId == fleet.id }.asReversed()
+                val shipReports = world.dispatches.filter { it.subjectId == ship.id || ship.id in it.participants }.asReversed()
                 shipReports.take(15).forEach { dispatch ->
                     RepublicHairline()
                     ReportRow(world, dispatch) { open(Detail(DetailKind.REPORT, dispatch.id)) }
@@ -863,14 +838,14 @@ private fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignViewM
             subtitle = "Werftleitung · ${supervisor.name}",
             badge = {
                 StatusBadge(
-                    text = if (order == null) "Werftplatz frei" else "Fertigung läuft",
+                    text = if (order == null) "Werftplatz frei" else if (order.repairOf != null) "Reparatur läuft" else "Fertigung läuft",
                     color = if (order == null) Republic.Mint else Republic.Blue,
                 )
             },
         )
     } else {
         DetailHeading("FERTIGUNG", yard.name, "Werftleitung · ${supervisor.name}")
-        StatusBadge(if (order == null) "Werftplatz frei" else "Fertigung läuft", if (order == null) Republic.Mint else Republic.Blue)
+        StatusBadge(if (order == null) "Werftplatz frei" else if (order.repairOf != null) "Reparatur läuft" else "Fertigung läuft", if (order == null) Republic.Mint else Republic.Blue)
     }
 
     BalanceStrip(world.account.balance) { open(Detail(DetailKind.LEDGER)) }
@@ -881,7 +856,7 @@ private fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignViewM
             (order.readyHour - order.startHour).coerceAtLeast(1L)).coerceIn(0f, 1f)
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Raised) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("AKTIVER BAUAUFTRAG", Republic.Blue)
+                Eyebrow(if (order.repairOf == null) "AKTIVER BAUAUFTRAG" else "REPARATUR", Republic.Blue)
                 Text("${(progress * 100).toInt()} %", style = MaterialTheme.typography.titleMedium, color = Republic.Blue)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -892,7 +867,7 @@ private fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignViewM
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text("${hull.name}-Klasse", style = MaterialTheme.typography.titleLarge, color = Republic.Paper)
-                    Caption("Indienststellung in ${duration(order.readyHour - world.hour)}")
+                    Caption("Abschluss in ${duration(order.readyHour - world.hour)}")
                 }
             }
             RepublicProgressBar(progress, color = Republic.Blue, height = 7.dp)
@@ -902,7 +877,7 @@ private fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignViewM
 
     RepublicSectionHeader("Schiffskatalog", "FREIGEGEBENE BAUPLÄNE")
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        for (hull in world.hulls) {
+        for (hull in world.hulls.filter { NavalCatalog.permitted(world, yard, it) }) {
             val quote = Rules.commission(world, world.playerId, yard.id, hull.id)
             val affordable = world.account.balance.covers(hull.cost)
             Surface(
@@ -966,7 +941,7 @@ private fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignViewM
         RepublicRow(
             title = "Werftleitung · ${supervisor.name}",
             subtitle = supervisor.duty,
-            leading = { PersonPortrait(supervisor, null, 42, world.allegianceOf(supervisor), world.primaryRank(supervisor.id)?.track) },
+            leading = { PersonPortrait(world, supervisor.id, 42) },
             onClick = { open(Detail(DetailKind.PERSON, supervisor.id)) },
             trailing = { RowArrow() },
         )
@@ -994,33 +969,14 @@ private fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignViewM
                 model.commission(yard.id, chosenHull.id) { quickOrderHull = null }
             },
         ) {
-            if (hasArtwork(chosenHull.artwork, variant = "hero")) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(142.dp)
-                        .clip(Republic.Corner)
-                        .background(Republic.Oled)
-                        .border(0.75.dp, Republic.Hairline, Republic.Corner),
-                ) {
-                    Artwork(chosenHull.artwork, Modifier.fillMaxSize())
-                    Box(
-                        Modifier.matchParentSize().background(
-                            Brush.verticalGradient(0f to Color.Transparent, 0.65f to Republic.Oled.copy(alpha = 0.72f), 1f to Republic.Oled.copy(alpha = 0.94f)),
-                        ),
-                    )
-                    Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-                        Text(chosenHull.specification, style = MaterialTheme.typography.bodySmall, color = Republic.Paper.copy(alpha = 0.9f))
-                    }
-                }
+            if (hasArtwork(chosenHull.artwork, variant = "cutout")) {
+                Artwork(chosenHull.artwork, Modifier.fillMaxWidth().height(104.dp), variant = "cutout")
             }
-            CompactMetricStrip(
-                listOf(
-                    Triple("BAUZEIT", duration(chosenHull.buildHours.toLong()), Republic.Blue),
-                    Triple("FERTIGSTELLUNG", timestamp(world.hour + chosenHull.buildHours), Republic.Mint),
-                ),
-            )
-            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.55f)) {
+            Caption(chosenHull.specification)
+            Text("Bauzeit ${duration(chosenHull.buildHours.toLong())} · Fertig ${timestamp(world.hour + chosenHull.buildHours)}",
+                style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
+            RepublicHairline()
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BudgetComparisonRow("Credits", balance.credits, cost.credits, creditsAfter)
                 RepublicHairline()
                 BudgetComparisonRow("Legierung", balance.alloy, cost.alloy, alloyAfter)
@@ -1116,6 +1072,10 @@ private fun CourseFile(world: WorldState, fleet: Fleet, detail: Detail, model: C
     var selected by rememberSaveable { mutableStateOf(detail.target?.value) }
     var expanded by remember { mutableStateOf(false) }
     val ship = world.ships.find { it.id == detail.auxiliary }
+    if (detail.auxiliary != null && ship?.fleetId != fleet.id) {
+        Missing()
+        return
+    }
     val destination = selected?.let(::EntityId)
     val quote = destination?.let { Rules.flight(world, world.playerId, fleet.id, it, ship?.id) }
     val start = world.system(fleet.systemId)
@@ -1177,6 +1137,12 @@ private fun CourseFile(world: WorldState, fleet: Fleet, detail: Detail, model: C
                     ResourceMetric(duration(plan.hours.toLong()), "Flugdauer", Modifier.weight(1f), Glyphs.Clock, Republic.Blue)
                     ResourceMetric("${plan.fuel} Trb.", "Verbrauch", Modifier.weight(1f), Glyphs.Fuel, Republic.Mint)
                 }
+                val travelers = if (ship == null) world.shipsByFleet[fleet.id].orEmpty() else listOf(ship)
+                val range = travelers.minOf { it.rangeInLegs }
+                Caption("Vorrat für $range Etappen · Route mit ${plan.legs.size - 1} Etappen")
+                if (range < plan.legs.size - 1 && !world.rules.unlimitedResources) {
+                    Caption("Nothilfe eingerechnet · je fehlender Schiffsetappe 2 Treibstoff zusätzlich.", color = Republic.Amber)
+                }
                 Caption("Ankunft ${timestamp(world.hour + plan.hours)} · Restbestand ${number(world.account.balance.fuel - plan.fuel)} Treibstoff")
                 if (ship != null && world.ships.count { it.fleetId == fleet.id } > 1) {
                     StatusText("Das Schiff wird für diesen Flug als eigenes Detachement geführt.", Republic.Blue)
@@ -1206,9 +1172,6 @@ private fun CourseFile(world: WorldState, fleet: Fleet, detail: Detail, model: C
 private fun ReportFile(world: WorldState, report: Dispatch, open: (Detail) -> Unit) {
     val brief = world.brief(report)
     val sender = world.sender(report)
-    val senderAllegiance = sender?.let { s ->
-        world.factions.find { it.id == s.factionId }?.allegiance
-    } ?: Allegiance.REPUBLIC
 
     RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -1220,7 +1183,7 @@ private fun ReportFile(world: WorldState, report: Dispatch, open: (Detail) -> Un
             RepublicRow(
                 title = sender.name,
                 subtitle = sender.duty,
-                leading = { PersonPortrait(sender, null, 42, senderAllegiance) },
+                leading = { PersonPortrait(world, sender.id, 42) },
                 onClick = { open(Detail(DetailKind.PERSON, sender.id)) },
                 trailing = { RowArrow() },
             )

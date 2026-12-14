@@ -5,6 +5,8 @@ import ascendancy.model.*
 data class AdvanceResult(val world: WorldState, val crisis: Boolean)
 
 object Simulation {
+    val dailyAllocation = Resources(360, 12, 8)
+
     fun dispatch(world: WorldState, order: Order): OrderResult {
         if (!order.id.value.matches(COMMAND_ID) || order.actor !in world.peopleById) {
             return OrderResult.Refused(Rejection.INVALID)
@@ -26,6 +28,14 @@ object Simulation {
         }
         val change = Change(world)
         when (order) {
+            is Reform -> {
+                NavalRules.check(world, order)?.let { return OrderResult.Refused(it) }
+                change.reform(order)
+            }
+            is Maintain -> when (val quote = NavalRules.service(world, order)) {
+                is Quote.Blocked -> return OrderResult.Refused(quote.reason)
+                is Quote.Available -> change.maintain(order, quote.value)
+            }
             is Order.Move -> when (val quote = Rules.flight(
                 world, order.actor, order.fleet, order.destination, order.ship,
             )) {
@@ -69,7 +79,8 @@ object Simulation {
         }
 
         private fun post(kind: DispatchKind, subject: EntityId, system: EntityId? = null, detail: String? = null, cause: EntityId? = null) {
-            val report = Dispatch(id("dispatch"), world.hour, kind, subject, system, detail, cause)
+            val participants = world.shipsByFleet[subject].orEmpty().map { it.id }.toSet()
+            val report = Dispatch(id("dispatch"), world.hour, kind, subject, system, detail, cause, participants)
             val history = world.dispatches + report
             if (history.size > 768 && kind == DispatchKind.COMMERCE) {
                 val removed = history.filter { it.kind == DispatchKind.COMMERCE }.take(128).map { it.id }.toSet()
@@ -90,6 +101,55 @@ object Simulation {
                 ledger = ledger.drop(archiveCount),
                 archivedLedger = archived,
             )
+        }
+
+        private fun report(subject: EntityId, fleet: Fleet, cause: EntityId, actor: EntityId, text: String) {
+            post(DispatchKind.NAVAL, subject, fleet.systemId, text, cause)
+            world = world.recordEvent(EventKind.READINESS, cause, "Flottendienst", text,
+                setOf(actor), setOfNotNull(fleet.organizationId), fleet.systemId)
+        }
+
+        fun reform(order: Reform) {
+            val source = world.fleet(order.source)
+            val destination = when (order.kind) {
+                ReformKind.CREATE, ReformKind.SPLIT -> source.copy(
+                    id = id("fleet"), name = order.name.trim(), tier = FormationTier.FLOTILLA,
+                ).also { world = world.copy(fleets = world.fleets + it) }
+                ReformKind.RENAME -> source.copy(name = order.name.trim()).also { renamed ->
+                    world = world.copy(fleets = world.fleets.map { if (it == source) renamed else it })
+                }
+                ReformKind.TRANSFER, ReformKind.MERGE -> world.fleet(requireNotNull(order.target))
+            }
+            if (order.kind == ReformKind.MERGE) {
+                world = world.copy(fleets = world.fleets - source, dispatches = world.dispatches.map {
+                    if (it.subjectId == source.id) it.copy(subjectId = destination.id, detail = it.detail ?: source.name) else it
+                })
+            }
+            world = world.copy(ships = world.ships.map {
+                if (it.id in order.ships) it.copy(fleetId = destination.id) else it
+            })
+            val text = "${order.kind.label} · ${source.name} → ${destination.name} · ${order.ships.size} Schiffe"
+            report(destination.id, destination, order.id, order.actor, text)
+            for (ship in world.ships.filter { it.id in order.ships }) {
+                post(DispatchKind.NAVAL, ship.id, destination.systemId, "${ship.name} · $text", order.id)
+            }
+        }
+
+        fun maintain(order: Maintain, plan: BuildPlan) {
+            val ship = world.ships.single { it.id == order.ship }
+            val action = if (order.yard == null) {
+                world = world.copy(ships = world.ships.map {
+                    if (it == ship) it.copy(systems = it.systems.copy(supply = 100)) else it
+                })
+                LedgerReason.RESUPPLY
+            } else {
+                val job = BuildOrder(id("order"), order.yard, ship.hullId, plan.cost, world.hour, world.hour + plan.hours, ship.id)
+                world = world.copy(orders = world.orders + job)
+                LedgerReason.REPAIR
+            }
+            book(Resources(0, 0, 0) - plan.cost, action, order.id)
+            val text = if (order.yard == null) "Vorräte ergänzt" else "Reparatur beauftragt"
+            report(ship.id, world.fleet(ship.fleetId), order.id, order.actor, "${ship.name} · $text")
         }
 
         fun depart(order: Order.Move, plan: FlightPlan) {
@@ -113,6 +173,9 @@ object Simulation {
                     ships = world.ships.map { if (it.id == split.id) it.copy(fleetId = moving.id) else it },
                 )
             }
+            world = world.copy(ships = world.ships.map {
+                if (it.fleetId == moving.id) it.departing(plan.legs.size - 1) else it
+            })
             book(Resources(0, 0, -plan.fuel), LedgerReason.DEPARTURE, order.id)
             post(DispatchKind.DEPARTURE, moving.id, plan.legs.last(), cause = order.id)
             world = world.recordEvent(
@@ -152,7 +215,7 @@ object Simulation {
             val previousHour = world.hour
             world = world.copy(hour = next)
             val hour = world.hour
-            if (hour % 24 == 0L) book(Resources(360, 12, 8), LedgerReason.DAILY_ALLOCATION)
+            if (hour % 24 == 0L) book(dailyAllocation, LedgerReason.DAILY_ALLOCATION)
             val crisis = world.corridor.status == CorridorStatus.WATCH && hour >= world.corridor.disruptionHour
             if (crisis) disrupt()
             for (fleet in world.fleets) {
@@ -216,13 +279,22 @@ object Simulation {
 
         private fun finish(order: BuildOrder) {
             val yard = world.yardsById.getValue(order.shipyardId)
+            if (order.repairOf != null) {
+                val ship = world.ships.single { it.id == order.repairOf }
+                val systems = ShipSystems.initial(ship.hullId, 100).copy(crew = ship.systems.crew, supply = ship.systems.supply)
+                world = world.copy(orders = world.orders - order, ships = world.ships.map {
+                    if (it == ship) ship.copy(condition = 100, systems = systems) else it
+                })
+                report(ship.id, world.fleet(ship.fleetId), order.id, yard.supervisorId, "${ship.name} · Reparatur abgeschlossen")
+                return
+            }
             val hull = world.hull(order.hullId)
             val fleet = world.fleets.firstOrNull {
                 it.organizationId == yard.organizationId && it.factionId == yard.factionId &&
                     it.systemId == yard.systemId && it.voyage == null
             } ?: Fleet(
                 id("fleet"), "Werftreserve ${world.system(yard.systemId).name}", yard.factionId, yard.systemId,
-                organizationId = yard.organizationId,
+                organizationId = yard.organizationId, tier = FormationTier.RESERVE,
             ).also {
                 world = world.copy(fleets = world.fleets + it)
             }

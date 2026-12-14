@@ -63,7 +63,10 @@ object Rules {
         if (fleet.voyage != null) return Quote.Blocked(Rejection.IN_TRANSIT)
         if (fleet.systemId == destination) return Quote.Blocked(Rejection.ALREADY_THERE)
         val path = shortestPath(world, fleet.systemId, destination) ?: return Quote.Blocked(Rejection.NO_ROUTE)
-        val fuel = (if (shipId == null) ships.size else 1) * (path.legs.size - 1) * 4L
+        val moving = ships.filter { shipId == null || it.id == shipId }
+        if (moving.any(world::inRepair)) return Quote.Blocked(Rejection.YARD_OCCUPIED)
+        val legs = path.legs.size - 1
+        val fuel = moving.sumOf { it.fuelPerLeg * legs + 2L * (legs - it.rangeInLegs).coerceAtLeast(0) }
         if (!world.rules.unlimitedResources && world.account.balance.fuel < fuel) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
         return Quote.Available(FlightPlan(path.legs, path.hours, if (world.rules.unlimitedResources) 0 else fuel))
     }
@@ -99,7 +102,7 @@ object Rules {
     fun commission(world: WorldState, actor: EntityId, yardId: EntityId, hullId: EntityId): Quote<BuildPlan> {
         val yard = world.yardsById[yardId] ?: return Quote.Blocked(Rejection.INVALID)
         val hull = world.hullsById[hullId] ?: return Quote.Blocked(Rejection.INVALID)
-        if (yard.factionId != world.account.factionId ||
+        if (!NavalCatalog.permitted(world, yard, hull) || yard.factionId != world.account.factionId ||
             !world.canCommission(actor, yard) ||
             world.system(yard.systemId).controllerId != yard.factionId ||
             world.people.none { it.id == yard.supervisorId && it.factionId == yard.factionId }

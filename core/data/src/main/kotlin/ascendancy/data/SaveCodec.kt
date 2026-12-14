@@ -8,14 +8,14 @@ import java.security.MessageDigest
 import java.util.Base64
 
 object SaveCodec {
-    const val VERSION = 3
+    const val VERSION = 4
     const val MAX_BYTES = 16 * 1024 * 1024
     private val json = Json { encodeDefaults = true }
 
     @Serializable
     internal data class Envelope(val version: Int, val sha256: String, val payload: String)
 
-    data class Decoded(val world: WorldState, val sourceVersion: Int)
+    data class Decoded(val world: WorldState, val sourceVersion: Int, val needsBackup: Boolean)
 
     fun encode(world: WorldState): ByteArray {
         val payload = json.encodeToString(WorldState.serializer(), world)
@@ -30,14 +30,18 @@ object SaveCodec {
         val envelope = json.decodeFromString(Envelope.serializer(), bytes.decodeToString(throwOnInvalidSequence = true))
         require(envelope.version in 1..VERSION) { "Diese Spielstandversion wird nicht unterstützt." }
         require(envelope.sha256 == digest(envelope.payload)) { "Die Prüfsumme des Spielstands stimmt nicht." }
-        val world = json.decodeFromString(WorldState.serializer(), envelope.payload)
-        val upgraded = if (envelope.version < VERSION) {
+        val original = json.decodeFromString(WorldState.serializer(), envelope.payload)
+        // Only recover optional image data after authenticating the complete envelope.
+        val world = if (original.portrait?.let { !validPortrait(it) } == true) original.copy(portrait = null) else original
+        val upgraded = if (envelope.version < 3) {
             require(world.contentVersion == 1) { "Das alte Speicherformat enthält eine unbekannte Szenarioversion." }
             validateCore(world)
             OpeningScenario.migrateLegacy(world)
         } else world
-        validate(upgraded)
-        return Decoded(upgraded, envelope.version)
+        val roster = PortraitAssignments.initialize(upgraded)
+        val assigned = if (envelope.version < VERSION) NavalCatalog.upgrade(roster) else roster
+        validate(assigned)
+        return Decoded(assigned, envelope.version, envelope.version != VERSION || assigned != original)
     }
 
     internal fun isInvalid(error: Exception): Boolean =
@@ -50,6 +54,13 @@ object SaveCodec {
         require(world.contentVersion == OpeningScenario.CONTENT_VERSION) { "Unbekannte Szenarioversion." }
         validateCore(world)
         validateLivingWorld(world)
+        require(world.hulls.associateBy { it.id } == NavalCatalog.profiles.mapValues { it.value.hull })
+        require(world.ships.all { ship ->
+            with(ship.systems) {
+                listOfNotNull(engines, hyperdrive, shields, weapons, sensors, hangar, supply).all { it in 0..100 } &&
+                    (hangar != null) == (ship.profile.hangar > 0) && crew in 0..ship.profile.crew
+            }
+        })
     }
 
     private fun validateCore(world: WorldState) {
@@ -135,16 +146,25 @@ object SaveCodec {
         require(world.shipyards.all {
             it.systemId in systems && it.factionId in factions && it.supervisorId in people
         })
-        require(world.orders.distinctBy { it.shipyardId }.size == world.orders.size && world.orders.all {
-            it.shipyardId in yards && it.hullId in hulls && it.startHour in 0..world.hour &&
-                it.readyHour > world.hour && (it.paid == hulls.getValue(it.hullId).cost ||
-                    (world.rules.unlimitedResources && it.paid == ZERO)) &&
-                it.readyHour - it.startHour == hulls.getValue(it.hullId).buildHours.toLong()
+        require(world.orders.mapNotNull { it.repairOf }.let { it.size == it.toSet().size })
+        require(world.orders.distinctBy { it.shipyardId }.size == world.orders.size && world.orders.all { order ->
+            val yard = yards[order.shipyardId] ?: return@all false
+            val hull = hulls[order.hullId] ?: return@all false
+            val ship = order.repairOf?.let { target -> world.ships.singleOrNull { it.id == target } ?: return@all false }
+            if (ship != null) {
+                val fleet = fleets.getValue(ship.fleetId)
+                if (ship.damage == 0 || ship.hullId != hull.id || fleet.voyage != null ||
+                    fleet.systemId != yard.systemId || fleet.factionId != yard.factionId) return@all false
+            }
+            order.startHour in 0..world.hour && order.readyHour > world.hour &&
+                (order.paid == (ship?.repairCost ?: hull.cost) || (world.rules.unlimitedResources && order.paid == ZERO)) &&
+                order.readyHour - order.startHour == (ship?.repairHours ?: hull.buildHours).toLong()
         })
         require(world.ledger.all { it.accountId == world.account.id && it.hour in 0..world.hour })
         val subjects = ids.toSet()
         require(world.dispatches.all {
-            it.hour in 0..world.hour && it.subjectId in subjects && (it.systemId == null || it.systemId in systems)
+            it.participants.all { id -> world.ships.any { ship -> ship.id == id } } &&
+                it.hour in 0..world.hour && it.subjectId in subjects && (it.systemId == null || it.systemId in systems)
         })
         require(world.corridor.systemId in systems && world.corridor.disruptionHour > 0)
         require((world.corridor.status == CorridorStatus.WATCH) == (world.hour < world.corridor.disruptionHour))
@@ -152,11 +172,17 @@ object SaveCodec {
         require(world.dailyNpcCommands.size <= 8 && world.dailyNpcCommands.all {
             it.value.startsWith("cmd.ai-${world.hour / GalacticCalendar.DAY}-")
         })
-        world.portrait?.let {
-            require(it.jpegBase64.length <= 384_000)
-            val bytes = Base64.getDecoder().decode(it.jpegBase64)
-            require(bytes.size >= 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte())
+        world.portrait?.let { require(validPortrait(it)) }
+    }
+
+    private fun validPortrait(portrait: CommanderPortrait): Boolean {
+        if (portrait.jpegBase64.length !in 4..384_000) return false
+        val bytes = try {
+            Base64.getDecoder().decode(portrait.jpegBase64)
+        } catch (_: IllegalArgumentException) {
+            return false
         }
+        return bytes.size >= 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte()
     }
 
     private val ZERO = Resources(0, 0, 0)
