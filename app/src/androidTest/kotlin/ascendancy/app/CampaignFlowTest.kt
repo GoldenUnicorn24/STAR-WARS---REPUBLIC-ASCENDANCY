@@ -106,12 +106,15 @@ class CampaignFlowTest {
     }
 
     private fun waitFor(text: String, timeout: Long = 30_000) {
-        compose.waitUntil(timeout) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(timeout) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun tap(text: String) {
         waitFor(text)
-        compose.onAllNodesWithText(text).filter(hasClickAction()).onFirst().performClick()
+        val node = compose.onAllNodesWithText(text, substring = true).filter(hasClickAction()).onFirst()
+        runCatching { node.performScrollTo() }
+        node.performClick()
+        compose.waitForIdle()
     }
 
     private fun tapInList(text: String) {
@@ -119,8 +122,7 @@ class CampaignFlowTest {
         if (listNodes.isNotEmpty()) {
             compose.onNodeWithTag("campaign_list").performScrollToNode(hasText(text, substring = true))
         }
-        waitFor(text)
-        compose.onAllNodesWithText(text).filter(hasClickAction()).onFirst().performClick()
+        tap(text)
     }
 
     private fun tag(value: String): SemanticsNodeInteraction {
