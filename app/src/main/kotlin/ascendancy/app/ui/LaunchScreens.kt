@@ -5,17 +5,22 @@ import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -40,11 +45,14 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ascendancy.app.BuildConfig
@@ -53,9 +61,6 @@ import ascendancy.app.art.ArtCatalog
 import ascendancy.app.art.Artwork
 import ascendancy.app.art.hasArtwork
 import ascendancy.designsystem.*
-import ascendancy.model.GameMode
-import ascendancy.model.RuleProfile
-import ascendancy.model.StartingRole
 import ascendancy.model.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -72,19 +77,31 @@ internal fun MainMenu(
     onSlots: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    // Ultra-subtle ambient orbital drift when animations are enabled
-    val driftScale = if (animationsEnabled && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+    val motionActive = animationsEnabled && LocalRepublicMotionEnabled.current && android.animation.ValueAnimator.areAnimatorsEnabled()
+    val driftScale = if (motionActive) {
         val transition = rememberInfiniteTransition(label = "OrbitalDrift")
         transition.animateFloat(
             initialValue = 1.0f,
             targetValue = 1.045f,
-            animationSpec = infiniteRepeatable(tween(18_000, easing = LinearEasing), RepeatMode.Reverse),
+            animationSpec = infiniteRepeatable(tween(20_000, easing = LinearEasing), RepeatMode.Reverse),
             label = "Scale",
         ).value
     } else 1.0f
+    val driftShiftX = if (motionActive) {
+        val transition = rememberInfiniteTransition(label = "OrbitalPan")
+        transition.animateFloat(
+            initialValue = -8f,
+            targetValue = 8f,
+            animationSpec = infiniteRepeatable(tween(26_000, easing = LinearEasing), RepeatMode.Reverse),
+            label = "ShiftX",
+        ).value
+    } else 0f
+
+    val scrollState = rememberScrollState()
+    val parallaxY = if (motionActive) (-scrollState.value * 0.16f).coerceIn(-48f, 0f) else 0f
 
     Box(Modifier.fillMaxSize().background(Republic.Oled)) {
-        // Full-bleed cinematic Republic Fleet orbital backdrop
+        // Full-bleed cinematic Republic Fleet orbital backdrop with subtle parallax & ambient motion
         val backdropModifier = if (wide) {
             Modifier.fillMaxSize()
         } else {
@@ -96,35 +113,36 @@ internal fun MainMenu(
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     scaleX = driftScale
                     scaleY = driftScale
+                    translationX = driftShiftX
+                    translationY = parallaxY
                 },
                 alignment = if (wide) Alignment.CenterEnd else Alignment.TopCenter,
             )
-            // Controlled multi-stop optical scrim — zero contrast failures, keeps ships glowing cleanly
+            // Controlled multi-stop optical scrim — zero contrast failures, keeps Venator fleet radiant
             val scrim = if (wide) {
                 Brush.horizontalGradient(
                     0.0f to Republic.Oled.copy(alpha = 0.96f),
-                    0.34f to Republic.Oled.copy(alpha = 0.88f),
-                    0.58f to Republic.Oled.copy(alpha = 0.34f),
+                    0.36f to Republic.Oled.copy(alpha = 0.88f),
+                    0.60f to Republic.Oled.copy(alpha = 0.30f),
                     1.0f to Color.Transparent,
                 )
             } else {
                 Brush.verticalGradient(
-                    0.0f to Republic.Oled.copy(alpha = 0.28f),
+                    0.0f to Republic.Oled.copy(alpha = 0.32f),
                     0.22f to Color.Transparent,
-                    0.56f to Republic.Oled.copy(alpha = 0.38f),
-                    0.82f to Republic.Oled.copy(alpha = 0.90f),
+                    0.54f to Republic.Oled.copy(alpha = 0.36f),
+                    0.80f to Republic.Oled.copy(alpha = 0.92f),
                     1.0f to Republic.Oled,
                 )
             }
             Box(Modifier.matchParentSize().background(scrim))
             if (wide) {
-                // Subtle bottom vignette for version metadata
                 Box(
                     Modifier.matchParentSize().background(
                         Brush.verticalGradient(
                             0.0f to Color.Transparent,
-                            0.75f to Color.Transparent,
-                            1.0f to Republic.Oled.copy(alpha = 0.72f),
+                            0.74f to Color.Transparent,
+                            1.0f to Republic.Oled.copy(alpha = 0.78f),
                         ),
                     ),
                 )
@@ -133,17 +151,16 @@ internal fun MainMenu(
 
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
             val screenHeight = maxHeight
-            val contentWidth = if (wide) 460.dp else 540.dp
-            val scrollState = rememberScrollState()
+            val contentWidth = if (wide) 476.dp else 540.dp
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
                     .widthIn(max = contentWidth)
                     .verticalScroll(scrollState)
-                    .padding(horizontal = if (wide) 36.dp else 22.dp, vertical = 16.dp),
+                    .padding(horizontal = if (wide) 36.dp else 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                // Top naval crest header
+                // Top Galactic Republic 8-spoke crest bar
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -154,11 +171,11 @@ internal fun MainMenu(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .clip(Republic.Pill)
-                            .background(Republic.Oled.copy(alpha = 0.68f))
-                            .border(0.75.dp, Republic.Line.copy(alpha = 0.7f), Republic.Pill)
+                            .background(Republic.Oled.copy(alpha = 0.72f))
+                            .border(0.75.dp, Republic.Line.copy(alpha = 0.72f), Republic.Pill)
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                     ) {
-                        Icon(Glyphs.Crest, null, Modifier.size(16.dp), tint = Republic.Blue)
+                        FactionEmblem(Allegiance.REPUBLIC, size = 16, showMedallion = false)
                         Text(
                             "22 VSY · GALAKTISCHE REPUBLIK",
                             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
@@ -166,35 +183,30 @@ internal fun MainMenu(
                         )
                     }
                     if (!wide) {
-                        Surface(
+                        PremiumIconButton(
+                            icon = Glyphs.Tune,
+                            contentDescription = "Einstellungen",
                             onClick = onSettings,
-                            shape = CircleShape,
-                            color = Republic.Oled.copy(alpha = 0.68f),
-                            border = BorderStroke(0.75.dp, Republic.Line.copy(alpha = 0.7f)),
-                            modifier = Modifier.size(44.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Glyphs.Tune, "Einstellungen", Modifier.size(19.dp), tint = Republic.Paper)
-                            }
-                        }
+                            size = 42.dp,
+                        )
                     }
                 }
 
-                // Vertical breathing space over orbital artwork in portrait
+                // Vertical breathing room over orbital artwork in portrait
                 if (!wide) {
-                    Spacer(Modifier.height(minOf(210.dp, screenHeight * 0.27f)))
+                    Spacer(Modifier.height(minOf(200.dp, screenHeight * 0.25f)))
                 } else {
-                    Spacer(Modifier.height(20.dp))
+                    Spacer(Modifier.height(18.dp))
                 }
 
-                // Bespoke Star Wars Republic Ascendancy Wordmark + Command Actions
+                // Sculpted Star Wars · Republic Ascendancy Wordmark + Command Deck
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             "STAR WARS",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 11.sp,
-                                letterSpacing = 4.4.sp,
+                                letterSpacing = 4.6.sp,
                                 fontWeight = FontWeight.SemiBold,
                             ),
                             color = Republic.Muted,
@@ -205,7 +217,7 @@ internal fun MainMenu(
                                 fontSize = if (wide) 46.sp else 44.sp,
                                 lineHeight = if (wide) 48.sp else 46.sp,
                                 fontWeight = FontWeight.Light,
-                                letterSpacing = 2.6.sp,
+                                letterSpacing = 2.8.sp,
                             ),
                             color = Republic.Paper,
                         )
@@ -215,8 +227,8 @@ internal fun MainMenu(
                         ) {
                             Box(
                                 Modifier
-                                    .width(26.dp)
-                                    .height(2.dp)
+                                    .width(28.dp)
+                                    .height(2.5.dp)
                                     .background(Republic.Crimson, Republic.Pill),
                             )
                             Text(
@@ -238,15 +250,16 @@ internal fun MainMenu(
                         color = Republic.Muted,
                     )
 
-                    Spacer(Modifier.height(2.dp))
-
                     if (snapshot != null) {
-                        // Active Campaign Preview Card
+                        val playerRank = snapshot.primaryRank(snapshot.playerId)
+                        val playerMembership = snapshot.primaryMembership(snapshot.playerId)
+                        val playerAllegiance = snapshot.allegianceOf(snapshot.player)
+                        // AAA Active Campaign Preview Card
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = Republic.Corner,
-                            color = Republic.Base.copy(alpha = 0.90f),
-                            border = BorderStroke(0.75.dp, Republic.Line.copy(alpha = 0.85f)),
+                            color = Republic.Base.copy(alpha = 0.92f),
+                            border = BorderStroke(0.85.dp, Republic.Line.copy(alpha = 0.85f)),
                         ) {
                             Column(
                                 Modifier.padding(14.dp),
@@ -256,21 +269,55 @@ internal fun MainMenu(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    PersonPortrait(snapshot.player, snapshot.portrait, 46, Allegiance.REPUBLIC)
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Eyebrow("AKTIVE KAMPAGNE", Republic.Mint)
+                                    PersonPortrait(
+                                        person = snapshot.player,
+                                        uploaded = snapshot.portrait,
+                                        size = 52,
+                                        allegiance = playerAllegiance,
+                                        track = playerRank?.track,
+                                    )
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Eyebrow("AKTIVE KAMPAGNE", Republic.Mint)
+                                            FactionEmblem(playerAllegiance, size = 14, showMedallion = false)
+                                        }
                                         Text(
                                             snapshot.player.name,
                                             style = MaterialTheme.typography.titleMedium,
                                             color = Republic.Paper,
-                                        )
-                                        Caption(
-                                            "${galacticDate(snapshot.hour)} · ${snapshot.ships.size} Schiffe · ${number(snapshot.account.balance.credits)} Cr",
                                             maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
+                                        if (playerRank != null) {
+                                            RankPlaque(
+                                                level = playerRank.level,
+                                                trackColor = trackAccent(playerRank.track),
+                                                rankLabel = playerRank.name,
+                                                compact = true,
+                                            )
+                                        }
                                     }
                                 }
-                                PrimaryAction(
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(Republic.SmallCorner)
+                                        .background(Republic.Oled.copy(alpha = 0.58f))
+                                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(galacticDate(snapshot.hour), style = MaterialTheme.typography.labelMedium, color = Republic.Paper)
+                                    Text(
+                                        "${snapshot.ships.size} Schiffe · ${number(snapshot.account.balance.credits)} Cr",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Republic.Muted,
+                                    )
+                                }
+                                PremiumPrimaryButton(
                                     label = "Fortsetzen",
                                     onClick = onContinue,
                                     modifier = Modifier.fillMaxWidth().testTag("continue_campaign"),
@@ -281,13 +328,13 @@ internal fun MainMenu(
                         }
 
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SecondaryAction(
+                            PremiumSecondaryButton(
                                 label = "Neues Spiel",
                                 onClick = onNew,
                                 modifier = Modifier.weight(0.95f).testTag("new_campaign"),
                                 enabled = !loading,
                             )
-                            SecondaryAction(
+                            PremiumSecondaryButton(
                                 label = "Speicherstände",
                                 onClick = onSlots,
                                 modifier = Modifier.weight(1.15f),
@@ -295,18 +342,16 @@ internal fun MainMenu(
                                 enabled = !loading,
                             )
                             if (wide) {
-                                OutlinedIconButton(
+                                PremiumIconButton(
+                                    icon = Glyphs.Tune,
+                                    contentDescription = "Einstellungen",
                                     onClick = onSettings,
-                                    modifier = Modifier.size(50.dp),
-                                    shape = Republic.SmallCorner,
-                                    border = BorderStroke(1.dp, Republic.Line),
-                                ) {
-                                    Icon(Glyphs.Tune, "Einstellungen", tint = Republic.Paper)
-                                }
+                                    size = 48.dp,
+                                )
                             }
                         }
                     } else {
-                        PrimaryAction(
+                        PremiumPrimaryButton(
                             label = "Neues Spiel",
                             onClick = onNew,
                             modifier = Modifier.fillMaxWidth().testTag("new_campaign"),
@@ -314,7 +359,7 @@ internal fun MainMenu(
                             enabled = !loading,
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SecondaryAction(
+                            PremiumSecondaryButton(
                                 label = "Speicherstände",
                                 onClick = onSlots,
                                 modifier = Modifier.weight(1f),
@@ -322,9 +367,10 @@ internal fun MainMenu(
                                 enabled = !loading,
                             )
                             if (wide) {
-                                SecondaryAction(
+                                PremiumSecondaryButton(
                                     label = "Einstellungen",
                                     onClick = onSettings,
+                                    modifier = Modifier.weight(1f),
                                     icon = Glyphs.Tune,
                                 )
                             }
@@ -343,11 +389,11 @@ internal fun MainMenu(
                     }
 
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Eyebrow("V${BuildConfig.VERSION_NAME} · REPUBLICOS 3.0", Republic.Subtle)
+                        Eyebrow("V${BuildConfig.VERSION_NAME} · REPUBLICOS 4.0", Republic.Subtle)
                         Text(
                             "OFFLINE · LOKAL",
                             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
@@ -360,17 +406,77 @@ internal fun MainMenu(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private data class StartRoleVisual(
+    val rankLevel: Int,
+    val rankLabel: String,
+    val badgeIcon: ImageVector,
+    val accent: Color,
+    val scope: String,
+    val authorities: List<String>,
+)
+
+private fun startRoleVisual(role: StartingRole): StartRoleVisual = when (role) {
+    StartingRole.OFFICER -> StartRoleVisual(
+        rankLevel = 2,
+        rankLabel = "Lieutenant",
+        badgeIcon = Glyphs.EmblemNavy,
+        accent = Republic.Blue,
+        scope = "Stabsdienst · 1. Einsatzverband · Kuat",
+        authorities = listOf("Ausbildung & Stabsdienst", "Stellenbewerbungen", "Karriereaufstieg"),
+    )
+    StartingRole.COMMANDER -> StartRoleVisual(
+        rankLevel = 4,
+        rankLabel = "Commander",
+        badgeIcon = Glyphs.EmblemNavy,
+        accent = Republic.Blue,
+        scope = "1. Einsatzverband · Orbitalwerft Kuat",
+        authorities = listOf("Flottenbefehle", "Schiffbauaufträge", "Empfehlungen"),
+    )
+    StartingRole.ADMIRAL -> StartRoleVisual(
+        rankLevel = 5,
+        rankLabel = "Sektoradmiral",
+        badgeIcon = Glyphs.EmblemHighCommand,
+        accent = Color(0xFFE6C27A),
+        scope = "Sektorkommando Kern · Flotten & Werften",
+        authorities = listOf("Flottenbefehle", "Ernennungen", "Vollmachtsvergabe"),
+    )
+    StartingRole.SUPREME -> StartRoleVisual(
+        rankLevel = 6,
+        rankLabel = "Oberbefehlshaber",
+        badgeIcon = Glyphs.EmblemRepublic,
+        accent = Republic.Crimson,
+        scope = "Oberkommando der Galaktischen Republik",
+        authorities = listOf("Strategisches Mandat", "Organisationsgründung", "Höchste Befehlsgewalt"),
+    )
+}
+
+private fun modeDescription(mode: GameMode): String = when (mode) {
+    GameMode.CAREER -> "Authentische Regeln, echte Dienstgrade, Voraussetzungen und Ressourcenbuchung."
+    GameMode.SANDBOX -> "Freieres Experimentieren mit optional erhöhten Startreserven der Republik."
+    GameMode.CREATIVE -> "Explizit markierter Szenario- und Testmodus mit konfigurierbaren Regelausnahmen."
+}
+
+private fun modeIcon(mode: GameMode): ImageVector = when (mode) {
+    GameMode.CAREER -> Glyphs.EmblemRepublic
+    GameMode.SANDBOX -> Glyphs.Public
+    GameMode.CREATIVE -> Glyphs.Sliders
+}
+
+private val WizardStepTitles = listOf("Modus", "Rolle", "Akte", "Porträt", "Start")
+
+/**
+ * RepublicOS 4.0 5-Step Guided New Campaign Flow:
+ * 1. Spielmodus · 2. Startrolle · 3. Persönliche Stammdaten · 4. Optionales Porträt · 5. Zusammenfassung & Start.
+ */
 @Composable
 internal fun NewCampaign(model: CampaignViewModel, wide: Boolean, back: () -> Unit, done: () -> Unit) {
+    var step by rememberSaveable { mutableIntStateOf(0) }
     var name by rememberSaveable { mutableStateOf("") }
     var age by rememberSaveable { mutableStateOf("34") }
     var pronouns by rememberSaveable { mutableStateOf("") }
     var gender by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf(GameMode.CAREER) }
     var role by rememberSaveable { mutableStateOf(StartingRole.COMMANDER) }
-    var showModes by remember { mutableStateOf(false) }
-    var showRoles by remember { mutableStateOf(false) }
     var freeAppointments by rememberSaveable { mutableStateOf(false) }
     var unlimitedResources by rememberSaveable { mutableStateOf(false) }
     var reserveBudget by rememberSaveable { mutableStateOf(false) }
@@ -378,227 +484,519 @@ internal fun NewCampaign(model: CampaignViewModel, wide: Boolean, back: () -> Un
     var originOptions by remember { mutableStateOf(false) }
     val portrait = model.draftPortrait
     val startSystems = remember { OpeningScenario.systems.filter { it.ownerId.value == "faction.republic" } }
-    val selectedSystem = startSystems.first { it.id.value == origin }
+    val selectedSystem = startSystems.firstOrNull { it.id.value == origin } ?: startSystems.first()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) model.loadPortrait(uri, forActiveCampaign = false)
     }
 
+    val playerAge = age.toIntOrNull()
+    val validName = name.trim().length >= 2
+    val validAge = playerAge != null && playerAge in 18..100
+    val roleVisual = startRoleVisual(role)
+
+    val canAdvance = when (step) {
+        2 -> validName && validAge
+        4 -> !model.busy && validName && validAge
+        else -> true
+    }
+
+    fun launchCampaign() {
+        if (validName && playerAge != null && playerAge in 18..100) {
+            val rules = RuleProfile(
+                mode = mode,
+                freeAppointments = mode == GameMode.CREATIVE && freeAppointments,
+                unlimitedResources = mode == GameMode.CREATIVE && unlimitedResources,
+                reserveBudget = mode == GameMode.SANDBOX && reserveBudget,
+            )
+            model.start(
+                CommanderDraft(name, EntityId(origin), playerAge, pronouns, portrait, role, rules, gender),
+                done,
+            )
+        }
+    }
+
     Column(Modifier.fillMaxSize().background(Republic.Oled).safeDrawingPadding()) {
+        // Header with Back button and step title
         Row(
             Modifier.fillMaxWidth().padding(start = 6.dp, end = Republic.Inset, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            IconButton(back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Zum Hauptmenü", tint = Republic.Paper) }
+            IconButton(onClick = { if (step > 0) step -= 1 else back() }) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Zurück", tint = Republic.Paper)
+            }
             Column(Modifier.weight(1f)) {
-                Text("Neues Spiel", style = MaterialTheme.typography.titleLarge, color = Republic.Paper)
-                Text("22 VSY · Kernsektor-Kommando", style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
+                Text("Neue Kampagne", style = MaterialTheme.typography.titleLarge, color = Republic.Paper)
+                Text(
+                    "Schritt ${step + 1} von 5 · ${WizardStepTitles[step]}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Republic.Muted,
+                )
+            }
+            FactionBadge(Allegiance.REPUBLIC, label = "22 VSY")
+        }
+
+        // 5-Step Progress Indicator Strip
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Republic.Inset, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            WizardStepTitles.forEachIndexed { idx, label ->
+                val reached = idx <= step
+                val current = idx == step
+                val clickableStep = idx < step || (idx <= 2) || (validName && validAge)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(enabled = clickableStep) { step = idx }
+                        .padding(vertical = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(3.5.dp)
+                            .clip(Republic.Pill)
+                            .background(
+                                when {
+                                    current -> Republic.Blue
+                                    reached -> Republic.Mint.copy(alpha = 0.78f)
+                                    else -> Republic.Raised
+                                },
+                            ),
+                    )
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            letterSpacing = 0.4.sp,
+                            fontWeight = if (current) FontWeight.Bold else FontWeight.Medium,
+                        ),
+                        color = when {
+                            current -> Republic.Paper
+                            reached -> Republic.Blue
+                            else -> Republic.Subtle
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         RepublicHairline()
 
-        val dossier: @Composable ColumnScope.() -> Unit = {
-            // Origin planet cinematic banner when artwork exists
-            val originArt = AssetId(selectedSystem.id.value)
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(if (wide) 186.dp else 156.dp)
-                    .clip(Republic.Corner)
-                    .background(Republic.Base)
-                    .border(0.75.dp, Republic.Hairline, Republic.Corner),
-            ) {
-                val bannerId = if (hasArtwork(originArt)) originArt else ArtCatalog.Opening
-                Artwork(bannerId, Modifier.matchParentSize(), alignment = Alignment.Center)
-                Box(
-                    Modifier.matchParentSize().background(
-                        Brush.verticalGradient(
-                            0f to Republic.Oled.copy(alpha = 0.25f),
-                            0.45f to Republic.Oled.copy(alpha = 0.55f),
-                            1f to Republic.Oled.copy(alpha = 0.94f),
-                        ),
-                    ),
-                )
-                Column(
-                    Modifier.align(Alignment.BottomStart).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Eyebrow("KAMPAGNENSTART · 22 VSY", Republic.Blue)
-                    Text("Dein Kommando", style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
-                    Caption(role.description)
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box {
-                    SecondaryAction("Spielmodus · ${mode.label}", { showModes = true }, Modifier.fillMaxWidth())
-                    DropdownMenu(showModes, { showModes = false }) {
-                        GameMode.entries.forEach { option ->
-                            DropdownMenuItem(text = { Text(option.label) }, onClick = { mode = option; showModes = false })
-                        }
-                    }
-                }
-                Box {
-                    SecondaryAction("Startrolle · ${role.label}", { showRoles = true }, Modifier.fillMaxWidth())
-                    DropdownMenu(showRoles, { showRoles = false }) {
-                        StartingRole.entries.forEach { option ->
-                            DropdownMenuItem(text = { Text(option.label) }, onClick = { role = option; showRoles = false })
-                        }
-                    }
-                }
-                when (mode) {
-                    GameMode.CAREER -> Unit
-                    GameMode.SANDBOX -> {
-                        androidx.compose.material3.FilterChip(
-                            reserveBudget, { reserveBudget = !reserveBudget }, label = { Text("Erhöhte Startreserven") },
-                        )
-                    }
-                    GameMode.CREATIVE -> {
-                        androidx.compose.material3.FilterChip(
-                            freeAppointments, { freeAppointments = !freeAppointments }, label = { Text("Freie Ernennungen") },
-                        )
-                        androidx.compose.material3.FilterChip(
-                            unlimitedResources, { unlimitedResources = !unlimitedResources }, label = { Text("Unbegrenzte Ressourcen") },
-                        )
-                    }
-                }
-            }
-        }
-
-        val fields: @Composable ColumnScope.() -> Unit = {
-            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                Eyebrow("DIENSTAKTE ANLEGEN", Republic.Muted)
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(40) },
-                    modifier = Modifier.fillMaxWidth().testTag("commander_name"),
-                    label = { Text("Name") },
-                    placeholder = { Text("z. B. Ari Sol") },
-                    singleLine = true,
-                    shape = Republic.SmallCorner,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = age,
-                        onValueChange = { age = it.filter(Char::isDigit).take(3) },
-                        modifier = Modifier.weight(0.40f),
-                        label = { Text("Alter") },
-                        singleLine = true,
-                        shape = Republic.SmallCorner,
-                        isError = age.toIntOrNull()?.let { it !in 18..100 } ?: false,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    )
-                    OutlinedTextField(
-                        value = pronouns,
-                        onValueChange = { pronouns = it.take(24) },
-                        modifier = Modifier.weight(0.60f),
-                        label = { Text("Pronomen (optional)") },
-                        placeholder = { Text("sie/ihr · er/ihm") },
-                        singleLine = true,
-                        shape = Republic.SmallCorner,
-                    )
-                }
-                OutlinedTextField(
-                    value = gender, onValueChange = { gender = it.take(24) },
-                    modifier = Modifier.fillMaxWidth(), label = { Text("Geschlecht (optional)") }, singleLine = true,
-                )
-                Box {
-                    SecondaryAction(
-                        label = "Herkunft · ${selectedSystem.name} (${selectedSystem.region})",
-                        onClick = { originOptions = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        icon = Glyphs.Public,
-                    )
-                    DropdownMenu(
-                        expanded = originOptions,
-                        onDismissRequest = { originOptions = false },
-                        containerColor = Republic.Raised,
-                    ) {
-                        for (system in startSystems) {
-                            DropdownMenuItem(
-                                text = {
-                                    Column {
-                                        Text(system.name, color = Republic.Paper)
-                                        Text(system.region, style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
-                                    }
-                                },
-                                onClick = { origin = system.id.value; originOptions = false },
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Optional Portrait Upload (no face/avatar editor)
-            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    Portrait(portrait, name.ifBlank { "RA" }, 56)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            if (portrait == null) "Optionales Dienstporträt" else "Porträt hinterlegt",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Republic.Paper,
-                        )
-                        Caption("Lokale Bildauswahl mit Zoom & Zuschnitt · EXIF wird entfernt.")
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryAction(
-                        label = if (portrait == null) "Bild auswählen" else "Ersetzen",
-                        onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        modifier = Modifier.weight(1f),
-                        icon = Glyphs.AddPhotoAlternate,
-                    )
-                    if (portrait != null) {
-                        SecondaryAction(
-                            label = "Entfernen",
-                            onClick = model::clearDraftPortrait,
-                            icon = Glyphs.Delete,
-                        )
-                    }
-                }
-            }
-
-            val playerAge = age.toIntOrNull()
-            val validName = name.trim().length >= 2
-            val validAge = playerAge != null && playerAge in 18..100
-            PrimaryAction(
-                label = "Dienst antreten",
-                onClick = {
-                    if (validName && playerAge != null && playerAge in 18..100) {
-                        val rules = RuleProfile(
-                            mode, mode == GameMode.CREATIVE && freeAppointments,
-                            mode == GameMode.CREATIVE && unlimitedResources, mode == GameMode.SANDBOX && reserveBudget,
-                        )
-                        model.start(CommanderDraft(name, EntityId(origin), playerAge, pronouns, portrait, role, rules, gender), done)
-                    }
+        // Step Body with smooth AnimatedContent transition
+        val stepEnterSpec = republicMotion<Float>(180)
+        val stepExitSpec = republicMotion<Float>(140)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            AnimatedContent(
+                targetState = step,
+                transitionSpec = {
+                    fadeIn(stepEnterSpec) togetherWith fadeOut(stepExitSpec)
                 },
-                modifier = Modifier.fillMaxWidth().testTag("start_campaign"),
-                icon = Icons.AutoMirrored.Outlined.ArrowForward,
-                enabled = !model.busy && validName && validAge,
-            )
-            if (!validName) Caption("Gib mindestens zwei Zeichen für deinen Namen ein.", color = Republic.Muted)
-            if (!validAge) Caption("Das Alter muss zwischen 18 und 100 Jahren liegen.", color = Republic.Amber)
+                label = "NewCampaignStep",
+            ) { currentStep ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = if (wide) 28.dp else Republic.Inset, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    when (currentStep) {
+                        0 -> {
+                            // Step 1: Spielmodus
+                            Eyebrow("SCHRITT 1 · REGELWERK", Republic.Blue)
+                            Text("Wähle deinen Spielmodus", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+                            Caption("Der gewählte Modus legt fest, wie streng Ressourcen, Beförderungen und Vollmachten geprüft werden.")
+                            GameMode.entries.forEach { option ->
+                                val selected = mode == option
+                                val accent = when (option) {
+                                    GameMode.CAREER -> Republic.Blue
+                                    GameMode.SANDBOX -> Republic.Mint
+                                    GameMode.CREATIVE -> Republic.Amber
+                                }
+                                Surface(
+                                    onClick = { mode = option },
+                                    shape = Republic.Corner,
+                                    color = if (selected) accent.copy(alpha = 0.14f) else Republic.Base,
+                                    border = BorderStroke(if (selected) 1.25.dp else 0.75.dp, if (selected) accent else Republic.Hairline),
+                                    modifier = Modifier.fillMaxWidth().testTag("mode_${option.name.lowercase()}"),
+                                ) {
+                                    Row(
+                                        Modifier.padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(13.dp),
+                                    ) {
+                                        Box(
+                                            Modifier
+                                                .size(44.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(accent.copy(alpha = 0.16f))
+                                                .border(0.75.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(modeIcon(option), null, Modifier.size(22.dp), tint = accent)
+                                        }
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Text(option.label, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+                                                if (option == GameMode.CAREER) StatusBadge("Empfohlen", Republic.Blue)
+                                            }
+                                            Caption(modeDescription(option))
+                                        }
+                                        if (selected) {
+                                            Icon(Glyphs.Check, "Ausgewählt", Modifier.size(20.dp), tint = accent)
+                                        }
+                                    }
+                                }
+                            }
+                            if (mode == GameMode.SANDBOX) {
+                                RepublicPanel(Modifier.fillMaxWidth()) {
+                                    Eyebrow("SANDBOX-OPTIONEN", Republic.Mint)
+                                    PremiumSwitchRow(
+                                        title = "Erhöhte Startreserven",
+                                        subtitle = "Erweitert Credits, Legierung und Treibstoff zum Kampagnenstart.",
+                                        checked = reserveBudget,
+                                        onCheckedChange = { reserveBudget = it },
+                                        icon = Glyphs.Credits,
+                                        accent = Republic.Mint,
+                                    )
+                                }
+                            } else if (mode == GameMode.CREATIVE) {
+                                RepublicPanel(Modifier.fillMaxWidth()) {
+                                    Eyebrow("KREATIVMODUS-REGELN", Republic.Amber)
+                                    PremiumSwitchRow(
+                                        title = "Freie Ernennungen",
+                                        subtitle = "Umgeht Rang- und Dienstzeitvoraussetzungen bei Postenvergaben.",
+                                        checked = freeAppointments,
+                                        onCheckedChange = { freeAppointments = it },
+                                        icon = Glyphs.PersonAdd,
+                                        accent = Republic.Amber,
+                                    )
+                                    RepublicHairline()
+                                    PremiumSwitchRow(
+                                        title = "Unbegrenzte Ressourcen",
+                                        subtitle = "Ermöglicht Werft- und Bewegungsaufträge ohne Kontolimit.",
+                                        checked = unlimitedResources,
+                                        onCheckedChange = { unlimitedResources = it },
+                                        icon = Glyphs.Construction,
+                                        accent = Republic.Amber,
+                                    )
+                                }
+                            }
+                        }
+
+                        1 -> {
+                            // Step 2: Startrolle
+                            Eyebrow("SCHRITT 2 · KOMMANDOEINSTIEG", Republic.Blue)
+                            Text("Wähle deine Startrolle", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+                            Caption("Deine Startrolle bestimmt Dienstgrad, erste Befehlsgewalt und deinen Platz in der Hierarchie der Republik.")
+                            StartingRole.entries.forEach { option ->
+                                val selected = role == option
+                                val visual = startRoleVisual(option)
+                                Surface(
+                                    onClick = { role = option },
+                                    shape = Republic.Corner,
+                                    color = if (selected) visual.accent.copy(alpha = 0.14f) else Republic.Base,
+                                    border = BorderStroke(if (selected) 1.25.dp else 0.75.dp, if (selected) visual.accent else Republic.Hairline),
+                                    modifier = Modifier.fillMaxWidth().testTag("role_${option.name.lowercase()}"),
+                                ) {
+                                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                        Row(
+                                            Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            Box(
+                                                Modifier
+                                                    .size(44.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(visual.accent.copy(alpha = 0.18f))
+                                                    .border(0.85.dp, visual.accent.copy(alpha = 0.5f), RoundedCornerShape(12.dp)),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(visual.badgeIcon, null, Modifier.size(24.dp), tint = visual.accent)
+                                            }
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                Text(
+                                                    option.label,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = Republic.Paper,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                RankPlaque(visual.rankLevel, visual.accent, visual.rankLabel, compact = true)
+                                            }
+                                            if (selected) {
+                                                Icon(Glyphs.Check, "Ausgewählt", Modifier.size(20.dp), tint = visual.accent)
+                                            }
+                                        }
+                                        Text(visual.scope, style = MaterialTheme.typography.labelMedium, color = visual.accent)
+                                        Caption(option.description)
+                                        @OptIn(ExperimentalLayoutApi::class)
+                                        FlowRow(
+                                            Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            visual.authorities.forEach { auth ->
+                                                Text(
+                                                    text = auth,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = if (selected) Republic.Paper else Republic.Muted,
+                                                    modifier = Modifier
+                                                        .clip(Republic.Pill)
+                                                        .background(Republic.Oled.copy(alpha = 0.65f))
+                                                        .border(0.65.dp, Republic.Hairline, Republic.Pill)
+                                                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        2 -> {
+                            // Step 3: Stammdaten + Herkunftswelt
+                            val originArt = AssetId(selectedSystem.id.value)
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(132.dp)
+                                    .clip(Republic.Corner)
+                                    .background(Republic.Base)
+                                    .border(0.75.dp, Republic.Hairline, Republic.Corner),
+                            ) {
+                                val bannerId = if (hasArtwork(originArt)) originArt else ArtCatalog.Opening
+                                Artwork(bannerId, Modifier.matchParentSize(), alignment = Alignment.Center)
+                                Box(
+                                    Modifier.matchParentSize().background(
+                                        Brush.verticalGradient(
+                                            0f to Republic.Oled.copy(alpha = 0.25f),
+                                            0.5f to Republic.Oled.copy(alpha = 0.6f),
+                                            1f to Republic.Oled.copy(alpha = 0.94f),
+                                        ),
+                                    ),
+                                )
+                                Column(
+                                    Modifier.align(Alignment.BottomStart).padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                ) {
+                                    Eyebrow("SCHRITT 3 · DIENSTAKTE", Republic.Blue)
+                                    Text("Persönliche Stammdaten", style = MaterialTheme.typography.headlineSmall, color = Republic.Paper)
+                                    Text("Herkunft: ${selectedSystem.name} · ${selectedSystem.region}", style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
+                                }
+                            }
+
+                            RepublicPanel(Modifier.fillMaxWidth()) {
+                                OutlinedTextField(
+                                    value = name,
+                                    onValueChange = { name = it.take(40) },
+                                    modifier = Modifier.fillMaxWidth().testTag("commander_name"),
+                                    label = { Text("Name") },
+                                    placeholder = { Text("z. B. Ari Sol") },
+                                    singleLine = true,
+                                    shape = Republic.SmallCorner,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    OutlinedTextField(
+                                        value = age,
+                                        onValueChange = { age = it.filter(Char::isDigit).take(3) },
+                                        modifier = Modifier.weight(0.38f),
+                                        label = { Text("Alter") },
+                                        singleLine = true,
+                                        shape = Republic.SmallCorner,
+                                        isError = age.toIntOrNull()?.let { it !in 18..100 } ?: false,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    )
+                                    OutlinedTextField(
+                                        value = pronouns,
+                                        onValueChange = { pronouns = it.take(24) },
+                                        modifier = Modifier.weight(0.62f),
+                                        label = { Text("Pronomen (optional)") },
+                                        placeholder = { Text("sie/ihr · er/ihm") },
+                                        singleLine = true,
+                                        shape = Republic.SmallCorner,
+                                    )
+                                }
+                                OutlinedTextField(
+                                    value = gender,
+                                    onValueChange = { gender = it.take(24) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text("Geschlecht (optional)") },
+                                    singleLine = true,
+                                    shape = Republic.SmallCorner,
+                                )
+                                Box {
+                                    PremiumSecondaryButton(
+                                        label = "Herkunft · ${selectedSystem.name} (${selectedSystem.region})",
+                                        onClick = { originOptions = true },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        icon = Glyphs.Public,
+                                    )
+                                    DropdownMenu(
+                                        expanded = originOptions,
+                                        onDismissRequest = { originOptions = false },
+                                        containerColor = Republic.Raised,
+                                    ) {
+                                        for (system in startSystems) {
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Column {
+                                                        Text(system.name, color = Republic.Paper)
+                                                        Text(system.region, style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
+                                                    }
+                                                },
+                                                onClick = { origin = system.id.value; originOptions = false },
+                                            )
+                                        }
+                                    }
+                                }
+                                if (!validName) Caption("Gib mindestens zwei Zeichen für deinen Namen ein.", color = Republic.Amber)
+                                if (!validAge) Caption("Das Alter muss zwischen 18 und 100 Jahren liegen.", color = Republic.Amber)
+                            }
+                        }
+
+                        3 -> {
+                            // Step 4: Optionales Porträt
+                            Eyebrow("SCHRITT 4 · IDENTITÄT", Republic.Blue)
+                            Text("Optionales Dienstporträt", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+                            Caption("Du kannst ein lokales Bild mit Zoom und Zuschnitt hinterlegen oder diesen Schritt direkt überspringen. Alle Metadaten (EXIF) werden entfernt.")
+                            RepublicPanel(Modifier.fillMaxWidth()) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Portrait(portrait, name.ifBlank { "RA" }, 104, roleVisual.accent)
+                                    Text(
+                                        if (portrait == null) "Noch kein eigenes Porträt gewählt" else "Eigenes Porträt bereit",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = Republic.Paper,
+                                    )
+                                    Caption(
+                                        if (portrait == null) "Ohne Upload nutzt deine Akte ein klares Dienstmonogramm. Ein Bild kann jederzeit später im Profil ergänzt werden."
+                                        else "Das zugeschnittene Bild wird ausschließlich lokal im Spielstand gespeichert.",
+                                    )
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    PremiumSecondaryButton(
+                                        label = if (portrait == null) "Bild auswählen" else "Ersetzen",
+                                        onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                                        modifier = Modifier.weight(1f),
+                                        icon = Glyphs.AddPhotoAlternate,
+                                    )
+                                    if (portrait != null) {
+                                        PremiumDestructiveButton(
+                                            label = "Entfernen",
+                                            onClick = model::clearDraftPortrait,
+                                            modifier = Modifier.weight(0.75f),
+                                            icon = Glyphs.Delete,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        else -> {
+                            // Step 5: Zusammenfassung & Dienstantritt
+                            Eyebrow("SCHRITT 5 · DIENSTANTRITT", Republic.Mint)
+                            Text("Kommandoakte prüfen", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+                            Caption("Überprüfe deine Angaben vor dem Start der Kampagne im Jahr 22 VSY.")
+
+                            RepublicPanel(Modifier.fillMaxWidth()) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                ) {
+                                    Portrait(portrait, name.ifBlank { "RA" }, 64, roleVisual.accent)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(name.trim().ifBlank { "Unbenannt" }, style = MaterialTheme.typography.headlineSmall, color = Republic.Paper)
+                                        RankPlaque(roleVisual.rankLevel, roleVisual.accent, roleVisual.rankLabel, compact = true)
+                                        Caption(
+                                            buildList {
+                                                add(role.label)
+                                                add("${age.ifBlank { "34" }} Jahre")
+                                                if (pronouns.isNotBlank()) add(pronouns.trim())
+                                                if (gender.isNotBlank()) add(gender.trim())
+                                            }.joinToString(" · "),
+                                        )
+                                    }
+                                    FactionEmblem(Allegiance.REPUBLIC, size = 34)
+                                }
+                                RepublicHairline()
+                                CompactMetricStrip(
+                                    listOf(
+                                        Triple("MODUS", mode.label, Republic.Blue),
+                                        Triple("HERKUNFT", selectedSystem.name, Republic.Paper),
+                                        Triple("STARTJAHR", "22 VSY", Republic.Mint),
+                                    ),
+                                )
+                                Text(roleVisual.scope, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
+                                Caption(role.description)
+                                val ruleBadges = buildList {
+                                    if (mode == GameMode.SANDBOX && reserveBudget) add("Erhöhte Startreserven")
+                                    if (mode == GameMode.CREATIVE && freeAppointments) add("Freie Ernennungen")
+                                    if (mode == GameMode.CREATIVE && unlimitedResources) add("Unbegrenzte Ressourcen")
+                                }
+                                if (ruleBadges.isNotEmpty()) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        ruleBadges.forEach { StatusBadge(it, Republic.Amber) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
-        if (wide) {
-            Row(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp), content = dossier)
-                Column(Modifier.weight(1.05f), verticalArrangement = Arrangement.spacedBy(14.dp), content = fields)
+        // Persistent Bottom Wizard Bar
+        RepublicHairline()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Republic.Base)
+                .padding(horizontal = Republic.Inset, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (step > 0) {
+                PremiumSecondaryButton(
+                    label = "Zurück",
+                    onClick = { step -= 1 },
+                    modifier = Modifier.weight(0.72f).testTag("step_back"),
+                    icon = Glyphs.ArrowBack,
+                    cooldownMs = 0L,
+                )
             }
-        } else {
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(Republic.Inset),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                dossier()
-                fields()
+            if (step < 4) {
+                PremiumPrimaryButton(
+                    label = if (step == 3 && portrait == null) "Überspringen" else "Weiter",
+                    onClick = { step += 1 },
+                    modifier = Modifier.weight(1.28f).testTag("step_next"),
+                    icon = Icons.AutoMirrored.Outlined.ArrowForward,
+                    enabled = canAdvance,
+                    disabledReason = if (!canAdvance && step == 2) "Name (mind. 2 Zeichen) und Alter (18–100) erforderlich." else null,
+                    cooldownMs = 0L,
+                )
+            } else {
+                PremiumPrimaryButton(
+                    label = "Dienst antreten",
+                    onClick = ::launchCampaign,
+                    modifier = Modifier.weight(1.28f).testTag("start_campaign"),
+                    icon = Icons.AutoMirrored.Outlined.ArrowForward,
+                    enabled = canAdvance,
+                )
             }
         }
     }
@@ -614,7 +1012,7 @@ internal fun PortraitCropSheet(
     onDismiss: () -> Unit,
 ) {
     var zoom by remember(bitmap) { mutableFloatStateOf(1f) }
-    var offsetX by remember(bitmap) { mutableFloatStateOf(0f) } // normalized shift -0.5..0.5
+    var offsetX by remember(bitmap) { mutableFloatStateOf(0f) }
     var offsetY by remember(bitmap) { mutableFloatStateOf(0f) }
     val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
 
@@ -630,16 +1028,14 @@ internal fun PortraitCropSheet(
                     Eyebrow("PORTRÄTZUSCHNITT", Republic.Blue)
                     Text("Ausschnitt festlegen", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
                 }
-                TextButton(
+                PremiumTertiaryButton(
+                    label = "Zurücksetzen",
                     onClick = { zoom = 1f; offsetX = 0f; offsetY = 0f },
                     enabled = zoom > 1.01f || offsetX != 0f || offsetY != 0f,
-                ) {
-                    Text("Zurücksetzen")
-                }
+                )
             }
             Caption("Verschiebe und zoome das Bild. Es wird lokal komprimiert und ohne Metadaten gespeichert.")
 
-            // Interactive crop stage
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -678,7 +1074,6 @@ internal fun PortraitCropSheet(
                             translationY = -offsetY * size.height * zoom * if (aspect < 1f) 1f / aspect else 1f
                         },
                 )
-                // Circular Republic guide reticle
                 Canvas(Modifier.matchParentSize()) {
                     val radius = size.minDimension * 0.44f
                     drawCircle(
@@ -701,36 +1096,18 @@ internal fun PortraitCropSheet(
                 }
             }
 
-            // Precision zoom slider
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(Glyphs.Remove, "Verkleinern", Modifier.size(18.dp), tint = Republic.Muted)
-                Slider(
-                    value = zoom,
-                    onValueChange = { zoom = it },
-                    valueRange = 1f..3.5f,
-                    modifier = Modifier.weight(1f),
-                    colors = SliderDefaults.colors(
-                        thumbColor = Republic.Blue,
-                        activeTrackColor = Republic.Blue,
-                        inactiveTrackColor = Republic.Raised,
-                    ),
-                )
-                Icon(Glyphs.Add, "Vergrößern", Modifier.size(18.dp), tint = Republic.Muted)
-                Text(
-                    "${"%.1f".format(zoom)}×",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Republic.Paper,
-                )
-            }
+            PremiumSliderRow(
+                label = "Vergrößerung",
+                value = zoom,
+                valueText = "${"%.1f".format(zoom)}×",
+                valueRange = 1f..3.5f,
+                onValueChange = { zoom = it },
+            )
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SecondaryAction("Abbrechen", onDismiss, Modifier.weight(1f), enabled = !busy)
-                PrimaryAction(
-                    label = "Ausschnitt übernehmen",
+                PremiumSecondaryButton("Abbrechen", onDismiss, Modifier.weight(0.9f), enabled = !busy)
+                PremiumPrimaryButton(
+                    label = "Übernehmen",
                     onClick = {
                         onConfirm((0.5f + offsetX).coerceIn(0f, 1f), (0.5f + offsetY).coerceIn(0f, 1f), zoom)
                     },

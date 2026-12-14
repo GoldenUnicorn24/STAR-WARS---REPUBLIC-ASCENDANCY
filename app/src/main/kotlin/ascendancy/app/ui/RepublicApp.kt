@@ -23,11 +23,11 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ascendancy.app.CampaignViewModel
 import ascendancy.app.art.ProvideArt
 import ascendancy.designsystem.*
+import ascendancy.model.Allegiance
 import ascendancy.model.EntityId
 import ascendancy.model.WorldState
 
@@ -84,6 +84,7 @@ fun RepublicApp(model: CampaignViewModel) {
     var tab by rememberSaveable { mutableStateOf(Destination.TODAY) }
     var fullMap by rememberSaveable { mutableStateOf(false) }
     var overlay by rememberSaveable { mutableStateOf<Overlay?>(null) }
+    var quickTarget by remember { mutableStateOf<QuickTarget?>(null) }
     var detailStack by rememberSaveable(stateSaver = detailKeysSaver) { mutableStateOf(emptyList()) }
     val snackbar = remember { SnackbarHostState() }
     val stateHolder = rememberSaveableStateHolder()
@@ -109,6 +110,7 @@ fun RepublicApp(model: CampaignViewModel) {
         model.changeSpeed(0)
         fullMap = false
         detailStack = emptyList()
+        quickTarget = null
         page = Page.MENU
     }
 
@@ -116,6 +118,7 @@ fun RepublicApp(model: CampaignViewModel) {
         overlay = null
         fullMap = false
         detailStack = emptyList()
+        quickTarget = null
         if (resetTab) tab = Destination.TODAY
         page = Page.CAMPAIGN
     }
@@ -131,7 +134,7 @@ fun RepublicApp(model: CampaignViewModel) {
     }
 
     LaunchedEffect(isCampaign) { model.inCampaign = isCampaign }
-    val inOverlay = overlay != null
+    val inOverlay = overlay != null || quickTarget != null
     LaunchedEffect(model.notice, inOverlay) {
         model.notice?.takeUnless { inOverlay }?.let {
             snackbar.showSnackbar(it, withDismissAction = true)
@@ -139,7 +142,7 @@ fun RepublicApp(model: CampaignViewModel) {
         }
     }
 
-    BackHandler(page != Page.MENU && overlay == null && model.pendingCropBitmap == null) {
+    BackHandler(page != Page.MENU && overlay == null && quickTarget == null && model.pendingCropBitmap == null) {
         when {
             detailStack.isNotEmpty() -> closeDetail()
             fullMap -> fullMap = false
@@ -147,169 +150,189 @@ fun RepublicApp(model: CampaignViewModel) {
         }
     }
 
-    ProvideArt(model.art) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(Republic.Oled)) {
-            val wide = maxWidth >= 600.dp
-            val snapshot = world
-            val unreadCount = snapshot?.dispatches?.count { it.id.value !in model.readDispatches } ?: 0
+    CompositionLocalProvider(
+        LocalRepublicMotionEnabled provides model.animationsEnabled,
+        LocalRepublicHapticsEnabled provides model.haptics,
+        LocalQuickActionOpener provides { target ->
+            if (model.haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            quickTarget = target
+        },
+    ) {
+        ProvideArt(model.art) {
+            BoxWithConstraints(Modifier.fillMaxSize().background(Republic.Oled)) {
+                val wide = maxWidth >= 600.dp
+                val snapshot = world
+                val unreadCount = snapshot?.dispatches?.count { it.id.value !in model.readDispatches } ?: 0
 
-            Crossfade(
-                targetState = page,
-                animationSpec = republicMotion(if (model.animationsEnabled) 220 else 0),
-                label = "RepublicOS",
-            ) { screen ->
-                when (screen) {
-                    Page.MENU -> MainMenu(
-                        wide = wide,
-                        snapshot = snapshot,
-                        loading = model.busy,
-                        animationsEnabled = model.animationsEnabled,
-                        onNew = { page = Page.START },
-                        onContinue = { enterCampaign(resetTab = false) },
-                        onSlots = ::saves,
-                        onSettings = { overlay = Overlay.SETTINGS },
-                    )
-                    Page.START -> NewCampaign(model, wide, ::returnToMenu) { enterCampaign(resetTab = true) }
-                    Page.CAMPAIGN -> if (snapshot != null) {
-                        CampaignFrame(
-                            world = snapshot,
-                            tab = tab,
+                Crossfade(
+                    targetState = page,
+                    animationSpec = republicMotion(if (model.animationsEnabled) 220 else 0),
+                    label = "RepublicOS",
+                ) { screen ->
+                    when (screen) {
+                        Page.MENU -> MainMenu(
                             wide = wide,
-                            unreadCount = unreadCount,
-                            fullMap = tab == Destination.GALAXY && fullMap,
-                            model = model,
-                            select = { value ->
-                                if (tab != value) {
-                                    detailStack = emptyList()
-                                    fullMap = false
-                                    tab = value
-                                } else if (detailStack.isNotEmpty()) {
-                                    detailStack = emptyList()
-                                }
-                            },
-                            search = { overlay = Overlay.SEARCH },
-                            clock = { overlay = Overlay.CLOCK },
-                            onSpeed = ::setSpeed,
-                            detail = detail,
-                            detailContent = {
-                                if (detail != null) {
-                                    key(detail.key) {
-                                        DetailContent(
+                            snapshot = snapshot,
+                            loading = model.busy,
+                            animationsEnabled = model.animationsEnabled,
+                            onNew = { page = Page.START },
+                            onContinue = { enterCampaign(resetTab = false) },
+                            onSlots = ::saves,
+                            onSettings = { overlay = Overlay.SETTINGS },
+                        )
+                        Page.START -> NewCampaign(model, wide, ::returnToMenu) { enterCampaign(resetTab = true) }
+                        Page.CAMPAIGN -> if (snapshot != null) {
+                            CampaignFrame(
+                                world = snapshot,
+                                tab = tab,
+                                wide = wide,
+                                unreadCount = unreadCount,
+                                fullMap = tab == Destination.GALAXY && fullMap,
+                                model = model,
+                                select = { value ->
+                                    if (tab != value) {
+                                        detailStack = emptyList()
+                                        fullMap = false
+                                        tab = value
+                                    } else if (detailStack.isNotEmpty()) {
+                                        detailStack = emptyList()
+                                    }
+                                },
+                                search = { overlay = Overlay.SEARCH },
+                                clock = { overlay = Overlay.CLOCK },
+                                onSpeed = ::setSpeed,
+                                detail = detail,
+                                detailContent = {
+                                    if (detail != null) {
+                                        key(detail.key) {
+                                            DetailContent(
+                                                world = snapshot,
+                                                detail = detail,
+                                                model = model,
+                                                open = ::open,
+                                                close = ::closeDetail,
+                                                clock = { overlay = Overlay.CLOCK },
+                                                embedded = wide,
+                                            )
+                                        }
+                                    }
+                                },
+                            ) {
+                                stateHolder.SaveableStateProvider(tab) {
+                                    when (tab) {
+                                        Destination.TODAY -> Today(snapshot, wide, model, ::open)
+                                        Destination.GALAXY -> Galaxy(
+                                            snapshot, model, wide, detail?.id, ::open, fullMap,
+                                            toggleFullMap = { fullMap = !fullMap },
+                                            openClock = { overlay = Overlay.CLOCK },
+                                            closeSelection = { detailStack = emptyList() },
+                                        )
+                                        Destination.MANAGE -> Manage(snapshot, ::open)
+                                        Destination.HOLONET -> HoloNet(snapshot, model, ::open)
+                                        Destination.PROFILE -> Profile(
                                             world = snapshot,
-                                            detail = detail,
                                             model = model,
                                             open = ::open,
-                                            close = ::closeDetail,
-                                            clock = { overlay = Overlay.CLOCK },
-                                            embedded = wide,
+                                            saves = ::saves,
+                                            settings = { overlay = Overlay.SETTINGS },
+                                            menu = ::returnToMenu,
                                         )
                                     }
                                 }
-                            },
-                        ) {
-                            stateHolder.SaveableStateProvider(tab) {
-                                when (tab) {
-                                    Destination.TODAY -> Today(snapshot, wide, model, ::open)
-                                    Destination.GALAXY -> Galaxy(
-                                        snapshot, model, wide, detail?.id, ::open, fullMap,
-                                        toggleFullMap = { fullMap = !fullMap },
-                                        openClock = { overlay = Overlay.CLOCK },
-                                        closeSelection = { detailStack = emptyList() },
-                                    )
-                                    Destination.MANAGE -> Manage(snapshot, ::open)
-                                    Destination.HOLONET -> HoloNet(snapshot, model, ::open)
-                                    Destination.PROFILE -> Profile(
-                                        world = snapshot,
-                                        model = model,
-                                        open = ::open,
-                                        saves = ::saves,
-                                        settings = { overlay = Overlay.SETTINGS },
-                                        menu = ::returnToMenu,
-                                    )
-                                }
                             }
-                        }
-                    } else {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            if (model.busy) CircularProgressIndicator(color = Republic.Blue)
-                            else SecondaryAction("Zum Hauptmenü", ::returnToMenu)
+                        } else {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                if (model.busy) CircularProgressIndicator(color = Republic.Blue)
+                                else PremiumSecondaryButton("Zum Hauptmenü", ::returnToMenu)
+                            }
                         }
                     }
                 }
-            }
 
-            // Single-layer native ModalBottomSheet for quick overlays (ZERO nested bottom sheets!)
-            val activeOverlay = overlay
-            if (activeOverlay != null) {
-                val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-                ModalBottomSheet(
-                    onDismissRequest = { overlay = null },
-                    sheetState = sheet,
-                    containerColor = Republic.Base,
-                ) {
-                    when (activeOverlay) {
-                        Overlay.SLOTS -> SaveSheet(model, snapshot) { enterCampaign(resetTab = true) }
-                        Overlay.SETTINGS -> SettingsSheet(model)
-                        Overlay.SEARCH -> if (snapshot != null) {
-                            SearchSheet(snapshot, model) {
-                                overlay = null
-                                open(it)
-                            }
-                        }
-                        Overlay.CLOCK -> if (snapshot != null) {
-                            SheetColumn {
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Column {
-                                        Eyebrow("ZEITSTEUERUNG", Republic.Blue)
-                                        Text(galacticDate(snapshot.hour), style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
-                                    }
-                                    StatusBadge(
-                                        text = if (model.speed == 0) "Pausiert" else "${model.speed}× Aktiv",
-                                        color = if (model.speed == 0) Republic.Muted else Republic.Mint,
-                                    )
-                                }
-                                Caption("Bei 1× entspricht eine Spielstunde etwa 1,2 Sekunden. Automatische Krisenpause: ${if (model.crisisPause) "Aktiv" else "Aus"}.")
-                                InlineNotice(model)
-                                ClockOptions(model.speed) { speed ->
-                                    setSpeed(speed)
+                // Single-layer native ModalBottomSheet for quick overlays (ZERO nested bottom sheets!)
+                val activeOverlay = overlay
+                if (activeOverlay != null) {
+                    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                    ModalBottomSheet(
+                        onDismissRequest = { overlay = null },
+                        sheetState = sheet,
+                        containerColor = Republic.Base,
+                        dragHandle = {
+                            Box(
+                                Modifier
+                                    .padding(top = 10.dp, bottom = 6.dp)
+                                    .width(40.dp)
+                                    .height(4.dp)
+                                    .clip(Republic.Pill)
+                                    .background(Republic.Line),
+                            )
+                        },
+                    ) {
+                        when (activeOverlay) {
+                            Overlay.SLOTS -> SaveSheet(model, snapshot) { enterCampaign(resetTab = true) }
+                            Overlay.SETTINGS -> SettingsSheet(model)
+                            Overlay.SEARCH -> if (snapshot != null) {
+                                SearchSheet(snapshot, model) {
                                     overlay = null
+                                    open(it)
                                 }
+                            }
+                            Overlay.CLOCK -> if (snapshot != null) {
+                                ControlCenterSheet(
+                                    world = snapshot,
+                                    model = model,
+                                    onSpeed = { speed ->
+                                        setSpeed(speed)
+                                        overlay = null
+                                    },
+                                )
                             }
                         }
                     }
                 }
-            }
 
-            // Interactive Portrait Crop Sheet (accessible from NewCampaign & Profile)
-            val cropBitmap = model.pendingCropBitmap
-            if (cropBitmap != null) {
-                PortraitCropSheet(
-                    bitmap = cropBitmap,
-                    busy = model.busy,
-                    onConfirm = model::confirmPortraitCrop,
-                    onDismiss = model::discardPortraitCrop,
-                )
-            }
+                // Unified Long-Press Quick Action Sheet (single-layer)
+                val activeQuick = quickTarget
+                if (activeQuick != null && snapshot != null && overlay == null) {
+                    EntityQuickActionSheet(
+                        world = snapshot,
+                        model = model,
+                        target = activeQuick,
+                        open = { targetDetail ->
+                            quickTarget = null
+                            open(targetDetail)
+                        },
+                        onDismiss = { quickTarget = null },
+                    )
+                }
 
-            SnackbarHost(
-                hostState = snackbar,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = if (isCampaign && !wide && detail == null) 76.dp else 14.dp),
-            ) { data ->
-                Snackbar(
-                    snackbarData = data,
-                    containerColor = Republic.Raised,
-                    contentColor = Republic.Paper,
-                    actionColor = Republic.Blue,
-                    dismissActionContentColor = Republic.Muted,
-                    shape = Republic.SmallCorner,
-                )
+                // Interactive Portrait Crop Sheet (accessible from NewCampaign & Profile)
+                val cropBitmap = model.pendingCropBitmap
+                if (cropBitmap != null) {
+                    PortraitCropSheet(
+                        bitmap = cropBitmap,
+                        busy = model.busy,
+                        onConfirm = model::confirmPortraitCrop,
+                        onDismiss = model::discardPortraitCrop,
+                    )
+                }
+
+                SnackbarHost(
+                    hostState = snackbar,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = if (isCampaign && !wide && detail == null) 76.dp else 14.dp),
+                ) { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        containerColor = Republic.Raised,
+                        contentColor = Republic.Paper,
+                        actionColor = Republic.Blue,
+                        dismissActionContentColor = Republic.Muted,
+                        shape = Republic.SmallCorner,
+                    )
+                }
             }
         }
     }
@@ -333,53 +356,32 @@ private fun CampaignFrame(
 ) {
     Row(Modifier.fillMaxSize().safeDrawingPadding()) {
         if (wide && !fullMap) {
-            NavigationRail(
-                containerColor = Republic.Base,
-                modifier = Modifier.fillMaxHeight().width(84.dp),
-                windowInsets = WindowInsets(0, 0, 0, 0),
-                header = {
-                    Box(
-                        Modifier
-                            .padding(top = 4.dp, bottom = 2.dp)
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(Republic.Oled)
-                            .border(0.75.dp, Republic.Blue.copy(alpha = 0.5f), CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Glyphs.Crest, "Republik", Modifier.size(18.dp), tint = Republic.Blue)
-                    }
-                },
+            // Custom RepublicOS 4.0 Scrollable Landscape Navigation Rail
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(82.dp)
+                    .background(Republic.Base)
+                    .padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                FactionEmblem(Allegiance.REPUBLIC, size = 32)
+                Spacer(Modifier.height(2.dp))
                 Column(
-                    modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()),
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     for (destination in Destination.entries) {
-                        NavigationRailItem(
+                        PremiumNavigationItem(
+                            label = destination.title,
+                            icon = destination.icon,
                             selected = tab == destination,
                             onClick = { select(destination) },
-                            icon = {
-                                DestinationIcon(
-                                    icon = destination.icon,
-                                    badge = destination == Destination.HOLONET && unreadCount > 0,
-                                )
-                            },
-                            label = {
-                                Text(
-                                    destination.title,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            },
-                            colors = NavigationRailItemDefaults.colors(
-                                selectedIconColor = Republic.Blue,
-                                selectedTextColor = Republic.Paper,
-                                indicatorColor = Republic.BlueDim,
-                                unselectedIconColor = Republic.Muted,
-                                unselectedTextColor = Republic.Muted,
-                            ),
+                            badgeCount = if (destination == Destination.HOLONET) unreadCount else 0,
+                            compact = true,
+                            modifier = Modifier.width(72.dp),
                         )
                     }
                 }
@@ -408,60 +410,29 @@ private fun CampaignFrame(
                     }
                 }
                 if (!wide && !fullMap) {
+                    // Custom RepublicOS 4.0 Obsidian Navigation Dock
                     RepublicHairline()
-                    NavigationBar(
-                        modifier = Modifier.heightIn(min = 62.dp),
-                        containerColor = Republic.Base,
-                        tonalElevation = 0.dp,
-                        windowInsets = WindowInsets(0, 0, 0, 0),
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Republic.Base)
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         for (destination in Destination.entries) {
-                            NavigationBarItem(
+                            PremiumNavigationItem(
+                                label = destination.title,
+                                icon = destination.icon,
                                 selected = tab == destination,
                                 onClick = { select(destination) },
-                                icon = {
-                                    DestinationIcon(
-                                        icon = destination.icon,
-                                        badge = destination == Destination.HOLONET && unreadCount > 0,
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        destination.title,
-                                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = Republic.Blue,
-                                    selectedTextColor = Republic.Paper,
-                                    indicatorColor = Republic.BlueDim,
-                                    unselectedIconColor = Republic.Muted,
-                                    unselectedTextColor = Republic.Muted,
-                                ),
+                                badgeCount = if (destination == Destination.HOLONET) unreadCount else 0,
+                                modifier = Modifier.weight(1f),
                             )
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun DestinationIcon(icon: ImageVector, badge: Boolean) {
-    Box {
-        Icon(icon, null, Modifier.size(21.dp))
-        if (badge) {
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 3.dp, y = (-2).dp)
-                    .size(7.dp)
-                    .background(Republic.Blue, CircleShape),
-            )
         }
     }
 }
@@ -483,22 +454,25 @@ private fun CampaignBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        FactionEmblem(world.allegianceOf(world.player), size = 26)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     galacticDate(world.hour),
                     style = MaterialTheme.typography.labelLarge,
                     color = Republic.Paper,
+                    maxLines = 1,
                 )
                 if (world.corridor.status == ascendancy.model.CorridorStatus.DISRUPTED) {
                     Box(Modifier.size(7.dp).background(Republic.Amber, CircleShape))
                 }
             }
             Text(
-                "${world.player.duty} · ${number(world.account.balance.credits)} Cr",
+                "${number(world.account.balance.credits)} Cr · ${world.player.duty}",
                 style = MaterialTheme.typography.bodySmall,
                 color = Republic.Muted,
                 maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }
 
@@ -530,15 +504,22 @@ private fun CampaignBar(
                     }
                 }
             }
-            IconButton(onClick = clock, modifier = Modifier.size(40.dp).testTag("clock")) {
-                Icon(Glyphs.Clock, "Zeitsteuerung öffnen", Modifier.size(19.dp), tint = Republic.Muted)
-            }
+            PremiumIconButton(
+                icon = Glyphs.Sliders,
+                contentDescription = "Steuerzentrale öffnen",
+                onClick = clock,
+                size = 38.dp,
+                modifier = Modifier.testTag("clock"),
+            )
         } else {
             ClockPill(speed, clock)
         }
-        IconButton(onClick = search, modifier = Modifier.size(44.dp)) {
-            Icon(Glyphs.Search, "Suche und Befehle", Modifier.size(20.dp), tint = Republic.Paper)
-        }
+        PremiumIconButton(
+            icon = Glyphs.Search,
+            contentDescription = "Suche und Befehle",
+            onClick = search,
+            size = 40.dp,
+        )
     }
 }
 
@@ -553,19 +534,19 @@ internal fun ClockPill(speed: Int, onClick: () -> Unit) {
         modifier = Modifier.heightIn(min = 40.dp).testTag("clock"),
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Icon(
                 if (active) Glyphs.PlayCircle else Glyphs.PauseCircle,
                 null,
-                Modifier.size(17.dp),
+                Modifier.size(16.dp),
                 tint = if (active) Republic.Mint else Republic.Blue,
             )
             Text(
                 if (active) "${speed}×" else "Pause",
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = Republic.Paper,
             )
         }

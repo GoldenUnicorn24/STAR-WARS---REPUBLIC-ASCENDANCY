@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -325,26 +326,16 @@ fun PrimaryAction(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    disabledReason: String? = null,
 ) {
-    Button(
+    PremiumPrimaryButton(
+        label = label,
         onClick = onClick,
-        modifier = modifier.heightIn(min = 50.dp),
+        modifier = modifier,
+        icon = icon,
         enabled = enabled,
-        shape = Republic.SmallCorner,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Republic.Blue,
-            contentColor = Republic.Oled,
-            disabledContainerColor = Republic.Raised,
-            disabledContentColor = Republic.Subtle,
-        ),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 13.dp),
-    ) {
-        icon?.let {
-            Icon(it, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(9.dp))
-        }
-        Text(label, style = MaterialTheme.typography.labelLarge)
-    }
+        disabledReason = disabledReason,
+    )
 }
 
 @Composable
@@ -354,26 +345,16 @@ fun SecondaryAction(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    disabledReason: String? = null,
 ) {
-    OutlinedButton(
+    PremiumSecondaryButton(
+        label = label,
         onClick = onClick,
-        modifier = modifier.heightIn(min = 50.dp),
+        modifier = modifier,
+        icon = icon,
         enabled = enabled,
-        shape = Republic.SmallCorner,
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Republic.Base.copy(alpha = 0.72f),
-            contentColor = Republic.Paper,
-            disabledContentColor = Republic.Subtle,
-        ),
-        border = BorderStroke(1.dp, if (enabled) Republic.Line else Republic.Hairline),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 13.dp),
-    ) {
-        icon?.let {
-            Icon(it, null, Modifier.size(18.dp), tint = if (enabled) Republic.Blue else Republic.Subtle)
-            Spacer(Modifier.width(9.dp))
-        }
-        Text(label, style = MaterialTheme.typography.labelLarge)
-    }
+        disabledReason = disabledReason,
+    )
 }
 
 @Composable
@@ -399,6 +380,7 @@ fun RepublicPanel(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun RepublicRow(
     title: String,
@@ -407,10 +389,24 @@ fun RepublicRow(
     icon: ImageVector? = null,
     tint: Color = Republic.Blue,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
     leading: @Composable (() -> Unit)? = null,
 ) {
-    val interactive = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
+    val interactive = when {
+        onClick != null && onLongClick != null -> Modifier.combinedClickable(
+            role = Role.Button,
+            onClick = onClick,
+            onLongClick = onLongClick,
+        )
+        onClick != null -> Modifier.clickable(role = Role.Button, onClick = onClick)
+        onLongClick != null -> Modifier.combinedClickable(
+            role = Role.Button,
+            onClick = {},
+            onLongClick = onLongClick,
+        )
+        else -> Modifier
+    }
     Row(
         modifier
             .fillMaxWidth()
@@ -474,7 +470,7 @@ fun EmptyStatePanel(
 
 @Composable
 fun <T> republicMotion(duration: Int = 220): FiniteAnimationSpec<T> =
-    if (!ValueAnimator.areAnimatorsEnabled()) snap() else tween(duration)
+    if (!ValueAnimator.areAnimatorsEnabled() || !LocalRepublicMotionEnabled.current) snap() else tween(duration)
 
 /**
  * Single-row horizontally scrollable tab strip — eliminates multi-row wrapping on 360dp displays

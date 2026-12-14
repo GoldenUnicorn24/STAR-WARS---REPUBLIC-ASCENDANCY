@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -76,6 +77,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FactionEmblem(allegiance, size = 18, showMedallion = false)
                     Eyebrow(allegianceLabel(allegiance).uppercase(), accent)
                     if (person.knownCharacter) {
                         StatusBadge("Kanon", Republic.Amber)
@@ -162,16 +164,16 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                     PrimaryAction(
                         label = "Interagieren",
                         onClick = { showInteractionSheet = true },
-                        modifier = Modifier.weight(1.2f).testTag("interact_button"),
+                        modifier = Modifier.weight(1.08f).testTag("interact_button"),
                         icon = Glyphs.Handshake,
                     )
                     SecondaryAction(
-                        label = if (compareWithPlayer) "Vergleich an" else "Vergleichen",
+                        label = if (compareWithPlayer) "Vergleich ✓" else "Vergleich",
                         onClick = {
                             compareWithPlayer = !compareWithPlayer
                             tab = "Fähigkeiten"
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(0.92f),
                         icon = Glyphs.Compare,
                     )
                 }
@@ -716,53 +718,85 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
         }
     }
 
-    // Contextual Relationship Interaction Bottom Sheet (single-layer, never nested!)
+    // RepublicOS 4.0 Premium Decision Sheet: Persönliche Interaktion (single-layer, never nested!)
     if (showInteractionSheet && !isPlayer) {
         val own = outgoingToPerson
         val theirs = incomingFromPerson
         val cooldownLeft = own?.let { (it.cooldownUntil - world.hour).coerceAtLeast(0L) } ?: 0L
         val sameLocation = world.player.locationId == person.locationId
         val hasContact = own != null
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { showInteractionSheet = false },
-            sheetState = sheetState,
-            containerColor = Republic.Base,
+        var chosenInteraction by remember { mutableStateOf(Interaction.entries.first()) }
+        val chosenLock = interactionLockReason(chosenInteraction, cooldownLeft, sameLocation, hasContact, own, theirs)
+        val chosenEnabled = !model.busy && chosenLock == null
+
+        PremiumDecisionSheet(
+            eyebrow = "ENTSCHEIDUNG · PERSÖNLICHE INTERAKTION",
+            title = person.name,
+            eyebrowColor = accent,
+            onDismiss = { showInteractionSheet = false },
+            confirmLabel = "${chosenInteraction.label} ausführen",
+            confirmIcon = Glyphs.Handshake,
+            confirmEnabled = chosenEnabled,
+            confirmDisabledReason = chosenLock,
+            onConfirm = {
+                model.submit { id, actor -> SocietyOrder.Interact(id, actor, person.id, chosenInteraction) }
+                showInteractionSheet = false
+            },
         ) {
-            SheetColumn {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PersonPortrait(person, null, 46, allegiance, primaryRank?.track)
-                    Column(Modifier.weight(1f)) {
-                        Eyebrow("INTERAKTION", accent)
-                        Text(person.name, style = MaterialTheme.typography.headlineSmall, color = Republic.Paper)
-                        Caption(if (sameLocation) "Gemeinsamer Standort: ${location?.name.orEmpty()}" else "Standort: ${location?.name.orEmpty()} (anderes System)")
-                    }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                PersonPortrait(person, null, 48, allegiance, primaryRank?.track)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(activePositions.firstOrNull()?.name ?: person.duty, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
+                    Caption(if (sameLocation) "Gemeinsamer Standort: ${location?.name.orEmpty()}" else "Standort: ${location?.name.orEmpty()} (anderes System)")
                 }
-                if (cooldownLeft > 0L) {
-                    StatusBadge("Abklingzeit aktiv: ${duration(cooldownLeft)}", Republic.Amber)
-                }
+                FactionEmblem(allegiance, size = 24)
+            }
+            if (cooldownLeft > 0L) {
+                StatusBadge("Abklingzeit aktiv: ${duration(cooldownLeft)}", Republic.Amber)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Interaction.entries.forEach { interaction ->
                     val lockReason = interactionLockReason(interaction, cooldownLeft, sameLocation, hasContact, own, theirs)
-                    val enabled = !model.busy && lockReason == null
-                    RepublicPanel(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable(enabled = enabled) {
-                                model.submit { id, actor -> SocietyOrder.Interact(id, actor, person.id, interaction) }
-                                showInteractionSheet = false
+                    val selected = interaction == chosenInteraction
+                    val available = lockReason == null
+                    Surface(
+                        onClick = { chosenInteraction = interaction },
+                        shape = Republic.SmallCorner,
+                        color = when {
+                            selected && available -> Republic.Blue.copy(alpha = 0.16f)
+                            selected -> Republic.AmberDim.copy(alpha = 0.65f)
+                            available -> Republic.Oled.copy(alpha = 0.62f)
+                            else -> Republic.Oled.copy(alpha = 0.38f)
+                        },
+                        border = BorderStroke(
+                            width = if (selected) 1.15.dp else 0.75.dp,
+                            color = when {
+                                selected && available -> Republic.Blue
+                                selected -> Republic.Amber
+                                else -> Republic.Hairline
                             },
-                        color = if (enabled) Republic.Raised else Republic.Oled.copy(alpha = 0.5f),
-                        padding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(interaction.label, style = MaterialTheme.typography.titleSmall, color = if (enabled) Republic.Paper else Republic.Subtle)
-                            Text("Abklingzeit ${duration(interaction.cooldown)}", style = MaterialTheme.typography.labelSmall, color = Republic.Muted)
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    interaction.label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = if (available) Republic.Paper else Republic.Muted,
+                                )
+                                Text(
+                                    if (available) "Wartezeit ${duration(interaction.cooldown)}" else "Gesperrt",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (available) Republic.Muted else Republic.Amber,
+                                )
+                            }
+                            Text(
+                                lockReason ?: interactionDescription(interaction),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (lockReason != null) Republic.Amber else Republic.Muted,
+                            )
                         }
-                        Text(
-                            lockReason ?: interactionDescription(interaction),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (lockReason != null) Republic.Amber else Republic.Muted,
-                        )
                     }
                 }
             }
@@ -849,52 +883,69 @@ internal fun OrganizationDirectory(world: WorldState, model: CampaignViewModel, 
         }
     }
 
-    // Found new organization (ownership & leadership strictly separated)
+    // Found new organization via RepublicOS 4.0 Premium Decision Sheet (ownership & leadership separated)
     RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
         Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable { showFoundForm = !showFoundForm },
+            Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Eyebrow("EIGENGRÜNDUNG", Republic.Blue)
                 Text("Eigene Organisation gründen", style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+                Caption("Eigentum und operative Führung bleiben getrennt verwaltbar.")
             }
-            Icon(
-                if (showFoundForm) Glyphs.ExpandLess else Glyphs.ExpandMore,
-                null,
-                tint = Republic.Muted,
-            )
         }
-        AnimatedVisibility(showFoundForm) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Caption(
-                    if (canFound) "Erfordert ${number(CareerRules.FOUNDING_CREDITS)} Credits. Eigentum und operative Führung bleiben getrennt verwaltbar."
-                    else "Für eine Gründung fehlt ein aktives Mandat zur Organisationsgründung oder Kreativmodus-Freigabe.",
-                    color = if (canFound) Republic.Muted else Republic.Amber,
-                )
-                OutlinedTextField(
-                    value = newName,
-                    onValueChange = { newName = it.take(48) },
-                    modifier = Modifier.fillMaxWidth().testTag("found_organization_name"),
-                    label = { Text("Name der neuen Organisation") },
-                    singleLine = true,
-                    shape = Republic.SmallCorner,
-                )
-                PrimaryAction(
-                    label = "Gründen (${number(CareerRules.FOUNDING_CREDITS)} Cr)",
-                    onClick = {
-                        model.submit { id, actor -> SocietyOrder.Found(id, actor, newName) }
-                        newName = ""
-                        showFoundForm = false
-                    },
-                    modifier = Modifier.fillMaxWidth().testTag("found_organization_confirm"),
-                    icon = Glyphs.Add,
-                    enabled = !model.busy && canFound && newName.trim().length >= 3,
-                )
-            }
+        PremiumSecondaryButton(
+            label = "Gründung vorbereiten (${number(CareerRules.FOUNDING_CREDITS)} Cr)",
+            onClick = { showFoundForm = true },
+            icon = Glyphs.Add,
+            enabled = !model.busy && canFound,
+            disabledReason = if (!canFound) "Erfordert ein Mandat zur Organisationsgründung oder Kreativmodus-Freigabe." else null,
+            modifier = Modifier.fillMaxWidth().testTag("found_organization_open"),
+        )
+    }
+
+    if (showFoundForm) {
+        val creditsAfter = world.account.balance.credits - CareerRules.FOUNDING_CREDITS
+        val hasBudget = world.rules.unlimitedResources || creditsAfter >= 0L
+        val nameOk = newName.trim().length >= 3
+        PremiumDecisionSheet(
+            eyebrow = "ENTSCHEIDUNG · EIGENGRÜNDUNG",
+            title = "Neue Organisation gründen",
+            onDismiss = { showFoundForm = false },
+            confirmLabel = "Organisation gründen (${number(CareerRules.FOUNDING_CREDITS)} Cr)",
+            confirmIcon = Glyphs.Add,
+            confirmEnabled = !model.busy && canFound && hasBudget && nameOk,
+            confirmDisabledReason = when {
+                !canFound -> "Für eine Gründung fehlt die erforderliche Vollmacht."
+                !hasBudget -> "Es fehlen ${number(-creditsAfter)} Credits auf dem Dienstkonto."
+                !nameOk -> "Gib einen Namen mit mindestens 3 Zeichen ein."
+                else -> null
+            },
+            onConfirm = {
+                model.submit { id, actor -> SocietyOrder.Found(id, actor, newName) }
+                newName = ""
+                showFoundForm = false
+            },
+        ) {
+            CompactMetricStrip(
+                listOf(
+                    Triple("KOSTEN", "${number(CareerRules.FOUNDING_CREDITS)} Cr", Republic.Blue),
+                    Triple("RESTBUDGET", if (world.rules.unlimitedResources) "Unbegrenzt" else "${number(creditsAfter)} Cr", if (hasBudget) Republic.Mint else Republic.Amber),
+                    Triple("RECHTE", "Eigentum & Stab", Republic.Paper),
+                ),
+            )
+            OutlinedTextField(
+                value = newName,
+                onValueChange = { newName = it.take(48) },
+                modifier = Modifier.fillMaxWidth().testTag("found_organization_name"),
+                label = { Text("Name der neuen Organisation") },
+                placeholder = { Text("z. B. Kernsektor-Logistikverband") },
+                singleLine = true,
+                shape = Republic.SmallCorner,
+            )
+            Caption("Du wirst als Eigentümer eingetragen. Operative Führungsstellen und Vollmachten lassen sich anschließend eigenständig besetzen.")
         }
     }
 }
@@ -927,6 +978,7 @@ private fun OrganizationTreeBranch(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun OrganizationListRow(
     world: WorldState,
@@ -937,11 +989,15 @@ private fun OrganizationListRow(
     onToggle: () -> Unit,
     open: (Detail) -> Unit,
 ) {
+    val openQuick = LocalQuickActionOpener.current
     val members = world.memberships.count { it.organizationId == org.id }
     val positions = world.positions.filter { it.organizationId == org.id }
     val openPositions = positions.count { it.id !in world.appointmentsByPosition }
     val lead = positions.firstOrNull { it.kind == PositionKind.LEAD }?.let { world.appointmentsByPosition[it.id]?.personId }?.let { world.peopleById[it] }
-    val indent = (depth * 14).dp.coerceAtMost(42.dp)
+    val playerCommands = world.hasAuthority(world.playerId, org.id, Permission.APPOINT) ||
+        org.ownerPersonId == world.playerId ||
+        lead?.id == world.playerId
+    val indent = (depth * 10).dp.coerceAtMost(30.dp)
     val accent = organizationAccent(org, world)
 
     Row(
@@ -949,7 +1005,11 @@ private fun OrganizationListRow(
             .fillMaxWidth()
             .padding(start = indent)
             .clip(Republic.SmallCorner)
-            .clickable(role = Role.Button) { open(Detail(DetailKind.ORGANIZATION, org.id)) }
+            .combinedClickable(
+                role = Role.Button,
+                onClick = { open(Detail(DetailKind.ORGANIZATION, org.id)) },
+                onLongClick = { openQuick(QuickTarget.OrganizationTarget(org.id)) },
+            )
             .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -958,7 +1018,7 @@ private fun OrganizationListRow(
             Box(Modifier.width(2.dp).height(26.dp).background(accent.copy(alpha = 0.45f), Republic.Pill))
         }
         OrganizationEmblem(org, world, size = if (depth == 0) 40 else 34)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 org.name,
                 style = if (depth == 0) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
@@ -966,17 +1026,32 @@ private fun OrganizationListRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                buildString {
-                    append("$members Mitgl.")
-                    if (openPositions > 0) append(" · $openPositions offen")
-                    if (lead != null) append(" · ${lead.name}")
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = if (openPositions > 0) Republic.Amber else Republic.Muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (playerCommands) {
+                    Text(
+                        "KOMMANDO",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Republic.Mint,
+                        modifier = Modifier
+                            .clip(Republic.Pill)
+                            .background(Republic.MintDim)
+                            .padding(horizontal = 6.dp, vertical = 1.5.dp),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+                Text(
+                    buildString {
+                        append("$members Mitgl.")
+                        if (openPositions > 0) append(" · $openPositions offen")
+                        if (lead != null) append(" · ${lead.name}")
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (openPositions > 0) Republic.Amber else Republic.Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (hasChildren) {
             IconButton(
@@ -1357,6 +1432,8 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
         }
     }
 
+    var pendingAppointee by remember { mutableStateOf<Person?>(null) }
+
     // Incumbent Card
     RepublicSectionHeader("Aktuelle Besetzung", "AMTSINHABER")
     if (incumbent != null && active != null) {
@@ -1369,7 +1446,7 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
                 trailing = { RowArrow() },
             )
             if (incumbent.id == world.playerId || canAppoint) {
-                SecondaryAction(
+                PremiumDestructiveButton(
                     label = if (incumbent.id == world.playerId) "Vom Dienstposten zurücktreten" else "Amtsinhaber entlassen",
                     onClick = { model.submit { id, actor -> SocietyOrder.EndAppointment(id, actor, active.id) } },
                     modifier = Modifier.fillMaxWidth(),
@@ -1402,18 +1479,13 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
                     met = rankOk,
                 )
             }
-            if (playerQualification != null) {
-                Caption(rejectionText(playerQualification), color = Republic.Amber)
-            }
-            PrimaryAction(
-                label = when {
-                    playerApplied -> "Bewerbung eingereicht"
-                    else -> "Auf Dienstposten bewerben"
-                },
+            PremiumPrimaryButton(
+                label = if (playerApplied) "Bewerbung eingereicht" else "Auf Dienstposten bewerben",
                 onClick = { model.submit { id, actor -> SocietyOrder.Apply(id, actor, position.id) } },
                 modifier = Modifier.fillMaxWidth().testTag("apply_position"),
                 icon = Glyphs.Check,
                 enabled = !model.busy && !playerApplied && playerQualification == null,
+                disabledReason = if (!playerApplied) playerQualification?.let(::rejectionText) else null,
             )
         }
     }
@@ -1437,7 +1509,7 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (canRecommend && candidate.id != world.playerId) {
-                        SecondaryAction(
+                        PremiumSecondaryButton(
                             label = if (alreadyRecommended) "Empfohlen" else "Empfehlen",
                             onClick = { model.submit { id, actor -> SocietyOrder.Recommend(id, actor, candidate.id, position.id) } },
                             modifier = Modifier.weight(1f),
@@ -1445,13 +1517,61 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
                         )
                     }
                     if (canAppoint && incumbent == null) {
-                        PrimaryAction(
+                        PremiumPrimaryButton(
                             label = "Ernennen",
-                            onClick = { model.submit { id, actor -> SocietyOrder.Appoint(id, actor, candidate.id, position.id) } },
+                            onClick = { pendingAppointee = candidate },
                             modifier = Modifier.weight(1f),
+                            icon = Glyphs.PersonAdd,
                             enabled = !model.busy,
                         )
                     }
+                }
+            }
+        }
+    }
+
+    // RepublicOS 4.0 Premium Decision Sheet: Person ernennen
+    val nominee = pendingAppointee
+    if (nominee != null) {
+        val nomineeRank = world.primaryRank(nominee.id)
+        val nomineeAlg = world.allegianceOf(nominee)
+        val nomineeCheck = CareerRules.qualifications(world, nominee, position)
+        PremiumDecisionSheet(
+            eyebrow = "ENTSCHEIDUNG · ERNENNUNG",
+            title = "${nominee.name} ernennen",
+            eyebrowColor = accent,
+            onDismiss = { pendingAppointee = null },
+            confirmLabel = "Ernennung verbindlich bestätigen",
+            confirmIcon = Glyphs.PersonAdd,
+            confirmEnabled = !model.busy && (nomineeCheck == null || world.rules.freeAppointments),
+            confirmDisabledReason = nomineeCheck?.takeUnless { world.rules.freeAppointments }?.let(::rejectionText),
+            onConfirm = {
+                model.submit { id, actor -> SocietyOrder.Appoint(id, actor, nominee.id, position.id) }
+                pendingAppointee = null
+            },
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                PersonPortrait(nominee, null, 52, nomineeAlg, nomineeRank?.track)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(nominee.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+                    if (nomineeRank != null) {
+                        RankPlaque(nomineeRank.level, trackAccent(nomineeRank.track), nomineeRank.name, compact = true)
+                    }
+                    Caption("Aktuell: ${nominee.duty}")
+                }
+            }
+            CompactMetricStrip(
+                listOf(
+                    Triple("FÜHRUNG", "${nominee.skills[Skill.LEADERSHIP]}", Republic.Blue),
+                    Triple("STRATEGIE", "${nominee.skills[Skill.STRATEGY]}", Republic.Mint),
+                    Triple("VERWALTUNG", "${nominee.skills[Skill.ADMINISTRATION]}", Republic.Paper),
+                ),
+            )
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.52f)) {
+                Eyebrow("NEUER DIENSTPOSTEN", accent)
+                Text("${position.name} · ${organization.name}", style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
+                if (role != null && role.permissions.isNotEmpty()) {
+                    Caption("Übertragene Befugnisse: " + role.permissions.joinToString(" · ", transform = ::permissionLabel))
                 }
             }
         }

@@ -324,7 +324,7 @@ internal fun Galaxy(
                         )
                     }
                     item {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             SectionTitle("Systemverzeichnis")
                             GalaxyLegend()
                         }
@@ -370,7 +370,8 @@ private fun SystemPreviewOverlay(
         border = BorderStroke(0.75.dp, accent.copy(alpha = 0.55f)),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically) {
+                FactionEmblem(faction, size = 38)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Eyebrow(system.region.uppercase(), accent)
@@ -392,7 +393,7 @@ private fun SystemPreviewOverlay(
                 style = MaterialTheme.typography.bodySmall,
                 color = Republic.Muted,
             )
-            PrimaryAction(
+            PremiumPrimaryButton(
                 label = "Systemakte öffnen",
                 onClick = onOpenDossier,
                 modifier = Modifier.fillMaxWidth(),
@@ -404,18 +405,18 @@ private fun SystemPreviewOverlay(
 
 @Composable
 private fun GalaxyLegend() {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        LegendDot("Republik", Republic.Blue)
-        LegendDot("Neutral", Republic.Neutral)
-        LegendDot("CIS", Republic.Red)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        LegendFaction(Allegiance.REPUBLIC, "Republik")
+        LegendFaction(Allegiance.NEUTRAL, "Neutral")
+        LegendFaction(Allegiance.SEPARATIST, "CIS")
     }
 }
 
 @Composable
-private fun LegendDot(label: String, color: Color) {
+private fun LegendFaction(allegiance: Allegiance, label: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(7.dp).background(color, CircleShape))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Republic.Muted)
+        FactionEmblem(allegiance, size = 14, showMedallion = false)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Republic.Muted, maxLines = 1, softWrap = false)
     }
 }
 
@@ -426,6 +427,7 @@ private fun SystemDirectoryRow(
     isSelected: Boolean,
     open: (EntityId) -> Unit,
 ) {
+    val openQuick = LocalQuickActionOpener.current
     val faction = world.allegiance(system)
     val focus = LocalFocusManager.current
     val style = if (isSelected) Modifier.clip(Republic.SmallCorner).background(Republic.Raised.copy(alpha = 0.6f))
@@ -444,7 +446,7 @@ private fun SystemDirectoryRow(
         if (crisis) add("Engpass/Störung")
     }.joinToString(" · ")
 
-    val leadingThumb: (@Composable () -> Unit)? = if (hasArtwork(artId)) {
+    val leadingThumb: @Composable () -> Unit = if (hasArtwork(artId)) {
         {
             Box(
                 Modifier
@@ -459,16 +461,18 @@ private fun SystemDirectoryRow(
                 Artwork(artId, Modifier.fillMaxSize())
             }
         }
-    } else null
+    } else {
+        { FactionEmblem(faction, size = 36) }
+    }
 
     RepublicRow(
         title = system.name,
         subtitle = subtitleParts,
         modifier = style.testTag("system_result.${system.id.value}"),
-        icon = Glyphs.Adjust,
         tint = if (crisis) Republic.Amber else allegianceColor(faction),
         leading = leadingThumb,
         onClick = { focus.clearFocus(); open(system.id) },
+        onLongClick = { openQuick(QuickTarget.SystemTarget(system.id)) },
         trailing = { RowArrow() },
     )
     RepublicHairline()

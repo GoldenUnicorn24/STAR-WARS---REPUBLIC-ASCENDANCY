@@ -1,21 +1,19 @@
-# Republic Ascendancy · V0.2.1 The Face of the Republic (RepublicOS 3.0)
+# Republic Ascendancy · V0.2.2 Premium Experience (RepublicOS 4.0)
 
-Native, vollständig offline spielbare Android-Grand-Strategy- und Lebenssimulation der Galaktischen Republik in deutscher Sprache (Start 22 VSY). Version **0.2.1** erweitert die lebende Galaxis aus V0.2.0 (71 Sternensysteme, 143 Himmelskörper, 136 NPCs, 14 Organisationen) um **RepublicOS 3.0** — eine grundlegend überarbeitete, rollenadaptive Premium-Benutzeroberfläche mit interaktiver Organisationshierarchie, visuellen Fähigkeits- und Beziehungsakten, Dienstgrad-Plaketten, Galaxiskarte 3.0 und einer Zero-Code-Change-Importpipeline für externe Grafikpakete.
+Native, vollständig offline spielbare Android-Grand-Strategy- und Lebenssimulation der Galaktischen Republik in deutscher Sprache (Start 22 VSY). Version **0.2.2** verbindet die lebende Galaxis (71 Sternensysteme, 143 Himmelskörper, 136 NPCs, 14 Organisationen) mit **88 integrierten Laufzeit-WebP-Grafiken** (16 benannte Porträts, 12 deterministische NPC-Pool-Porträts, 15 Schiffsklassen, 3 Kernwelten, Orbitalszene), authentischer Klonkriegs-Symbolik (8-speichiges Republik-Emblem, 6-eckiges CIS-Symbol, Jedi-, Navy-, GAR- & KDY-Wappen) und **RepublicOS 4.0**.
 
-## Spielen
+## Highlights in V0.2.2
 
-1. **Neues Spiel** öffnen und *Marineoffizier*, *Flottenkommandant*, *Sektoradmiral* oder *Oberbefehlshaber* wählen. Karriere, Sandbox und Kreativmodus (mit Schaltern für freie Ernennungen und unbegrenzte Ressourcen) sowie lokaler Porträt-Upload mit interaktivem Zuschnitt stehen bereit.
-2. Unter **Heute** passt sich die Kommandozentrale dynamisch an deine tatsächliche Rolle, Dienstposten, Organisationen, Verbände, Werften und Bewerbungen an.
-3. In **Galaxis** bietet die **Galaxiskarte 3.0** eine kompakte Vollbildansicht mit >90 % Kartenfläche, schwebenden Zoom-/Zentrierungsreglern, Systemvorschau und Querformat-Master-Detail. Systemakten zeigen Eigentümer vs. Kontrolle, Infrastruktur, lokale Himmelskörper und Hyperraumrouten.
-4. Über **Verwalten → Organisationen** navigierst du durch die aufklappbare Befehlshierarchie vom republikanischen Oberkommando bis zum einzelnen Flottenverband, prüfst offene Dienstposten, Führungspositionen und Mitgliedschaften.
-5. In **Profil** und **Personalakten** stehen Kompetenzbalken mit Spieler-Vergleich, getrennte Persönlichkeits- und Zustandsanzeigen, gerichtete Beziehungen inkl. Partnerschaften, kontextuelle Interaktionen, Dienstgrad-Plaketten, Beförderungs-Checklisten und die **Chronik-Zeitleiste** zur Verfügung.
+1. **88 aktive Laufzeit-Grafiken (`5,6 MB` WebP)**: Jeder der 136 NPCs erhält ein fotorealistisches, dauerhaftes Porträt (16 individuell benannt + 12 deterministischer Pool). Zusätzlich sind 12 weitere Schiffsklassen (44 WebPs) sauber für Codex V0.3 vorbereitet, ohne vorzeitig als baubar ausgegeben zu werden.
+2. **Authentische Klonkriegs-Embleme**: Eigenständige RepublicOS-4.0-Vektor-Embleme für Galaktische Republik (**8 Speichen**, strikt kein 6-speichiges Imperiums-Zahnrad), CIS, Jedi-Orden, Republic Navy, GAR, Oberkommando, Geheimdienst, KDY, Techno-Union und Kamino — automatisch erweiterbar durch lokalen Wappen-Import (`docs/FACTION_LOGO_SOURCES.md`).
+3. **RepublicOS 4.0 & 10-teilige Premium-Button-Familie**: Tastbare Press-Scale-Animationen, abschaltbare Haptik, Doppelklick-Schutz, Sperrgrund-Anzeigen, einschichtige **Entscheidungs-Sheets** (*Schiff bestellen*, *Person ernennen*, *Organisation gründen*, *Persönliche Interaktion*) und **Langdruck-Schnellaktionen** auf Personen, Schiffen, Flotten, Organisationen und Systemen.
+4. **AAA-Hauptmenü & 5-Schritte-Kampagnenstart**: Parallaxe-Szene mit aktiver Kampagnenvorschau (Porträt, `RankPlaque`, Fraktions-Emblem) sowie geführter 5-Schritte-Assistent (*Modus → Startrolle → Stammdaten → Optionales Porträt → Zusammenfassung*).
+5. **Kompakte Steuerzentrale & Universale Suche 4.0**: Ein-Tipp-Steuerzentrale mit Zeitsteuerung, echten Schnellschaltern (Krisenpause, Haptik, Animationen) und Live-Grafikstatus; universale Suche über alle 10 Kategorien mit Porträts, Wappen und Schiffs-Thumbnails.
 
 ## Externe Grafikpakete ohne Codeänderung importieren
 
-Die komplette Produktionsliste für Charakterporträts, NPC-Pool, Organisationswappen, Planeten und V0.3-Militäreinheiten steht in [`docs/ASSET_PRODUCTION_LIST.md`](docs/ASSET_PRODUCTION_LIST.md). Neue Grafiken lassen sich mit einem Befehl prüfen, nach WebP konvertieren und im Manifest registrieren:
-
 ```sh
-python3 scripts/import_art_pack.py --inbox ./incoming-art --review --contact-sheet docs/qa/v0.2.1/import-contact-sheet.png
+python3 scripts/import_art_pack.py --inbox ./incoming-art --review --contact-sheet docs/qa/v0.2.2/import-contact-sheet.png
 ```
 
 ## Build und QA
@@ -28,10 +26,10 @@ python3 scripts/verify_assets.py
   :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
 ```
 
-Die Debug-APK liegt unter `app/build/outputs/apk/debug/app-debug.apk` (`versionName 0.2.1`, `versionCode 4`) und wird in GitHub Actions als `republic-ascendancy-v0.2.1-debug` bereitgestellt. Mit `-DcaptureQa=true` rendert die App-Test-Suite 27 aktuelle Aufnahmen in `docs/qa/v0.2.1/`.
+Die Debug-APK liegt unter `app/build/outputs/apk/debug/app-debug.apk` (`versionName 0.2.2`, `versionCode 5`, `15,74 MB`) und wird in GitHub Actions als `republic-ascendancy-v0.2.2-debug` bereitgestellt. Mit `-DcaptureQa=true` rendert die App-Test-Suite 35 aktuelle Aufnahmen in `docs/qa/v0.2.2/` (360 dp, 412×915 dp Flagship, 840×412 dp Querformat, 1,35× Schriftgröße).
 
 ```sh
 ./gradlew :core:data:connectedDebugAndroidTest :app:connectedDebugAndroidTest
 ```
 
-[Implementierungsstand](docs/IMPLEMENTATION_STATUS.md) · [V0.2.1 Visual Review](docs/V0.2.1_VISUAL_REVIEW.md) · [Asset-Bedarfsliste](docs/ASSET_PRODUCTION_LIST.md) · [Character Art Bible](docs/CHARACTER_ART_BIBLE.md) · [Organization Art Bible](docs/ORGANIZATION_ART_BIBLE.md) · [V0.3 Militär-Übergabe](docs/MILITARY_ASSET_HANDOVER.md) · [Grafik-Pipeline](docs/ASSETS.md) · [QA-Screenshots](docs/qa/README.md) · [Architektur](docs/ARCHITECTURE.md)
+[Implementierungsstand](docs/IMPLEMENTATION_STATUS.md) · [RepublicOS 4.0 Designsystem](docs/REPUBLIC_OS_4_DESIGN_SYSTEM.md) · [V0.2.2 UI-Audit](docs/V0.2.2_UI_AUDIT.md) · [Fraktions-Embleme & Rechte](docs/FACTION_LOGO_SOURCES.md) · [V0.3 Handover](docs/V0.3_HANDOVER.md) · [Grafik-Pipeline](docs/ASSETS.md) · [QA-Screenshots](docs/qa/README.md) · [Architektur](docs/ARCHITECTURE.md)

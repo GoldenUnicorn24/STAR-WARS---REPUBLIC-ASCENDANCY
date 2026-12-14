@@ -2,65 +2,181 @@ package ascendancy.app.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ascendancy.app.BuildConfig
 import ascendancy.app.CampaignViewModel
+import ascendancy.app.art.Artwork
+import ascendancy.app.art.hasArtwork
 import ascendancy.data.SaveKind
 import ascendancy.designsystem.*
-import ascendancy.model.WorldState
+import ascendancy.model.*
+
+/**
+ * Global CompositionLocal enabling any list row or card across the app to open
+ * the unified single-layer RepublicOS 4.0 Long-Press Quick Action Sheet.
+ */
+internal sealed interface QuickTarget {
+    data class PersonTarget(val personId: EntityId) : QuickTarget
+    data class ShipTarget(val shipId: EntityId) : QuickTarget
+    data class FleetTarget(val fleetId: EntityId) : QuickTarget
+    data class OrganizationTarget(val orgId: EntityId) : QuickTarget
+    data class SystemTarget(val systemId: EntityId) : QuickTarget
+}
+
+internal val LocalQuickActionOpener = staticCompositionLocalOf<(QuickTarget) -> Unit> { {} }
 
 @Composable
 internal fun InlineNotice(model: CampaignViewModel) {
     val notice = model.notice ?: return
     RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Raised) {
         Text(notice, style = MaterialTheme.typography.bodyMedium, color = Republic.Paper)
-        TextButton(model::dismissNotice) { Text("Schließen") }
+        PremiumTertiaryButton("Schließen", model::dismissNotice, color = Republic.Blue)
+    }
+}
+
+/**
+ * RepublicOS 4.0 Compact Control Center: Time Speed + Real Working Toggles + Live Runtime Asset Telemetry.
+ */
+@Composable
+internal fun ControlCenterSheet(
+    world: WorldState,
+    model: CampaignViewModel,
+    onSpeed: (Int) -> Unit,
+) {
+    val portraitCount = model.art.countByType("portrait")
+    val shipClasses = model.art.distinctIdsByType("ship")
+    val planetCount = model.art.countByType("planet")
+
+    SheetColumn {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Eyebrow("STEUERZENTRALE · REPUBLICOS 4.0", Republic.Blue)
+                Text(galacticDate(world.hour), style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+            }
+            StatusBadge(
+                text = if (model.speed == 0) "Pausiert" else "${model.speed}× Aktiv",
+                color = if (model.speed == 0) Republic.Muted else Republic.Mint,
+            )
+        }
+        Caption("Bei 1× entspricht eine Spielstunde etwa 1,2 Sekunden. Zeitsteuerung greift deterministisch abseits des UI-Threads.")
+        InlineNotice(model)
+        ClockOptions(model.speed, onSpeed)
+
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
+            Eyebrow("SCHNELLSCHALTER", Republic.Muted)
+            PremiumSwitchRow(
+                title = "Automatische Krisenpause",
+                subtitle = "Pausiert bei akuter Versorgungsstörung automatisch.",
+                checked = model.crisisPause,
+                onCheckedChange = model::toggleCrisisPause,
+                icon = Glyphs.WarningAmber,
+                accent = Republic.Amber,
+            )
+            RepublicHairline()
+            PremiumSwitchRow(
+                title = "Haptisches Feedback",
+                subtitle = "Dezente Systemhaptik bei Befehlen und Zeitwechseln.",
+                checked = model.haptics,
+                onCheckedChange = model::toggleHaptics,
+                icon = Glyphs.Bolt,
+                accent = Republic.Blue,
+            )
+            RepublicHairline()
+            PremiumSwitchRow(
+                title = "Animationen & Übergänge",
+                subtitle = "Respektiert zusätzlich Android Reduced Motion.",
+                checked = model.animationsEnabled,
+                onCheckedChange = model::toggleAnimations,
+                icon = Glyphs.Sliders,
+                accent = Republic.Mint,
+            )
+        }
+
+        CompactMetricStrip(
+            listOf(
+                Triple("GRAFIKEN", "${model.art.count()} aktiv", Republic.Blue),
+                Triple("PORTRÄTS", "$portraitCount aktiv", Republic.Mint),
+                Triple("SCHIFFE", "$shipClasses Kl. · $planetCount Pl.", Republic.Paper),
+            ),
+        )
     }
 }
 
 @Composable
 internal fun SettingsSheet(model: CampaignViewModel) {
+    val portraitCount = model.art.countByType("portrait")
+    val shipAssets = model.art.countByType("ship")
+    val planetCount = model.art.countByType("planet")
+
     SheetColumn {
-        Eyebrow("REPUBLICOS 3.0")
+        Eyebrow("REPUBLICOS 4.0")
         Text("Einstellungen", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
-        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f), padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
-            RepublicRow("Haptisches Feedback", "Kurze Rückmeldung bei Zeitsteuerung und Aktionen.", trailing = {
-                Switch(
-                    checked = model.haptics,
-                    onCheckedChange = model::toggleHaptics,
-                    modifier = Modifier.testTag("haptic_toggle").semantics { contentDescription = "Haptisches Feedback" },
-                )
-            })
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
+            PremiumSwitchRow(
+                title = "Haptisches Feedback",
+                subtitle = "Kurze Rückmeldung bei Zeitsteuerung und Aktionen.",
+                checked = model.haptics,
+                onCheckedChange = model::toggleHaptics,
+                icon = Glyphs.Bolt,
+                modifier = Modifier.testTag("haptic_toggle").semantics { contentDescription = "Haptisches Feedback" },
+            )
             RepublicHairline()
-            RepublicRow("Automatische Krisenpause", "Hält die Spielzeit bei einer akuten Versorgungsstörung an.", trailing = {
-                Switch(
-                    checked = model.crisisPause,
-                    onCheckedChange = model::toggleCrisisPause,
-                    modifier = Modifier.testTag("crisis_toggle").semantics { contentDescription = "Automatische Krisenpause" },
-                )
-            })
+            PremiumSwitchRow(
+                title = "Automatische Krisenpause",
+                subtitle = "Hält die Spielzeit bei einer akuten Versorgungsstörung an.",
+                checked = model.crisisPause,
+                onCheckedChange = model::toggleCrisisPause,
+                icon = Glyphs.WarningAmber,
+                accent = Republic.Amber,
+                modifier = Modifier.testTag("crisis_toggle").semantics { contentDescription = "Automatische Krisenpause" },
+            )
             RepublicHairline()
-            RepublicRow("Animationen & Bewegung", "Dezente Übergänge und Bewegungseffekte im Hauptmenü.", trailing = {
-                Switch(
-                    checked = model.animationsEnabled,
-                    onCheckedChange = model::toggleAnimations,
-                    modifier = Modifier.testTag("animations_toggle").semantics { contentDescription = "Animationen" },
-                )
-            })
+            PremiumSwitchRow(
+                title = "Animationen & Bewegung",
+                subtitle = "Dezente Übergänge und Parallaxe im Hauptmenü.",
+                checked = model.animationsEnabled,
+                onCheckedChange = model::toggleAnimations,
+                icon = Glyphs.Sliders,
+                accent = Republic.Mint,
+                modifier = Modifier.testTag("animations_toggle").semantics { contentDescription = "Animationen" },
+            )
         }
-        Caption("Systemweite Einstellungen für reduzierte Bewegung werden stets respektiert. Alle Daten bleiben offline auf diesem Gerät.")
+
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f)) {
+            Eyebrow("LOKALER GRAFIKBESTAND · OFFLINE", Republic.Blue)
+            CompactMetricStrip(
+                listOf(
+                    Triple("GESAMT", "${model.art.count()} WebP", Republic.Paper),
+                    Triple("PORTRÄTS", "$portraitCount", Republic.Mint),
+                    Triple("SCHIFFE / PL.", "$shipAssets / $planetCount", Republic.Blue),
+                ),
+            )
+            Caption("Systemweite Einstellungen für reduzierte Bewegung werden stets respektiert. Alle Spielstände und Grafiken bleiben vollständig offline auf diesem Gerät.")
+        }
+
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Eyebrow("V${BuildConfig.VERSION_NAME} · THE FACE OF THE REPUBLIC", Republic.Muted)
-            Eyebrow("${model.art.count()} ASSETS GELADEN", Republic.Blue)
+            Eyebrow("V${BuildConfig.VERSION_NAME} · PREMIUM EXPERIENCE", Republic.Muted)
+            Eyebrow("SAVE-FORMAT 3", Republic.Subtle)
         }
         InlineNotice(model)
     }
@@ -94,7 +210,7 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
                     singleLine = true,
                     shape = Republic.SmallCorner,
                 )
-                PrimaryAction(
+                PremiumPrimaryButton(
                     label = "Jetzt speichern",
                     onClick = { model.save(name) { name = "" } },
                     modifier = Modifier.fillMaxWidth().testTag("save_confirm"),
@@ -103,7 +219,7 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
                 )
             }
         }
-        SecondaryAction(
+        PremiumSecondaryButton(
             label = "Spielstand importieren",
             onClick = { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
             modifier = Modifier.fillMaxWidth(),
@@ -140,13 +256,13 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
                         else "Der gewählte Spielstand wird sofort als aktive Kampagne geladen.",
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PrimaryAction(
+                        PremiumPrimaryButton(
                             label = "Laden",
                             onClick = { model.restore(slot, loaded) },
                             modifier = Modifier.weight(1f),
                             enabled = !slot.damaged && !model.busy,
                         )
-                        SecondaryAction(
+                        PremiumSecondaryButton(
                             label = "Exportieren",
                             onClick = {
                                 exportId = slot.id
@@ -162,91 +278,544 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
     }
 }
 
-private data class SearchItem(val detail: Detail, val title: String, val category: String, val icon: ImageVector)
+private enum class SearchGroup(val label: String) {
+    ALL("Alle"),
+    CHARACTERS("Charaktere"),
+    ORGANIZATIONS("Organisationen"),
+    FACTIONS("Fraktionen"),
+    SYSTEMS("Systeme"),
+    PLANETS("Planeten"),
+    FLEETS("Flotten"),
+    SHIPS("Schiffe"),
+    POSITIONS("Dienstposten"),
+    EVENTS("Ereignisse"),
+    ACTIONS("Aktionen"),
+}
 
+private data class SearchItem(
+    val detail: Detail,
+    val title: String,
+    val subtitle: String,
+    val group: SearchGroup,
+    val icon: ImageVector,
+    val tint: Color = Republic.Blue,
+    val personId: EntityId? = null,
+    val orgId: EntityId? = null,
+    val allegiance: Allegiance? = null,
+    val hullArtwork: AssetId? = null,
+)
+
+/**
+ * RepublicOS 4.0 Universal Search covering all 10 categories with live portraits,
+ * Clone Wars faction/organization emblems, and ship thumbnails.
+ */
 @Composable
 internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (Detail) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf("Alle") }
-    val listings = remember(world.systems, world.bodies, world.organizations, world.positions,
-        world.people, world.fleets, world.ships, world.shipyards, world.dispatches, world.chronicle) {
+    var selectedGroup by rememberSaveable { mutableStateOf(SearchGroup.ALL.label) }
+    val listings = remember(
+        world.systems, world.bodies, world.factions, world.organizations, world.positions,
+        world.people, world.fleets, world.ships, world.shipyards, world.dispatches, world.chronicle,
+    ) {
         buildList {
-            add(SearchItem(Detail(DetailKind.LEDGER), "Dienstkonto", "Verwalten", Glyphs.AccountBalance))
-            add(SearchItem(Detail(DetailKind.ORGANIZATIONS), "Organisationen verwalten", "Aktionen", Glyphs.Hub))
-            add(SearchItem(Detail(DetailKind.CHRONICLE), "Chronik durchsuchen", "Aktionen", Glyphs.Article))
-            add(SearchItem(Detail(DetailKind.PERSON, world.playerId), "Eigene Personalakte öffnen", "Aktionen", Glyphs.Badge))
-            world.organizations.forEach { add(SearchItem(Detail(DetailKind.ORGANIZATION, it.id), it.name, "Organisation", Glyphs.Hub)) }
-            world.positions.forEach {
-                val organization = world.organizationsById.getValue(it.organizationId)
-                add(SearchItem(Detail(DetailKind.POSITION, it.id), it.name, "Dienstposten · ${organization.name}", Glyphs.Badge))
+            // Actions
+            add(SearchItem(Detail(DetailKind.LEDGER), "Dienstkonto öffnen", "Aktion · Finanzen & Buchungen", SearchGroup.ACTIONS, Glyphs.AccountBalance, Republic.Mint))
+            add(SearchItem(Detail(DetailKind.ORGANIZATIONS), "Organisationsstruktur öffnen", "Aktion · Hierarchie & Ämter", SearchGroup.ACTIONS, Glyphs.AccountTree, Republic.Blue))
+            add(SearchItem(Detail(DetailKind.CHRONICLE), "Chronik durchsuchen", "Aktion · Weltgeschichte", SearchGroup.ACTIONS, Glyphs.History, Republic.Blue))
+            add(SearchItem(Detail(DetailKind.PERSON, world.playerId), "Eigene Personalakte", "Aktion · Rang, Skills & Beziehungen", SearchGroup.ACTIONS, Glyphs.Badge, Republic.Blue, personId = world.playerId))
+            world.shipyards.forEach {
+                add(SearchItem(Detail(DetailKind.YARD, it.id), it.name, "Aktion · Werft & Produktion", SearchGroup.ACTIONS, Glyphs.Construction, Republic.Amber))
             }
-            world.bodies.filter { it.kind != ascendancy.model.BodyKind.STAR }.forEach {
-                add(SearchItem(Detail(DetailKind.BODY, it.id), it.name, "${it.kind.label} · ${world.system(it.systemId).name}", Glyphs.Public))
+            // Factions (links to root organization or organizations browser)
+            world.factions.forEach { faction ->
+                val rootOrg = world.organizations.firstOrNull { it.factionId == faction.id && it.parentId == null }
+                val targetDetail = rootOrg?.let { Detail(DetailKind.ORGANIZATION, it.id) } ?: Detail(DetailKind.ORGANIZATIONS)
+                val sysCount = world.systems.count { it.controllerId == faction.id }
+                add(
+                    SearchItem(
+                        detail = targetDetail,
+                        title = faction.name,
+                        subtitle = "Fraktion · ${allegianceLabel(faction.allegiance)} · $sysCount Systeme",
+                        group = SearchGroup.FACTIONS,
+                        icon = factionEmblemIcon(faction.allegiance),
+                        tint = allegianceColor(faction.allegiance),
+                        allegiance = faction.allegiance,
+                    ),
+                )
             }
-            world.chronicle.searchable().forEach {
-                add(SearchItem(Detail(DetailKind.EVENT, it.id), it.effect, "Ereignis · ${galacticDate(it.hour)}", Glyphs.Article))
+            // Organizations
+            world.organizations.forEach { org ->
+                add(
+                    SearchItem(
+                        detail = Detail(DetailKind.ORGANIZATION, org.id),
+                        title = org.name,
+                        subtitle = "Organisation · ${organizationCategoryLabel(org)}",
+                        group = SearchGroup.ORGANIZATIONS,
+                        icon = organizationSealIcon(org),
+                        tint = organizationAccent(org, world),
+                        orgId = org.id,
+                    ),
+                )
             }
-            world.shipyards.forEach { add(SearchItem(Detail(DetailKind.YARD, it.id), it.name, "Fertigung", Glyphs.Construction)) }
-            world.systems.forEach { add(SearchItem(Detail(DetailKind.SYSTEM, it.id), it.name, "System · ${it.region}", Glyphs.Public)) }
-            world.fleets.forEach { add(SearchItem(Detail(DetailKind.FLEET, it.id), it.name, "Verband", Glyphs.Hub)) }
-            world.ships.forEach { add(SearchItem(Detail(DetailKind.SHIP, it.id), it.name, "${world.hull(it.hullId).name}-Klasse", Glyphs.Ship)) }
-            world.people.forEach { add(SearchItem(Detail(DetailKind.PERSON, it.id), it.name, "Person · ${it.duty}", Glyphs.Badge)) }
-            world.dispatches.asReversed().forEach { add(SearchItem(Detail(DetailKind.REPORT, it.id), world.brief(it).title, "HoloNet", Glyphs.Article)) }
+            // Characters
+            world.people.forEach { person ->
+                val rank = world.primaryRank(person.id)?.name
+                val sub = listOfNotNull(rank, person.duty.takeIf { it.isNotBlank() }).joinToString(" · ")
+                add(
+                    SearchItem(
+                        detail = Detail(DetailKind.PERSON, person.id),
+                        title = person.name,
+                        subtitle = "Charakter · $sub",
+                        group = SearchGroup.CHARACTERS,
+                        icon = Glyphs.Badge,
+                        tint = allegianceColor(world.allegianceOf(person)),
+                        personId = person.id,
+                    ),
+                )
+            }
+            // Fleets
+            world.fleets.forEach { fleet ->
+                val flagship = world.flagshipHull(fleet)
+                add(
+                    SearchItem(
+                        detail = Detail(DetailKind.FLEET, fleet.id),
+                        title = fleet.name,
+                        subtitle = "Flotte · ${world.shipsByFleet[fleet.id].orEmpty().size} Schiffe · ${world.location(fleet)}",
+                        group = SearchGroup.FLEETS,
+                        icon = Glyphs.Hub,
+                        tint = Republic.Blue,
+                        hullArtwork = flagship?.artwork,
+                    ),
+                )
+            }
+            // Ships
+            world.ships.forEach { ship ->
+                val hull = world.hull(ship.hullId)
+                add(
+                    SearchItem(
+                        detail = Detail(DetailKind.SHIP, ship.id),
+                        title = ship.name,
+                        subtitle = "Schiff · ${hull.name}-Klasse · Zustand ${ship.condition} %",
+                        group = SearchGroup.SHIPS,
+                        icon = Glyphs.Ship,
+                        tint = conditionColor(ship.condition),
+                        hullArtwork = hull.artwork,
+                    ),
+                )
+            }
+            // Star Systems
+            world.systems.forEach { sys ->
+                val alg = world.allegiance(sys)
+                add(
+                    SearchItem(
+                        detail = Detail(DetailKind.SYSTEM, sys.id),
+                        title = sys.name,
+                        subtitle = "System · ${sys.region} · ${allegianceLabel(alg)}",
+                        group = SearchGroup.SYSTEMS,
+                        icon = Glyphs.Public,
+                        tint = allegianceColor(alg),
+                        allegiance = alg,
+                    ),
+                )
+            }
+            // Planets & Bodies
+            world.bodies.filter { it.kind != BodyKind.STAR }.forEach { body ->
+                add(
+                    SearchItem(
+                        detail = Detail(DetailKind.BODY, body.id),
+                        title = body.name,
+                        subtitle = "${body.kind.label} · ${world.system(body.systemId).name}",
+                        group = SearchGroup.PLANETS,
+                        icon = Glyphs.Orbit,
+                        tint = Republic.Blue,
+                    ),
+                )
+            }
+            // Positions
+            world.positions.forEach { pos ->
+                val org = world.organizationsById[pos.organizationId]
+                add(
+                    SearchItem(
+                        detail = Detail(DetailKind.POSITION, pos.id),
+                        title = pos.name,
+                        subtitle = "Dienstposten · ${org?.name.orEmpty()}",
+                        group = SearchGroup.POSITIONS,
+                        icon = Glyphs.Award,
+                        tint = Republic.Blue,
+                    ),
+                )
+            }
+            // Events & HoloNet
+            world.chronicle.searchable().forEach { ev ->
+                add(
+                    SearchItem(
+                        detail = Detail(DetailKind.EVENT, ev.id),
+                        title = ev.effect,
+                        subtitle = "Ereignis · ${galacticDate(ev.hour)}",
+                        group = SearchGroup.EVENTS,
+                        icon = Glyphs.History,
+                        tint = eventKindColor(ev.kind),
+                    ),
+                )
+            }
+            world.dispatches.asReversed().forEach { dispatch ->
+                val b = world.brief(dispatch)
+                add(
+                    SearchItem(
+                        detail = Detail(DetailKind.REPORT, dispatch.id),
+                        title = b.title,
+                        subtitle = "HoloNet · ${b.category}",
+                        group = SearchGroup.EVENTS,
+                        icon = Glyphs.Sensors,
+                        tint = b.color,
+                    ),
+                )
+            }
         }
     }
     val favorites = listings.filter { it.detail.key in model.favorites }
     val recent = model.recent.mapNotNull { key -> listings.find { it.detail.key == key } }
 
     SheetColumn {
-        Eyebrow("BEFEHLSPALETTE", Republic.Blue)
+        Eyebrow("UNIVERSALE SUCHE & BEFEHLSPALETTE", Republic.Blue)
         Text("Suche und Befehle", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
-        OutlinedTextField(
+        PremiumTextField(
             value = query,
             onValueChange = { query = it.take(70) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Name, Akte oder Aktion") },
-            leadingIcon = { Icon(Glyphs.Search, null, tint = Republic.Muted) },
-            trailingIcon = if (query.isNotEmpty()) {
-                { IconButton({ query = "" }) { Icon(Glyphs.Close, "Leeren", Modifier.size(18.dp)) } }
-            } else null,
-            singleLine = true,
-            shape = Republic.SmallCorner,
+            placeholder = "Person, Schiff, Organisation, System …",
+            leadingIcon = Glyphs.Search,
         )
-        ScrollableTabs(listOf("Alle", "Person", "Organisation", "System", "Dienstposten", "Ereignis", "Aktionen"), category, onSelect = { category = it })
-        if (query.isBlank() && category == "Alle") {
+        ScrollableTabs(
+            options = SearchGroup.entries.map { it.label },
+            selected = selectedGroup,
+            onSelect = { selectedGroup = it },
+        )
+        if (query.isBlank() && selectedGroup == SearchGroup.ALL.label) {
             if (favorites.isNotEmpty()) {
                 Eyebrow("FAVORITEN", Republic.Blue)
-                favorites.forEach { ResultRow(it, select) }
+                favorites.forEach { SearchResultRow(world, it, select) }
             }
             if (recent.isNotEmpty()) {
                 Eyebrow("ZULETZT GEÖFFNET", Republic.Muted)
-                recent.forEach { ResultRow(it, select) }
+                recent.forEach { SearchResultRow(world, it, select) }
             }
             Eyebrow("SCHNELLZUGRIFF", Republic.Muted)
-            listings.filter { it.detail.kind in setOf(DetailKind.LEDGER, DetailKind.YARD, DetailKind.FLEET, DetailKind.ORGANIZATIONS, DetailKind.CHRONICLE) }
-                .take(8).forEach { ResultRow(it, select) }
+            listings.filter { it.group == SearchGroup.ACTIONS || it.group == SearchGroup.FLEETS || it.group == SearchGroup.FACTIONS }
+                .take(8).forEach { SearchResultRow(world, it, select) }
         } else {
-            val matches = listings.filter {
-                (category == "Alle" || it.category.startsWith(category)) &&
-                    (it.title.contains(query.trim(), true) || it.category.contains(query.trim(), true))
+            val trimmed = query.trim()
+            val matches = listings.filter { item ->
+                (selectedGroup == SearchGroup.ALL.label || item.group.label == selectedGroup) &&
+                    (trimmed.isEmpty() || item.title.contains(trimmed, true) || item.subtitle.contains(trimmed, true))
             }
             if (matches.isEmpty()) {
                 EmptyStatePanel(Glyphs.Search, "Keine Treffer", "Zum aktuellen Suchtext und Filter gibt es keine Einträge.")
             }
-            matches.take(30).forEach { ResultRow(it, select) }
-            if (matches.size > 30) Caption("30 von ${matches.size} Treffern. Verfeinere die Suche für weitere Einträge.")
+            matches.take(30).forEach { SearchResultRow(world, it, select) }
+            if (matches.size > 30) Caption("30 von ${matches.size} Treffern angezeigt. Verfeinere die Suche für weitere Einträge.")
         }
     }
 }
 
 @Composable
-private fun ResultRow(item: SearchItem, select: (Detail) -> Unit) {
+private fun SearchResultRow(world: WorldState, item: SearchItem, select: (Detail) -> Unit) {
+    val leadingSlot: (@Composable () -> Unit)? = when {
+        item.personId != null -> {
+            val person = world.peopleById[item.personId]
+            if (person != null) {
+                {
+                    PersonPortrait(
+                        person = person,
+                        uploaded = if (person.id == world.playerId) world.portrait else null,
+                        size = 38,
+                        allegiance = world.allegianceOf(person),
+                        track = world.primaryRank(person.id)?.track,
+                    )
+                }
+            } else null
+        }
+        item.orgId != null -> {
+            val org = world.organizationsById[item.orgId]
+            if (org != null) {
+                { OrganizationEmblem(org, world, size = 38) }
+            } else null
+        }
+        item.hullArtwork != null && hasArtwork(item.hullArtwork, "thumbnail") -> {
+            {
+                Box(
+                    Modifier
+                        .size(width = 48.dp, height = 34.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Republic.Oled)
+                        .border(0.75.dp, Republic.Hairline, RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Artwork(item.hullArtwork, Modifier.fillMaxSize().padding(3.dp), variant = "thumbnail", contentScale = ContentScale.Fit)
+                }
+            }
+        }
+        item.allegiance != null -> {
+            { FactionEmblem(item.allegiance, size = 36) }
+        }
+        else -> null
+    }
+
     RepublicRow(
         title = item.title,
-        subtitle = item.category,
-        icon = item.icon,
+        subtitle = item.subtitle,
+        icon = if (leadingSlot == null) item.icon else null,
+        tint = item.tint,
         onClick = { select(item.detail) },
+        leading = leadingSlot,
         trailing = { RowArrow() },
     )
     RepublicHairline()
+}
+
+/**
+ * Unified single-layer Long-Press Quick Action Sheet for People, Ships, Fleets, Organizations, and Systems.
+ */
+@Composable
+internal fun EntityQuickActionSheet(
+    world: WorldState,
+    model: CampaignViewModel,
+    target: QuickTarget,
+    open: (Detail) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    when (target) {
+        is QuickTarget.PersonTarget -> {
+            val person = world.peopleById[target.personId] ?: return
+            val detail = Detail(DetailKind.PERSON, person.id)
+            val saved = detail.key in model.favorites
+            val rank = world.primaryRank(person.id)
+            val alg = world.allegianceOf(person)
+            PremiumQuickActionSheet(
+                eyebrow = "SCHNELLAKTION · PERSONAL",
+                title = person.name,
+                subtitle = listOfNotNull(rank?.name, person.duty.takeIf { it.isNotBlank() }).joinToString(" · "),
+                leading = {
+                    PersonPortrait(
+                        person = person,
+                        uploaded = if (person.id == world.playerId) world.portrait else null,
+                        size = 44,
+                        allegiance = alg,
+                        track = world.primaryRank(person.id)?.track,
+                    )
+                },
+                actions = buildList {
+                    add(
+                        QuickActionOption(
+                            label = "Personalakte öffnen",
+                            subtitle = "Fähigkeiten, Beziehungen & Laufbahn",
+                            icon = Glyphs.Badge,
+                            onClick = { open(detail) },
+                        ),
+                    )
+                    val primaryOrg = world.primaryMembership(person.id)?.organizationId?.let { world.organizationsById[it] }
+                    if (primaryOrg != null) {
+                        add(
+                            QuickActionOption(
+                                label = "Organisation: ${primaryOrg.name}",
+                                subtitle = "Hierarchie & Dienstposten prüfen",
+                                icon = organizationSealIcon(primaryOrg),
+                                tint = organizationAccent(primaryOrg, world),
+                                onClick = { open(Detail(DetailKind.ORGANIZATION, primaryOrg.id)) },
+                            ),
+                        )
+                    }
+                    add(
+                        QuickActionOption(
+                            label = if (saved) "Aus Favoriten entfernen" else "Als Favorit merken",
+                            subtitle = "Direktzugriff in der Befehlspalette",
+                            icon = if (saved) Glyphs.BookmarkAdded else Glyphs.BookmarkBorder,
+                            tint = if (saved) Republic.Amber else Republic.Mint,
+                            onClick = { model.toggleFavorite(detail.key) },
+                        ),
+                    )
+                },
+                onDismiss = onDismiss,
+            )
+        }
+
+        is QuickTarget.ShipTarget -> {
+            val ship = world.ships.find { it.id == target.shipId } ?: return
+            val hull = world.hull(ship.hullId)
+            val fleet = world.fleets.find { it.id == ship.fleetId }
+            val detail = Detail(DetailKind.SHIP, ship.id)
+            val saved = detail.key in model.favorites
+            PremiumQuickActionSheet(
+                eyebrow = "SCHNELLAKTION · SCHIFF",
+                title = ship.name,
+                subtitle = "${hull.name}-Klasse · Zustand ${ship.condition} % · ${fleet?.name.orEmpty()}",
+                leading = if (hasArtwork(hull.artwork, "thumbnail")) {
+                    {
+                        Box(
+                            Modifier
+                                .size(width = 56.dp, height = 38.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Republic.Oled)
+                                .border(0.75.dp, Republic.Hairline, RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Artwork(hull.artwork, Modifier.fillMaxSize().padding(3.dp), variant = "thumbnail", contentScale = ContentScale.Fit)
+                        }
+                    }
+                } else null,
+                actions = buildList {
+                    add(
+                        QuickActionOption(
+                            label = "Schiffsakte öffnen",
+                            subtitle = "Kommandant, Zustand & Systeme",
+                            icon = Glyphs.Ship,
+                            onClick = { open(detail) },
+                        ),
+                    )
+                    if (fleet != null) {
+                        add(
+                            QuickActionOption(
+                                label = "Kurs für dieses Schiff setzen",
+                                subtitle = "Verlegung über Hyperraumrouten planen",
+                                icon = Glyphs.AltRoute,
+                                tint = Republic.Mint,
+                                enabled = fleet.voyage == null,
+                                onClick = { open(Detail(DetailKind.COURSE, fleet.id, auxiliary = ship.id)) },
+                            ),
+                        )
+                        add(
+                            QuickActionOption(
+                                label = "Verband öffnen: ${fleet.name}",
+                                subtitle = world.location(fleet),
+                                icon = Glyphs.Hub,
+                                onClick = { open(Detail(DetailKind.FLEET, fleet.id)) },
+                            ),
+                        )
+                    }
+                    add(
+                        QuickActionOption(
+                            label = if (saved) "Aus Favoriten entfernen" else "Als Favorit merken",
+                            icon = if (saved) Glyphs.BookmarkAdded else Glyphs.BookmarkBorder,
+                            tint = if (saved) Republic.Amber else Republic.Mint,
+                            onClick = { model.toggleFavorite(detail.key) },
+                        ),
+                    )
+                },
+                onDismiss = onDismiss,
+            )
+        }
+
+        is QuickTarget.FleetTarget -> {
+            val fleet = world.fleets.find { it.id == target.fleetId } ?: return
+            val detail = Detail(DetailKind.FLEET, fleet.id)
+            val saved = detail.key in model.favorites
+            PremiumQuickActionSheet(
+                eyebrow = "SCHNELLAKTION · FLOTTE",
+                title = fleet.name,
+                subtitle = "${world.shipsByFleet[fleet.id].orEmpty().size} Schiffe · ${world.location(fleet)}",
+                actions = listOf(
+                    QuickActionOption(
+                        label = "Flottenakte öffnen",
+                        subtitle = "Zusammensetzung & Einzelschiffe",
+                        icon = Glyphs.Hub,
+                        onClick = { open(detail) },
+                    ),
+                    QuickActionOption(
+                        label = "Flugbefehl erteilen",
+                        subtitle = if (fleet.voyage == null) "Zielsystem & Route wählen" else "Verband befindet sich bereits im Transit",
+                        icon = Glyphs.AltRoute,
+                        tint = Republic.Mint,
+                        enabled = fleet.voyage == null,
+                        onClick = { open(Detail(DetailKind.COURSE, fleet.id)) },
+                    ),
+                    QuickActionOption(
+                        label = if (saved) "Aus Favoriten entfernen" else "Als Favorit merken",
+                        icon = if (saved) Glyphs.BookmarkAdded else Glyphs.BookmarkBorder,
+                        tint = if (saved) Republic.Amber else Republic.Mint,
+                        onClick = { model.toggleFavorite(detail.key) },
+                    ),
+                ),
+                onDismiss = onDismiss,
+            )
+        }
+
+        is QuickTarget.OrganizationTarget -> {
+            val org = world.organizationsById[target.orgId] ?: return
+            val detail = Detail(DetailKind.ORGANIZATION, org.id)
+            val saved = detail.key in model.favorites
+            val members = world.memberships.count { it.organizationId == org.id }
+            PremiumQuickActionSheet(
+                eyebrow = "SCHNELLAKTION · ORGANISATION",
+                title = org.name,
+                subtitle = "${organizationCategoryLabel(org)} · $members Mitglieder",
+                leading = { OrganizationEmblem(org, world, size = 44) },
+                actions = listOf(
+                    QuickActionOption(
+                        label = "Organisationsakte öffnen",
+                        subtitle = "Führung, Posten & Unterorganisationen",
+                        icon = organizationSealIcon(org),
+                        tint = organizationAccent(org, world),
+                        onClick = { open(detail) },
+                    ),
+                    QuickActionOption(
+                        label = "Gesamte Hierarchie anzeigen",
+                        subtitle = "Alle Organisationen der Galaxis",
+                        icon = Glyphs.AccountTree,
+                        onClick = { open(Detail(DetailKind.ORGANIZATIONS)) },
+                    ),
+                    QuickActionOption(
+                        label = if (saved) "Aus Favoriten entfernen" else "Als Favorit merken",
+                        icon = if (saved) Glyphs.BookmarkAdded else Glyphs.BookmarkBorder,
+                        tint = if (saved) Republic.Amber else Republic.Mint,
+                        onClick = { model.toggleFavorite(detail.key) },
+                    ),
+                ),
+                onDismiss = onDismiss,
+            )
+        }
+
+        is QuickTarget.SystemTarget -> {
+            val sys = world.systemsById[target.systemId] ?: return
+            val detail = Detail(DetailKind.SYSTEM, sys.id)
+            val saved = detail.key in model.favorites
+            val alg = world.allegiance(sys)
+            val readyFleet = world.fleets.firstOrNull { it.voyage == null && it.systemId != sys.id }
+            PremiumQuickActionSheet(
+                eyebrow = "SCHNELLAKTION · STERNENSYSTEM",
+                title = sys.name,
+                subtitle = "${sys.region} · ${allegianceLabel(alg)}",
+                leading = { FactionEmblem(alg, size = 42) },
+                actions = buildList {
+                    add(
+                        QuickActionOption(
+                            label = "Systemakte öffnen",
+                            subtitle = "Kontrolle, Infrastruktur & Himmelskörper",
+                            icon = Glyphs.Public,
+                            tint = allegianceColor(alg),
+                            onClick = { open(detail) },
+                        ),
+                    )
+                    if (readyFleet != null) {
+                        add(
+                            QuickActionOption(
+                                label = "Verband nach ${sys.name} schicken",
+                                subtitle = "Route mit ${readyFleet.name} prüfen",
+                                icon = Glyphs.AltRoute,
+                                tint = Republic.Mint,
+                                onClick = { open(Detail(DetailKind.COURSE, readyFleet.id, target = sys.id)) },
+                            ),
+                        )
+                    }
+                    add(
+                        QuickActionOption(
+                            label = if (saved) "Aus Favoriten entfernen" else "Als Favorit merken",
+                            icon = if (saved) Glyphs.BookmarkAdded else Glyphs.BookmarkBorder,
+                            tint = if (saved) Republic.Amber else Republic.Mint,
+                            onClick = { model.toggleFavorite(detail.key) },
+                        ),
+                    )
+                },
+                onDismiss = onDismiss,
+            )
+        }
+    }
 }

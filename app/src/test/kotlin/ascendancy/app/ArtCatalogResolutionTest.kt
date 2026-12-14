@@ -87,4 +87,35 @@ class ArtCatalogResolutionTest {
         val kamino = catalog.resolvePlanet(EntityId("system.kamino"))
         assertEquals(AssetId("system.kamino"), kamino?.id)
     }
+
+    @Test
+    fun loadsRealV022RuntimeManifestWith88ReviewedAssets() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val json = ctx.assets.open("art/manifest.json").bufferedReader().use { it.readText() }
+        val catalog = ArtCatalog.fromManifestJson(json)
+        assertEquals(88, catalog.count())
+        assertEquals(28, catalog.countByType("portrait"))
+        assertEquals(56, catalog.countByType("ship"))
+        assertEquals(3, catalog.countByType("planet"))
+        assertEquals(15, catalog.distinctIdsByType("ship"))
+
+        val world = ascendancy.model.OpeningScenario.create(
+            ascendancy.model.CommanderDraft(
+                name = "Ari Sol",
+                origin = EntityId("system.coruscant"),
+                age = 34,
+                pronouns = "",
+            ),
+        )
+        // Every single NPC in the living galaxy resolves to a real portrait (named or deterministic pool)
+        for (person in world.people) {
+            if (person.id == world.playerId) continue
+            val alg = world.factions.first { it.id == person.factionId }.allegiance
+            val track = world.membershipsByPerson[person.id].orEmpty().firstOrNull()?.let { world.ranksById[it.rankId]?.track }
+            val resolved = catalog.resolvePortrait(person, alg, track)
+            assertNotNull("Expected reviewed portrait for ${person.id.value} (${person.name})", resolved)
+        }
+        // Verify active V0.2.2 shipyard hulls remain strictly the 3 playable Republic classes (not V0.3 prep assets)
+        assertEquals(3, world.hulls.size)
+    }
 }

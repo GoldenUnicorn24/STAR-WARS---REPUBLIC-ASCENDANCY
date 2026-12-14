@@ -40,15 +40,44 @@ class PremiumUiQaTest {
         waitForArtLoaded()
         capture("01-hauptmenue")
 
+        // 5-Step Guided New Campaign Wizard
         tag("new_campaign").performScrollTo().performClick()
-        waitFor("Dein Kommando")
-        capture("02-neues-spiel")
-
+        waitFor("Wähle deinen Spielmodus")
+        capture("02-neues-spiel-modus")
+        tag("step_next").performClick()
+        waitFor("Wähle deine Startrolle")
+        capture("02b-neues-spiel-rolle")
+        tag("step_next").performClick()
+        waitFor("Persönliche Stammdaten")
         compose.onNodeWithTag("commander_name").performScrollTo().performTextInput("Ari Sol")
-        tag("start_campaign").performScrollTo().performClick()
+        tag("step_next").performClick()
+        waitFor("Optionales Dienstporträt")
+        tag("step_next").performClick()
+        waitFor("Kommandoakte prüfen")
+        capture("02c-neues-spiel-zusammenfassung")
+        tag("start_campaign").performClick()
         waitFor("Bereit für den Einsatz")
         capture("03-heute")
 
+        // Compact Control Center Sheet
+        tag("clock").performClick()
+        waitFor("STEUERZENTRALE")
+        captureSheet("28-steuerzentrale")
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+
+        // Universal Search 4.0 + Named Portrait NPC (Ilyra Vey)
+        compose.onNodeWithContentDescription("Suche und Befehle").performClick()
+        waitFor("UNIVERSALE SUCHE")
+        captureSheet("29-universale-suche")
+        tap("Charaktere")
+        waitFor("Ilyra Vey")
+        tap("Ilyra Vey")
+        waitFor("Personalakte")
+        capture("30-personalakte-vey-portrait")
+        pressBackButton()
+
+        // Galaxy Map 4.0 + Fullscreen + System Dossier
         tap("Galaxis")
         waitFor("71 Systeme · Hyperraumkorridore")
         capture("04-galaxis")
@@ -64,6 +93,7 @@ class PremiumUiQaTest {
         pressBackButton()
         tag("exit_full_map").performClick()
 
+        // Organizations 4.0 + Kommando authority badges
         tap("Verwalten")
         tag("manage_organizations").assertIsDisplayed().performClick()
         waitFor("Organisationsverzeichnis")
@@ -76,6 +106,7 @@ class PremiumUiQaTest {
         pressBackButton()
         pressBackButton()
 
+        // Fleet & Ship 4.0 (incl. V0.3-ready ShipSystemsReadinessPanel)
         tap("Heute")
         waitFor("Einsatzverband öffnen")
         tap("Einsatzverband öffnen")
@@ -85,6 +116,9 @@ class PremiumUiQaTest {
         tap("RS Vigilanz")
         waitFor("Schiff verlegen")
         capture("06-schiff-venator")
+        tap("Details")
+        waitFor("MODULARE SCHIFFSSYSTEME")
+        capture("06b-schiff-systeme-v03")
 
         pressBackButton()
         waitFor("Stationiert")
@@ -94,6 +128,7 @@ class PremiumUiQaTest {
         tag("confirm_flight").performScrollTo().performClick()
         waitFor("Im Transit")
 
+        // Shipyard 4.0 + Premium Decision Sheet ("Schiff bestellen")
         pressBackButton()
         tap("Verwalten")
         waitFor("Flotten, Fertigung und Dienstkonto")
@@ -101,12 +136,13 @@ class PremiumUiQaTest {
         waitFor("Werftplatz frei")
         capture("07-werft-kuat")
 
-        scrollDetailAndTap("Arquitens")
-        waitFor("Bau beauftragen")
-        capture("08-bauauftrag-arquitens")
-        tag("confirm_build").performScrollTo().performClick()
+        tag("quick_order_hull.arquitens").performScrollTo().performClick()
+        waitFor("Bauauftrag verbindlich erteilen")
+        captureSheet("08-entscheidung-schiff-bestellen")
+        tap("Bauauftrag verbindlich erteilen")
         waitFor("Fertigung läuft")
 
+        // HoloNet 4.0 with real portraits
         pressBackButton()
         tap("HoloNet")
         waitFor("Bauauftrag angenommen")
@@ -148,7 +184,7 @@ class PremiumUiQaTest {
         tag("save_confirm").performScrollTo().performClick()
         waitFor("Vulpter gesichert")
 
-        // Close sheet and return to Main Menu to capture Continue Campaign preview card
+        // Return to AAA Main Menu to capture Continue Campaign preview with RankPlaque & FactionEmblem
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
         scrollListAndTap("Hauptmenü")
@@ -157,14 +193,20 @@ class PremiumUiQaTest {
     }
 
     @Test
+    @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+    fun flagshipTallDisplayPortraitScreenshots() {
+        completeNewCampaignWizard("Ari Sol")
+        waitFor("Bereit für den Einsatz")
+        capture("31-s26-ultra-heute")
+        tap("HoloNet")
+        waitFor("Einsatzverband bereit")
+        capture("32-s26-ultra-holonet")
+    }
+
+    @Test
     @Config(sdk = [34], qualifiers = "w840dp-h412dp-land-xhdpi")
     fun landscapeMasterDetailAndScreenshots() {
-        waitForTag("new_campaign")
-        waitForArtLoaded()
-        tag("new_campaign").performScrollTo().performClick()
-        waitFor("Dein Kommando")
-        compose.onNodeWithTag("commander_name").performScrollTo().performTextInput("Ari Sol")
-        tag("start_campaign").performScrollTo().performClick()
+        completeNewCampaignWizard("Ari Sol")
         waitFor("Bereit für den Einsatz")
         capture("12-heute-querformat")
 
@@ -189,12 +231,7 @@ class PremiumUiQaTest {
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi", fontScale = 1.35f)
     fun largeFontAccessibilityRendersWithoutErrors() {
-        waitForTag("new_campaign")
-        waitForArtLoaded()
-        tag("new_campaign").performScrollTo().performClick()
-        waitFor("Dein Kommando")
-        compose.onNodeWithTag("commander_name").performScrollTo().performTextInput("Ari Sol")
-        tag("start_campaign").performScrollTo().performClick()
+        completeNewCampaignWizard("Ari Sol")
         waitFor("Bereit für den Einsatz")
         capture("15-heute-grosse-schrift")
         tap("Galaxis")
@@ -212,6 +249,23 @@ class PremiumUiQaTest {
             },
         )
         capture("27-karte-grosse-schrift")
+    }
+
+    private fun completeNewCampaignWizard(name: String) {
+        waitForTag("new_campaign")
+        waitForArtLoaded()
+        tag("new_campaign").performScrollTo().performClick()
+        waitFor("Wähle deinen Spielmodus")
+        tag("step_next").performClick()
+        waitFor("Wähle deine Startrolle")
+        tag("step_next").performClick()
+        waitFor("Persönliche Stammdaten")
+        compose.onNodeWithTag("commander_name").performScrollTo().performTextInput(name)
+        tag("step_next").performClick()
+        waitFor("Optionales Dienstporträt")
+        tag("step_next").performClick()
+        waitFor("Kommandoakte prüfen")
+        tag("start_campaign").performClick()
     }
 
     private fun advanceSimulationUntil(expectedText: String) {
@@ -237,7 +291,7 @@ class PremiumUiQaTest {
                 val vm = androidx.lifecycle.ViewModelProvider(activity)[CampaignViewModel::class.java]
                 count = vm.art.count()
             }
-            count >= 16
+            count >= 88
         }
         compose.waitForIdle()
     }
@@ -290,13 +344,44 @@ class PremiumUiQaTest {
         return compose.onNodeWithTag(value)
     }
 
+    private fun captureSheet(name: String) {
+        repeat(4) {
+            Thread.sleep(120)
+            compose.waitForIdle()
+        }
+        if (System.getProperty("captureQa") != "true") return
+        val qaDir = File("../docs/qa/v0.2.2").canonicalFile.apply { mkdirs() }
+        lateinit var drawn: Bitmap
+        compose.activityRule.scenario.onActivity { activity ->
+            val root = activity.window.decorView.rootView
+            val w = root.width.coerceAtLeast(1)
+            val h = root.height.coerceAtLeast(1)
+            drawn = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(drawn)
+            root.draw(canvas)
+            val dialogRoot = org.robolectric.shadows.ShadowDialog.getLatestDialog()?.window?.decorView?.rootView
+            if (dialogRoot != null && dialogRoot.width > 0 && dialogRoot.height > 0) {
+                canvas.drawColor(0x99000000.toInt())
+                val dy = (h - dialogRoot.height).coerceAtLeast(0).toFloat()
+                canvas.save()
+                canvas.translate(0f, dy)
+                dialogRoot.draw(canvas)
+                canvas.restore()
+            }
+        }
+        assertTrue("Screenshot $name must have non-zero dimensions", drawn.width > 0 && drawn.height > 0)
+        File(qaDir, "$name.png").outputStream().use { out ->
+            drawn.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+    }
+
     private fun capture(name: String) {
         repeat(4) {
             Thread.sleep(120)
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.2.1").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.2.2").canonicalFile.apply { mkdirs() }
         val bitmap: Bitmap = runCatching {
             compose.onRoot(useUnmergedTree = true).captureToImage().asAndroidBitmap()
         }.getOrElse {

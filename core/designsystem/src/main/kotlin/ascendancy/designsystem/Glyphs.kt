@@ -80,4 +80,115 @@ object Glyphs {
     val Orbit = icon("Orbit", "M14.5 12A2.5 2.5 0 1 1 9.5 12A2.5 2.5 0 1 1 14.5 12Z M20.5 9.5C21.5 11.8 18.5 15 13.8 16.8C9.1 18.6 4.5 18.2 3.5 15.9C2.5 13.6 5.5 10.4 10.2 8.6C14.9 6.8 19.5 7.2 20.5 9.5Z")
     val Flag = icon("Kontrolle", "M5.5 20.5V4.5H18.5L15.5 9.5L18.5 14.5H5.5")
     val Compare = icon("Vergleich", "M9 4V20 M4 8H9 M4 12H9 M4 16H9 M15 4V20 M15 8H20 M15 12H20 M15 16H20")
+
+    // RepublicOS 4.0 UI glyphs
+    val Lock = icon("Gesperrt", "M6.5 11H17.5V20H6.5Z M8.5 11V8A3.5 3.5 0 0 1 15.5 8V11 M12 14.5V16.8")
+    val ArrowBack = icon("Zurück", "M15 5.5L8.5 12L15 18.5")
+    val Bolt = icon("Schnellaktion", "M13.5 2.5L5.5 13H11.5L10.5 21.5L18.5 11H12.5Z")
+    val Sliders = icon("Steuerzentrale", "M4 7H9 M13 7H20 M11 5V9 M4 12H14 M18 12H20 M16 10V14 M4 17H7 M11 17H20 M9 15V19")
+    val MoreHoriz = icon("Aktionen", "M6.5 12A1.2 1.2 0 1 1 4.1 12A1.2 1.2 0 1 1 6.5 12Z M13.2 12A1.2 1.2 0 1 1 10.8 12A1.2 1.2 0 1 1 13.2 12Z M19.9 12A1.2 1.2 0 1 1 17.5 12A1.2 1.2 0 1 1 19.9 12Z")
+    val PersonAdd = icon("Ernennen", "M13 8A3.5 3.5 0 1 1 6 8A3.5 3.5 0 1 1 13 8Z M3.5 19C4.2 15.6 7 14 9.5 14C12 14 14.8 15.6 15.5 19 M18.5 8.5V14.5 M15.5 11.5H21.5")
+
+    // RepublicOS 4.0 Clone Wars-era vector insignias (eigenständige Spielgestaltung; strictly 8-spoke Republic roundel, never 6-spoke Imperial cog)
+    val EmblemRepublic = icon(
+        "Galaktische Republik",
+        // Outer ring + inner ring + 8 radial spokes (0°, 45°, 90°, 135°, 180°, 225°, 270°, 315°) + center hub
+        "M21.5 12A9.5 9.5 0 1 1 2.5 12A9.5 9.5 0 1 1 21.5 12Z " +
+            "M18.2 12A6.2 6.2 0 1 1 5.8 12A6.2 6.2 0 1 1 18.2 12Z " +
+            "M14.4 12A2.4 2.4 0 1 1 9.6 12A2.4 2.4 0 1 1 14.4 12Z " +
+            "M12 2.7V9.4 M12 14.6V21.3 M2.7 12H9.4 M14.6 12H21.3 " +
+            "M5.4 5.4L10.2 10.2 M13.8 13.8L18.6 18.6 M18.6 5.4L13.8 10.2 M10.2 13.8L5.4 18.6",
+        1.35f,
+    )
+
+    val EmblemSeparatist = icon(
+        "Konföderation unabhängiger Systeme",
+        // Authentic 6-sided CIS double-hexagonal geometry with 6 radial vertex bridges
+        "M12 2.5L20.2 7.25V16.75L12 21.5L3.8 16.75V7.25Z " +
+            "M12 6.4L16.85 9.2V14.8L12 17.6L7.15 14.8V9.2Z " +
+            "M12 2.5V6.4 M20.2 7.25L16.85 9.2 M20.2 16.75L16.85 14.8 " +
+            "M12 21.5V17.6 M3.8 16.75L7.15 14.8 M3.8 7.25L7.15 9.2",
+        1.45f,
+    )
+
+    val EmblemJedi = icon(
+        "Jedi-Orden",
+        // Symmetrical winged crest flanking central vertical blade & starlight peak
+        "M12 2.5V21.5 M9.8 6.5L12 3.5L14.2 6.5 M10.2 17.5H13.8 " +
+            "M9.2 16.5C5.2 15.2 3.2 11.4 3.6 7C5.8 9.2 7.4 10.6 9.6 11.4 " +
+            "M14.8 16.5C18.8 15.2 20.8 11.4 20.4 7C18.2 9.2 16.6 10.6 14.4 11.4 " +
+            "M9.2 13.8C6.6 12.8 5.2 10.6 5.4 8.2 M14.8 13.8C17.4 12.8 18.8 10.6 18.6 8.2",
+        1.45f,
+    )
+
+    val EmblemNavy = icon(
+        "Republic Navy",
+        // Open-Circle-inspired split naval ring with twin delta fleet wings
+        "M10 3.2A9 9 0 0 0 10 20.8 M14 3.2A9 9 0 0 1 14 20.8 " +
+            "M12 4.5L15.4 13.5L12 16.2L8.6 13.5Z M12 16.2V19.8 M7.2 15.2L12 17.5L16.8 15.2",
+        1.45f,
+    )
+
+    val EmblemGar = icon(
+        "Grand Army of the Republic",
+        // Armored Clone Wars shield with vertical command visor & double chevron
+        "M12 2.8L19.5 5.8V12.2C19.5 16.6 16.2 19.9 12 21.4C7.8 19.9 4.5 16.6 4.5 12.2V5.8Z " +
+            "M7.6 9H16.4 M12 9V17.4 M8.2 13.4L12 16.2L15.8 13.4",
+        1.45f,
+    )
+
+    val EmblemHighCommand = icon(
+        "Republikanisches Oberkommando",
+        // 8-spoke command core framed by upper & lower strategic command arcs
+        "M15.8 12A3.8 3.8 0 1 1 8.2 12A3.8 3.8 0 1 1 15.8 12Z " +
+            "M12 4.2V8.2 M12 15.8V19.8 M4.2 12H8.2 M15.8 12H19.8 " +
+            "M6.8 6.8L9.3 9.3 M14.7 14.7L17.2 17.2 M17.2 6.8L14.7 9.3 M9.3 14.7L6.8 17.2 " +
+            "M5 5.2C7 3.2 9.4 2.4 12 2.4C14.6 2.4 17 3.2 19 5.2 " +
+            "M5 18.8C7 20.8 9.4 21.6 12 21.6C14.6 21.6 17 20.8 19 18.8",
+        1.35f,
+    )
+
+    val EmblemIntelligence = icon(
+        "Republikanischer Geheimdienst",
+        // Dual-aperture orbital reconnaissance iris & crosshairs
+        "M2.8 12C5.2 7.2 8.4 5.2 12 5.2C15.6 5.2 18.8 7.2 21.2 12C18.8 16.8 15.6 18.8 12 18.8C8.4 18.8 5.2 16.8 2.8 12Z " +
+            "M15.2 12A3.2 3.2 0 1 1 8.8 12A3.2 3.2 0 1 1 15.2 12Z " +
+            "M12 2.5V5.2 M12 18.8V21.5 M12 10.6V13.4 M10.6 12H13.4",
+        1.45f,
+    )
+
+    val EmblemKdy = icon(
+        "Kuat Drive Yards",
+        // Orbital ring shipyard gantry framing wedge-shaped capital hull keel
+        "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12Z " +
+            "M12 4.8L17.2 16.8H6.8Z M12 4.8V16.8 M6.2 12H17.8",
+        1.45f,
+    )
+
+    val EmblemTechnoUnion = icon(
+        "Techno-Union",
+        // Precision mechanical turbine & tri-node industrial core
+        "M12 3L19.8 7.5V16.5L12 21L4.2 16.5V7.5Z " +
+            "M14.8 12A2.8 2.8 0 1 1 9.2 12A2.8 2.8 0 1 1 14.8 12Z " +
+            "M12 3V9.2 M19.8 16.5L14.4 13.4 M4.2 16.5L9.6 13.4",
+        1.45f,
+    )
+
+    val EmblemKamino = icon(
+        "Kamino Ausbildungskommando",
+        // Tipoca spire above twin Kaminoan oceanic wave crests
+        "M12 3.2L15.4 10.5H8.6Z M12 10.5V14.5 M6.5 14.5H17.5 " +
+            "M3.5 17.2C5.8 15.6 8.2 15.6 10.5 17.2C12.8 18.8 15.2 18.8 17.5 17.2C18.8 16.3 19.8 16.2 20.8 16.8 " +
+            "M4.8 20.2C7.2 18.8 9.6 18.8 12 20.2C14.4 21.5 16.8 21.5 19.2 20.2",
+        1.45f,
+    )
+
+    val EmblemNeutral = icon(
+        "Unabhängige Systeme",
+        // Balanced twin-arc astrogation star compass
+        "M12 3L14.5 9.5L21 12L14.5 14.5L12 21L9.5 14.5L3 12L9.5 9.5Z " +
+            "M18.2 5.8A8.8 8.8 0 0 1 18.2 18.2 M5.8 18.2A8.8 8.8 0 0 1 5.8 5.8",
+        1.4f,
+    )
 }
+
