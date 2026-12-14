@@ -48,10 +48,30 @@ object NavalCatalog {
             else -> true
         }
     }
+    fun filter(
+        world: WorldState,
+        yard: Shipyard,
+        allegiance: Allegiance? = null,
+        query: String = "",
+        onlyPermitted: Boolean = false,
+    ): List<Hull> {
+        val q = query.trim()
+        return world.hulls.filter { hull ->
+            val profile = profiles[hull.id] ?: return@filter false
+            (allegiance == null || profile.allegiance == allegiance) &&
+                (!onlyPermitted || permitted(world, yard, hull)) &&
+                (q.isBlank() || hull.name.contains(q, true) || hull.specification.contains(q, true))
+        }
+    }
 }
 
 @Serializable
-enum class FormationTier(val label: String) { TASK_FORCE("Einsatzverband"), FLOTILLA("Flottille"), RESERVE("Reserve") }
+enum class FormationTier(val label: String) {
+    SECTOR_FLEET("Sektorflotte"),
+    TASK_FORCE("Einsatzverband"),
+    FLOTILLA("Flottille"),
+    RESERVE("Reserve"),
+}
 
 @Serializable
 data class ShipSystems(
@@ -72,7 +92,7 @@ data class ShipSystems(
 
 val Ship.profile get() = NavalCatalog.profiles.getValue(hullId)
 val Ship.readiness: Int get() = with(systems) {
-    listOfNotNull(condition, engines, hyperdrive, shields, weapons, sensors, hangar, 100 * crew / profile.crew, supply)
+    listOfNotNull(condition, engines, hyperdrive, shields, weapons, sensors, hangar, 100 * crew / profile.crew.coerceAtLeast(1), supply)
         .average().toInt()
 }
 val Ship.rangeInLegs get() = systems.supply / profile.supplyPerLeg
@@ -82,4 +102,9 @@ val Ship.damage get() = with(systems) {
 }
 val Ship.repairHours get() = 2 + (damage + 3) / 4
 val Ship.repairCost get() = Resources(20L * damage, (damage + 3L) / 4L, 0)
+val Ship.missingCrew get() = (profile.crew - systems.crew).coerceAtLeast(0)
+fun Ship.crewReplacementCost(atFriendlyYard: Boolean): Resources =
+    Resources(missingCrew.toLong() * if (atFriendlyYard) 2L else 3L, 0, 0)
+val Ship.canJump get() = condition >= 15 && systems.engines >= 20 && systems.hyperdrive >= 20
+val Ship.canOperateHangar get() = systems.hangar == null || systems.hangar >= 25
 fun WorldState.inRepair(ship: Ship) = orders.any { it.repairOf == ship.id }

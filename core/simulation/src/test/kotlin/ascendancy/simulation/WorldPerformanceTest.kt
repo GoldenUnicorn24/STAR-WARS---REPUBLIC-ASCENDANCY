@@ -51,9 +51,15 @@ class WorldPerformanceTest {
             "p50_tick_us=${sorted[182] / 1_000} p95_tick_us=${sorted[346] / 1_000} " +
             "max_observed_heap_mib=${maxObservedHeap / (1024 * 1024)}")
         assertEquals(GalacticCalendar.YEAR, world.hour)
-        assertEquals(large.ships, world.ships)
+        val playerFaction = large.player.factionId
+        assertEquals(
+            large.ships.filter { large.fleet(it.fleetId).factionId == playerFaction },
+            world.ships.filter { world.fleet(it.fleetId).factionId == playerFaction },
+        )
+        assertTrue(world.ships.all { it.fleetId in world.fleetsById })
         assertEquals(large.people.map { it.id }, world.people.map { it.id })
         assertTrue(world.chronicle.recent.size <= 512)
         assertTrue(world.account.balance.covers(Resources(0, 0, 0)))
+        assertTrue(world.accounts.all { it.balance.covers(Resources(0, 0, 0)) })
     }
 }

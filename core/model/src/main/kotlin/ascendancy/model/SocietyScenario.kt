@@ -57,6 +57,8 @@ internal object SocietyScenario {
         Posting("navy", "Stabsleitung · Republic Navy", navy, directorRole, PositionKind.LEAD, "rin", ranks[2]),
         Posting("kuat", "Werftleitung · Kuat", org("kdy"), directorRole, PositionKind.LEAD, "tal", ranks[6]),
         Posting("senate", "Senatorin für Chandrila", republicGovernment, staffRole, PositionKind.STAFF, "mon-mothma", ranks[5]),
+        Posting("cis-fleet", "Flottenkommando · Separatisten", org("cis-fleet"), fleetRole, PositionKind.LEAD, "cis-admiral", ranks[3], true),
+        Posting("gar-command", "Kommando · Grand Army of the Republic", army, fleetRole, PositionKind.LEAD, "gar-general", ranks[4], true),
     )
     private val startKeys = mapOf(
         StartingRole.OFFICER to "watch", StartingRole.COMMANDER to "first",
@@ -76,6 +78,7 @@ internal object SocietyScenario {
         Organization(org("kamino-training"), "Ausbildungskommando Kamino", "Ausbildung und Einsatzvorbereitung in Tipoca City.", republic, army, system("kamino")),
         Organization(org("kdy"), "Kuat Drive Yards", "Industrieunternehmen am Orbitalring von Kuat.", republic, systemId = system("kuat")),
         Organization(org("confederacy"), "Konföderation unabhängiger Systeme", "Separatistische Koalition.", cis, systemId = system("geonosis")),
+        Organization(org("cis-fleet"), "Separatistische Sektorflotte", "Operative Marineverbände und Werften der KUS.", cis, org("confederacy"), system("geonosis"), artwork = AssetId("org.confederacy")),
         Organization(org("techno-union"), "Techno-Union", "Industrieverbund mit separatistischer Zugehörigkeit.", cis, org("confederacy"), system("geonosis")),
         Organization(org("trade"), "Korridoraufsicht Vulpter", "Koordiniert den örtlichen zivilen Transit.", neutral, systemId = system("vulpter")),
     ).map { organization ->
@@ -87,6 +90,7 @@ internal object SocietyScenario {
         val primary = postings.first { it.key == startKeys.getValue(role) }
         val fallbackRank = mapOf(
             taskForce to ranks[0], sectorCommand to ranks[0], patrol to ranks[0], navy to ranks[0],
+            org("cis-fleet") to ranks[0],
             army to ranks[4], org("kamino-training") to ranks[4], org("kdy") to ranks[6], org("techno-union") to ranks[6],
         )
         val additional = listOf(
@@ -95,6 +99,8 @@ internal object SocietyScenario {
             Person(person("reserve"), "Oren Dar", system("kuat"), 43, "er/ihm", "Flottenstab", republic),
             Person(person("mon-mothma"), "Mon Mothma", system("chandrila"), 26, "sie/ihr", "Senatorin für Chandrila", republic,
                 locationId = system("coruscant"), knownCharacter = true),
+            Person(person("cis-admiral"), "Tarek Dron", system("geonosis"), 49, "er/ihm", "Flottenadmiral · Separatisten", cis),
+            Person(person("gar-general"), "Kalen Vance", system("kamino"), 38, "er/ihm", "Kommandant · Grand Army", republic),
         )
         val generated = generatedPersonnel(world.seed, organizations)
         val seeds = world.people + additional.filterNot { it.id in world.peopleById } + generated.map { it.first }
@@ -156,22 +162,107 @@ internal object SocietyScenario {
         val accounts = people.map {
             Account(checkNotNull(it.accountId), it.factionId, Resources(if (it.id == world.playerId) 3_500 else 900, 0, 0), it.id)
         } + organizations.map {
-            Account(checkNotNull(it.accountId), it.factionId, Resources(1_200, 0, 0), it.id)
+            val starting = if (it.id == org("cis-fleet")) Resources(22_000, 380, 240) else Resources(1_200, 0, 0)
+            Account(checkNotNull(it.accountId), it.factionId, starting, it.id)
         }
         val fleets = world.fleets.map { it.copy(organizationId = taskForce) }.toMutableList()
         val ships = world.ships.toMutableList()
-        val yards = world.shipyards.map { it.copy(organizationId = taskForce) }.toMutableList()
+        val yards = world.shipyards.map {
+            it.copy(organizationId = taskForce, slots = if (fresh && it.id.value == "facility.kuat") 2 else 1, maxQueue = if (fresh && it.id.value == "facility.kuat") 5 else 4)
+        }.toMutableList()
+        val squadrons = mutableListOf<AirGroup>()
+        val groundFormations = mutableListOf<GroundFormation>()
         if (fresh) {
             val corellia = system("corellia")
             val patrolFleet = Fleet(EntityId("fleet.patrol"), "Corellianische Kernpatrouille", republic, corellia, organizationId = patrol)
             fleets += patrolFleet
             ships += Ship(EntityId("ship.watch"), "RS Wacht", EntityId("hull.arquitens"), patrolFleet.id, person("patrol"), 90, 0)
-            yards += Shipyard(EntityId("facility.corellia-yard"), "Marinewerft Corellia", corellia, republic, person("patrol"), patrol)
+            yards += Shipyard(EntityId("facility.corellia-yard"), "Marinewerft Corellia", corellia, republic, person("patrol"), patrol, slots = 1, maxQueue = 4)
+
+            // Regular CIS navy, shipyards & frontline presence (C1/C3)
+            val cisFleetOrg = org("cis-fleet")
+            val geonosis = system("geonosis")
+            val muunilinst = system("muunilinst")
+            val umbara = system("umbara")
+            val cisVanguard = Fleet(EntityId("fleet.cis-vanguard"), "Separatistische Vorhut", cis, geonosis, organizationId = cisFleetOrg, tier = FormationTier.TASK_FORCE)
+            val cisUmbara = Fleet(EntityId("fleet.cis-umbara"), "Umbara-Blockadeverband", cis, umbara, organizationId = cisFleetOrg, tier = FormationTier.FLOTILLA)
+            fleets += listOf(cisVanguard, cisUmbara)
+            ships += listOf(
+                Ship(EntityId("ship.cis-indomitable"), "CS Indomitable", EntityId("hull.recusant"), cisVanguard.id, person("cis-admiral"), 96, 0),
+                Ship(EntityId("ship.cis-ironclad"), "CS Ironclad", EntityId("hull.munificent"), cisVanguard.id, null, 98, 0),
+                Ship(EntityId("ship.cis-shadow"), "CS Schattenlanze", EntityId("hull.munificent"), cisUmbara.id, null, 92, 0),
+            )
+            yards += listOf(
+                Shipyard(EntityId("facility.geonosis-yard"), "Werftring Geonosis", geonosis, cis, person("vekk"), cisFleetOrg, slots = 2, maxQueue = 5),
+                Shipyard(EntityId("facility.muunilinst-yard"), "Bankenwerft Muunilinst", muunilinst, cis, person("orr"), cisFleetOrg, slots = 1, maxQueue = 4),
+            )
+
+            // Initial fighter & transport squadrons assigned to real carriers (C3)
+            squadrons += listOf(
+                AirGroup(EntityId("squadron.v19-alpha"), "Staffel Gold · V-19", EntityId("craft.v-19"), republic, EntityId("ship.vigilance"), system("kuat"), 12, 12, 98, 24),
+                AirGroup(EntityId("squadron.laati-1"), "Landungsgruppe 1 · LAAT/i", EntityId("craft.laat-i"), republic, EntityId("ship.vigilance"), system("kuat"), 6, 6, 96, 18),
+                AirGroup(EntityId("squadron.laatc-1"), "Schwerlastgruppe 1 · LAAT/c", EntityId("craft.laat-c"), republic, EntityId("ship.vigilance"), system("kuat"), 4, 4, 96, 16),
+            )
+
+            // Initial GAR & CIS ground formations (C4)
+            groundFormations += listOf(
+                GroundFormation(
+                    id = EntityId("gar.legion-1"),
+                    name = "1. Republikanische Einsatzlegion",
+                    factionId = republic,
+                    organizationId = army,
+                    tier = GroundTier.LEGION,
+                    systemId = system("kamino"),
+                    commanderId = person("gar-general"),
+                    units = mapOf(EntityId("unit.clone-p1") to 4, EntityId("unit.at-rt") to 2, EntityId("unit.at-te") to 1),
+                    readiness = 98,
+                    morale = 94,
+                    supply = 100,
+                ),
+                GroundFormation(
+                    id = EntityId("gar.expedition-1"),
+                    name = "1. Landungsregiment · Kuat",
+                    factionId = republic,
+                    organizationId = taskForce,
+                    parentFormationId = EntityId("gar.legion-1"),
+                    tier = GroundTier.REGIMENT,
+                    systemId = system("kuat"),
+                    units = mapOf(EntityId("unit.clone-p1") to 2, EntityId("unit.at-rt") to 1),
+                    readiness = 96,
+                    morale = 92,
+                    supply = 100,
+                ),
+                GroundFormation(
+                    id = EntityId("cis.garrison-umbara"),
+                    name = "Besatzungslegion Umbara",
+                    factionId = cis,
+                    organizationId = org("confederacy"),
+                    tier = GroundTier.LEGION,
+                    systemId = umbara,
+                    units = mapOf(EntityId("unit.b1") to 3, EntityId("unit.b2") to 1, EntityId("unit.aat") to 1),
+                    readiness = 90,
+                    morale = 88,
+                    supply = 92,
+                ),
+                GroundFormation(
+                    id = EntityId("cis.army-geonosis"),
+                    name = "Droidenkorps Geonosis",
+                    factionId = cis,
+                    organizationId = org("confederacy"),
+                    tier = GroundTier.CORPS,
+                    systemId = geonosis,
+                    units = mapOf(EntityId("unit.b1") to 5, EntityId("unit.b2") to 2, EntityId("unit.droideka") to 2, EntityId("unit.aat") to 2),
+                    readiness = 95,
+                    morale = 90,
+                    supply = 100,
+                ),
+            )
         }
         val facilities = listOf(
-            Facility(EntityId("facility.anaxes-base"), "Flottenstützpunkt Anaxes", FacilityKind.BASE, sectorCommand, system("anaxes")),
-            Facility(EntityId("facility.tipoca"), "Ausbildungszentrum Tipoca City", FacilityKind.ACADEMY, org("kamino-training"), system("kamino")),
-            Facility(EntityId("facility.bothawui-relay"), "Relais Bothawui", FacilityKind.RELAY, org("trade"), system("bothawui")),
+            Facility(EntityId("facility.anaxes-base"), "Flottenstützpunkt Anaxes", FacilityKind.BASE, sectorCommand, system("anaxes"), slots = 2),
+            Facility(EntityId("facility.tipoca"), "Ausbildungszentrum Tipoca City", FacilityKind.ACADEMY, org("kamino-training"), system("kamino"), slots = 2),
+            Facility(EntityId("facility.geonosis-foundry"), "Droidengießerei Geonosis", FacilityKind.FOUNDRY, org("techno-union"), system("geonosis"), slots = 2),
+            Facility(EntityId("facility.bothawui-relay"), "Relais Bothawui", FacilityKind.RELAY, org("trade"), system("bothawui"), slots = 1),
         )
         return world.copy(
             contentVersion = OpeningScenario.CONTENT_VERSION, rules = rules, organizations = organizations,
@@ -183,6 +274,7 @@ internal object SocietyScenario {
                 balance = if (rules.reserveBudget) world.account.balance + Resources(10_000, 120, 80) else world.account.balance,
             ), fleets = fleets, ships = ships,
             shipyards = yards, facilities = facilities,
+            squadrons = squadrons, groundFormations = groundFormations,
         )
     }
 

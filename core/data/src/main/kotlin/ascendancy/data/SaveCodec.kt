@@ -8,7 +8,7 @@ import java.security.MessageDigest
 import java.util.Base64
 
 object SaveCodec {
-    const val VERSION = 4
+    const val VERSION = 5
     const val MAX_BYTES = 16 * 1024 * 1024
     private val json = Json { encodeDefaults = true }
 
@@ -100,6 +100,14 @@ object SaveCodec {
             addAll(world.bodies.map { it.id })
             addAll(world.facilities.map { it.id })
             addAll(world.chronicle.searchable().map { it.id })
+            addAll(world.squadrons.map { it.id })
+            addAll(world.missions.map { it.id })
+            addAll(world.battles.map { it.id })
+            addAll(world.battleReports.map { it.id })
+            addAll(world.groundFormations.map { it.id })
+            addAll(world.trainingOrders.map { it.id })
+            addAll(world.groundOperations.map { it.id })
+            addAll(world.groundReports.map { it.id })
         }
         require(ids.all { it.value.matches(ID) } && ids.toSet().size == ids.size) { "Entitäts-IDs sind ungültig." }
         require(ids.all {
@@ -121,7 +129,9 @@ object SaveCodec {
         })
         require(world.factions.count { it.allegiance == Allegiance.REPUBLIC } == 1)
         require(world.systems.all {
-            it.ownerId in factions && it.controllerId in factions && it.mapX in 0..1000 && it.mapY in 0..1000
+            it.ownerId in factions && it.controllerId in factions &&
+                (it.orbitalControllerId == null || it.orbitalControllerId in factions) &&
+                it.mapX in 0..1000 && it.mapY in 0..1000
         })
         val routeHours = world.routes.associate { setOf(it.from, it.to) to it.hours }
         require(routeHours.size == world.routes.size && world.routes.all {
@@ -144,26 +154,40 @@ object SaveCodec {
         require(world.fleets.all { it.voyage == null || world.shipsByFleet[it.id].orEmpty().isNotEmpty() })
         require(world.hulls.all { it.cost.covers(ZERO) && it.buildHours > 0 })
         require(world.shipyards.all {
-            it.systemId in systems && it.factionId in factions && it.supervisorId in people
+            it.systemId in systems && it.factionId in factions && it.supervisorId in people &&
+                it.slots >= 1 && it.maxQueue >= it.slots
         })
         require(world.orders.mapNotNull { it.repairOf }.let { it.size == it.toSet().size })
-        require(world.orders.distinctBy { it.shipyardId }.size == world.orders.size && world.orders.all { order ->
+        val ordersByYard = world.orders.groupBy { it.shipyardId }
+        require(ordersByYard.all { (yardId, list) ->
+            val yard = yards[yardId] ?: return@all false
+            list.size <= yard.maxQueue && list.count { it.status == OrderStatus.ACTIVE } <= yard.slots
+        })
+        require(world.orders.all { order ->
             val yard = yards[order.shipyardId] ?: return@all false
             val hull = hulls[order.hullId] ?: return@all false
+            val squadronSpec = order.squadronClassId?.let { SquadronCatalog.specs[it] ?: return@all false }
             val ship = order.repairOf?.let { target -> world.ships.singleOrNull { it.id == target } ?: return@all false }
             if (ship != null) {
                 val fleet = fleets.getValue(ship.fleetId)
                 if (ship.damage == 0 || ship.hullId != hull.id || fleet.voyage != null ||
-                    fleet.systemId != yard.systemId || fleet.factionId != yard.factionId) return@all false
+                    fleet.systemId != yard.systemId || fleet.factionId != yard.factionId
+                ) return@all false
             }
-            order.startHour in 0..world.hour && order.readyHour > world.hour &&
-                (order.paid == (ship?.repairCost ?: hull.cost) || (world.rules.unlimitedResources && order.paid == ZERO)) &&
-                order.readyHour - order.startHour == (ship?.repairHours ?: hull.buildHours).toLong()
+            val expectedCost = squadronSpec?.cost ?: ship?.repairCost ?: hull.cost
+            val expectedHours = (squadronSpec?.buildHours ?: ship?.repairHours ?: hull.buildHours).toLong()
+            val timingOk = if (order.status == OrderStatus.ACTIVE) {
+                order.startHour in 0..world.hour && order.readyHour > world.hour &&
+                    order.readyHour - order.startHour == expectedHours
+            } else {
+                order.startHour in 0..world.hour && order.totalHours.toLong() == expectedHours
+            }
+            timingOk && (order.paid == expectedCost || (world.rules.unlimitedResources && order.paid == ZERO))
         })
         require(world.ledger.all { it.accountId == world.account.id && it.hour in 0..world.hour })
-        val subjects = ids.toSet()
+        val subjects = (ids + world.battleReports.map { it.battleId } + world.groundReports.map { it.operationId }).toSet()
         require(world.dispatches.all {
-            it.participants.all { id -> world.ships.any { ship -> ship.id == id } } &&
+            it.participants.all { id -> id.value.matches(ID) } &&
                 it.hour in 0..world.hour && it.subjectId in subjects && (it.systemId == null || it.systemId in systems)
         })
         require(world.corridor.systemId in systems && world.corridor.disruptionHour > 0)

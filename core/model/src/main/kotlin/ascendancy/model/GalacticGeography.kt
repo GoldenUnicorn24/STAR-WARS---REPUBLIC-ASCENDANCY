@@ -20,7 +20,12 @@ data class CelestialBody(
 )
 
 @Serializable
-enum class FacilityKind(val label: String) { BASE("Militärstützpunkt"), ACADEMY("Ausbildungsstätte"), RELAY("Relais") }
+enum class FacilityKind(val label: String) {
+    BASE("Militärstützpunkt"),
+    ACADEMY("Ausbildungsstätte"),
+    FOUNDRY("Droidenfabrik"),
+    RELAY("Relais"),
+}
 
 @Serializable
 data class Facility(
@@ -29,6 +34,7 @@ data class Facility(
     val kind: FacilityKind,
     val organizationId: EntityId,
     val systemId: EntityId,
+    val slots: Int = 2,
 )
 
 @Serializable

@@ -121,4 +121,38 @@ internal fun validateLivingWorld(world: WorldState) {
     val history = world.chronicle.archive
     require(history.distinctBy { it.year to it.kind }.size == history.size &&
         history.all { it.year in -1..now / GalacticCalendar.YEAR && it.count > 0 } && world.archivedCommerceReports >= 0)
+
+    // V0.3 military referential and capacity invariants (C3 & C4)
+    val shipIds = world.ships.associateBy { it.id }
+    require(world.squadrons.all { sq ->
+        sq.craftId in SquadronCatalog.specs && sq.factionId in factions && sq.systemId in systems &&
+            sq.strength in 0..sq.maxStrength && sq.maxStrength > 0 && sq.readiness in 0..100 &&
+            (sq.carrierShipId == null || sq.carrierShipId in shipIds)
+    }) { "Ungültige Staffeldaten." }
+    for (ship in world.ships) {
+        require(world.usedHangarSlots(ship.id) <= ship.profile.hangar) { "Hangarkapazität überschritten." }
+    }
+    require(world.missions.all {
+        it.fleetId in world.fleetsById && it.targetSystemId in systems && it.issuedBy in people && it.startHour in 0..now
+    }) { "Ungültiger Einsatzbefehl." }
+    require(world.battles.all {
+        it.systemId in systems && it.attackerFactionId in factions && it.defenderFactionId in factions &&
+            it.startHour in 0..now && it.nextPhaseHour > now
+    }) { "Ungültiges Raumgefecht." }
+    require(world.groundFormations.all { f ->
+        f.factionId in factions && f.organizationId in organizations && f.systemId in systems &&
+            (f.embarkedFleetId == null || f.embarkedFleetId in world.fleetsById) &&
+            (f.commanderId == null || f.commanderId in people) &&
+            f.units.all { (u, count) -> u in GroundUnitCatalog.specs && count >= 0 } &&
+            f.readiness in 0..100 && f.morale in 0..100 && f.supply in 0..100 && f.wounded >= 0
+    }) { "Ungültiger Bodenverband." }
+    require(world.trainingOrders.all { t ->
+        t.facilityId in world.facilitiesById && t.unitTypeId in GroundUnitCatalog.specs &&
+            t.targetFormationId in world.formationsById && t.factionId in factions &&
+            t.startHour in 0..now && (t.status == OrderStatus.QUEUED || t.readyHour > now)
+    }) { "Ungültiger Ausbildungsauftrag." }
+    require(world.groundOperations.all { op ->
+        op.systemId in systems && op.attackerFactionId in factions && op.defenderFactionId in factions &&
+            op.startHour in 0..now && op.nextPhaseHour > now
+    }) { "Ungültige Bodenoperation." }
 }

@@ -46,12 +46,18 @@ class SimulationTest {
     }
 
     @Test
-    fun secondOrderCannotTakeOccupiedShipyard() {
-        val world = apply(start, Order.Commission(EntityId("cmd.first"), start.playerId, yard, cruiser))
-        val next = Order.Commission(EntityId("cmd.second"), world.playerId, yard, cruiser)
-        assertEquals(OrderResult.Refused(Rejection.YARD_OCCUPIED), Simulation.dispatch(world, next))
-        assertEquals(1, world.orders.size)
-        assertEquals(9_200, world.account.balance.credits)
+    fun shipyardRespectsMultiSlotAndRejectsWhenQueueIsFull() {
+        val rich = start.copy(account = start.account.copy(balance = Resources(100_000, 2_000, 500)))
+        val kuatYard = rich.yardsById.getValue(yard)
+        var current = rich
+        repeat(kuatYard.maxQueue) { idx ->
+            current = apply(current, Order.Commission(EntityId("cmd.slot-$idx"), rich.playerId, yard, cruiser))
+        }
+        assertEquals(kuatYard.slots, current.activeOrdersAt(yard).size)
+        assertEquals(kuatYard.maxQueue - kuatYard.slots, current.queuedOrdersAt(yard).size)
+        val overflow = Order.Commission(EntityId("cmd.overflow"), current.playerId, yard, cruiser)
+        assertEquals(OrderResult.Refused(Rejection.YARD_OCCUPIED), Simulation.dispatch(current, overflow))
+        assertEquals(kuatYard.maxQueue, current.orders.size)
     }
 
     @Test
@@ -148,7 +154,8 @@ class SimulationTest {
                 assertTrue(world.chronicle.recent.size <= 512)
                 assertEquals(world.ledger.size, world.ledger.map { it.id }.toSet().size)
                 assertEquals(world.dispatches.size, world.dispatches.map { it.id }.toSet().size)
-                assertEquals(start.fleetsById.keys, world.ships.map { it.fleetId }.toSet())
+                assertTrue(world.ships.all { it.fleetId in world.fleetsById })
+                assertTrue(world.accounts.all { it.balance.covers(Resources(0, 0, 0)) })
             }
         }
     }

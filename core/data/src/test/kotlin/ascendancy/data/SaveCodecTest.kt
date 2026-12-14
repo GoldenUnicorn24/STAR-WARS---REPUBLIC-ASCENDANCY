@@ -85,6 +85,7 @@ class SaveCodecTest {
     fun validEmptyMilitaryAndCivilOrganizationsRoundTrip() {
         val empty = start.copy(
             fleets = emptyList(), ships = emptyList(), shipyards = emptyList(), dispatches = emptyList(),
+            squadrons = emptyList(), groundFormations = emptyList(),
             organizations = start.organizations + Organization(
                 EntityId("org.unstaffed"), "Leere Organisation", "", start.player.factionId,
             ),

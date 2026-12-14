@@ -31,8 +31,11 @@ class LivingGalaxyTest {
         assertEquals(OrderResult.Refused(Rejection.AUTHORITY),
             Simulation.dispatch(commander, Order.Move(id("denied"), captain, patrol, anaxes)))
         val high = start(StartingRole.SUPREME)
-        assertTrue(high.fleets.all { high.canCommand(high.playerId, it) })
-        assertTrue(high.shipyards.all { high.canCommission(high.playerId, it) })
+        val repFaction = high.player.factionId
+        assertTrue(high.fleets.filter { it.factionId == repFaction }.all { high.canCommand(high.playerId, it) })
+        assertTrue(high.fleets.filter { it.factionId != repFaction }.none { high.canCommand(high.playerId, it) })
+        assertTrue(high.shipyards.filter { it.factionId == repFaction }.all { high.canCommission(high.playerId, it) })
+        assertTrue(high.shipyards.filter { it.factionId != repFaction }.none { high.canCommission(high.playerId, it) })
         val officer = start(StartingRole.OFFICER)
         assertTrue(officer.fleets.none { officer.canCommand(officer.playerId, it) })
         val vacant = commander.copy(appointments = commander.appointments.filterNot { it.personId == captain })
@@ -102,7 +105,11 @@ class LivingGalaxyTest {
         assertTrue(fast.chronicle.recent.any { it.kind == EventKind.APPLICATION && candidate in it.people })
         assertTrue(fast.chronicle.recent.any { it.kind == EventKind.APPOINTMENT })
         assertEquals(fast.appointments.size, fast.appointments.map { it.positionId }.distinct().size)
-        assertEquals(world.ships, fast.ships)
+        val repFaction = world.player.factionId
+        assertEquals(
+            world.ships.filter { world.fleet(it.fleetId).factionId == repFaction },
+            fast.ships.filter { fast.fleet(it.fleetId).factionId == repFaction },
+        )
     }
 
     @Test

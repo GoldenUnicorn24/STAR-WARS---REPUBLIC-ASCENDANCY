@@ -76,6 +76,8 @@ data class StarSystem(
     val strategicValue: Int = 50,
     val reference: String? = null,
     val economy: LocalEconomy? = null,
+    val orbitalControllerId: EntityId? = null,
+    val occupied: Boolean = false,
 )
 
 @Serializable
@@ -125,7 +127,10 @@ data class LedgerEntry(
 )
 
 @Serializable
-enum class LedgerReason { REPAIR, RESUPPLY, COMMISSION, DEPARTURE, DAILY_ALLOCATION, DISRUPTION, RELIEF }
+enum class LedgerReason {
+    REPAIR, RESUPPLY, COMMISSION, DEPARTURE, DAILY_ALLOCATION, DISRUPTION, RELIEF,
+    REFUND, CREW_REPLACEMENT, SQUADRON, GROUND_TRAINING, BATTLE_UPKEEP,
+}
 
 @Serializable
 data class Hull(
@@ -176,6 +181,8 @@ data class Shipyard(
     val factionId: EntityId,
     val supervisorId: EntityId,
     val organizationId: EntityId? = null,
+    val slots: Int = 1,
+    val maxQueue: Int = slots + 3,
 )
 
 @Serializable
@@ -187,10 +194,18 @@ data class BuildOrder(
     val startHour: Long,
     val readyHour: Long,
     val repairOf: EntityId? = null,
+    val status: OrderStatus = OrderStatus.ACTIVE,
+    val priority: Int = 0,
+    val totalHours: Int = (readyHour - startHour).toInt().coerceAtLeast(1),
+    val squadronClassId: EntityId? = null,
+    val accountId: EntityId? = null,
 )
 
 @Serializable
-enum class DispatchKind { NAVAL, BRIEFING, DEPARTURE, ARRIVAL, ORDER, COMMISSIONED, DISRUPTION, RELIEF, COMMERCE }
+enum class DispatchKind {
+    NAVAL, BRIEFING, DEPARTURE, ARRIVAL, ORDER, COMMISSIONED, DISRUPTION, RELIEF, COMMERCE,
+    BATTLE, GROUND_OP, SQUADRON, TRAINING, MISSION,
+}
 
 @Serializable
 data class Dispatch(
@@ -260,6 +275,14 @@ data class WorldState(
     val chronicle: Chronicle = Chronicle(),
     val archivedLedger: Resources = Resources(0, 0, 0),
     val archivedCommerceReports: Long = 0,
+    val squadrons: List<AirGroup> = emptyList(),
+    val missions: List<FleetMission> = emptyList(),
+    val battles: List<SpaceBattle> = emptyList(),
+    val battleReports: List<BattleReport> = emptyList(),
+    val groundFormations: List<GroundFormation> = emptyList(),
+    val trainingOrders: List<TrainingOrder> = emptyList(),
+    val groundOperations: List<GroundOperation> = emptyList(),
+    val groundReports: List<GroundReport> = emptyList(),
 ) {
     val peopleById by lazy { people.associateBy { it.id } }
     val organizationsById by lazy { organizations.associateBy { it.id } }
@@ -275,8 +298,33 @@ data class WorldState(
     val appointmentsByPerson by lazy { appointments.groupBy { it.personId } }
     val appointmentsByPosition by lazy { appointments.filter { it.active(hour) }.associateBy { it.positionId } }
     val relationshipsByPerson by lazy { relationships.groupBy { it.from } }
-    val ordersByYard by lazy { orders.associateBy { it.shipyardId } }
+    val ordersByYard by lazy { orders.filter { it.status == OrderStatus.ACTIVE }.associateBy { it.shipyardId } }
+    val ordersListByYard by lazy { orders.groupBy { it.shipyardId } }
     val routesBySystem by lazy { routes.flatMap { listOf(it.from to it, it.to to it) }.groupBy({ it.first }, { it.second }) }
+    val formationsById by lazy { groundFormations.associateBy { it.id } }
+    val facilitiesById by lazy { facilities.associateBy { it.id } }
+    val squadronsById by lazy { squadrons.associateBy { it.id } }
+
+    fun activeOrdersAt(yardId: EntityId): List<BuildOrder> =
+        ordersListByYard[yardId].orEmpty().filter { it.status == OrderStatus.ACTIVE }
+
+    fun queuedOrdersAt(yardId: EntityId): List<BuildOrder> =
+        ordersListByYard[yardId].orEmpty()
+            .filter { it.status == OrderStatus.QUEUED }
+            .sortedWith(compareByDescending<BuildOrder> { it.priority }.thenBy { it.startHour }.thenBy { it.id.value })
+
+    fun accountForFaction(factionId: EntityId): Account? =
+        if (factionId == account.factionId) account
+        else accounts.firstOrNull { it.id.value == "account.org.cis-fleet" && it.factionId == factionId }
+            ?: accounts.firstOrNull { it.factionId == factionId && it.ownerId in organizationsById }
+
+    fun canCommandGround(actorId: EntityId, formation: GroundFormation): Boolean =
+        hasAuthority(actorId, formation.organizationId, Permission.ISSUE_FLIGHT_ORDERS) ||
+            hasAuthority(actorId, formation.organizationId, Permission.APPOINT)
+
+    fun canTrainAt(actorId: EntityId, facility: Facility): Boolean =
+        hasAuthority(actorId, facility.organizationId, Permission.COMMISSION_SHIP) ||
+            hasAuthority(actorId, facility.organizationId, Permission.APPOINT)
 
     val player get() = peopleById.getValue(playerId)
     val playerFaction get() = factions.first { it.id == player.factionId }

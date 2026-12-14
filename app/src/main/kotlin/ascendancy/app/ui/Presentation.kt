@@ -45,7 +45,7 @@ internal fun rejectionText(reason: Rejection): String = when (reason) {
     Rejection.NO_ROUTE -> "Keine freigegebene Hyperraumroute."
     Rejection.ALREADY_THERE -> "Der Verband befindet sich bereits in diesem System."
     Rejection.INSUFFICIENT_RESOURCES -> "Budget oder Bestand reichen für den Auftrag nicht aus."
-    Rejection.YARD_OCCUPIED -> "Der Werftplatz ist belegt."
+    Rejection.YARD_OCCUPIED -> "Werftplätze und Warteschlange sind voll ausgelastet."
     Rejection.POSITION_OCCUPIED -> "Der Dienstposten ist besetzt."
     Rejection.INCOMPATIBLE_POST -> "Die Person hat bereits einen unvereinbaren Dienstposten."
     Rejection.MEMBERSHIP_REQUIRED -> "Die Person muss Mitglied der zuständigen Organisation sein."
@@ -55,6 +55,15 @@ internal fun rejectionText(reason: Rejection): String = when (reason) {
     Rejection.NOT_PRESENT -> "Für diese Interaktion ist ein gemeinsamer Aufenthaltsort oder ein bestehender Kontakt erforderlich."
     Rejection.RELATIONSHIP_REQUIRED -> "Zugehörigkeit oder Beziehung reichen für die Zustimmung noch nicht aus."
     Rejection.ALREADY_EXISTS -> "Dieser Eintrag besteht bereits."
+    Rejection.IN_BATTLE -> "Während eines aktiven Gefechts ist diese Aktion gesperrt."
+    Rejection.SYSTEM_DAMAGED -> "Beschädigte Schiffssysteme (Hülle, Antrieb, Hyperantrieb oder Hangar) blockieren den Befehl."
+    Rejection.CREW_SHORTAGE -> "Die Besatzung reicht für diesen Einsatz nicht aus. Personal zuerst ergänzen."
+    Rejection.HANGAR_FULL -> "Keine ausreichende Hangarkapazität auf diesem Trägerschiff."
+    Rejection.ERA_LOCKED -> "Diese Klasse ist im aktuellen Kriegsjahr noch nicht freigegeben."
+    Rejection.TRANSPORT_REQUIRED -> "Transport- oder Schwerlastkapazität (LAAT/c oder Angriffstransporter) fehlt."
+    Rejection.ORBIT_CONTESTED -> "Feindliche Raumverbände blockieren den Orbit. Zuerst Raumüberlegenheit herstellen."
+    Rejection.QUEUE_FULL -> "Die Warteschlange hat ihre maximale Auslastung erreicht."
+    Rejection.FACILITY_OCCUPIED -> "Alle Ausbildungs- oder Fertigungsplätze dieser Anlage sind belegt."
 }
 
 internal fun allegianceColor(value: Allegiance): Color = when (value) {
@@ -144,8 +153,8 @@ internal fun WorldState.brief(report: Dispatch): Brief {
         DispatchKind.ORDER -> Brief(
             category = "WERFT",
             channel = "Werft",
-            title = "Bauauftrag angenommen",
-            body = "Die Werft${if (destination.isNotBlank()) " in $destination" else ""} hat mit der Fertigung der Klasse ${report.detail} begonnen.",
+            title = if (report.detail?.startsWith("Storniert") == true) "Bauauftrag storniert" else "Bauauftrag angenommen",
+            body = "Die Werft${if (destination.isNotBlank()) " in $destination" else ""} meldet: ${report.detail}.",
             color = Republic.Blue,
             senderId = yardSupervisor,
         )
@@ -181,6 +190,46 @@ internal fun WorldState.brief(report: Dispatch): Brief {
             color = Republic.Neutral,
             senderId = EntityId("person.sarn"),
         )
+        DispatchKind.BATTLE -> Brief(
+            category = "RAUMGEFECHT",
+            channel = "Militär",
+            title = "Gefechtsmeldung · $destination",
+            body = report.detail.orEmpty(),
+            color = Republic.Red,
+            senderId = fleetCommanderId ?: EntityId("person.keth"),
+        )
+        DispatchKind.GROUND_OP -> Brief(
+            category = "BODENOPERATION",
+            channel = "Militär",
+            title = "Bodeneinsatz · $destination",
+            body = report.detail.orEmpty(),
+            color = Republic.Crimson,
+            senderId = EntityId("person.gar-general"),
+        )
+        DispatchKind.SQUADRON -> Brief(
+            category = "LUFTGRUPPE",
+            channel = "Militär",
+            title = "Staffelmeldung · $destination",
+            body = report.detail.orEmpty(),
+            color = Republic.Blue,
+            senderId = yardSupervisor ?: fleetCommanderId,
+        )
+        DispatchKind.TRAINING -> Brief(
+            category = "AUSBILDUNG",
+            channel = "Militär",
+            title = "Ausbildungsbericht · $destination",
+            body = report.detail.orEmpty(),
+            color = Republic.Mint,
+            senderId = EntityId("person.gar-general"),
+        )
+        DispatchKind.MISSION -> Brief(
+            category = "EINSATZBEFEHL",
+            channel = "Militär",
+            title = "Operativer Befehl · $destination",
+            body = report.detail.orEmpty(),
+            color = Republic.Blue,
+            senderId = fleetCommanderId,
+        )
     }
 }
 
@@ -197,6 +246,11 @@ internal fun LedgerReason.label() = when (this) {
     LedgerReason.DAILY_ALLOCATION -> "Zuteilung"
     LedgerReason.DISRUPTION -> "Versorgungsstörung"
     LedgerReason.RELIEF -> "Geleitschutz"
+    LedgerReason.REFUND -> "Storno-Erstattung"
+    LedgerReason.CREW_REPLACEMENT -> "Personalersatz"
+    LedgerReason.SQUADRON -> "Staffelfertigung"
+    LedgerReason.GROUND_TRAINING -> "Truppenausbildung"
+    LedgerReason.BATTLE_UPKEEP -> "Gefechtslogistik"
 }
 
 internal fun Resources.label() = buildList {

@@ -62,14 +62,96 @@ internal object WorldScheduler {
         if (day < 5) return world
 
         val candidates = start.people.asSequence().filter { it.id != start.playerId }.partition { it.important }
+        // Reserve up to 2 of the 8 daily slots for autonomous military commanders (CIS & allied) without exceeding 8/day.
+        val militaryActors = listOfNotNull(
+            world.peopleById[EntityId("person.cis-admiral")]?.id?.takeIf { it != start.playerId },
+        )
+        val militaryBudget = militaryActors.size.coerceAtMost(2)
+        val societyImportantBudget = (4 - militaryBudget).coerceAtLeast(2)
+        val societyBackgroundBudget = (DAILY_NPC_BUDGET - militaryBudget - societyImportantBudget).coerceAtLeast(2)
+
+        for (id in militaryActors) {
+            val command = militaryDecision(world, world.peopleById.getValue(id), day) ?: continue
+            val result = Simulation.dispatch(world, command)
+            if (result is OrderResult.Applied) world = result.world
+        }
+
         // Important and background cohorts use separate quotas so a large roster cannot crowd out leaders.
-        val scheduled = cohort(candidates.first, day, 4) + cohort(candidates.second, day, DAILY_NPC_BUDGET - 4)
+        val scheduled = cohort(candidates.first.filterNot { it.id in militaryActors }, day, societyImportantBudget) +
+            cohort(candidates.second, day, societyBackgroundBudget)
         for (id in scheduled) {
             val command = decision(world, world.peopleById.getValue(id), day) ?: continue
             val result = Simulation.dispatch(world, command)
             if (result is OrderResult.Applied) world = result.world
         }
         return world
+    }
+
+    private fun militaryDecision(world: WorldState, commander: Person, day: Long): Order? {
+        val commandId = commandId(day, commander.id)
+        val myFleets = world.fleets.filter { it.factionId == commander.factionId && world.canCommand(commander.id, it) }
+        val myYards = world.shipyards.filter { it.factionId == commander.factionId && world.canCommission(commander.id, it) }
+
+        // 1. Repair damaged ships at friendly controlled shipyards
+        for (fleet in myFleets) {
+            if (fleet.voyage != null || world.inBattle(fleet)) continue
+            val localYard = myYards.firstOrNull { it.systemId == fleet.systemId } ?: continue
+            val damaged = world.shipsByFleet[fleet.id].orEmpty().firstOrNull { it.damage >= 15 && !world.inRepair(it) }
+            if (damaged != null) {
+                val order = Maintain(commandId, commander.id, damaged.id, localYard.id)
+                if (NavalRules.service(world, order) is Quote.Available) return order
+            }
+        }
+
+        // 2. Resupply low-supply ships
+        for (fleet in myFleets) {
+            if (fleet.voyage != null || world.inBattle(fleet)) continue
+            val lowSupply = world.shipsByFleet[fleet.id].orEmpty().firstOrNull { it.systems.supply < 60 && !world.inRepair(it) }
+            if (lowSupply != null) {
+                val order = Maintain(commandId, commander.id, lowSupply.id, null)
+                if (NavalRules.service(world, order) is Quote.Available) return order
+            }
+        }
+
+        // 3. Build CIS ships at controlled CIS shipyards using CIS's own account (capped at 6 total CIS ships for long-run balance)
+        val factionShipCount = world.ships.count { world.fleet(it.fleetId).factionId == commander.factionId }
+        val pendingBuilds = world.orders.count { world.yardsById[it.shipyardId]?.factionId == commander.factionId && it.repairOf == null && it.squadronClassId == null }
+        if (factionShipCount + pendingBuilds < 6) {
+            val yard = myYards.firstOrNull { world.ordersListByYard[it.id].orEmpty().size < it.slots }
+            if (yard != null) {
+                val preferredHull = if (day % 2L == 0L) EntityId("hull.munificent") else EntityId("hull.recusant")
+                if (Rules.commission(world, commander.id, yard.id, preferredHull) is Quote.Available) {
+                    return Order.Commission(commandId, commander.id, yard.id, preferredHull)
+                }
+            }
+        }
+
+        // 4. Build CIS squadrons when carrier or CIS base has capacity (capped at 4 CIS squadrons)
+        val cisSquadrons = world.squadrons.count { it.factionId == commander.factionId }
+        val pendingSq = world.orders.count { world.yardsById[it.shipyardId]?.factionId == commander.factionId && it.squadronClassId != null }
+        if (cisSquadrons + pendingSq < 4) {
+            val yard = myYards.firstOrNull { world.ordersListByYard[it.id].orEmpty().size < it.slots }
+            if (yard != null) {
+                val craftId = if (day % 2L == 0L) EntityId("craft.vulture") else EntityId("craft.hyena")
+                if (MilitaryRules.buildSquadron(world, commander.id, yard.id, craftId) is Quote.Available) {
+                    return MilitaryOrder.BuildSquadron(commandId, commander.id, yard.id, craftId)
+                }
+            }
+        }
+
+        // 5. Withdraw severely battered CIS fleets back to Geonosis yard
+        val homeYard = myYards.firstOrNull()?.systemId
+        if (homeYard != null) {
+            val battered = myFleets.firstOrNull { f ->
+                f.voyage == null && !world.inBattle(f) && f.systemId != homeYard &&
+                    world.shipsByFleet[f.id].orEmpty().let { s -> s.isNotEmpty() && s.map { it.readiness }.average() < 45 }
+            }
+            if (battered != null && Rules.flight(world, commander.id, battered.id, homeYard) is Quote.Available) {
+                return MilitaryOrder.IssueMission(commandId, commander.id, battered.id, MissionKind.RETREAT, homeYard)
+            }
+        }
+
+        return null
     }
 
     private fun cohort(people: List<Person>, day: Long, budget: Int): List<EntityId> {

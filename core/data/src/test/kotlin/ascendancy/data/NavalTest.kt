@@ -50,7 +50,7 @@ class NavalTest {
 
     @Test
     fun rightsYardsAndCreativeClasses() {
-        val corellia = start.shipyards.last()
+        val corellia = start.yardsById.getValue(EntityId("facility.corellia-yard"))
         val creative = start.copy(rules = RuleProfile(mode = GameMode.CREATIVE))
         for (hull in start.hulls) {
             val command = Order.Commission(EntityId("cmd.new"), actor, yard, hull.id)
@@ -61,8 +61,10 @@ class NavalTest {
             val rich = creative.copy(rules = creative.rules.copy(unlimitedResources = true))
             val paid = apply(rich, command)
             val done = reload(Simulation.advance(Simulation.advance(paid, 100, false).world, 100, false).world)
-            assertEquals(hull.id, done.ships.last().hullId)
-            assertEquals(start.ships.size + 1, done.ships.size)
+            val repShipsStart = start.ships.filter { start.fleet(it.fleetId).factionId == start.player.factionId }
+            val repShipsDone = done.ships.filter { done.fleet(it.fleetId).factionId == start.player.factionId }
+            assertEquals(hull.id, repShipsDone.last().hullId)
+            assertEquals(repShipsStart.size + 1, repShipsDone.size)
         }
         assertTrue(NavalCatalog.permitted(start, corellia, start.hull(EntityId("hull.cr90"))))
     }
@@ -102,7 +104,7 @@ class NavalTest {
         assertEquals(start.account.balance - ship.repairCost, paid.account.balance)
         assertEquals(paid, Simulation.advance(paid, 0).world)
         assertTrue(Rules.flight(paid, actor, fleet, anaxes) is Quote.Blocked)
-        assertTrue(Rules.commission(paid, actor, yard, ship.hullId) is Quote.Blocked)
+        assertEquals(OrderResult.Refused(Rejection.YARD_OCCUPIED), Simulation.dispatch(paid, service.copy(id = EntityId("cmd.repair-dup"))))
         assertEquals(Rejection.YARD_OCCUPIED, NavalRules.check(paid, Reform(EntityId("cmd.test"), actor, fleet, ReformKind.SPLIT, setOf(ship.id), name = "Test")))
         val done = reload(Simulation.advance(paid, 100, false).world)
         assertEquals(0, done.ships.first().damage)

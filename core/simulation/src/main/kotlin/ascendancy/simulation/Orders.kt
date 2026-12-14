@@ -7,10 +7,12 @@ enum class Rejection {
     INVALID, AUTHORITY, IN_TRANSIT, NO_ROUTE, ALREADY_THERE, INSUFFICIENT_RESOURCES, YARD_OCCUPIED,
     POSITION_OCCUPIED, INCOMPATIBLE_POST, MEMBERSHIP_REQUIRED, QUALIFICATIONS, APPLICATION_REQUIRED,
     COOLDOWN, NOT_PRESENT, RELATIONSHIP_REQUIRED, ALREADY_EXISTS,
+    IN_BATTLE, SYSTEM_DAMAGED, CREW_SHORTAGE, HANGAR_FULL, ERA_LOCKED,
+    TRANSPORT_REQUIRED, ORBIT_CONTESTED, QUEUE_FULL, FACILITY_OCCUPIED,
 }
 
 data class FlightPlan(val legs: List<EntityId>, val hours: Int, val fuel: Long)
-data class BuildPlan(val cost: Resources, val hours: Int)
+data class BuildPlan(val cost: Resources, val hours: Int, val queued: Boolean = false)
 
 sealed interface Quote<out T> {
     data class Available<T>(val value: T) : Quote<T>
@@ -36,6 +38,25 @@ sealed interface Order {
         val shipyard: EntityId,
         val hull: EntityId,
     ) : Order
+
+    data class CancelBuild(
+        override val id: EntityId,
+        override val actor: EntityId,
+        val orderId: EntityId,
+    ) : Order
+
+    data class PrioritizeBuild(
+        override val id: EntityId,
+        override val actor: EntityId,
+        val orderId: EntityId,
+        val priority: Int,
+    ) : Order
+
+    data class ReplenishCrew(
+        override val id: EntityId,
+        override val actor: EntityId,
+        val ship: EntityId,
+    ) : Order
 }
 
 sealed interface OrderResult {
@@ -51,31 +72,51 @@ object Rules {
         fleetId: EntityId,
         destination: EntityId,
         shipId: EntityId? = null,
+        allowHostileDestination: Boolean = false,
     ): Quote<FlightPlan> {
         val fleet = world.fleetsById[fleetId] ?: return Quote.Blocked(Rejection.INVALID)
         val ships = world.shipsByFleet[fleetId].orEmpty()
         if (ships.isEmpty() || (shipId != null && ships.none { it.id == shipId })) {
             return Quote.Blocked(Rejection.INVALID)
         }
-        if (fleet.factionId != world.account.factionId ||
-            !world.canCommand(actor, fleet)
-        ) return Quote.Blocked(Rejection.AUTHORITY)
+        val account = world.accountForFaction(fleet.factionId) ?: return Quote.Blocked(Rejection.AUTHORITY)
+        if (!world.canCommand(actor, fleet)) return Quote.Blocked(Rejection.AUTHORITY)
+        if (world.inBattle(fleet)) return Quote.Blocked(Rejection.IN_BATTLE)
         if (fleet.voyage != null) return Quote.Blocked(Rejection.IN_TRANSIT)
         if (fleet.systemId == destination) return Quote.Blocked(Rejection.ALREADY_THERE)
-        val path = shortestPath(world, fleet.systemId, destination) ?: return Quote.Blocked(Rejection.NO_ROUTE)
         val moving = ships.filter { shipId == null || it.id == shipId }
         if (moving.any(world::inRepair)) return Quote.Blocked(Rejection.YARD_OCCUPIED)
+        if (moving.any { !it.canJump }) return Quote.Blocked(Rejection.SYSTEM_DAMAGED)
+        if (moving.any { it.systems.crew * 4 < it.profile.crew }) return Quote.Blocked(Rejection.CREW_SHORTAGE)
+        val path = shortestPath(world, fleet.factionId, fleet.systemId, destination, allowHostileDestination)
+            ?: return Quote.Blocked(Rejection.NO_ROUTE)
         val legs = path.legs.size - 1
         val fuel = moving.sumOf { it.fuelPerLeg * legs + 2L * (legs - it.rangeInLegs).coerceAtLeast(0) }
-        if (!world.rules.unlimitedResources && world.account.balance.fuel < fuel) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
-        return Quote.Available(FlightPlan(path.legs, path.hours, if (world.rules.unlimitedResources) 0 else fuel))
+        val free = world.rules.unlimitedResources && fleet.factionId == world.account.factionId
+        if (!free && account.balance.fuel < fuel) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
+        return Quote.Available(FlightPlan(path.legs, path.hours, if (free) 0 else fuel))
     }
 
-    private data class Path(val legs: List<EntityId>, val hours: Int)
+    internal data class Path(val legs: List<EntityId>, val hours: Int)
 
-    private fun shortestPath(world: WorldState, origin: EntityId, destination: EntityId): Path? {
-        val hostile = world.factions.filter { it.allegiance == Allegiance.SEPARATIST }.map { it.id }.toSet()
-        val open = world.systems.filterNot { it.controllerId in hostile }.map { it.id }.toSet()
+    internal fun shortestPath(
+        world: WorldState,
+        factionId: EntityId,
+        origin: EntityId,
+        destination: EntityId,
+        allowHostileDestination: Boolean = false,
+    ): Path? {
+        val allegiance = world.factions.firstOrNull { it.id == factionId }?.allegiance ?: Allegiance.REPUBLIC
+        val hostile = world.factions.filter {
+            when (allegiance) {
+                Allegiance.REPUBLIC -> it.allegiance == Allegiance.SEPARATIST
+                Allegiance.SEPARATIST -> it.allegiance == Allegiance.REPUBLIC
+                Allegiance.NEUTRAL -> false
+            }
+        }.map { it.id }.toSet()
+        val open = world.systems.filterNot { it.controllerId in hostile }.map { it.id }.toMutableSet()
+        open += origin
+        if (allowHostileDestination) open += destination
         if (destination !in open) return null
         val comparator = compareBy<Path> { it.hours }.thenBy { it.legs.last().value }
         val pending = PriorityQueue(comparator)
@@ -89,6 +130,8 @@ object Rules {
             for (route in world.routesBySystem[last].orEmpty()) {
                 val neighbor = if (last == route.from) route.to else route.from
                 if (neighbor !in open) continue
+                // Only enter a hostile destination as the final leg, not as transit through enemy space.
+                if (allowHostileDestination && neighbor == destination && last in hostile && last != origin) continue
                 val hours = current.hours.toLong() + route.hours
                 if (hours < (distances[neighbor] ?: Int.MAX_VALUE)) {
                     distances[neighbor] = hours.toInt()
@@ -102,13 +145,18 @@ object Rules {
     fun commission(world: WorldState, actor: EntityId, yardId: EntityId, hullId: EntityId): Quote<BuildPlan> {
         val yard = world.yardsById[yardId] ?: return Quote.Blocked(Rejection.INVALID)
         val hull = world.hullsById[hullId] ?: return Quote.Blocked(Rejection.INVALID)
-        if (!NavalCatalog.permitted(world, yard, hull) || yard.factionId != world.account.factionId ||
+        val account = world.accountForFaction(yard.factionId) ?: return Quote.Blocked(Rejection.AUTHORITY)
+        if (!NavalCatalog.permitted(world, yard, hull) ||
             !world.canCommission(actor, yard) ||
             world.system(yard.systemId).controllerId != yard.factionId ||
             world.people.none { it.id == yard.supervisorId && it.factionId == yard.factionId }
         ) return Quote.Blocked(Rejection.AUTHORITY)
-        if (yardId in world.ordersByYard) return Quote.Blocked(Rejection.YARD_OCCUPIED)
-        if (!world.rules.unlimitedResources && !world.account.balance.covers(hull.cost)) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
-        return Quote.Available(BuildPlan(if (world.rules.unlimitedResources) Resources(0, 0, 0) else hull.cost, hull.buildHours))
+        val yardOrders = world.ordersListByYard[yardId].orEmpty()
+        if (yardOrders.size >= yard.maxQueue) return Quote.Blocked(Rejection.YARD_OCCUPIED)
+        val activeCount = yardOrders.count { it.status == OrderStatus.ACTIVE }
+        val queued = activeCount >= yard.slots
+        val free = world.rules.unlimitedResources && yard.factionId == world.account.factionId
+        if (!free && !account.balance.covers(hull.cost)) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
+        return Quote.Available(BuildPlan(if (free) Resources(0, 0, 0) else hull.cost, hull.buildHours, queued))
     }
 }

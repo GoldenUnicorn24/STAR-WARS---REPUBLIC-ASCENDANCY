@@ -21,7 +21,8 @@ object NavalRules {
     fun check(world: WorldState, order: Reform): Rejection? {
         val source = world.fleetsById[order.source] ?: return Rejection.INVALID
         fun obstruction(fleet: Fleet): Rejection? = when {
-            fleet.factionId != world.account.factionId || !world.canCommand(order.actor, fleet) -> Rejection.AUTHORITY
+            world.accountForFaction(fleet.factionId) == null || !world.canCommand(order.actor, fleet) -> Rejection.AUTHORITY
+            world.inBattle(fleet) -> Rejection.IN_BATTLE
             fleet.voyage != null -> Rejection.IN_TRANSIT
             world.shipsByFleet[fleet.id].orEmpty().any(world::inRepair) -> Rejection.YARD_OCCUPIED
             else -> null
@@ -35,6 +36,7 @@ object NavalRules {
             ReformKind.MERGE, ReformKind.TRANSFER -> {
                 val target = world.fleetsById[order.target] ?: return Rejection.INVALID
                 if (target == source) return Rejection.INVALID
+                if (target.factionId != source.factionId) return Rejection.AUTHORITY
                 obstruction(target)?.let { return it }
                 if (target.systemId != source.systemId) return Rejection.NOT_PRESENT
                 if (order.kind == ReformKind.MERGE && order.ships != assigned) return Rejection.INVALID
@@ -51,28 +53,69 @@ object NavalRules {
     fun service(world: WorldState, order: Maintain): Quote<BuildPlan> {
         val ship = world.ships.singleOrNull { it.id == order.ship } ?: return Quote.Blocked(Rejection.INVALID)
         val fleet = world.fleet(ship.fleetId)
-        if (!world.canCommand(order.actor, fleet) || fleet.factionId != world.account.factionId)
-            return Quote.Blocked(Rejection.AUTHORITY)
+        val account = world.accountForFaction(fleet.factionId) ?: return Quote.Blocked(Rejection.AUTHORITY)
+        if (!world.canCommand(order.actor, fleet)) return Quote.Blocked(Rejection.AUTHORITY)
+        if (world.inBattle(fleet)) return Quote.Blocked(Rejection.IN_BATTLE)
         if (fleet.voyage != null) return Quote.Blocked(Rejection.IN_TRANSIT)
         if (world.inRepair(ship)) return Quote.Blocked(Rejection.YARD_OCCUPIED)
         val plan = if (order.yard == null) {
             val missing = 100L - ship.systems.supply
             if (missing == 0L) return Quote.Blocked(Rejection.INVALID)
-            val docked = world.shipyards.any { it.systemId == fleet.systemId && it.factionId == fleet.factionId &&
-                world.system(it.systemId).controllerId == fleet.factionId }
+            val docked = world.shipyards.any {
+                it.systemId == fleet.systemId && it.factionId == fleet.factionId &&
+                    world.system(it.systemId).controllerId == fleet.factionId
+            }
             BuildPlan(Resources(if (docked) 0 else missing * 3, 0, missing), 0)
         } else {
             val yard = world.yardsById[order.yard] ?: return Quote.Blocked(Rejection.INVALID)
             if (yard.factionId != fleet.factionId || world.system(yard.systemId).controllerId != yard.factionId ||
-                !world.canCommission(order.actor, yard)) return Quote.Blocked(Rejection.AUTHORITY)
+                !world.canCommission(order.actor, yard)
+            ) return Quote.Blocked(Rejection.AUTHORITY)
             if (yard.systemId != fleet.systemId) return Quote.Blocked(Rejection.NOT_PRESENT)
-            if (yard.id in world.ordersByYard) return Quote.Blocked(Rejection.YARD_OCCUPIED)
+            val yardOrders = world.ordersListByYard[yard.id].orEmpty()
+            if (yardOrders.size >= yard.maxQueue) return Quote.Blocked(Rejection.YARD_OCCUPIED)
             if (ship.damage == 0) return Quote.Blocked(Rejection.INVALID)
-            BuildPlan(ship.repairCost, ship.repairHours)
+            val queued = yardOrders.count { it.status == OrderStatus.ACTIVE } >= yard.slots
+            BuildPlan(ship.repairCost, ship.repairHours, queued)
         }
-        if (world.rules.unlimitedResources) return Quote.Available(plan.copy(cost = Resources(0, 0, 0)))
-        if (!world.account.balance.covers(plan.cost)) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
+        val free = world.rules.unlimitedResources && fleet.factionId == world.account.factionId
+        if (free) return Quote.Available(plan.copy(cost = Resources(0, 0, 0)))
+        if (!account.balance.covers(plan.cost)) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
         return Quote.Available(plan)
+    }
+
+    /** Paid crew replacement: 2 Cr/member at controlled friendly yard/base, 3 Cr/member in the field. */
+    fun crewQuote(world: WorldState, actor: EntityId, shipId: EntityId): Quote<Resources> {
+        val ship = world.ships.singleOrNull { it.id == shipId } ?: return Quote.Blocked(Rejection.INVALID)
+        val fleet = world.fleet(ship.fleetId)
+        val account = world.accountForFaction(fleet.factionId) ?: return Quote.Blocked(Rejection.AUTHORITY)
+        if (!world.canCommand(actor, fleet)) return Quote.Blocked(Rejection.AUTHORITY)
+        if (world.inBattle(fleet)) return Quote.Blocked(Rejection.IN_BATTLE)
+        if (fleet.voyage != null) return Quote.Blocked(Rejection.IN_TRANSIT)
+        if (ship.missingCrew <= 0) return Quote.Blocked(Rejection.INVALID)
+        val atFriendlyBase = world.system(fleet.systemId).controllerId == fleet.factionId &&
+            (world.shipyards.any { it.systemId == fleet.systemId && it.factionId == fleet.factionId } ||
+                world.facilities.any { it.systemId == fleet.systemId && it.kind in setOf(FacilityKind.BASE, FacilityKind.ACADEMY) })
+        val free = world.rules.unlimitedResources && fleet.factionId == world.account.factionId
+        val cost = if (free) Resources(0, 0, 0) else ship.crewReplacementCost(atFriendlyBase)
+        if (!free && !account.balance.covers(cost)) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
+        return Quote.Available(cost)
+    }
+
+    /**
+     * Explicit, deterministic cancellation refund rule:
+     * - QUEUED (not yet started): 100% refund of reserved resources.
+     * - ACTIVE (in progress): 60% of the remaining unbuilt time fraction (exact integer division).
+     */
+    fun cancelRefund(world: WorldState, actor: EntityId, orderId: EntityId): Quote<Resources> {
+        val order = world.orders.singleOrNull { it.id == orderId } ?: return Quote.Blocked(Rejection.INVALID)
+        val yard = world.yardsById[order.shipyardId] ?: return Quote.Blocked(Rejection.INVALID)
+        if (!world.canCommission(actor, yard)) return Quote.Blocked(Rejection.AUTHORITY)
+        if (order.status == OrderStatus.QUEUED) return Quote.Available(order.paid)
+        val total = order.totalHours.coerceAtLeast(1).toLong()
+        val remaining = (order.readyHour - world.hour).coerceIn(0L, total)
+        fun share(amount: Long) = (amount * remaining * 60L) / (total * 100L)
+        return Quote.Available(Resources(share(order.paid.credits), share(order.paid.alloy), share(order.paid.fuel)))
     }
 }
 
