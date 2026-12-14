@@ -28,7 +28,7 @@ python3 scripts/verify_assets.py
 
 Der JVM- und Android-Build verwendet JDK 21, SDK 35 und Build Tools 35.0.0. Details zur Messung stehen im [Performancebericht](PERFORMANCE_REPORT.md). Das [QA-Protokoll](qa/README.md) verlinkt die gerenderten Ansichten. Die Debug-APK wird als lokaler Entwicklungsbuild und als CI-Artefakt ausgeliefert.
 
-### Ergebnisse für den Quellcode `e954abfa8e2885370e3d82ca417c09a993daa3a7`
+### Ergebnisse für den Quellcode `dd6ab227436b923d9e5e5e36195e87c6c9cbf2cf`
 
 | Prüfung | Ergebnis |
 | --- | --- |
@@ -39,10 +39,14 @@ Der JVM- und Android-Build verwendet JDK 21, SDK 35 und Build Tools 35.0.0. Deta
 | Laufzeitgrafik | 32 Manifest-Einträge geprüft. Alle 16 WebP-Ressourcen bestehen die Prüfsummen- und Größenkontrolle und sind bytegleich zum Basiscommit. |
 | APKs | Debug-APK sowie Instrumentierungs-APKs für App und Datenmodul gebaut. Paket-ID, Version und Signatur der Debug-APK separat geprüft. |
 
-Die lokale Debug-APK hat 11.972.900 Bytes. SHA-256 `453afa680cc6bd1d70dbd6ffce4c6b94ea902727450776f82d141716ece33cf7`.
+Die lokale Debug-APK hat 11.973.025 Bytes. SHA-256 `8671e976a3779104d5720243d002c49c69a870eddc3b33fbff1f98e10d675b64`.
 
-[GitHub-Build und APK-Artefakt](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/actions/runs/49232041058#artifacts) · [Entwurfs-PR](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/pull/2)
+[GitHub-Build und APK-Artefakt](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/actions/runs/49233178187#artifacts) · [Entwurfs-PR](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/pull/2)
 
 ### Android-Laufzeit
 
-Die Cloud-VM ohne KVM konnte das API-28-Image starten, Android blieb aber beim Mounten von `/vendor` in einer Neustartschleife. ADB meldete das Gerät als offline. Der Pipeline-Job `emulator` prüft die Instrumentierungs-Suiten separat mit API 34 und lädt bei einem Lauf Emulatorprotokoll und Android-Testberichte hoch. Physische Geräte, TalkBack und Frame-Timing bleiben außerhalb der lokalen Abnahme.
+Die Cloud-VM ohne KVM konnte das API-28-Image starten. Android blieb beim Mounten von `/vendor` in einer Neustartschleife und ADB meldete das Gerät als offline.
+
+Ein GitHub-Runner startete den KVM-Emulator mit Android 14 (API 34). `SaveDatabaseTest` bestand und prüfte Autosave-Rotation, Datenbankneustart, Korruptions-Recovery und manuelle Wiederherstellung. Beim separat ausgeführten `CampaignFlowTest` beendete sich der Emulatorprozess mit einem Segmentation Fault. Der Bericht hält den Verlust des ADB-Geräts fest. [Instrumentierungsberichte und Bootprotokoll](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/actions/runs/49233124095#artifacts)
+
+Der Workflow baut Instrumentierungspakete vor dem Emulatorstart und verwendet SwiftShader mit deaktiviertem Vulkan. Die UI-Rendernachweise stammen aus der separaten Robolectric-Suite. Physische Geräte, TalkBack und Frame-Timing bleiben außerhalb der lokalen Abnahme.
