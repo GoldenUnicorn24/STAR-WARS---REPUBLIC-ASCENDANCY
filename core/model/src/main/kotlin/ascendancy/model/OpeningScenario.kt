@@ -65,11 +65,7 @@ object OpeningScenario {
         person("vekk", "Shev Vekk", "geonosis", 46, "er/ihm", "Industrielogistik", cis),
     )
 
-    private val hulls = listOf(
-        Hull(venator, "Venator", "Träger und Flaggschiff", Resources(18_000, 320, 0), 120, AssetId("ship.venator")),
-        Hull(arquitens, "Arquitens", "Leichter Kreuzer für Geleitschutz", Resources(4_800, 90, 0), 48, AssetId("ship.arquitens")),
-        Hull(pelta, "Pelta", "Fregatte für Flottenversorgung", Resources(3_200, 65, 0), 36, AssetId("ship.pelta")),
-    )
+    private val hulls = listOf(venator, arquitens, pelta).map { NavalCatalog.profiles.getValue(it).hull }
 
     val systems: List<StarSystem> by lazy {
         createLegacy(CommanderDraft("Szenario", originalSystems[0].id, 30, "")).let {
@@ -82,7 +78,7 @@ object OpeningScenario {
         require(draft.gender.length <= 24 && draft.gender.none(Char::isISOControl))
         val world = createLegacy(draft, seed)
         val prepared = GalaxyScenario.expand(world, originalSystems)
-        return SocietyScenario.populate(prepared, draft.role, draft.rules, draft.gender.trim(), fresh = true).let(PortraitAssignments::initialize)
+        return SocietyScenario.populate(prepared, draft.role, draft.rules, draft.gender.trim(), fresh = true).let(PortraitAssignments::initialize).let(NavalCatalog::upgrade)
     }
 
     /** Format 1 and 2 shared the same simulation shape. Runtime entities win over scenario defaults. */

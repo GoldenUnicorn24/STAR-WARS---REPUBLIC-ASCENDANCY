@@ -15,7 +15,8 @@ class SaveCodecTest {
             people = start.people.map { it.copy(portrait = null) },
             portrait = CommanderPortrait("not base64!"),
         )
-        val migrated = SaveCodec.decode(SaveCodec.encode(old))
+        val fixture = envelope(SaveCodec.encode(old))
+        val migrated = SaveCodec.decode(repack(fixture, Json.parseToJsonElement(fixture.payload).jsonObject, 3))
         assertTrue(migrated.needsBackup)
         assertEquals(start, migrated.world)
         val next = SaveCodec.decode(SaveCodec.encode(migrated.world))
@@ -70,7 +71,7 @@ class SaveCodecTest {
         assertEquals(1, decoded.sourceVersion)
         val expected = SaveCodec.decode(legacyFixture()).world.copy(portrait = null)
         assertEquals(expected, decoded.world)
-        assertEquals(3, SaveCodec.decode(SaveCodec.encode(decoded.world)).sourceVersion)
+        assertEquals(SaveCodec.VERSION, SaveCodec.decode(SaveCodec.encode(decoded.world)).sourceVersion)
     }
 
     @Test

@@ -182,6 +182,9 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun submit(create: (EntityId, EntityId) -> Order) =
         order({}) { actor -> create(commandId(), actor) }
 
+    fun submitNaval(done: () -> Unit, create: (EntityId, EntityId) -> Order) =
+        order(done) { actor -> create(commandId(), actor) }
+
     private fun order(done: () -> Unit, create: (EntityId) -> Order) = perform("Auftrag konnte nicht gespeichert werden.") {
         val actor = checkNotNull(world.value).playerId
         val command = create(actor)

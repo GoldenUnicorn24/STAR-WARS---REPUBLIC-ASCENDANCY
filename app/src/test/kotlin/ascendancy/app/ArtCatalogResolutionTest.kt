@@ -168,7 +168,9 @@ class ArtCatalogResolutionTest {
             assertEquals(person.portrait, resolved?.id)
             assertNotNull("Expected reviewed portrait for ${person.id.value} (${person.name})", resolved)
         }
-        // Verify active V0.2.2 shipyard hulls remain strictly the 3 playable Republic classes (not V0.3 prep assets)
-        assertEquals(3, world.hulls.size)
+        assertEquals(10, world.hulls.size)
+        val original = world.hulls.filter { it.id.value in setOf("hull.venator", "hull.arquitens", "hull.pelta") }
+        assertEquals(3, original.size)
+        assertTrue(world.hulls.all { catalog.path(it.artwork, "hero") != null })
     }
 }

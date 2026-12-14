@@ -109,10 +109,14 @@ internal fun WorldState.fleetCommander(fleet: Fleet): Person? {
 internal fun WorldState.brief(report: Dispatch): Brief {
     val destination = report.systemId?.let { system(it).name }.orEmpty()
     val fleet = fleets.find { it.id == report.subjectId }
-    val fleetName = fleet?.name.orEmpty()
+    val fleetName = report.detail ?: fleet?.name.orEmpty()
     val fleetCommanderId = fleet?.let { fleetCommander(it)?.id }
     val yardSupervisor = shipyards.singleOrNull { it.systemId == report.systemId }?.supervisorId
     return when (report.kind) {
+        DispatchKind.NAVAL -> Brief(
+            "FLOTTENDIENST", "Militär", "Flottendienst · $destination",
+            report.detail.orEmpty(), Republic.Blue, fleetCommanderId,
+        )
         DispatchKind.BRIEFING -> Brief(
             category = "KOMMANDO",
             channel = "Militär",
@@ -186,6 +190,8 @@ internal fun WorldState.sender(report: Dispatch): Person? {
 }
 
 internal fun LedgerReason.label() = when (this) {
+    LedgerReason.RESUPPLY -> "Nachversorgung"
+    LedgerReason.REPAIR -> "Reparatur"
     LedgerReason.COMMISSION -> "Fertigung"
     LedgerReason.DEPARTURE -> "Flottenabflug"
     LedgerReason.DAILY_ALLOCATION -> "Zuteilung"

@@ -61,9 +61,13 @@ class RepositoryAndPortraitTest {
 
     @Test
     fun migratingAnAutoSlotKeepsItsOriginalBytesAndLoadsTheNewFormat() = runBlocking {
+        migrate(legacyFixture())
+        migrate(formatThreeFixture())
+    }
+
+    private suspend fun migrate(original: ByteArray) {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val name = "migration-${UUID.randomUUID()}.db"
-        val original = legacyFixture()
         SaveDatabase(context, name).use { db ->
             db.writableDatabase.execSQL(
                 "INSERT INTO saves(name, kind, hour, saved_at, data) VALUES (?, ?, ?, ?, ?)",
@@ -78,7 +82,7 @@ class RepositoryAndPortraitTest {
             val migrated = repository.slots().first { it.kind == SaveKind.AUTO }
             SaveDatabase(context, name).use { db ->
                 assertArrayEquals(original, db.read(backup.id)?.bytes)
-                assertEquals(3, SaveCodec.decode(checkNotNull(db.read(migrated.id)).bytes).sourceVersion)
+                assertEquals(SaveCodec.VERSION, SaveCodec.decode(checkNotNull(db.read(migrated.id)).bytes).sourceVersion)
             }
         } finally {
             repository.close()

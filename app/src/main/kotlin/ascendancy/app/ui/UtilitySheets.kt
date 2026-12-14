@@ -176,7 +176,7 @@ internal fun SettingsSheet(model: CampaignViewModel) {
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Eyebrow("V${BuildConfig.VERSION_NAME} · PREMIUM EXPERIENCE", Republic.Muted)
-            Eyebrow("SAVE-FORMAT 3", Republic.Subtle)
+            Eyebrow("SAVE-FORMAT 4", Republic.Subtle)
         }
         InlineNotice(model)
     }

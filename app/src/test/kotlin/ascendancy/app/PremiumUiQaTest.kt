@@ -108,6 +108,14 @@ class PremiumUiQaTest {
         pressBackButton()
         pressBackButton()
         tap("Heute")
+        tap("Einsatzverband öffnen")
+        waitFor("Stationiert")
+        checkColor(green)
+        scrollDetailAndTap("RS Vigilanz")
+        waitFor("Schiff verlegen")
+        checkColor(green)
+        pressBackButton()
+        pressBackButton()
         compose.runOnIdle { vm.clearActivePortrait() }
         compose.waitUntil(15_000) {
             compose.onAllNodesWithTag("monogram.person.commander", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -333,6 +341,104 @@ class PremiumUiQaTest {
             },
         )
         capture("27-karte-grosse-schrift")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    fun navalCampaignThroughServiceAndRestore() {
+        completeNewCampaignWizard("Ari Sol")
+        waitFor("Bereit für den Einsatz")
+        val activity = compose.activity
+        val vm = compose.runOnIdle { androidx.lifecycle.ViewModelProvider(activity)[CampaignViewModel::class.java] }
+        fun world() = requireNotNull(vm.world.value)
+        fun settle() {
+            compose.waitUntil(15_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); !vm.busy }
+            compose.waitForIdle()
+        }
+        fun runUntil(done: () -> Boolean) {
+            compose.waitUntil(20_000) {
+                if (!done()) {
+                    if (vm.speed == 0) vm.changeSpeed(100)
+                    ShadowLooper.idleMainLooper(1_250, TimeUnit.MILLISECONDS)
+                }
+                done()
+            }
+            compose.runOnIdle { vm.changeSpeed(0) }
+            settle()
+        }
+        fun clickTag(id: String) {
+            waitForTag(id)
+            tag(id).performScrollTo().performClick()
+            settle()
+        }
+        tap("Einsatzverband öffnen")
+        clickTag("reform")
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("formation_name"))).performTextInput("Aurora")
+        captureSheet("33-flottille")
+        tap("Gründen bestätigen")
+        settle()
+        val target = world().fleets.single { it.name == "Aurora" }.id
+        pressBackButton()
+        tap("Verwalten")
+        scrollListAndTap("Orbitalwerft Kuat")
+        clickTag("quick_order_hull.consular")
+        tap("Bauauftrag verbindlich erteilen")
+        settle()
+        assertTrue(world().orders.size == 1)
+        runUntil { world().orders.isEmpty() }
+        val ship = world().ships.single { it.hullId.value == "hull.consular" }
+        pressBackButton()
+        fun openFleet(id: String) {
+            val card = "fleet_card_$id"
+            tag("campaign_list").performScrollToNode(hasTestTag(card))
+            tag(card).performClick()
+            settle()
+        }
+        openFleet(ship.fleetId.value)
+        clickTag("reform")
+        tap("Transfer")
+        scrollDetailAndTap("Aurora")
+        compose.onNode(hasText(ship.name) and hasClickAction() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+        captureSheet("34-transfer")
+        tap("Transfer bestätigen")
+        settle()
+        assertTrue(world().ships.single { it.id == ship.id }.fleetId == target)
+        pressBackButton()
+        openFleet(target.value)
+        fun travel(system: String) {
+            val fuel = world().account.balance.fuel
+            clickTag("course")
+            clickTag("pick_destination")
+            tag("destination_query").performTextInput(system)
+            tag("destination_system.$system").performClick()
+            clickTag("confirm_flight")
+            assertTrue(world().account.balance.fuel < fuel)
+            runUntil { world().fleet(target).voyage == null }
+            assertTrue(world().fleet(target).systemId.value == "system.$system")
+        }
+        travel("anaxes")
+        travel("kuat")
+        clickTag("fleet_ship_${ship.id.value}")
+        waitFor("Schiff verlegen")
+        assertTrue(world().ships.single { it.id == ship.id }.systems.supply < 100)
+        clickTag("supply")
+        captureSheet("35-versorgung")
+        tap("Vorrat auffüllen")
+        settle()
+        clickTag("repair")
+        captureSheet("36-reparatur")
+        tap("Reparatur beauftragen")
+        settle()
+        assertTrue(world().orders.single().repairOf == ship.id)
+        runUntil { world().orders.isEmpty() }
+        val saved = world()
+        assertTrue(saved.ships.single { it.id == ship.id } == ship.copy(fleetId = target))
+        compose.runOnIdle { vm.save("Werfttest") {} }
+        settle()
+        runUntil { world().hour > saved.hour }
+        compose.runOnIdle { vm.restore(vm.slots.single { it.name == "Werfttest" }) {} }
+        settle()
+        assertTrue(saved == world())
     }
 
     private fun completeNewCampaignWizard(name: String) {

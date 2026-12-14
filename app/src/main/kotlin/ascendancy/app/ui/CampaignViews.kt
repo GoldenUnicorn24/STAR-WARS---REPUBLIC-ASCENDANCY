@@ -317,7 +317,7 @@ internal fun FleetCommandCard(world: WorldState, fleet: Fleet, open: (Detail) ->
 
     Surface(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth().testTag("fleet_card_${fleet.id.value}")
             .clip(Republic.Corner)
             .combinedClickable(
                 role = Role.Button,
@@ -385,7 +385,7 @@ internal fun FleetCommandCard(world: WorldState, fleet: Fleet, open: (Detail) ->
                         RowArrow()
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FormationTierBadge(ships.size, allegianceColor(fleetAllegiance))
+                        FormationTierBadge(fleet.tier.label, allegianceColor(fleetAllegiance))
                         Text(
                             "${ships.size} Schiffe · ${world.location(fleet)}",
                             style = MaterialTheme.typography.bodySmall,
@@ -481,7 +481,7 @@ internal fun ShipyardSummaryCard(
                         RowArrow()
                     }
                     if (order != null && activeHull != null) {
-                        Caption("${activeHull.name} · ${duration(order.readyHour - world.hour)} bis Indienststellung", color = Republic.Blue)
+                        Caption("${activeHull.name} · ${duration(order.readyHour - world.hour)} bis Abschluss", color = Republic.Blue)
                     } else {
                         Caption("1 freier Werftplatz · Bereit für Bauauftrag", color = Republic.Mint)
                     }
@@ -493,7 +493,7 @@ internal fun ShipyardSummaryCard(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     RepublicProgressBar(progress, color = Republic.Blue)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Fertigung läuft", style = MaterialTheme.typography.labelSmall, color = Republic.Muted)
+                        Text(if (order.repairOf == null) "Fertigung läuft" else "Reparatur läuft", style = MaterialTheme.typography.labelSmall, color = Republic.Muted)
                         Text("${(progress * 100).toInt()} %", style = MaterialTheme.typography.labelSmall, color = Republic.Blue)
                     }
                 }
@@ -632,7 +632,7 @@ internal fun HoloNet(world: WorldState, model: CampaignViewModel, open: (Detail)
         world.dispatches.asReversed().filter { dispatch ->
             val categoryMatch = when (model.reportFilter) {
                 "Personal", "Lage" -> false
-                "Flotte" -> dispatch.kind in setOf(DispatchKind.ARRIVAL, DispatchKind.DEPARTURE, DispatchKind.BRIEFING)
+                "Flotte" -> dispatch.kind in setOf(DispatchKind.NAVAL, DispatchKind.ARRIVAL, DispatchKind.DEPARTURE, DispatchKind.BRIEFING)
                 "Werft" -> dispatch.kind in setOf(DispatchKind.ORDER, DispatchKind.COMMISSIONED)
                 "Versorgung" -> dispatch.kind in setOf(DispatchKind.DISRUPTION, DispatchKind.RELIEF, DispatchKind.COMMERCE)
                 else -> true
