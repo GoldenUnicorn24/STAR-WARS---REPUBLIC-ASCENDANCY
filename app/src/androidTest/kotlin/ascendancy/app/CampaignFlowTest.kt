@@ -87,6 +87,7 @@ class CampaignFlowTest {
         waitFor("71 Systeme · Hyperraumkorridore")
         capture("10-galaxis-querformat")
         tap("Verwalten")
+        tag("campaign_list").performScrollToIndex(0)
         waitFor("Flotten, Fertigung und Dienstkonto")
         tapInList("1. Einsatzverband")
         waitFor("Stationiert")
