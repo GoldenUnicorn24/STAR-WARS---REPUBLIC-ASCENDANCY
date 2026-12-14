@@ -213,128 +213,720 @@
       "id": "portrait.vey",
       "type": "portrait",
       "variant": "thumbnail",
-      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
-      "license": "Ausstehend",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Ilyra Vey, Admiral, Marineleitung).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     },
     {
       "id": "portrait.tal",
       "type": "portrait",
       "variant": "thumbnail",
-      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
-      "license": "Ausstehend",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Dara Tal, Werftdirektorin, KDY).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.keth",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Arun Keth, Sektoradmiral).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.bex",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Nolan Bex, Geheimdienst/Sektoraufklärung).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.oss",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Mira Oss, Logistik).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.sarn",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Sela Sarn, Senatsverbindungsstelle).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.supreme",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Selan Voss, Oberbefehlshaber).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.mon-mothma",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Mon Mothma, Senatorin Chandrila, Kanon-Figur).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.sen",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Tavian Sen, Kapitän RS Vigilanz).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.mere",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Neris Mere, Kommandantin RS Speer).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.rin",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Vel Rin, Kommandant RS Bote).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.patrol",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Jessa Neral, Patrouillenkommando).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.reserve",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Oren Dar, Flottenstab).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.thae",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Levia Thae, Diplomatie/Kernkorridor).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.orr",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Caro Orr, Zivile Koordination).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.vekk",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Shev Vekk, Separatistische Aufklärung/Korridor).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.pool.navy.female.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Generischer Portrait-Pool P2 (Republic Navy, weiblich #01).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.pool.navy.female.02",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Generischer Portrait-Pool P2 (Republic Navy, weiblich #02).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.pool.navy.female.03",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Generischer Portrait-Pool P2 (Republic Navy, weiblich #03).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.pool.navy.male.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Generischer Portrait-Pool P2 (Republic Navy, männlich #01).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.pool.navy.male.02",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Generischer Portrait-Pool P2 (Republic Navy, männlich #02).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.pool.navy.male.03",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Generischer Portrait-Pool P2 (Republic Navy, männlich #03).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.pool.army.female.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Generischer Portrait-Pool P2 (GAR/Ausbildung, weiblich #01).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.pool.army.male.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Generischer Portrait-Pool P2 (GAR/Klone, männlich #01).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.pool.civil.female.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Generischer Portrait-Pool P2 (Zivil/Senat/KDY, weiblich #01).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.pool.civil.male.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Generischer Portrait-Pool P2 (Zivil/Senat/KDY, männlich #01).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.pool.cis.female.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Generischer Portrait-Pool P2 (KUS/Techno-Union, weiblich #01).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "portrait.pool.cis.male.01",
+      "type": "portrait",
+      "variant": "thumbnail",
+      "source": "Ausstehend · Generischer Portrait-Pool P2 (KUS/Techno-Union, männlich #01).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.republic",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Galaktische Republik Wappen).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.republic",
+      "type": "organization",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Galaktische Republik Banner).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.high-command",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Republikanisches Oberkommando Wappen).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.high-command",
+      "type": "organization",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Republikanisches Oberkommando Kommandozentrale).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.navy",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Republic Navy Wappen).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.navy",
+      "type": "organization",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Republic Navy Flottenbanner).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.sector-command",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Sektorkommando Kernkorridor Wappen).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.first",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (1. Einsatzverband Wappen).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.patrol",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Kernpatrouille Wappen).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.gar",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Grand Army of the Republic Wappen).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.gar",
+      "type": "organization",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Grand Army of the Republic Banner).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.jedi",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Jedi-Orden Wappen).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.jedi",
+      "type": "organization",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Jedi-Tempel Banner).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.intelligence",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Republikanischer Geheimdienst Wappen).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.kamino-training",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Ausbildungskommando Kamino Wappen).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.kdy",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Kuat Drive Yards Emblem).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.kdy",
+      "type": "organization",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Kuat Drive Yards Orbitalwerft Banner).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.confederacy",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Konföderation unabhängiger Systeme Wappen).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.confederacy",
+      "type": "organization",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (KUS Flottenbanner).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.techno-union",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Techno-Union Emblem).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.trade",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Freier Korridorhandel Emblem).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.pool.01",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Generisches Organisationswappen #01 für Spielergründungen.",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "org.pool.02",
+      "type": "organization",
+      "variant": "emblem",
+      "source": "Ausstehend · Generisches Organisationswappen #02 für Spielergründungen.",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "system.kamino",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Kamino Ozeanwelt / Tipoca City).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     },
     {
       "id": "system.anaxes",
       "type": "planet",
       "variant": "hero",
-      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
-      "license": "Ausstehend",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Anaxes Flottenfestung).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     },
     {
       "id": "system.corellia",
       "type": "planet",
       "variant": "hero",
-      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
-      "license": "Ausstehend",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Corellia Werft- und Handelswelt).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     },
     {
-      "id": "system.bothawui",
+      "id": "system.christophsis",
       "type": "planet",
       "variant": "hero",
-      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
-      "license": "Ausstehend",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Christophsis Kristallwelt).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     },
     {
-      "id": "system.naboo",
+      "id": "system.mandalore",
       "type": "planet",
       "variant": "hero",
-      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
-      "license": "Ausstehend",
-      "status": "pending"
-    },
-    {
-      "id": "system.ryloth",
-      "type": "planet",
-      "variant": "hero",
-      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
-      "license": "Ausstehend",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P1 (Mandalore Kuppelstädte/Wüste).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     },
     {
       "id": "system.geonosis",
       "type": "planet",
       "variant": "hero",
-      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
-      "license": "Ausstehend",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Geonosis rote Felswelt + Ring).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "system.mon-cala",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Mon Cala Ozeanwelt).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "system.ryloth",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Ryloth aride Felswelt).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "system.kashyyyk",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Kashyyyk smaragdgrüne Waldwelt).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "system.tatooine",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Tatooine Zwillingssonnen-Wüstenwelt).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "system.naboo",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Naboo grüne Ebenen & Ozeane).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "system.umbara",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Umbara biolumineszente Schattenwelt).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "system.mygeeto",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Mygeeto kristalline Eis-Industriewelt).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "system.ilum",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Ilum arktische Eiswelt).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     },
     {
       "id": "system.muunilinst",
       "type": "planet",
       "variant": "hero",
-      "source": "Ausstehend nach Bildgenerator-Kontingent in V0.1.1 (Batch 2).",
-      "license": "Ausstehend",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Muunilinst Finanzwelt).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "system.bothawui",
+      "type": "planet",
+      "variant": "hero",
+      "source": "Ausstehend · Externes ChatGPT-Grafikpaket P2 (Bothawui kosmopolitische Mittelrandwelt).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     },
     {
       "id": "ship.acclamator",
       "type": "ship",
       "variant": "hero",
-      "source": "Ausstehend · Republikanische Pilotklasse Batch 2.",
-      "license": "Ausstehend",
+      "source": "Ausstehend · V0.3 Militär-Übergabe P1 (Acclamator-Klasse Angriffsschiff).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     },
     {
       "id": "ship.consular",
       "type": "ship",
       "variant": "hero",
-      "source": "Ausstehend · Republikanische Pilotklasse Batch 2.",
-      "license": "Ausstehend",
+      "source": "Ausstehend · V0.3 Militär-Übergabe P2 (Consular-Klasse Kreuzer).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     },
     {
       "id": "ship.cr90",
       "type": "ship",
       "variant": "hero",
-      "source": "Ausstehend · Republikanische Pilotklasse Batch 2.",
-      "license": "Ausstehend",
+      "source": "Ausstehend · V0.3 Militär-Übergabe P2 (CR90-Korvette).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "ship.arc-170",
+      "type": "ship",
+      "variant": "hero",
+      "source": "Ausstehend · V0.3 Militär-Übergabe P2 (ARC-170 Sternenjäger).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "ship.v-19",
+      "type": "ship",
+      "variant": "hero",
+      "source": "Ausstehend · V0.3 Militär-Übergabe P2 (V-19 Torrent Jäger).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "ship.v-wing",
+      "type": "ship",
+      "variant": "hero",
+      "source": "Ausstehend · V0.3 Militär-Übergabe P3 (V-Wing Abfangjäger).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "ship.laat-i",
+      "type": "ship",
+      "variant": "hero",
+      "source": "Ausstehend · V0.3 Militär-Übergabe P1 (LAAT/i Kanonenboot).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "ship.laat-c",
+      "type": "ship",
+      "variant": "hero",
+      "source": "Ausstehend · V0.3 Militär-Übergabe P3 (LAAT/c Frachttransporter).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     },
     {
       "id": "ship.providence",
       "type": "ship",
       "variant": "hero",
-      "source": "Ausstehend · Separatistische Pilotklasse Batch 2.",
-      "license": "Ausstehend",
+      "source": "Ausstehend · V0.3 Militär-Übergabe P1 (Providence-Klasse Träger/Zerstörer).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     },
     {
       "id": "ship.munificent",
       "type": "ship",
       "variant": "hero",
-      "source": "Ausstehend · Separatistische Pilotklasse Batch 2.",
-      "license": "Ausstehend",
+      "source": "Ausstehend · V0.3 Militär-Übergabe P1 (Munificent-Klasse Fregatte).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     },
     {
       "id": "ship.recusant",
       "type": "ship",
       "variant": "hero",
-      "source": "Ausstehend · Separatistische Pilotklasse Batch 2.",
-      "license": "Ausstehend",
+      "source": "Ausstehend · V0.3 Militär-Übergabe P2 (Recusant-Klasse leichter Zerstörer).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     },
     {
       "id": "ship.lucrehulk",
       "type": "ship",
       "variant": "hero",
-      "source": "Ausstehend · Separatistische Pilotklasse Batch 2.",
-      "license": "Ausstehend",
+      "source": "Ausstehend · V0.3 Militär-Übergabe P1 (Lucrehulk-Klasse Schlachtschiff).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "ship.vulture",
+      "type": "ship",
+      "variant": "hero",
+      "source": "Ausstehend · V0.3 Militär-Übergabe P2 (Vulture-Droide).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "ship.hyena",
+      "type": "ship",
+      "variant": "hero",
+      "source": "Ausstehend · V0.3 Militär-Übergabe P3 (Hyena-Bomber).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "unit.at-te",
+      "type": "unit",
+      "variant": "hero",
+      "source": "Ausstehend · V0.3 Bodeneinheiten P1 (AT-TE Kampfläufer).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "unit.at-rt",
+      "type": "unit",
+      "variant": "hero",
+      "source": "Ausstehend · V0.3 Bodeneinheiten P2 (AT-RT Aufklärungsläufer).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "unit.clone-p1",
+      "type": "unit",
+      "variant": "thumbnail",
+      "source": "Ausstehend · V0.3 Bodeneinheiten P1 (Klonsoldat Phase I).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "unit.clone-p2",
+      "type": "unit",
+      "variant": "thumbnail",
+      "source": "Ausstehend · V0.3 Bodeneinheiten P2 (Klonsoldat Phase II).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "unit.arc-trooper",
+      "type": "unit",
+      "variant": "thumbnail",
+      "source": "Ausstehend · V0.3 Bodeneinheiten P2 (ARC-Trooper).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "unit.b1",
+      "type": "unit",
+      "variant": "thumbnail",
+      "source": "Ausstehend · V0.3 Bodeneinheiten P1 (B1-Kampfdroide).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "unit.b2",
+      "type": "unit",
+      "variant": "thumbnail",
+      "source": "Ausstehend · V0.3 Bodeneinheiten P2 (B2-Superkampfdroide).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "unit.aat",
+      "type": "unit",
+      "variant": "hero",
+      "source": "Ausstehend · V0.3 Bodeneinheiten P1 (AAT Kampfpanzer).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
+      "status": "pending"
+    },
+    {
+      "id": "unit.droideka",
+      "type": "unit",
+      "variant": "thumbnail",
+      "source": "Ausstehend · V0.3 Bodeneinheiten P2 (Droideka Zerstörerdroide).",
+      "license": "Ausstehend · Externe Grafikproduktion (ChatGPT) & Rechteprüfung",
       "status": "pending"
     }
   ]

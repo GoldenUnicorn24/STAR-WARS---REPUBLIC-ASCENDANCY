@@ -52,26 +52,27 @@ class PremiumUiQaTest {
         tap("Galaxis")
         waitFor("71 Systeme · Hyperraumkorridore")
         capture("04-galaxis")
-        tap("Vollbildkarte")
-        waitFor("Vollbild verlassen")
+        tag("open_full_map").performClick()
+        waitForTag("exit_full_map")
         compose.onNodeWithContentDescription("Karte vergrößern").performClick()
         capture("16-vollbildkarte")
-        tap("Systeme suchen")
+        tag("map_search_toggle").performClick()
         tag("system_query").performTextInput("Kamino")
         tag("system_result.system.kamino").performClick()
         waitFor("Systemakte")
         capture("17-systemakte-kamino")
         pressBackButton()
-        tap("Vollbild verlassen")
+        tag("exit_full_map").performClick()
 
         tap("Verwalten")
         tag("manage_organizations").assertIsDisplayed().performClick()
         waitFor("Organisationsverzeichnis")
+        capture("18-organisationshierarchie")
         scrollDetailAndTap("1. Einsatzverband")
         waitFor("Organisationsakte")
-        capture("18-organisationsakte")
+        capture("19-organisationsakte")
         tap("Dienstposten")
-        capture("19-dienstposten")
+        capture("20-dienstposten")
         pressBackButton()
         pressBackButton()
 
@@ -125,13 +126,21 @@ class PremiumUiQaTest {
         tag("campaign_list").performScrollToNode(hasTestTag("profile_file"))
         tag("profile_file").assertIsDisplayed().performClick()
         waitFor("Personalakte")
-        capture("20-personalakte")
-        tap("Werte")
-        capture("21-faehigkeiten")
+        capture("21-personalakte")
+        tap("Fähigkeiten")
+        waitFor("Kommando & Gefecht")
+        capture("22-faehigkeiten")
+        tap("Beziehungen")
+        waitFor("Kontakte & Netzwerk")
+        capture("23-beziehungen")
+        tap("Laufbahn")
+        waitFor("Rang, Posten & Befehlsgewalt")
+        capture("24-laufbahn")
         pressBackButton()
+
         scrollListAndTap("Chronik")
         waitForTag("chronicle_search")
-        capture("22-chronik")
+        capture("25-chronik")
         pressBackButton()
 
         scrollListAndTap("Speicherstände")
@@ -162,13 +171,13 @@ class PremiumUiQaTest {
         tap("Galaxis")
         waitFor("71 Systeme · Hyperraumkorridore")
         capture("13-galaxis-querformat")
-        tap("Vollbildkarte")
-        tap("Systeme suchen")
+        tag("open_full_map").performClick()
+        tag("map_search_toggle").performClick()
         tag("system_query").performTextInput("Kamino")
         tag("system_result.system.kamino").performClick()
         waitFor("Systemakte")
-        capture("23-karte-master-detail")
-        tap("Vollbild verlassen")
+        capture("26-karte-master-detail")
+        tag("exit_full_map").performClick()
 
         tap("Verwalten")
         waitFor("Flotten, Fertigung und Dienstkonto")
@@ -189,15 +198,20 @@ class PremiumUiQaTest {
         waitFor("Bereit für den Einsatz")
         capture("15-heute-grosse-schrift")
         tap("Galaxis")
-        tap("Vollbildkarte")
+        tag("open_full_map").performClick()
+        waitForTag("exit_full_map")
         val zoom = compose.onNodeWithContentDescription("Karte vergrößern")
         zoom.assertIsDisplayed()
-        val sector = compose.onAllNodesWithText("Regionen").filter(hasClickAction()).onFirst()
-        sector.assertIsDisplayed()
-        assertTrue(!zoom.getUnclippedBoundsInRoot().let { a ->
-            sector.getUnclippedBoundsInRoot().let { b -> a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top }
-        })
-        capture("24-karte-grosse-schrift")
+        val filterToggle = tag("map_filter_toggle")
+        filterToggle.assertIsDisplayed()
+        assertTrue(
+            !zoom.getUnclippedBoundsInRoot().let { a ->
+                filterToggle.getUnclippedBoundsInRoot().let { b ->
+                    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+                }
+            },
+        )
+        capture("27-karte-grosse-schrift")
     }
 
     private fun advanceSimulationUntil(expectedText: String) {
@@ -282,7 +296,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.2.0").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.2.1").canonicalFile.apply { mkdirs() }
         val bitmap: Bitmap = runCatching {
             compose.onRoot(useUnmergedTree = true).captureToImage().asAndroidBitmap()
         }.getOrElse {

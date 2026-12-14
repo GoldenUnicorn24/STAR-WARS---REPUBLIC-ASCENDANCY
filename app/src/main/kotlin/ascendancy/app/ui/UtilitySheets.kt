@@ -30,7 +30,7 @@ internal fun InlineNotice(model: CampaignViewModel) {
 @Composable
 internal fun SettingsSheet(model: CampaignViewModel) {
     SheetColumn {
-        Eyebrow("REPUBLICOS 2.0")
+        Eyebrow("REPUBLICOS 3.0")
         Text("Einstellungen", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f), padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
             RepublicRow("Haptisches Feedback", "Kurze Rückmeldung bei Zeitsteuerung und Aktionen.", trailing = {
@@ -59,7 +59,7 @@ internal fun SettingsSheet(model: CampaignViewModel) {
         }
         Caption("Systemweite Einstellungen für reduzierte Bewegung werden stets respektiert. Alle Daten bleiben offline auf diesem Gerät.")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Eyebrow("V${BuildConfig.VERSION_NAME} · THE LIVING GALAXY", Republic.Muted)
+            Eyebrow("V${BuildConfig.VERSION_NAME} · THE FACE OF THE REPUBLIC", Republic.Muted)
             Eyebrow("${model.art.count()} ASSETS GELADEN", Republic.Blue)
         }
         InlineNotice(model)
@@ -212,7 +212,7 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
             singleLine = true,
             shape = Republic.SmallCorner,
         )
-        FilterLine(listOf("Alle", "Person", "Organisation", "System", "Dienstposten", "Ereignis", "Aktionen"), category) { category = it }
+        ScrollableTabs(listOf("Alle", "Person", "Organisation", "System", "Dienstposten", "Ereignis", "Aktionen"), category, onSelect = { category = it })
         if (query.isBlank() && category == "Alle") {
             if (favorites.isNotEmpty()) {
                 Eyebrow("FAVORITEN", Republic.Blue)

@@ -1,159 +1,769 @@
 package ascendancy.app.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ascendancy.app.CampaignViewModel
 import ascendancy.designsystem.*
 import ascendancy.model.*
 import ascendancy.simulation.CareerRules
+import ascendancy.simulation.Rejection
 import ascendancy.simulation.SocietyOrder
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CharacterFile(world: WorldState, person: Person, model: CampaignViewModel, open: (Detail) -> Unit) {
-    var tab by rememberSaveable { mutableStateOf("Übersicht") }
-    val organizations = world.membershipsByPerson[person.id].orEmpty()
-    val appointments = world.appointmentsByPerson[person.id].orEmpty().filter { it.active(world.hour) }
-    val faction = world.factions.first { it.id == person.factionId }
-    val self = person.id == world.playerId
-    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        PersonPortrait(person, world.portrait.takeIf { self }, 68, faction.allegiance)
-        androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Eyebrow(faction.name, allegianceColor(faction.allegiance))
-            Text(person.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
-            Caption(listOf(person.duty, person.gender, person.pronouns).filter(String::isNotBlank).joinToString(" · "))
-            Caption("${GalacticCalendar.age(person, world.hour)} Jahre · ${world.system(person.origin).name}")
-            if (person.knownCharacter) Caption("Kanonfigur · Stammdaten des Szenarios")
+    var tab by rememberSaveable(person.id.value) { mutableStateOf("Übersicht") }
+    var compareWithPlayer by rememberSaveable(person.id.value) { mutableStateOf(false) }
+    var showInteractionSheet by remember { mutableStateOf(false) }
+    var selectedSkill by rememberSaveable(person.id.value) { mutableStateOf(Skill.LEADERSHIP) }
+    var showSkillMenu by remember { mutableStateOf(false) }
+    var editName by rememberSaveable(person.id.value) { mutableStateOf(person.name) }
+    var editPronouns by rememberSaveable(person.id.value) { mutableStateOf(person.pronouns) }
+    var editGender by rememberSaveable(person.id.value) { mutableStateOf(person.gender) }
+
+    val isPlayer = person.id == world.playerId
+    val allegiance = world.allegianceOf(person)
+    val accent = allegianceColor(allegiance)
+    val memberships = world.membershipsByPerson[person.id].orEmpty()
+    val primaryMembership = world.primaryMembership(person.id)
+    val primaryRank = world.primaryRank(person.id)
+    val primaryOrg = primaryMembership?.let { world.organizationsById[it.organizationId] }
+    val activeAppointments = world.activeAppointmentsOf(person.id)
+    val activePositions = world.activePositionsOf(person.id)
+    val location = world.systemsById[person.locationId]
+    val age = GalacticCalendar.age(person, world.hour)
+    val partner = world.partnerOf(person.id)
+    val outgoingToPerson = world.relationshipsByPerson[world.playerId].orEmpty().find { it.to == person.id }
+    val incomingFromPerson = world.relationshipsByPerson[person.id].orEmpty().find { it.to == world.playerId }
+
+    // Premium Character Header
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(Republic.Corner)
+            .background(
+                Brush.linearGradient(
+                    listOf(accent.copy(alpha = 0.16f), Republic.Base, Republic.Oled),
+                ),
+            )
+            .border(0.75.dp, accent.copy(alpha = 0.32f), Republic.Corner)
+            .padding(16.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Eyebrow(allegianceLabel(allegiance).uppercase(), accent)
+                    if (person.knownCharacter) {
+                        StatusBadge("Kanon", Republic.Amber)
+                    } else if (isPlayer) {
+                        StatusBadge("Eigene Akte", Republic.Mint)
+                    }
+                }
+                if (primaryRank != null) {
+                    RankPlaque(
+                        level = primaryRank.level,
+                        trackColor = trackAccent(primaryRank.track),
+                        rankLabel = primaryRank.name,
+                        compact = true,
+                    )
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PersonPortrait(
+                    person = person,
+                    uploaded = if (isPlayer) world.portrait else null,
+                    size = 74,
+                    allegiance = allegiance,
+                    track = primaryRank?.track,
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(person.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+                    Text(
+                        activePositions.firstOrNull()?.name ?: person.duty,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = accent,
+                    )
+                    val metaLine = listOfNotNull(
+                        "$age Jahre",
+                        person.pronouns.takeIf { it.isNotBlank() },
+                        location?.name,
+                    ).joinToString(" · ")
+                    Text(metaLine, style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
+                    if (primaryOrg != null) {
+                        Row(
+                            modifier = Modifier
+                                .clip(Republic.Pill)
+                                .background(Republic.Oled.copy(alpha = 0.65f))
+                                .clickable { open(Detail(DetailKind.ORGANIZATION, primaryOrg.id)) }
+                                .padding(horizontal = 9.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(organizationSealIcon(primaryOrg), null, Modifier.size(13.dp), tint = organizationAccent(primaryOrg, world))
+                            Text(primaryOrg.name, style = MaterialTheme.typography.labelSmall, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+
+            CompactMetricStrip(
+                listOf(
+                    Triple("ERFAHRUNG", person.condition.experience.toString(), Republic.Blue),
+                    Triple("LEISTUNG", primaryMembership?.assessment?.toString() ?: "—", Republic.Mint),
+                    Triple("RUF", person.condition.reputation.toString(), Republic.Paper),
+                ),
+            )
+
+            // Contextual Quick Actions
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (isPlayer) {
+                    SecondaryAction(
+                        label = "Training",
+                        onClick = { tab = "Fähigkeiten" },
+                        modifier = Modifier.weight(1f),
+                        icon = Glyphs.TrendingUp,
+                    )
+                    SecondaryAction(
+                        label = "Posten",
+                        onClick = { open(Detail(DetailKind.ORGANIZATIONS)) },
+                        modifier = Modifier.weight(1f),
+                        icon = Glyphs.AccountTree,
+                    )
+                } else {
+                    PrimaryAction(
+                        label = "Interagieren",
+                        onClick = { showInteractionSheet = true },
+                        modifier = Modifier.weight(1.2f).testTag("interact_button"),
+                        icon = Glyphs.Handshake,
+                    )
+                    SecondaryAction(
+                        label = if (compareWithPlayer) "Vergleich an" else "Vergleichen",
+                        onClick = {
+                            compareWithPlayer = !compareWithPlayer
+                            tab = "Fähigkeiten"
+                        },
+                        modifier = Modifier.weight(1f),
+                        icon = Glyphs.Compare,
+                    )
+                }
+            }
         }
     }
-    FilterLine(listOf("Übersicht", "Werte", "Beziehungen", "Laufbahn"), tab) { tab = it }
+
+    // Single-row horizontally scrollable tabs — ZERO 2-row wrapping!
+    ScrollableTabs(
+        options = listOf("Übersicht", "Fähigkeiten", "Beziehungen", "Laufbahn"),
+        selected = tab,
+        onSelect = { tab = it },
+    )
+
     when (tab) {
         "Übersicht" -> {
-            FileLink("Aufenthalt", world.system(person.locationId).name, Glyphs.Public) { open(Detail(DetailKind.SYSTEM, person.locationId)) }
-            val wealth = world.accounts.find { it.id == person.accountId }?.balance?.credits
-            if (wealth != null) FileValue("Privatvermögen", "${number(wealth)} Credits")
-            SectionTitle("Organisationen und Dienstposten")
-            if (organizations.isEmpty()) Caption("Keine Organisationsmitgliedschaften.")
-            organizations.forEach { membership ->
-                val organization = world.organizationsById.getValue(membership.organizationId)
-                val rank = world.ranksById[membership.rankId]
-                FileLink(organization.name, rank?.name ?: "Mitglied", Glyphs.Hub) { open(Detail(DetailKind.ORGANIZATION, organization.id)) }
+            // Dynamic Condition / Vitals grid (visuell klar getrennt von Fähigkeiten!)
+            RepublicSectionHeader("Zustand & Befinden", "AKTUELLE VERFASSUNG")
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    VitalGaugeTile("Gesundheit", person.condition.health, Modifier.weight(1f), suffix = "%")
+                    VitalGaugeTile("Moral", person.condition.morale, Modifier.weight(1f), suffix = "%")
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    VitalGaugeTile("Stress", person.condition.stress, Modifier.weight(1f), inverted = true, suffix = "%")
+                    VitalGaugeTile("Zufriedenheit", person.condition.satisfaction, Modifier.weight(1f), suffix = "%")
+                }
             }
-            appointments.forEach { appointment ->
-                val position = world.positionsById.getValue(checkNotNull(appointment.positionId))
-                FileLink(position.name, "Seit ${galacticDate(appointment.startsHour)}", Glyphs.Badge) { open(Detail(DetailKind.POSITION, position.id)) }
+
+            // Dedicated Partnership card if active
+            if (partner != null) {
+                val pRel = world.relationshipsByPerson[person.id].orEmpty().find { it.to == partner.id }
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Eyebrow("PARTNERSCHAFT", Color(0xFFE09CC0))
+                        Icon(Glyphs.Heart, "Partnerschaft", Modifier.size(16.dp), tint = Color(0xFFE09CC0))
+                    }
+                    RepublicRow(
+                        title = partner.name,
+                        subtitle = buildString {
+                            append(partner.duty)
+                            if (pRel != null) append(" · Zuneigung ${pRel.affection} · Vertrauen ${pRel.trust}")
+                        },
+                        leading = {
+                            PersonPortrait(partner, null, 44, world.allegianceOf(partner), world.primaryRank(partner.id)?.track)
+                        },
+                        onClick = { open(Detail(DetailKind.PERSON, partner.id)) },
+                        trailing = { RowArrow() },
+                    )
+                }
             }
+
+            // Active Postings & Mandate
+            RepublicSectionHeader("Dienstposten & Mandat", "VERANTWORTUNG")
+            if (activePositions.isEmpty()) {
+                EmptyStatePanel(
+                    Glyphs.Badge,
+                    "Kein aktiver Dienstposten",
+                    if (isPlayer) "Bewirb dich über Organisationen auf offene Stellen, um Befehlsgewalt zu erlangen."
+                    else "Diese Person führt derzeit keinen formellen Dienstposten.",
+                )
+            } else {
+                activePositions.forEach { position ->
+                    val org = world.organizationsById.getValue(position.organizationId)
+                    val role = world.rolesById[position.roleId]
+                    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                        RepublicRow(
+                            title = position.name,
+                            subtitle = "${org.name} · ${positionKindLabel(position.kind)}" + if (position.coversChildren) " · inkl. untergeordnete Einheiten" else "",
+                            leading = { OrganizationEmblem(org, world, size = 40) },
+                            onClick = { open(Detail(DetailKind.POSITION, position.id)) },
+                            trailing = { RowArrow() },
+                        )
+                        if (role != null && role.permissions.isNotEmpty()) {
+                            Text(
+                                "Vollmachten: " + role.permissions.joinToString(" · ", transform = ::permissionLabel),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Republic.Muted,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Core Strengths preview
+            val topSkills = Skill.entries.sortedByDescending { person.skills[it] }.take(3)
+            RepublicSectionHeader(
+                "Herausragende Kompetenzen",
+                "STÄRKENPROFIL",
+                trailing = {
+                    TextButton(onClick = { tab = "Fähigkeiten" }) { Text("Alle 10") }
+                },
+            )
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                topSkills.forEachIndexed { idx, skill ->
+                    if (idx > 0) RepublicHairline()
+                    SkillBarRow(
+                        label = skill.label,
+                        value = person.skills[skill],
+                        detail = skillDescription(skill),
+                        accent = accent,
+                    )
+                }
+            }
+
+            // Location, Origin, Wealth & Goals
+            RepublicSectionHeader("Stammdaten & Zielsetzung", "AKTENNOTIZ")
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                if (location != null) {
+                    FileLink(location.name, "Aktueller Standort · ${location.region}", Glyphs.Public, Republic.Blue) {
+                        open(Detail(DetailKind.SYSTEM, location.id))
+                    }
+                    RepublicHairline()
+                }
+                val originSys = world.systemsById[person.origin]
+                if (originSys != null) {
+                    FileLink(originSys.name, "Herkunftswelt · ${originSys.region}", Glyphs.Orbit, Republic.Muted) {
+                        open(Detail(DetailKind.SYSTEM, originSys.id))
+                    }
+                }
+                val privateAccount = person.accountId?.let { id -> world.accounts.find { it.id == id } }
+                if (privateAccount != null) {
+                    RepublicHairline()
+                    RepublicRow(
+                        title = "${number(privateAccount.balance.credits)} Credits",
+                        subtitle = "Privatvermögen (getrennt vom Staats- und Organisationsbudget)",
+                        icon = Glyphs.Credits,
+                        tint = Republic.Mint,
+                    )
+                }
+                if (person.goals.isNotEmpty()) {
+                    RepublicHairline()
+                    Eyebrow("PERSÖNLICHE ZIELE", Republic.Muted)
+                    person.goals.sortedByDescending { it.weight }.forEach { goal ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(goalLabel(goal.kind), style = MaterialTheme.typography.bodyMedium, color = Republic.Paper)
+                            Text("Priorität ${goal.weight}", style = MaterialTheme.typography.labelMedium, color = Republic.Blue)
+                        }
+                    }
+                }
+            }
+
             if (world.rules.mode == GameMode.CREATIVE) {
-                var editing by rememberSaveable { mutableStateOf(false) }
-                if (!editing) {
-                    SecondaryAction("Stammdaten bearbeiten", { editing = true })
-                } else {
-                    var name by rememberSaveable { mutableStateOf(person.name) }
-                    var gender by rememberSaveable { mutableStateOf(person.gender) }
-                    var pronouns by rememberSaveable { mutableStateOf(person.pronouns) }
-                    OutlinedTextField(name, { name = it.take(40) }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true)
-                    OutlinedTextField(gender, { gender = it.take(24) }, Modifier.fillMaxWidth(), label = { Text("Geschlecht") }, singleLine = true)
-                    OutlinedTextField(pronouns, { pronouns = it.take(24) }, Modifier.fillMaxWidth(), label = { Text("Pronomen") }, singleLine = true)
-                    SecondaryAction("Stammdaten speichern", {
-                        model.submit { id, actor -> SocietyOrder.EditPerson(id, actor, person.id, name, pronouns, gender) }
-                    }, enabled = !model.busy && name.trim().length >= 2)
-                    SecondaryAction("Bearbeitung schließen", { editing = false })
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    Eyebrow("KREATIVMODUS · STAMMDATEN", Color(0xFFC5A3E8))
+                    OutlinedTextField(editName, { editName = it.take(40) }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true, shape = Republic.SmallCorner)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(editPronouns, { editPronouns = it.take(24) }, Modifier.weight(1f), label = { Text("Pronomen") }, singleLine = true, shape = Republic.SmallCorner)
+                        OutlinedTextField(editGender, { editGender = it.take(24) }, Modifier.weight(1f), label = { Text("Geschlecht") }, singleLine = true, shape = Republic.SmallCorner)
+                    }
+                    PrimaryAction("Stammdaten sichern", {
+                        model.submit { id, actor -> SocietyOrder.EditPerson(id, actor, person.id, editName, editPronouns, editGender) }
+                    }, Modifier.fillMaxWidth(), icon = Glyphs.Save, enabled = !model.busy && editName.trim().length >= 2)
                 }
             }
         }
-        "Werte" -> {
-            SectionTitle("Fähigkeiten")
-            Skill.entries.forEach { skill -> FileValue(skill.label, person.skills[skill].toString()) }
-            SectionTitle("Persönlichkeit")
-            listOf("Ehrgeiz", "Loyalität", "Empathie", "Mut", "Integrität", "Risikobereitschaft", "Durchsetzungsvermögen")
-                .zip(person.personality.values()).forEach { (name, value) -> FileValue(name, value.toString()) }
-            SectionTitle("Zustand")
-            val condition = person.condition
-            listOf(
-                "Gesundheit" to condition.health, "Moral" to condition.morale, "Stress" to condition.stress,
-                "Zufriedenheit" to condition.satisfaction, "Reputation" to condition.reputation, "Erfahrung" to condition.experience,
-            ).forEach { (name, value) -> FileValue(name, value.toString()) }
-            val goals = person.goals.sortedByDescending { it.weight }.joinToString(" · ") {
-                when (it.kind) {
-                    GoalKind.ADVANCE -> "Beruflich aufsteigen"
-                    GoalKind.TRAIN -> "Fähigkeiten ausbauen"
-                    GoalKind.CONNECTION -> "Kontakte pflegen"
+
+        "Fähigkeiten" -> {
+            if (!isPlayer) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Caption(if (compareWithPlayer) "Markierung zeigt deine eigenen Werte (${world.player.name})." else "Skala 0–100 · Werte ab 70 sind hervorgehoben.")
+                    CompactIconPill(
+                        icon = Glyphs.Compare,
+                        contentDescription = "Vergleich umschalten",
+                        label = if (compareWithPlayer) "Vergleich aktiv" else "Vergleichen",
+                        active = compareWithPlayer,
+                        onClick = { compareWithPlayer = !compareWithPlayer },
+                    )
                 }
+            } else {
+                Caption("Skala 0–100 · Werte ab 70 sind als besondere Stärken markiert.")
             }
-            if (goals.isNotEmpty()) Caption(goals)
-            if (self) {
-                SectionTitle("Dienstentwicklung")
-                val wait = person.lastTrainingHour?.let { 24 - (world.hour - it) } ?: 0L
-                if (wait > 0) Caption("Nächste Einheit in ${duration(wait)}.")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(Skill.LEADERSHIP, Skill.DIPLOMACY, Skill.ADMINISTRATION, Skill.DISCIPLINE).forEach { skill ->
-                        SecondaryAction(skill.label, {
-                            model.submit { id, actor -> SocietyOrder.Train(id, actor, skill) }
-                        }, enabled = wait == 0L)
+
+            val cmp = if (compareWithPlayer && !isPlayer) world.player.skills else null
+            val skillGroups = listOf(
+                Triple("Kommando & Gefecht", "MILITÄRISCHE FÜHRUNG", listOf(Skill.LEADERSHIP, Skill.STRATEGY, Skill.TACTICS, Skill.COMBAT)),
+                Triple("Politik, Diplomatie & Wirtschaft", "EINFLUSS & RESSOURCEN", listOf(Skill.DIPLOMACY, Skill.POLITICS, Skill.ECONOMICS)),
+                Triple("Stab, Analyse & Disziplin", "ORGANISATION & VERLÄSSLICHKEIT", listOf(Skill.ADMINISTRATION, Skill.INTELLIGENCE, Skill.DISCIPLINE)),
+            )
+
+            skillGroups.forEach { (title, eyebrow, skills) ->
+                RepublicSectionHeader(title, eyebrow)
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    skills.forEachIndexed { index, skill ->
+                        if (index > 0) RepublicHairline()
+                        SkillBarRow(
+                            label = skill.label,
+                            value = person.skills[skill],
+                            detail = skillDescription(skill),
+                            comparisonValue = cmp?.get(skill),
+                            accent = accent,
+                        )
                     }
                 }
             }
+
+            // Personality clearly separated from skills
+            RepublicSectionHeader("Persönlichkeitsprofil", "CHARAKTERMERKMALE")
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                val traits = listOf(
+                    "Ehrgeiz" to person.personality.ambition,
+                    "Loyalität" to person.personality.loyalty,
+                    "Empathie" to person.personality.empathy,
+                    "Mut" to person.personality.courage,
+                    "Integrität" to person.personality.integrity,
+                    "Risikobereitschaft" to person.personality.risk,
+                    "Durchsetzungsvermögen" to person.personality.assertiveness,
+                )
+                traits.forEachIndexed { idx, (label, value) ->
+                    if (idx > 0) RepublicHairline()
+                    SkillBarRow(
+                        label = label,
+                        value = value,
+                        accent = Republic.Amber,
+                        highlightThreshold = 75,
+                    )
+                }
+            }
+
+            // Player Training / Development
+            if (isPlayer) {
+                val cooldownLeft = person.lastTrainingHour?.let { (it + 24 - world.hour).coerceAtLeast(0L) } ?: 0L
+                val willRest = person.condition.stress > 60 || person.skills[selectedSkill] == 100
+                val tooInjured = person.condition.health < 40
+                RepublicSectionHeader("Dienstentwicklung", "AUSBILDUNG & ERHOLUNG")
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    Caption(
+                        when {
+                            tooInjured -> "Gesundheit unter 40 % – Weiterbildung ist derzeit gesperrt."
+                            willRest -> "Bei Stress über 60 % oder Maximalwert bewirkt die Einheit automatisch Erholungszeit (-16 Stress)."
+                            else -> "Steigert ${selectedSkill.label}, Erfahrung und dienstliche Leistung (+${if (person.skills[Skill.DISCIPLINE] >= 60) 2 else 1}). Abklingzeit: 24 Std."
+                        },
+                    )
+                    Box {
+                        SecondaryAction(
+                            label = "Schwerpunkt · ${selectedSkill.label} (${person.skills[selectedSkill]})",
+                            onClick = { showSkillMenu = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            icon = Glyphs.TrendingUp,
+                        )
+                        DropdownMenu(showSkillMenu, { showSkillMenu = false }, containerColor = Republic.Raised) {
+                            Skill.entries.forEach { skill ->
+                                DropdownMenuItem(
+                                    text = { Text("${skill.label} (${person.skills[skill]}/100)", color = Republic.Paper) },
+                                    onClick = { selectedSkill = skill; showSkillMenu = false },
+                                )
+                            }
+                        }
+                    }
+                    PrimaryAction(
+                        label = when {
+                            cooldownLeft > 0L -> "Wartezeit: ${duration(cooldownLeft)}"
+                            willRest -> "Erholungszeit nehmen"
+                            else -> "${selectedSkill.label} trainieren"
+                        },
+                        onClick = { model.submit { id, actor -> SocietyOrder.Train(id, actor, selectedSkill) } },
+                        modifier = Modifier.fillMaxWidth().testTag("train_skill"),
+                        icon = Glyphs.Check,
+                        enabled = !model.busy && cooldownLeft == 0L && !tooInjured,
+                    )
+                }
+            }
         }
+
         "Beziehungen" -> {
-            val relationships = world.relationshipsByPerson[person.id].orEmpty()
-            if (relationships.isEmpty()) Caption("In dieser Akte sind noch keine Kontakte vermerkt.")
-            relationships.sortedByDescending { it.trust }.take(30).forEach { relationship ->
-                val contact = world.peopleById.getValue(relationship.to)
-                FileLink(contact.name, relationship.types.joinToString(" · ") { it.label() }.ifBlank { "Kontakt" }, Glyphs.Badge) {
-                    open(Detail(DetailKind.PERSON, contact.id))
+            if (!isPlayer) {
+                val own = outgoingToPerson
+                val theirs = incomingFromPerson
+                val cooldownLeft = own?.let { (it.cooldownUntil - world.hour).coerceAtLeast(0L) } ?: 0L
+                RepublicSectionHeader("Verhältnis zu dir", "GERICHTETE BEZIEHUNG")
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    val badges = buildList {
+                        val personal = (own?.types.orEmpty() + theirs?.types.orEmpty()).filterNot { it == RelationshipType.COLLEAGUE || it == RelationshipType.SUPERVISOR }
+                        val professional = (own?.types.orEmpty() + theirs?.types.orEmpty()).filter { it == RelationshipType.COLLEAGUE || it == RelationshipType.SUPERVISOR }
+                        personal.distinct().forEach { add(relationshipTypeLabel(it) to Color(0xFFE09CC0)) }
+                        professional.distinct().forEach { add(relationshipTypeLabel(it) to Republic.Blue) }
+                    }
+                    if (badges.isEmpty()) {
+                        Caption("Noch keine direkte Beziehung hinterlegt. Nimm Kontakt auf, um eine Verbindung aufzubauen.")
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            badges.take(3).forEach { (label, color) -> StatusBadge(label, color) }
+                        }
+                    }
+                    RelationshipAxisBar("Vertrauen", own?.trust ?: 0, theirs?.trust ?: 0, Republic.Blue)
+                    RelationshipAxisBar("Sympathie", own?.sympathy ?: 0, theirs?.sympathy ?: 0, Republic.Mint)
+                    RelationshipAxisBar("Respekt", own?.respect ?: 0, theirs?.respect ?: 0, Color(0xFF93A8E8))
+                    RelationshipAxisBar("Loyalität", own?.loyalty ?: 0, theirs?.loyalty ?: 0, Republic.Amber)
+                    RelationshipAxisBar("Zuneigung", own?.affection ?: 0, theirs?.affection ?: 0, Color(0xFFE09CC0))
+                    RelationshipAxisBar("Rivalität", own?.rivalry ?: 0, theirs?.rivalry ?: 0, Republic.Red)
+
+                    if (cooldownLeft > 0L) {
+                        Caption("Nächste Interaktion möglich in ${duration(cooldownLeft)}.", color = Republic.Amber)
+                    }
+                    PrimaryAction(
+                        label = if (cooldownLeft > 0L) "Interaktionen ansehen (${duration(cooldownLeft)})" else "Interaktion wählen",
+                        onClick = { showInteractionSheet = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        icon = Glyphs.Handshake,
+                    )
                 }
             }
-            if (!self) {
-                SectionTitle("Interaktionen")
-                val own = world.relationshipsByPerson[world.playerId].orEmpty().find { it.to == person.id }
-                val theirs = relationships.find { it.to == world.playerId }
-                if (theirs != null) {
-                    Caption("Vertrauen ${theirs.trust} · Sympathie ${theirs.sympathy} · Respekt ${theirs.respect}")
-                    Caption("Loyalität ${theirs.loyalty} · Zuneigung ${theirs.affection} · Rivalität ${theirs.rivalry}")
-                }
-                val cooldown = maxOf(own?.cooldownUntil ?: 0, theirs?.cooldownUntil ?: 0) - world.hour
-                if (cooldown > 0) Caption("Erneuter Kontakt in ${duration(cooldown)}.")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Interaction.entries.forEach { interaction ->
-                        SecondaryAction(interaction.label, {
-                            model.submit { id, actor -> SocietyOrder.Interact(id, actor, person.id, interaction) }
-                        }, enabled = cooldown <= 0)
+
+            if (partner != null) {
+                val pRel = world.relationshipsByPerson[person.id].orEmpty().find { it.to == partner.id }
+                val reverseRel = world.relationshipsByPerson[partner.id].orEmpty().find { it.to == person.id }
+                RepublicSectionHeader("Partnerschaft", "PERSÖNLICHE BINDUNG")
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    RepublicRow(
+                        title = partner.name,
+                        subtitle = "${partner.duty} · ${world.systemsById[partner.locationId]?.name.orEmpty()}",
+                        leading = { PersonPortrait(partner, null, 48, world.allegianceOf(partner), world.primaryRank(partner.id)?.track) },
+                        onClick = { open(Detail(DetailKind.PERSON, partner.id)) },
+                        trailing = { RowArrow() },
+                    )
+                    if (pRel != null || reverseRel != null) {
+                        RelationshipAxisBar("Zuneigung", pRel?.affection ?: 0, reverseRel?.affection ?: 0, Color(0xFFE09CC0))
+                        RelationshipAxisBar("Vertrauen", pRel?.trust ?: 0, reverseRel?.trust ?: 0, Republic.Blue)
                     }
                 }
-                world.organizations.filter {
-                    world.hasAuthority(world.playerId, it.id, Permission.ADMIT_MEMBER) &&
-                        organizations.none { membership -> membership.organizationId == it.id }
-                }.forEach { organization ->
-                    SecondaryAction("Aufnahme bei ${organization.name} anbieten", {
-                        model.submit { id, actor -> SocietyOrder.Admit(id, actor, person.id, organization.id) }
-                    })
+            }
+
+            val contacts = world.relationshipsByPerson[person.id].orEmpty()
+                .sortedByDescending { it.trust + it.sympathy + it.respect + it.affection }
+            RepublicSectionHeader("Kontakte & Netzwerk", "${contacts.size} VERBINDUNGEN")
+            if (contacts.isEmpty()) {
+                EmptyStatePanel(
+                    Glyphs.Handshake,
+                    "Keine eingetragenen Beziehungen",
+                    "Öffne Personalakten aus deiner Organisation oder demselben System, um Kontakt aufzunehmen.",
+                )
+            } else {
+                contacts.forEach { rel ->
+                    val other = world.peopleById[rel.to] ?: return@forEach
+                    val reverse = world.relationshipsByPerson[other.id].orEmpty().find { it.to == person.id }
+                    val otherOrg = world.primaryMembership(other.id)?.let { world.organizationsById[it.organizationId]?.name }
+                    val personalLabels = rel.types.filterNot { it == RelationshipType.COLLEAGUE || it == RelationshipType.SUPERVISOR }.map(::relationshipTypeLabel)
+                    val workLabels = rel.types.filter { it == RelationshipType.COLLEAGUE || it == RelationshipType.SUPERVISOR }.map(::relationshipTypeLabel)
+                    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                        RepublicRow(
+                            title = other.name,
+                            subtitle = listOfNotNull(otherOrg, other.duty).joinToString(" · "),
+                            leading = {
+                                PersonPortrait(other, null, 44, world.allegianceOf(other), world.primaryRank(other.id)?.track)
+                            },
+                            onClick = { open(Detail(DetailKind.PERSON, other.id)) },
+                            trailing = { RowArrow() },
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            personalLabels.take(2).forEach { StatusBadge(it, Color(0xFFE09CC0)) }
+                            workLabels.take(1).forEach { StatusBadge(it, Republic.Blue) }
+                        }
+                        CompactMetricStrip(
+                            listOf(
+                                Triple("VERTRAUEN", "${rel.trust} / ${reverse?.trust ?: 0}", Republic.Blue),
+                                Triple("RESPEKT", "${rel.respect} / ${reverse?.respect ?: 0}", Republic.Mint),
+                                Triple("SYMPATHIE", "${rel.sympathy} / ${reverse?.sympathy ?: 0}", Republic.Paper),
+                            ),
+                        )
+                    }
                 }
             }
         }
+
         "Laufbahn" -> {
-            SectionTitle("Dienstverlauf")
-            organizations.forEach {
-                FileValue(world.organizationsById.getValue(it.organizationId).name,
-                    "${duration(world.hour - it.joinedHour)} Dienstzeit · Bewertung ${it.assessment}")
+            // Career Header & Service Summary
+            val serviceDays = primaryMembership?.let { ((world.hour - it.joinedHour) / GalacticCalendar.DAY).coerceAtLeast(0L) } ?: 0L
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Eyebrow("DIENSTGRAD", trackAccent(primaryRank?.track))
+                    if (primaryRank != null) {
+                        RankPlaque(primaryRank.level, trackAccent(primaryRank.track), primaryRank.name, compact = true)
+                    }
+                }
+                Text(
+                    primaryRank?.let { "${trackLabel(it.track)} · Stufe ${it.level}" } ?: "Ohne formellen Dienstgrad",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Republic.Paper,
+                )
+                CompactMetricStrip(
+                    listOf(
+                        Triple("DIENSTZEIT", "$serviceDays Tg.", Republic.Paper),
+                        Triple("ERFAHRUNG", person.condition.experience.toString(), Republic.Blue),
+                        Triple("LEISTUNG", primaryMembership?.assessment?.toString() ?: "—", Republic.Mint),
+                    ),
+                )
             }
-            val history = world.chronicle.searchable().filter { person.id in it.people }
-            if (history.isEmpty()) Caption("Noch keine Laufbahnereignisse.")
-            history.take(30).forEach { EventLink(it, open) }
-            if (person.memories.isNotEmpty()) {
-                SectionTitle("Erinnerungen")
-                person.memories.asReversed().forEach {
-                    val other = world.peopleById[it.otherId]?.name.orEmpty()
-                    FileValue(it.event.label, listOf(galacticDate(it.hour), other).filter(String::isNotBlank).joinToString(" · "))
+
+            // Rank vs. Position vs. Command Authority distinction
+            val directPermissions = activeAppointments.flatMap { world.rolesById[it.roleId]?.permissions.orEmpty() }.toSet()
+            val delegated = world.delegations.filter { it.granteeId == person.id && world.hour in it.startsHour until it.endsHour }
+            RepublicSectionHeader("Rang, Posten & Befehlsgewalt", "KOMPETENZTRENNUNG")
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                Caption("Dienstgrad bestimmt die Beförderungsreife, der Dienstposten verleiht das Mandat und Vollmachten regeln konkrete Befehle.")
+                RepublicHairline()
+                Text(
+                    "Aktive Befugnisse: " + if (directPermissions.isEmpty()) "Keine operativen Befehlsrechte"
+                    else directPermissions.joinToString(" · ", transform = ::permissionLabel),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (directPermissions.isEmpty()) Republic.Muted else Republic.Mint,
+                )
+                if (delegated.isNotEmpty()) {
+                    Text(
+                        "Übertragene Vollmachten: " + delegated.joinToString(" · ") {
+                            "${permissionLabel(it.permission)} (bis ${timestamp(it.endsHour)})"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Republic.Blue,
+                    )
+                }
+            }
+
+            // Promotion Prerequisites Checklist for Next Rank
+            if (primaryRank != null && primaryMembership != null) {
+                val nextRank = world.ranks.find { it.track == primaryRank.track && it.level == primaryRank.level + 1 }
+                if (nextRank != null) {
+                    val heldHours = (world.hour - primaryMembership.joinedHour).coerceAtLeast(0L)
+                    val matchingOpenPositions = world.positions.filter { pos ->
+                        pos.requiredRankId == nextRank.id && pos.id !in world.appointmentsByPosition
+                    }
+                    val recCount = world.recommendations.count { rec ->
+                        rec.candidateId == person.id && world.positionsById[rec.positionId]?.requiredRankId == nextRank.id
+                    }
+                    RepublicSectionHeader("Voraussetzungen · ${nextRank.name}", "NÄCHSTER DIENSTGRAD")
+                    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                        if (world.rules.freeAppointments) {
+                            StatusBadge("Kreativmodus: Freie Ernennungen aktiv", Color(0xFFC5A3E8))
+                        }
+                        RequirementCheckRow(
+                            label = "Dienstzeit",
+                            detail = "${duration(heldHours)} von ${duration(nextRank.serviceHours)}",
+                            met = world.rules.freeAppointments || heldHours >= nextRank.serviceHours,
+                        )
+                        RequirementCheckRow(
+                            label = "Erfahrung",
+                            detail = "${person.condition.experience} von ${nextRank.experience} Punkten",
+                            met = world.rules.freeAppointments || person.condition.experience >= nextRank.experience,
+                        )
+                        RequirementCheckRow(
+                            label = "Dienstliche Leistung",
+                            detail = "${primaryMembership.assessment} von ${nextRank.assessment} Punkten",
+                            met = world.rules.freeAppointments || primaryMembership.assessment >= nextRank.assessment,
+                        )
+                        if (nextRank.recommendations > 0) {
+                            RequirementCheckRow(
+                                label = "Empfehlungen",
+                                detail = "$recCount von ${nextRank.recommendations} erforderlich",
+                                met = world.rules.freeAppointments || recCount >= nextRank.recommendations,
+                            )
+                        }
+                        if (matchingOpenPositions.isNotEmpty()) {
+                            RepublicHairline()
+                            Eyebrow("OFFENE STELLEN FÜR ${nextRank.name.uppercase()}", Republic.Blue)
+                            matchingOpenPositions.take(3).forEach { pos ->
+                                val org = world.organizationsById.getValue(pos.organizationId)
+                                FileLink(pos.name, org.name, Glyphs.Award, Republic.Blue) {
+                                    open(Detail(DetailKind.POSITION, pos.id))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Superiors & Subordinates
+            val superiorPeople = activePositions.mapNotNull { pos ->
+                world.organizationsById[pos.organizationId]?.parentId
+            }.flatMap { parentOrgId ->
+                world.positions.filter { it.organizationId == parentOrgId && it.kind == PositionKind.LEAD }
+                    .mapNotNull { world.appointmentsByPosition[it.id]?.personId }
+            }.distinct().filter { it != person.id }.mapNotNull { world.peopleById[it] }
+
+            val subordinatePeople = activePositions.filter { it.kind == PositionKind.LEAD || it.coversChildren }
+                .flatMap { pos ->
+                    world.organizations.filter { it.parentId == pos.organizationId || it.id == pos.organizationId }
+                        .flatMap { org ->
+                            world.positions.filter { it.organizationId == org.id && it.id != pos.id }
+                                .mapNotNull { world.appointmentsByPosition[it.id]?.personId }
+                        }
+                }.distinct().filter { it != person.id }.mapNotNull { world.peopleById[it] }
+
+            if (superiorPeople.isNotEmpty() || subordinatePeople.isNotEmpty()) {
+                RepublicSectionHeader("Befehlskette", "VORGESETZTE & UNTERGEBENE")
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    if (superiorPeople.isNotEmpty()) {
+                        Eyebrow("VORGESETZTE", Republic.Muted)
+                        superiorPeople.take(4).forEach { sup ->
+                            PersonCompactLink(world, sup, open)
+                        }
+                    }
+                    if (superiorPeople.isNotEmpty() && subordinatePeople.isNotEmpty()) RepublicHairline()
+                    if (subordinatePeople.isNotEmpty()) {
+                        Eyebrow("UNTERSTELLTE FÜHRUNGSKRÄFTE (${subordinatePeople.size})", Republic.Muted)
+                        subordinatePeople.take(6).forEach { sub ->
+                            PersonCompactLink(world, sub, open)
+                        }
+                    }
+                }
+            }
+
+            // Open Applications
+            val openApps = world.applications.filter { it.personId == person.id }
+            if (openApps.isNotEmpty()) {
+                RepublicSectionHeader("Laufende Bewerbungen", "${openApps.size} AKTIV")
+                openApps.forEach { app ->
+                    val pos = world.positionsById[app.positionId] ?: return@forEach
+                    val org = world.organizationsById[pos.organizationId]
+                    FileLink(pos.name, "${org?.name.orEmpty()} · eingereicht ${timestamp(app.hour)}", Glyphs.Badge, Republic.Amber) {
+                        open(Detail(DetailKind.POSITION, pos.id))
+                    }
+                }
+            }
+
+            // Interactive Career Timeline
+            val careerEvents = world.chronicle.searchable().filter { person.id in it.people }.take(15)
+            RepublicSectionHeader("Karrierechronik", "${careerEvents.size} EINTRÄGE")
+            if (careerEvents.isEmpty()) {
+                EmptyStatePanel(
+                    Glyphs.History,
+                    "Noch keine Laufbahneinträge",
+                    "Bewerbungen, Ernennungen, Beförderungen und Weiterbildungen erscheinen chronologisch in dieser Zeitleiste.",
+                )
+            } else {
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    careerEvents.forEachIndexed { idx, event ->
+                        TimelineEntryRow(
+                            date = galacticDate(event.hour),
+                            category = event.kind.label,
+                            categoryColor = eventKindColor(event.kind),
+                            title = event.effect,
+                            subtitle = event.cause,
+                            isLast = idx == careerEvents.lastIndex,
+                            onClick = { open(Detail(DetailKind.EVENT, event.id)) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // Contextual Relationship Interaction Bottom Sheet (single-layer, never nested!)
+    if (showInteractionSheet && !isPlayer) {
+        val own = outgoingToPerson
+        val theirs = incomingFromPerson
+        val cooldownLeft = own?.let { (it.cooldownUntil - world.hour).coerceAtLeast(0L) } ?: 0L
+        val sameLocation = world.player.locationId == person.locationId
+        val hasContact = own != null
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showInteractionSheet = false },
+            sheetState = sheetState,
+            containerColor = Republic.Base,
+        ) {
+            SheetColumn {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PersonPortrait(person, null, 46, allegiance, primaryRank?.track)
+                    Column(Modifier.weight(1f)) {
+                        Eyebrow("INTERAKTION", accent)
+                        Text(person.name, style = MaterialTheme.typography.headlineSmall, color = Republic.Paper)
+                        Caption(if (sameLocation) "Gemeinsamer Standort: ${location?.name.orEmpty()}" else "Standort: ${location?.name.orEmpty()} (anderes System)")
+                    }
+                }
+                if (cooldownLeft > 0L) {
+                    StatusBadge("Abklingzeit aktiv: ${duration(cooldownLeft)}", Republic.Amber)
+                }
+                Interaction.entries.forEach { interaction ->
+                    val lockReason = interactionLockReason(interaction, cooldownLeft, sameLocation, hasContact, own, theirs)
+                    val enabled = !model.busy && lockReason == null
+                    RepublicPanel(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = enabled) {
+                                model.submit { id, actor -> SocietyOrder.Interact(id, actor, person.id, interaction) }
+                                showInteractionSheet = false
+                            },
+                        color = if (enabled) Republic.Raised else Republic.Oled.copy(alpha = 0.5f),
+                        padding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(interaction.label, style = MaterialTheme.typography.titleSmall, color = if (enabled) Republic.Paper else Republic.Subtle)
+                            Text("Abklingzeit ${duration(interaction.cooldown)}", style = MaterialTheme.typography.labelSmall, color = Republic.Muted)
+                        }
+                        Text(
+                            lockReason ?: interactionDescription(interaction),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (lockReason != null) Republic.Amber else Republic.Muted,
+                        )
+                    }
                 }
             }
         }
@@ -163,96 +773,538 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
 @Composable
 internal fun OrganizationDirectory(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    var name by rememberSaveable { mutableStateOf("") }
-    ViewHeading("Organisationen", "Hierarchien, Mitglieder und Zuständigkeiten")
-    OutlinedTextField(query, { query = it.take(60) }, Modifier.fillMaxWidth(), label = { Text("Organisation suchen") }, singleLine = true)
-    val selections = world.organizations.filter { it.name.contains(query.trim(), true) }.sortedBy { it.name }
-    if (selections.isEmpty()) Caption("Keine Organisation gefunden.")
-    selections.forEach { organization ->
-        val parent = world.organizationsById[organization.parentId]?.name
-        val members = world.memberships.count { it.organizationId == organization.id }
-        FileLink(organization.name, listOfNotNull(parent, "$members Mitglieder").joinToString(" · "), Glyphs.Hub) {
-            open(Detail(DetailKind.ORGANIZATION, organization.id))
+    var viewMode by rememberSaveable { mutableStateOf("Hierarchie") }
+    var showFoundForm by rememberSaveable { mutableStateOf(false) }
+    var newName by rememberSaveable { mutableStateOf("") }
+    // Default expanded: show full command hierarchy down to fleet formations (each branch remains collapsible)
+    val defaultExpanded = remember(world.organizations) {
+        world.organizations.map { it.id.value }.toSet()
+    }
+    var expandedIds by rememberSaveable { mutableStateOf(defaultExpanded.toList()) }
+    val expandedSet = expandedIds.toSet()
+
+    fun toggleExpanded(id: EntityId) {
+        expandedIds = if (id.value in expandedSet) expandedIds - id.value else expandedIds + id.value
+    }
+
+    val openVacanciesTotal = world.positions.count { it.id !in world.appointmentsByPosition }
+    val canFound = CareerRules.canFound(world, world.playerId)
+    val childrenByParent = remember(world.organizations) { world.organizations.groupBy { it.parentId } }
+
+    CompactMetricStrip(
+        listOf(
+            Triple("ORGS", world.organizations.size.toString(), Republic.Blue),
+            Triple("OFFEN", openVacanciesTotal.toString(), if (openVacanciesTotal > 0) Republic.Amber else Republic.Mint),
+            Triple("PERSONAL", world.people.size.toString(), Republic.Paper),
+        ),
+    )
+
+    ScrollableTabs(
+        options = listOf("Hierarchie", "Alle Organisationen"),
+        selected = viewMode,
+        onSelect = { viewMode = it },
+    )
+
+    OutlinedTextField(
+        value = query,
+        onValueChange = { query = it.take(48) },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Organisation suchen") },
+        leadingIcon = { Icon(Glyphs.Search, null, tint = Republic.Muted) },
+        trailingIcon = if (query.isNotEmpty()) {
+            { IconButton({ query = "" }) { Icon(Glyphs.Close, "Leeren", Modifier.size(18.dp)) } }
+        } else null,
+        singleLine = true,
+        shape = Republic.SmallCorner,
+    )
+
+    if (query.isNotBlank() || viewMode == "Alle Organisationen") {
+        val matches = world.organizations.filter {
+            query.isBlank() || it.name.contains(query.trim(), true) || it.description.contains(query.trim(), true)
+        }
+        if (matches.isEmpty()) {
+            EmptyStatePanel(Glyphs.AccountTree, "Keine Organisation gefunden", "Passe den Suchbegriff an.")
+        } else {
+            matches.forEach { org ->
+                OrganizationListRow(world, org, depth = 0, hasChildren = false, expanded = false, onToggle = {}, open = open)
+            }
+        }
+    } else {
+        // Interactive expandable hierarchical organization tree
+        val roots = childrenByParent[null].orEmpty()
+        RepublicSectionHeader("Befehls- & Organisationsstruktur", "AUFKLAPPBARE HIERARCHIE")
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
+            roots.forEachIndexed { idx, root ->
+                if (idx > 0) RepublicHairline(Modifier.padding(vertical = 4.dp))
+                OrganizationTreeBranch(
+                    world = world,
+                    org = root,
+                    depth = 0,
+                    childrenByParent = childrenByParent,
+                    expandedSet = expandedSet,
+                    onToggle = ::toggleExpanded,
+                    open = open,
+                )
+            }
         }
     }
-    if (CareerRules.canFound(world, world.playerId)) {
-        SectionTitle("Organisation gründen")
-        val cost = if (world.rules.unlimitedResources) "Kostenfrei" else "${number(CareerRules.FOUNDING_CREDITS)} Credits aus dem Privatkonto"
-        Caption(cost)
-        OutlinedTextField(name, { name = it.take(48) }, Modifier.fillMaxWidth(), label = { Text("Organisationsname") }, singleLine = true)
-        PrimaryAction("Organisation gründen", {
-            model.submit { id, actor -> SocietyOrder.Found(id, actor, name) }
-        }, enabled = !model.busy && name.trim().length >= 3)
+
+    // Found new organization (ownership & leadership strictly separated)
+    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable { showFoundForm = !showFoundForm },
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Eyebrow("EIGENGRÜNDUNG", Republic.Blue)
+                Text("Eigene Organisation gründen", style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+            }
+            Icon(
+                if (showFoundForm) Glyphs.ExpandLess else Glyphs.ExpandMore,
+                null,
+                tint = Republic.Muted,
+            )
+        }
+        AnimatedVisibility(showFoundForm) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Caption(
+                    if (canFound) "Erfordert ${number(CareerRules.FOUNDING_CREDITS)} Credits. Eigentum und operative Führung bleiben getrennt verwaltbar."
+                    else "Für eine Gründung fehlt ein aktives Mandat zur Organisationsgründung oder Kreativmodus-Freigabe.",
+                    color = if (canFound) Republic.Muted else Republic.Amber,
+                )
+                OutlinedTextField(
+                    value = newName,
+                    onValueChange = { newName = it.take(48) },
+                    modifier = Modifier.fillMaxWidth().testTag("found_organization_name"),
+                    label = { Text("Name der neuen Organisation") },
+                    singleLine = true,
+                    shape = Republic.SmallCorner,
+                )
+                PrimaryAction(
+                    label = "Gründen (${number(CareerRules.FOUNDING_CREDITS)} Cr)",
+                    onClick = {
+                        model.submit { id, actor -> SocietyOrder.Found(id, actor, newName) }
+                        newName = ""
+                        showFoundForm = false
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("found_organization_confirm"),
+                    icon = Glyphs.Add,
+                    enabled = !model.busy && canFound && newName.trim().length >= 3,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OrganizationTreeBranch(
+    world: WorldState,
+    org: Organization,
+    depth: Int,
+    childrenByParent: Map<EntityId?, List<Organization>>,
+    expandedSet: Set<String>,
+    onToggle: (EntityId) -> Unit,
+    open: (Detail) -> Unit,
+) {
+    val children = childrenByParent[org.id].orEmpty()
+    val expanded = org.id.value in expandedSet
+    OrganizationListRow(
+        world = world,
+        org = org,
+        depth = depth,
+        hasChildren = children.isNotEmpty(),
+        expanded = expanded,
+        onToggle = { onToggle(org.id) },
+        open = open,
+    )
+    if (expanded && children.isNotEmpty()) {
+        children.forEach { child ->
+            OrganizationTreeBranch(world, child, depth + 1, childrenByParent, expandedSet, onToggle, open)
+        }
+    }
+}
+
+@Composable
+private fun OrganizationListRow(
+    world: WorldState,
+    org: Organization,
+    depth: Int,
+    hasChildren: Boolean,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    open: (Detail) -> Unit,
+) {
+    val members = world.memberships.count { it.organizationId == org.id }
+    val positions = world.positions.filter { it.organizationId == org.id }
+    val openPositions = positions.count { it.id !in world.appointmentsByPosition }
+    val lead = positions.firstOrNull { it.kind == PositionKind.LEAD }?.let { world.appointmentsByPosition[it.id]?.personId }?.let { world.peopleById[it] }
+    val indent = (depth * 14).dp.coerceAtMost(42.dp)
+    val accent = organizationAccent(org, world)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = indent)
+            .clip(Republic.SmallCorner)
+            .clickable(role = Role.Button) { open(Detail(DetailKind.ORGANIZATION, org.id)) }
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (depth > 0) {
+            Box(Modifier.width(2.dp).height(26.dp).background(accent.copy(alpha = 0.45f), Republic.Pill))
+        }
+        OrganizationEmblem(org, world, size = if (depth == 0) 40 else 34)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                org.name,
+                style = if (depth == 0) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+                color = Republic.Paper,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                buildString {
+                    append("$members Mitgl.")
+                    if (openPositions > 0) append(" · $openPositions offen")
+                    if (lead != null) append(" · ${lead.name}")
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (openPositions > 0) Republic.Amber else Republic.Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (hasChildren) {
+            IconButton(
+                onClick = onToggle,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(
+                    if (expanded) Glyphs.ExpandLess else Glyphs.ExpandMore,
+                    if (expanded) "Unterorganisationen einklappen" else "Unterorganisationen aufklappen",
+                    Modifier.size(18.dp),
+                    tint = Republic.Muted,
+                )
+            }
+        } else {
+            RowArrow()
+        }
     }
 }
 
 @Composable
 internal fun OrganizationFile(world: WorldState, organization: Organization, model: CampaignViewModel, open: (Detail) -> Unit) {
-    var tab by rememberSaveable { mutableStateOf("Übersicht") }
-    var positionName by rememberSaveable { mutableStateOf("") }
-    var kind by rememberSaveable { mutableStateOf(PositionKind.STAFF) }
+    var tab by rememberSaveable(organization.id.value) { mutableStateOf("Übersicht") }
+    var memberQuery by rememberSaveable(organization.id.value) { mutableStateOf("") }
+    var postName by rememberSaveable(organization.id.value) { mutableStateOf("") }
+    var postKind by rememberSaveable(organization.id.value) { mutableStateOf(PositionKind.STAFF) }
+    var rename by rememberSaveable(organization.id.value) { mutableStateOf(organization.name) }
+
     val members = world.memberships.filter { it.organizationId == organization.id }
     val positions = world.positions.filter { it.organizationId == organization.id }
-    ViewHeading(organization.name, organization.description)
-    FilterLine(listOf("Übersicht", "Dienstposten", "Mitglieder", "Verlauf"), tab) { tab = it }
+    val openVacancies = positions.count { it.id !in world.appointmentsByPosition }
+    val children = world.organizations.filter { it.parentId == organization.id }
+    val parent = organization.parentId?.let { world.organizationsById[it] }
+    val orgAccount = organization.accountId?.let { id -> world.accounts.find { it.id == id } }
+    val orgFleets = world.fleets.filter { it.organizationId == organization.id }
+    val orgFacilities = world.facilities.filter { it.organizationId == organization.id }
+    val canAppoint = world.hasAuthority(world.playerId, organization.id, Permission.APPOINT)
+    val canAdmit = world.hasAuthority(world.playerId, organization.id, Permission.ADMIT_MEMBER)
+    val canGrant = world.hasMandate(world.playerId, organization.id, Permission.GRANT_MANDATE)
+    val accent = organizationAccent(organization, world)
+
+    OrganizationBanner(organization, world, openVacancies)
+
+    CompactMetricStrip(
+        listOf(
+            Triple("MITGLIEDER", members.size.toString(), Republic.Paper),
+            Triple("POSTEN", "${positions.size - openVacancies}/${positions.size}", if (openVacancies > 0) Republic.Amber else Republic.Mint),
+            Triple(
+                if (orgAccount != null) "MITTEL" else "EINHEITEN",
+                if (orgAccount != null) "${number(orgAccount.balance.credits)} Cr" else children.size.toString(),
+                accent,
+            ),
+        ),
+    )
+
+    ScrollableTabs(
+        options = listOf("Übersicht", "Hierarchie", "Dienstposten", "Mitglieder", "Verlauf"),
+        selected = tab,
+        onSelect = { tab = it },
+    )
+
     when (tab) {
         "Übersicht" -> {
-            world.organizationsById[organization.parentId]?.let { parent ->
-                FileLink(parent.name, "Übergeordnete Organisation", Glyphs.Hub) { open(Detail(DetailKind.ORGANIZATION, parent.id)) }
+            Caption(organization.description)
+
+            // Leadership & Deputies (supports multiple co-leaders!)
+            val leadershipPosts = positions.filter { it.kind == PositionKind.LEAD || it.kind == PositionKind.DEPUTY }
+            RepublicSectionHeader("Führung & Stellvertretung", "KOMMANDOSPITZE")
+            if (leadershipPosts.isEmpty()) {
+                EmptyStatePanel(Glyphs.Badge, "Keine Führungsstellen definiert", "In dieser Organisation sind aktuell keine Leitungsstellen eingetragen.")
+            } else {
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    leadershipPosts.forEachIndexed { idx, post ->
+                        if (idx > 0) RepublicHairline()
+                        val holder = world.appointmentsByPosition[post.id]?.let { world.peopleById[it.personId] }
+                        if (holder != null) {
+                            RepublicRow(
+                                title = holder.name,
+                                subtitle = "${post.name} · ${positionKindLabel(post.kind)}",
+                                leading = {
+                                    PersonPortrait(holder, null, 44, world.allegianceOf(holder), world.primaryRank(holder.id)?.track)
+                                },
+                                onClick = { open(Detail(DetailKind.PERSON, holder.id)) },
+                                trailing = { RowArrow() },
+                            )
+                        } else {
+                            FileLink(post.name, "${positionKindLabel(post.kind)} · Vakant", Glyphs.WarningAmber, Republic.Amber) {
+                                open(Detail(DetailKind.POSITION, post.id))
+                            }
+                        }
+                    }
+                }
             }
-            world.peopleById[organization.ownerPersonId]?.let { owner ->
-                FileLink(owner.name, "Eigentum", Glyphs.Badge) { open(Detail(DetailKind.PERSON, owner.id)) }
+
+            // Ownership vs Leadership + Headquarters + Parent
+            RepublicSectionHeader("Struktur & Standort", "EINORDNUNG")
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                if (organization.ownerPersonId != null) {
+                    val owner = world.peopleById[organization.ownerPersonId]
+                    if (owner != null) {
+                        RepublicRow(
+                            title = owner.name,
+                            subtitle = "Eigentümer (getrennt von operativen Führungsrechten)",
+                            leading = { PersonPortrait(owner, null, 38, world.allegianceOf(owner)) },
+                            onClick = { open(Detail(DetailKind.PERSON, owner.id)) },
+                            trailing = { RowArrow() },
+                        )
+                        RepublicHairline()
+                    }
+                }
+                if (parent != null) {
+                    RepublicRow(
+                        title = parent.name,
+                        subtitle = "Übergeordnete Organisation",
+                        leading = { OrganizationEmblem(parent, world, size = 36) },
+                        onClick = { open(Detail(DetailKind.ORGANIZATION, parent.id)) },
+                        trailing = { RowArrow() },
+                    )
+                }
+                val hq = organization.systemId?.let { world.systemsById[it] }
+                if (hq != null) {
+                    if (parent != null) RepublicHairline()
+                    FileLink(hq.name, "Hauptsitz · ${hq.region}", Glyphs.Public, Republic.Blue) {
+                        open(Detail(DetailKind.SYSTEM, hq.id))
+                    }
+                }
             }
-            world.systemsById[organization.systemId]?.let { system ->
-                FileLink(system.name, "Standort", Glyphs.Public) { open(Detail(DetailKind.SYSTEM, system.id)) }
+
+            if (orgFleets.isNotEmpty() || orgFacilities.isNotEmpty()) {
+                RepublicSectionHeader("Verbände & Einrichtungen", "UNTERSTELLTE KRÄFTE")
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    orgFleets.forEach { fleet ->
+                        val count = world.shipsByFleet[fleet.id].orEmpty().size
+                        FileLink(fleet.name, "$count Schiffe · ${world.location(fleet)}", Glyphs.Hub, Republic.Blue) {
+                            open(Detail(DetailKind.FLEET, fleet.id))
+                        }
+                    }
+                    orgFacilities.forEach { facility ->
+                        val sys = world.system(facility.systemId)
+                        FileLink(facility.name, "${facility.kind.label} · ${sys.name}", Glyphs.Construction, Republic.Mint) {
+                            open(Detail(DetailKind.SYSTEM, sys.id))
+                        }
+                    }
+                }
             }
-            val account = world.accounts.find { it.id == organization.accountId }
-            if (account != null) FileValue("Organisationskonto", "${number(account.balance.credits)} Credits")
-            SectionTitle("Führung")
-            val leadership = positions.filter { it.kind != PositionKind.STAFF }
-            if (leadership.isEmpty()) Caption("Keine Leitungs- oder Stellvertretungsposten eingerichtet.")
-            leadership.forEach { PositionLink(world, it, open) }
-            val children = world.organizations.filter { it.parentId == organization.id }
-            if (children.isNotEmpty()) SectionTitle("Unterorganisationen")
-            children.forEach { child ->
-                FileLink(child.name, "", Glyphs.Hub) { open(Detail(DetailKind.ORGANIZATION, child.id)) }
-            }
-            if (world.rules.mode == GameMode.CREATIVE && world.hasMandate(world.playerId, organization.id, Permission.APPOINT)) {
-                var name by rememberSaveable { mutableStateOf(organization.name) }
-                OutlinedTextField(name, { name = it.take(48) }, Modifier.fillMaxWidth(), label = { Text("Organisationsname") }, singleLine = true)
-                SecondaryAction("Umbenennen", {
-                    model.submit { id, actor -> SocietyOrder.RenameOrganization(id, actor, organization.id, name) }
-                }, enabled = !model.busy && name.trim().length >= 3 && name != organization.name)
+
+            if (world.rules.mode == GameMode.CREATIVE) {
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    Eyebrow("KREATIVMODUS · ORGANISATION", Color(0xFFC5A3E8))
+                    OutlinedTextField(rename, { rename = it.take(48) }, Modifier.fillMaxWidth(), label = { Text("Organisationsname") }, singleLine = true, shape = Republic.SmallCorner)
+                    PrimaryAction("Umbenennen", {
+                        model.submit { id, actor -> SocietyOrder.RenameOrganization(id, actor, organization.id, rename) }
+                    }, Modifier.fillMaxWidth(), icon = Glyphs.Save, enabled = !model.busy && rename.trim().length >= 3)
+                }
             }
         }
+
+        "Hierarchie" -> {
+            val childrenByParent = remember(world.organizations) { world.organizations.groupBy { it.parentId } }
+            var expandedIds by rememberSaveable(organization.id.value) {
+                mutableStateOf((listOf(organization.id.value) + children.map { it.id.value }))
+            }
+            if (parent != null) {
+                RepublicSectionHeader("Übergeordnete Ebene", "BEFEHLSWEG")
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    RepublicRow(
+                        title = parent.name,
+                        subtitle = "Zur übergeordneten Organisation wechseln",
+                        leading = { OrganizationEmblem(parent, world, size = 38) },
+                        onClick = { open(Detail(DetailKind.ORGANIZATION, parent.id)) },
+                        trailing = { RowArrow() },
+                    )
+                }
+            }
+            RepublicSectionHeader("Untergeordnete Struktur", "${children.size} DIREKTE EINHEITEN")
+            if (children.isEmpty()) {
+                EmptyStatePanel(Glyphs.AccountTree, "Keine Unterorganisationen", "${organization.name} bildet eine operative Einheit ohne weitere Unterebenen.")
+            } else {
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
+                    OrganizationTreeBranch(
+                        world = world,
+                        org = organization,
+                        depth = 0,
+                        childrenByParent = childrenByParent,
+                        expandedSet = expandedIds.toSet(),
+                        onToggle = { id ->
+                            expandedIds = if (id.value in expandedIds) expandedIds - id.value else expandedIds + id.value
+                        },
+                        open = open,
+                    )
+                }
+            }
+        }
+
         "Dienstposten" -> {
-            if (positions.isEmpty()) Caption("Keine Dienstposten eingerichtet.")
-            positions.forEach { PositionLink(world, it, open) }
-            if (organization.ownerPersonId == world.playerId && world.hasMandate(world.playerId, organization.id, Permission.APPOINT)) {
-                SectionTitle("Dienstposten einrichten")
-                FilterLine(PositionKind.entries.map { it.label() }, kind.label()) { label ->
-                    kind = PositionKind.entries.first { it.label() == label }
+            if (positions.isEmpty()) {
+                EmptyStatePanel(Glyphs.Badge, "Keine Dienstposten", "Für diese Organisation sind keine Posten angelegt.")
+            } else {
+                positions.forEach { post ->
+                    val holder = world.appointmentsByPosition[post.id]?.let { world.peopleById[it.personId] }
+                    val reqRank = world.ranksById[post.requiredRankId]
+                    val appCount = world.applications.count { it.positionId == post.id }
+                    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Eyebrow(positionKindLabel(post.kind).uppercase(), if (holder == null) Republic.Amber else accent)
+                            if (reqRank != null) {
+                                RankPlaque(reqRank.level, trackAccent(reqRank.track), reqRank.name, compact = true)
+                            }
+                        }
+                        RepublicRow(
+                            title = post.name,
+                            subtitle = when {
+                                holder != null -> "Besetzt: ${holder.name}"
+                                appCount > 0 -> "Vakant · $appCount Bewerbung(en)"
+                                else -> "Vakant · offen für Bewerbungen"
+                            },
+                            leading = {
+                                if (holder != null) {
+                                    PersonPortrait(holder, null, 42, world.allegianceOf(holder), world.primaryRank(holder.id)?.track)
+                                } else {
+                                    Box(
+                                        Modifier.size(42.dp).clip(CircleShape).background(Republic.AmberDim),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(Glyphs.Badge, null, Modifier.size(20.dp), tint = Republic.Amber)
+                                    }
+                                }
+                            },
+                            onClick = { open(Detail(DetailKind.POSITION, post.id)) },
+                            trailing = { RowArrow() },
+                        )
+                    }
                 }
-                OutlinedTextField(positionName, { positionName = it.take(48) }, Modifier.fillMaxWidth(),
-                    label = { Text("Bezeichnung") }, singleLine = true)
-                SecondaryAction("Dienstposten einrichten", {
-                    model.submit { id, actor -> SocietyOrder.CreatePosition(id, actor, organization.id, positionName, kind) }
-                }, enabled = !model.busy && positionName.trim().length >= 3)
+            }
+            if (canAppoint) {
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    Eyebrow("NEUEN DIENSTPOSTEN ANLEGEN", Republic.Blue)
+                    OutlinedTextField(postName, { postName = it.take(48) }, Modifier.fillMaxWidth(), label = { Text("Bezeichnung") }, singleLine = true, shape = Republic.SmallCorner)
+                    ScrollableTabs(
+                        options = PositionKind.entries.map(::positionKindLabel),
+                        selected = positionKindLabel(postKind),
+                        onSelect = { selected -> postKind = PositionKind.entries.first { positionKindLabel(it) == selected } },
+                    )
+                    PrimaryAction("Dienstposten anlegen", {
+                        model.submit { id, actor -> SocietyOrder.CreatePosition(id, actor, organization.id, postName, postKind) }
+                        postName = ""
+                    }, Modifier.fillMaxWidth(), icon = Glyphs.Add, enabled = !model.busy && postName.trim().length >= 3)
+                }
             }
         }
+
         "Mitglieder" -> {
-            if (members.isEmpty()) Caption("Keine Mitglieder.")
-            members.sortedBy { world.peopleById.getValue(it.personId).name }.forEach {
-                val person = world.peopleById.getValue(it.personId)
-                FileLink(person.name, world.ranksById[it.rankId]?.name ?: person.duty, Glyphs.Badge) {
-                    open(Detail(DetailKind.PERSON, person.id))
+            OutlinedTextField(
+                value = memberQuery,
+                onValueChange = { memberQuery = it.take(40) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Personal filtern (${members.size})") },
+                leadingIcon = { Icon(Glyphs.Search, null, tint = Republic.Muted) },
+                singleLine = true,
+                shape = Republic.SmallCorner,
+            )
+            val filteredMembers = members.mapNotNull { m ->
+                val p = world.peopleById[m.personId] ?: return@mapNotNull null
+                if (memberQuery.isNotBlank() && !p.name.contains(memberQuery.trim(), true) && !p.duty.contains(memberQuery.trim(), true)) null
+                else m to p
+            }.sortedByDescending { (m, _) -> world.ranksById[m.rankId]?.level ?: 0 }
+
+            filteredMembers.take(32).forEach { (membership, member) ->
+                val rank = world.ranksById[membership.rankId]
+                RepublicRow(
+                    title = member.name,
+                    subtitle = "${rank?.name ?: member.duty} · Leistung ${membership.assessment}",
+                    leading = { PersonPortrait(member, null, 40, world.allegianceOf(member), rank?.track) },
+                    onClick = { open(Detail(DetailKind.PERSON, member.id)) },
+                    trailing = { RowArrow() },
+                )
+                RepublicHairline()
+            }
+            if (filteredMembers.size > 32) {
+                Caption("32 von ${filteredMembers.size} Mitgliedern angezeigt. Filter nutzen für weitere Einträge.")
+            }
+
+            if (canAdmit) {
+                val outsiders = world.people.filter { p -> p.factionId == organization.factionId && members.none { it.personId == p.id } }.take(4)
+                if (outsiders.isNotEmpty()) {
+                    RepublicSectionHeader("Mitglieder aufnehmen", "BEITRITT")
+                    outsiders.forEach { candidate ->
+                        SecondaryAction("${candidate.name} aufnehmen", {
+                            model.submit { id, actor -> SocietyOrder.Admit(id, actor, candidate.id, organization.id) }
+                        }, Modifier.fillMaxWidth(), icon = Glyphs.Add, enabled = !model.busy)
+                    }
+                }
+            }
+            if (canGrant) {
+                val deputies = positions.filter { it.kind == PositionKind.DEPUTY }
+                    .mapNotNull { world.appointmentsByPosition[it.id]?.personId }
+                    .mapNotNull { world.peopleById[it] }
+                if (deputies.isNotEmpty()) {
+                    RepublicSectionHeader("Vollmachten übertragen", "DELEGATION (30 TAGE)")
+                    deputies.forEach { deputy ->
+                        SecondaryAction("Empfehlungsrecht an ${deputy.name}", {
+                            model.submit { id, actor ->
+                                SocietyOrder.Grant(id, actor, deputy.id, organization.id, Permission.RECOMMEND, 30 * GalacticCalendar.DAY)
+                            }
+                        }, Modifier.fillMaxWidth(), icon = Glyphs.Award, enabled = !model.busy)
+                    }
                 }
             }
         }
+
         "Verlauf" -> {
-            val history = world.chronicle.searchable().filter { organization.id in it.organizations }
-            if (history.isEmpty()) Caption("Noch keine Ereignisse für diese Organisation.")
-            history.take(30).forEach { EventLink(it, open) }
+            val orgEvents = world.chronicle.searchable().filter { organization.id in it.organizations }.take(20)
+            if (orgEvents.isEmpty()) {
+                EmptyStatePanel(Glyphs.History, "Keine Ereignisse verzeichnet", "Ernennungen, Bewerbungen und Umstrukturierungen dieser Organisation erscheinen hier.")
+            } else {
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    orgEvents.forEachIndexed { idx, event ->
+                        TimelineEntryRow(
+                            date = galacticDate(event.hour),
+                            category = event.kind.label,
+                            categoryColor = eventKindColor(event.kind),
+                            title = event.effect,
+                            subtitle = event.cause,
+                            isLast = idx == orgEvents.lastIndex,
+                            onClick = { open(Detail(DetailKind.EVENT, event.id)) },
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -260,193 +1312,503 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
 @Composable
 internal fun PositionFile(world: WorldState, position: Position, model: CampaignViewModel, open: (Detail) -> Unit) {
     val organization = world.organizationsById.getValue(position.organizationId)
-    val appointment = world.appointmentsByPosition[position.id]
-    val incumbent = world.peopleById[appointment?.personId]
+    val role = world.rolesById[position.roleId]
+    val requiredRank = world.ranksById[position.requiredRankId]
+    val active = world.appointmentsByPosition[position.id]
+    val incumbent = active?.let { world.peopleById[it.personId] }
+    val applications = world.applications.filter { it.positionId == position.id }
+    val recommendations = world.recommendations.filter { it.positionId == position.id }
+    val playerQualification = CareerRules.qualifications(world, world.player, position)
     val canAppoint = world.hasAuthority(world.playerId, organization.id, Permission.APPOINT)
-    var query by rememberSaveable { mutableStateOf("") }
-    var confirmEnd by rememberSaveable { mutableStateOf(false) }
-    ViewHeading(position.name, position.kind.label())
-    FileLink(organization.name, "Zuständige Organisation", Glyphs.Hub) { open(Detail(DetailKind.ORGANIZATION, organization.id)) }
-    if (appointment != null && incumbent != null) {
-        FileLink(incumbent.name, "Im Amt seit ${galacticDate(appointment.startsHour)}", Glyphs.Badge) {
-            open(Detail(DetailKind.PERSON, incumbent.id))
+    val canRecommend = world.hasAuthority(world.playerId, organization.id, Permission.RECOMMEND)
+    val playerApplied = applications.any { it.personId == world.playerId }
+    val accent = organizationAccent(organization, world)
+
+    // Position Header
+    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Eyebrow(positionKindLabel(position.kind).uppercase(), accent)
+            StatusBadge(if (incumbent == null) "Vakant" else "Besetzt", if (incumbent == null) Republic.Amber else Republic.Mint)
         }
-        appointment.endsHour?.let { FileValue("Amtszeit endet", galacticDate(it)) }
-        if (incumbent.id == world.playerId || canAppoint) {
-            val label = if (incumbent.id == world.playerId) "Zurücktreten" else "Abberufen"
-            SecondaryAction(if (confirmEnd) "$label bestätigen" else label, {
-                if (confirmEnd) model.submit { id, actor -> SocietyOrder.EndAppointment(id, actor, appointment.id) }
-                confirmEnd = !confirmEnd
-            })
-            if (confirmEnd) SecondaryAction("Abbrechen", { confirmEnd = false })
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            OrganizationEmblem(organization, world, size = 48)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(position.name, style = MaterialTheme.typography.headlineSmall, color = Republic.Paper)
+                Text(organization.name, style = MaterialTheme.typography.bodyMedium, color = Republic.Muted)
+            }
         }
-        if (position.kind == PositionKind.DEPUTY && incumbent.id != world.playerId &&
-            world.hasMandate(world.playerId, organization.id, Permission.GRANT_MANDATE) &&
-            world.hasMandate(world.playerId, organization.id, Permission.ISSUE_FLIGHT_ORDERS)
-        ) {
-            SecondaryAction("Flugvollmacht für 7 Tage", {
-                model.submit { id, actor -> SocietyOrder.Grant(id, actor, incumbent.id, organization.id, Permission.ISSUE_FLIGHT_ORDERS, 168) }
-            })
+        if (requiredRank != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Mindestrang:", style = MaterialTheme.typography.labelMedium, color = Republic.Muted)
+                RankPlaque(requiredRank.level, trackAccent(requiredRank.track), requiredRank.name, compact = true)
+            }
         }
-        return
+        if (role != null) {
+            RepublicHairline()
+            Text(
+                "Befehlsgewalt (${role.name}): " + if (role.permissions.isEmpty()) "Stabsdienst ohne Sondervollmacht"
+                else role.permissions.joinToString(" · ", transform = ::permissionLabel),
+                style = MaterialTheme.typography.bodySmall,
+                color = Republic.Paper,
+            )
+            if (position.coversChildren) {
+                Text("Erstreckt sich auch auf untergeordnete Organisationen.", style = MaterialTheme.typography.bodySmall, color = Republic.Blue)
+            }
+        }
     }
 
-    StatusBadge("Frei", Republic.Mint)
-    world.ranksById[position.requiredRankId]?.let { rank ->
-        SectionTitle("Voraussetzungen")
-        FileValue("Dienstgrad", rank.name)
-        Caption("Für den Aufstieg · ${duration(rank.serviceHours)} Dienstzeit · ${rank.experience} Erfahrung · Bewertung ${rank.assessment} · ${rank.recommendations} Empfehlungen")
-    }
-    val applicants = world.applications.filter { it.positionId == position.id }.mapNotNull { world.peopleById[it.personId] }
-    val eligibility = CareerRules.qualifications(world, world.player, position)
-    when {
-        applicants.any { it.id == world.playerId } -> Caption("Deine Bewerbung liegt der Leitung vor.")
-        eligibility != null -> Caption(rejectionText(eligibility))
-        else -> SecondaryAction("Bewerben", {
-            model.submit { id, actor -> SocietyOrder.Apply(id, actor, position.id) }
-        })
+    // Incumbent Card
+    RepublicSectionHeader("Aktuelle Besetzung", "AMTSINHABER")
+    if (incumbent != null && active != null) {
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+            RepublicRow(
+                title = incumbent.name,
+                subtitle = "${world.primaryRank(incumbent.id)?.name ?: incumbent.duty} · seit ${galacticDate(active.startsHour)}",
+                leading = { PersonPortrait(incumbent, null, 48, world.allegianceOf(incumbent), world.primaryRank(incumbent.id)?.track) },
+                onClick = { open(Detail(DetailKind.PERSON, incumbent.id)) },
+                trailing = { RowArrow() },
+            )
+            if (incumbent.id == world.playerId || canAppoint) {
+                SecondaryAction(
+                    label = if (incumbent.id == world.playerId) "Vom Dienstposten zurücktreten" else "Amtsinhaber entlassen",
+                    onClick = { model.submit { id, actor -> SocietyOrder.EndAppointment(id, actor, active.id) } },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !model.busy,
+                )
+            }
+        }
+    } else {
+        EmptyStatePanel(Glyphs.Badge, "Dienstposten vakant", "Geeignete Mitglieder der Organisation können sich bewerben oder ernannt werden.")
     }
 
-    SectionTitle("Bewerbungen")
-    if (applicants.isEmpty()) Caption("Es liegen keine Bewerbungen vor.")
-    applicants.forEach { applicant ->
-        FileLink(applicant.name, "Erfahrung ${applicant.condition.experience}", Glyphs.Badge) { open(Detail(DetailKind.PERSON, applicant.id)) }
-        if (canAppoint) AppointmentAction(world, applicant, position, model)
+    // Qualification Checklist & Player Application
+    if (incumbent == null) {
+        val playerMembership = CareerRules.membership(world, world.playerId, organization.id)
+        val playerRank = playerMembership?.let { world.ranksById[it.rankId] }
+        RepublicSectionHeader("Deine Voraussetzungen", "BEWERBUNGSPRÜFUNG")
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+            RequirementCheckRow(
+                label = "Organisationsmitgliedschaft",
+                detail = if (playerMembership != null) "Mitglied in ${organization.name}" else "Mitgliedschaft in ${organization.name} erforderlich",
+                met = playerMembership != null,
+            )
+            if (requiredRank != null) {
+                val rankOk = world.rules.freeAppointments ||
+                    (playerRank?.track == requiredRank.track && playerRank.level >= requiredRank.level) ||
+                    (playerRank?.track == requiredRank.track && playerRank.level + 1 == requiredRank.level && playerQualification == null)
+                RequirementCheckRow(
+                    label = "Rang / Beförderungsreife (${requiredRank.name})",
+                    detail = if (playerRank != null) "Aktuell: ${playerRank.name} (Stufe ${playerRank.level})" else "Kein passender Dienstgrad",
+                    met = rankOk,
+                )
+            }
+            if (playerQualification != null) {
+                Caption(rejectionText(playerQualification), color = Republic.Amber)
+            }
+            PrimaryAction(
+                label = when {
+                    playerApplied -> "Bewerbung eingereicht"
+                    else -> "Auf Dienstposten bewerben"
+                },
+                onClick = { model.submit { id, actor -> SocietyOrder.Apply(id, actor, position.id) } },
+                modifier = Modifier.fillMaxWidth().testTag("apply_position"),
+                icon = Glyphs.Check,
+                enabled = !model.busy && !playerApplied && playerQualification == null,
+            )
+        }
     }
-    if (!canAppoint) Caption("Ernennungen liegen bei der zuständigen Organisationsleitung.")
 
-    val recommend = world.hasAuthority(world.playerId, organization.id, Permission.RECOMMEND)
-    if (recommend || canAppoint && world.rules.freeAppointments) {
-        SectionTitle(if (world.rules.freeAppointments) "Mitglieder auswählen" else "Mitglied empfehlen")
-        OutlinedTextField(query, { query = it.take(48) }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true)
-        if (query.isNotBlank()) {
-            world.memberships.asSequence().filter { it.organizationId == organization.id }
-                .map { world.peopleById.getValue(it.personId) }.filter { it.name.contains(query.trim(), true) }
-                .sortedBy { it.name }.take(10).forEach { candidate ->
-                    FileLink(candidate.name, candidate.duty, Glyphs.Badge) { open(Detail(DetailKind.PERSON, candidate.id)) }
-                    if (recommend && candidate.id != world.playerId) SecondaryAction("Empfehlen", {
-                        model.submit { id, actor -> SocietyOrder.Recommend(id, actor, candidate.id, position.id) }
-                    })
-                    if (canAppoint && world.rules.freeAppointments && candidate !in applicants) {
-                        AppointmentAction(world, candidate, position, model)
+    // Applicants & Recommendations
+    RepublicSectionHeader("Bewerbungen & Besetzung", "${applications.size} BEWERBER · ${recommendations.size} EMPFEHLUNGEN")
+    if (applications.isEmpty()) {
+        Caption("Derzeit liegen keine offenen Bewerbungen für diesen Posten vor.")
+    } else {
+        applications.forEach { app ->
+            val candidate = world.peopleById[app.personId] ?: return@forEach
+            val recCount = recommendations.count { it.candidateId == candidate.id }
+            val alreadyRecommended = recommendations.any { it.authorId == world.playerId && it.candidateId == candidate.id }
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                RepublicRow(
+                    title = candidate.name,
+                    subtitle = "${world.primaryRank(candidate.id)?.name ?: candidate.duty} · $recCount Empfehlung(en) · ${timestamp(app.hour)}",
+                    leading = { PersonPortrait(candidate, null, 44, world.allegianceOf(candidate), world.primaryRank(candidate.id)?.track) },
+                    onClick = { open(Detail(DetailKind.PERSON, candidate.id)) },
+                    trailing = { RowArrow() },
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (canRecommend && candidate.id != world.playerId) {
+                        SecondaryAction(
+                            label = if (alreadyRecommended) "Empfohlen" else "Empfehlen",
+                            onClick = { model.submit { id, actor -> SocietyOrder.Recommend(id, actor, candidate.id, position.id) } },
+                            modifier = Modifier.weight(1f),
+                            enabled = !model.busy && !alreadyRecommended,
+                        )
+                    }
+                    if (canAppoint && incumbent == null) {
+                        PrimaryAction(
+                            label = "Ernennen",
+                            onClick = { model.submit { id, actor -> SocietyOrder.Appoint(id, actor, candidate.id, position.id) } },
+                            modifier = Modifier.weight(1f),
+                            enabled = !model.busy,
+                        )
                     }
                 }
+            }
         }
     }
-}
-
-@Composable
-private fun AppointmentAction(world: WorldState, candidate: Person, position: Position, model: CampaignViewModel) {
-    val previous = world.appointmentsByPerson[candidate.id].orEmpty().firstOrNull {
-        it.active(world.hour) && position.exclusive && world.positionsById[it.positionId]?.exclusive == true
-    }
-    val source = world.positionsById[previous?.positionId]
-    if (source != null && !world.hasAuthority(world.playerId, source.organizationId, Permission.APPOINT)) {
-        Caption("Für eine Versetzung fehlt das Mandat am bisherigen Dienstort.")
-        return
-    }
-    SecondaryAction(if (previous == null) "Ernennen" else "Versetzen", {
-        model.submit { id, actor -> SocietyOrder.Appoint(id, actor, candidate.id, position.id, transferFrom = previous?.id) }
-    })
 }
 
 @Composable
 internal fun ChronicleFile(world: WorldState, open: (Detail) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    var selected by rememberSaveable { mutableStateOf("Alle") }
-    var limit by rememberSaveable { mutableIntStateOf(30) }
-    ViewHeading("Chronik", "Ereignisse und Jahresarchiv")
-    OutlinedTextField(query, { query = it.take(70); limit = 30 }, Modifier.fillMaxWidth().testTag("chronicle_search"),
-        label = { Text("Ereignis, Person oder Ort") }, singleLine = true)
-    FilterLine(listOf("Alle", "Personal", "Lage", "Archiv"), selected) { selected = it; limit = 30 }
-    if (selected == "Archiv") {
-        val records = world.chronicle.archive.filter { it.kind.label.contains(query.trim(), true) }.sortedByDescending { it.year }
-        if (records.isEmpty()) Caption("Im Jahresarchiv liegen noch keine Einträge vor.")
-        records.take(limit).forEach {
-            val year = if (it.year == -1L) "Ältere Jahre" else GalacticCalendar.date(it.year * GalacticCalendar.YEAR).eraYear
-            FileValue("$year · ${it.kind.label}", "${number(it.count)} Ereignisse")
+    var category by rememberSaveable { mutableStateOf("Alle") }
+    var scope by rememberSaveable { mutableStateOf("Alle") }
+
+    val recentAndMilestones = remember(world.chronicle) {
+        (world.chronicle.recent.asReversed() + world.chronicle.milestones.asReversed()).distinctBy { it.id }
+    }
+    val totalArchiveCount = remember(world.chronicle) { world.chronicle.archive.sumOf { it.count } }
+
+    // Real category counts derived strictly from actual chronicle records (zero fabricated charts!)
+    val bucketCounts = remember(world.chronicle) {
+        val map = mutableMapOf(
+            "Karriere" to 0L,
+            "Organisation" to 0L,
+            "Beziehung" to 0L,
+            "Militär" to 0L,
+            "System" to 0L,
+        )
+        world.chronicle.recent.forEach { ev ->
+            val b = chronicleBucket(ev.kind)
+            map[b] = (map[b] ?: 0L) + 1L
         }
-        if (records.size > limit) SecondaryAction("Weitere Einträge", { limit += 30 })
+        world.chronicle.archive.forEach { rec ->
+            val b = chronicleBucket(rec.kind)
+            map[b] = (map[b] ?: 0L) + rec.count
+        }
+        map
+    }
+    val totalTracked = bucketCounts.values.sum().coerceAtLeast(1L)
+
+    CompactMetricStrip(
+        listOf(
+            Triple("AKTUELL", world.chronicle.recent.size.toString(), Republic.Blue),
+            Triple("WICHTIG", world.chronicle.milestones.size.toString(), Republic.Mint),
+            Triple("ARCHIV", totalArchiveCount.toString(), Republic.Muted),
+        ),
+    )
+
+    // Honest visual distribution bar strictly from actual WorldState chronicle counts
+    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        Eyebrow("EREIGNISVERTEILUNG (ECHTDATEN)", Republic.Muted)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(Republic.Pill)
+                .background(Republic.Raised),
+        ) {
+            listOf(
+                "Karriere" to Republic.Blue,
+                "Organisation" to Republic.Mint,
+                "Beziehung" to Color(0xFFE09CC0),
+                "Militär" to Republic.Crimson,
+                "System" to Republic.Amber,
+            ).forEach { (bucket, color) ->
+                val count = bucketCounts[bucket] ?: 0L
+                if (count > 0L) {
+                    Box(Modifier.weight(count.toFloat() / totalTracked.toFloat()).fillMaxHeight().background(color))
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Karriere ${bucketCounts["Karriere"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Blue)
+            Text("Org ${bucketCounts["Organisation"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Mint)
+            Text("Beziehung ${bucketCounts["Beziehung"]}", style = MaterialTheme.typography.labelSmall, color = Color(0xFFE09CC0))
+            Text("Militär ${bucketCounts["Militär"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Crimson)
+        }
+    }
+
+    OutlinedTextField(
+        value = query,
+        onValueChange = { query = it.take(64) },
+        modifier = Modifier.fillMaxWidth().testTag("chronicle_search"),
+        label = { Text("Chronik durchsuchen") },
+        leadingIcon = { Icon(Glyphs.Search, null, tint = Republic.Muted) },
+        trailingIcon = if (query.isNotEmpty()) {
+            { IconButton({ query = "" }) { Icon(Glyphs.Close, "Leeren", Modifier.size(18.dp)) } }
+        } else null,
+        singleLine = true,
+        shape = Republic.SmallCorner,
+    )
+
+    ScrollableTabs(
+        options = listOf("Alle", "Karriere", "Organisation", "Beziehung", "Militär", "System"),
+        selected = category,
+        onSelect = { category = it },
+    )
+
+    ScrollableTabs(
+        options = listOf("Alle", "Letzte 30 Tg.", "Meilensteine"),
+        selected = scope,
+        onSelect = { scope = it },
+    )
+
+    val filtered = recentAndMilestones.filter { ev ->
+        val matchesCategory = category == "Alle" || chronicleBucket(ev.kind) == category
+        val matchesScope = when (scope) {
+            "Letzte 30 Tg." -> world.hour - ev.hour <= 30 * GalacticCalendar.DAY
+            "Meilensteine" -> ev.featured || ev in world.chronicle.milestones
+            else -> true
+        }
+        val q = query.trim()
+        val matchesQuery = q.isBlank() ||
+            ev.effect.contains(q, true) ||
+            ev.cause.contains(q, true) ||
+            ev.kind.label.contains(q, true) ||
+            ev.people.any { world.peopleById[it]?.name?.contains(q, true) == true } ||
+            ev.organizations.any { world.organizationsById[it]?.name?.contains(q, true) == true }
+        matchesCategory && matchesScope && matchesQuery
+    }
+
+    if (filtered.isEmpty()) {
+        EmptyStatePanel(Glyphs.History, "Keine passenden Chronikeinträge", "Passe Kategorie, Zeitraum oder Suchbegriff an.")
     } else {
-        val needle = query.trim()
-        val events = world.chronicle.searchable().filter { event ->
-            val category = if (event.people.isEmpty()) "Lage" else "Personal"
-            (selected == "Alle" || selected == category) && (needle.isBlank() ||
-                listOf(event.kind.label, event.effect, event.cause, world.systemsById[event.systemId]?.name.orEmpty())
-                    .any { it.contains(needle, true) } ||
-                event.people.any { world.peopleById[it]?.name?.contains(needle, true) == true } ||
-                event.organizations.any { world.organizationsById[it]?.name?.contains(needle, true) == true })
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+            filtered.take(40).forEachIndexed { idx, event ->
+                val peopleNames = event.people.mapNotNull { world.peopleById[it]?.name }.take(2)
+                val orgName = event.organizations.firstOrNull()?.let { world.organizationsById[it]?.name }
+                val sysName = event.systemId?.let { world.systemsById[it]?.name }
+                val meta = listOfNotNull(
+                    event.cause.takeIf { it.isNotBlank() },
+                    peopleNames.takeIf { it.isNotEmpty() }?.joinToString(", "),
+                    orgName,
+                    sysName,
+                ).joinToString(" · ")
+                TimelineEntryRow(
+                    date = galacticDate(event.hour),
+                    category = event.kind.label,
+                    categoryColor = eventKindColor(event.kind),
+                    title = event.effect,
+                    subtitle = meta,
+                    isLast = idx == minOf(filtered.size, 40) - 1,
+                    onClick = { open(Detail(DetailKind.EVENT, event.id)) },
+                )
+            }
         }
-        if (events.isEmpty()) Caption("Keine passenden Ereignisse.")
-        events.take(limit).forEach { EventLink(it, open) }
-        if (events.size > limit) SecondaryAction("Weitere Einträge", { limit += 30 })
     }
 }
 
 @Composable
 internal fun EventFile(world: WorldState, event: WorldEvent, open: (Detail) -> Unit) {
-    ViewHeading(event.effect, "${event.kind.label} · ${galacticDate(event.hour)}")
-    FileValue("Auslöser", event.cause)
-    world.systemsById[event.systemId]?.let {
-        FileLink(it.name, "System", Glyphs.Public) { open(Detail(DetailKind.SYSTEM, it.id)) }
+    val color = eventKindColor(event.kind)
+    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            StatusBadge(event.kind.label, color)
+            Text(galacticDate(event.hour), style = MaterialTheme.typography.labelMedium, color = Republic.Muted)
+        }
+        Text(event.effect, style = MaterialTheme.typography.headlineSmall, color = Republic.Paper)
+        if (event.cause.isNotBlank()) {
+            Caption("Auslöser: ${event.cause}")
+        }
     }
-    event.people.mapNotNull { world.peopleById[it] }.forEach {
-        FileLink(it.name, it.duty, Glyphs.Badge) { open(Detail(DetailKind.PERSON, it.id)) }
+
+    if (event.people.isNotEmpty()) {
+        RepublicSectionHeader("Beteiligte Personen", "${event.people.size}")
+        event.people.mapNotNull { world.peopleById[it] }.forEach { person ->
+            PersonCompactLink(world, person, open)
+        }
     }
-    event.organizations.mapNotNull { world.organizationsById[it] }.forEach {
-        FileLink(it.name, "Organisation", Glyphs.Hub) { open(Detail(DetailKind.ORGANIZATION, it.id)) }
+    if (event.organizations.isNotEmpty()) {
+        RepublicSectionHeader("Beteiligte Organisationen", "${event.organizations.size}")
+        event.organizations.mapNotNull { world.organizationsById[it] }.forEach { org ->
+            RepublicRow(
+                title = org.name,
+                subtitle = organizationCategoryLabel(org),
+                leading = { OrganizationEmblem(org, world, size = 38) },
+                onClick = { open(Detail(DetailKind.ORGANIZATION, org.id)) },
+                trailing = { RowArrow() },
+            )
+            RepublicHairline()
+        }
+    }
+    event.systemId?.let { sysId ->
+        val sys = world.systemsById[sysId]
+        if (sys != null) {
+            RepublicSectionHeader("Standort", "STERNENSYSTEM")
+            FileLink(sys.name, sys.region, Glyphs.Public, allegianceColor(world.allegiance(sys))) {
+                open(Detail(DetailKind.SYSTEM, sys.id))
+            }
+        }
     }
 }
 
 @Composable
 internal fun BodyFile(world: WorldState, body: CelestialBody, open: (Detail) -> Unit) {
-    ViewHeading(body.name, body.kind.label)
-    FileLink(world.system(body.systemId).name, "Sternensystem", Glyphs.Public) { open(Detail(DetailKind.SYSTEM, body.systemId)) }
-    world.bodies.find { it.id == body.parentId }?.let {
-        FileLink(it.name, "Zentralkörper", Glyphs.Public) { open(Detail(DetailKind.BODY, it.id)) }
+    val system = world.system(body.systemId)
+    val parent = body.parentId?.let { id -> world.bodies.find { it.id == id } }
+    val children = world.bodies.filter { it.parentId == body.id }
+    val tint = when (body.kind) {
+        BodyKind.STAR -> Republic.Amber
+        BodyKind.PLANET -> allegianceColor(world.allegiance(system))
+        BodyKind.MOON -> Republic.Muted
     }
-    if (body.reference != null) Caption("Databank · ${body.reference}") else Caption("Szenarioeintrag")
+
+    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Eyebrow(body.kind.label.uppercase(), tint)
+            StatusBadge(system.region, Republic.Muted)
+        }
+        Text(body.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+        Caption("Schematischer Himmelskörper innerhalb des Systems ${system.name}. Orbitalpositionen sind spielmechanisch vereinfacht.")
+    }
+
+    FileLink(system.name, "Zugehöriges Sternensystem · ${system.region}", Glyphs.Public, allegianceColor(world.allegiance(system))) {
+        open(Detail(DetailKind.SYSTEM, system.id))
+    }
+    if (parent != null) {
+        FileLink(parent.name, "Umkreist · ${parent.kind.label}", Glyphs.Orbit, Republic.Amber) {
+            open(Detail(DetailKind.BODY, parent.id))
+        }
+    }
+    if (children.isNotEmpty()) {
+        RepublicSectionHeader("Satelliten & Monde", "${children.size}")
+        children.forEach { child ->
+            FileLink(child.name, child.kind.label, Glyphs.Orbit, Republic.Muted) {
+                open(Detail(DetailKind.BODY, child.id))
+            }
+        }
+    }
 }
 
 @Composable
 internal fun EventLink(event: WorldEvent, open: (Detail) -> Unit) =
-    FileLink(event.effect, "${event.kind.label} · ${galacticDate(event.hour)}", Glyphs.Article) { open(Detail(DetailKind.EVENT, event.id)) }
-
-@Composable
-private fun PositionLink(world: WorldState, position: Position, open: (Detail) -> Unit) {
-    val person = world.peopleById[world.appointmentsByPosition[position.id]?.personId]
-    FileLink(position.name, person?.name ?: "Frei", Glyphs.Badge) { open(Detail(DetailKind.POSITION, position.id)) }
-}
+    FileLink(event.effect, "${event.kind.label} · ${galacticDate(event.hour)}", Glyphs.Article, eventKindColor(event.kind)) {
+        open(Detail(DetailKind.EVENT, event.id))
+    }
 
 @Composable
 internal fun FileLink(
-    title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
-    modifier: Modifier = Modifier, open: () -> Unit,
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    tint: Color,
+    onClick: () -> Unit,
+) = FileLink(title, subtitle, icon, Modifier, tint, onClick)
+
+@Composable
+internal fun FileLink(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    tint: Color = Republic.Blue,
+    onClick: () -> Unit,
 ) {
-    RepublicRow(title, subtitle.ifBlank { null }, modifier = modifier, icon = icon, onClick = open, trailing = { RowArrow() })
+    RepublicRow(
+        title = title,
+        subtitle = subtitle,
+        modifier = modifier,
+        icon = icon,
+        tint = tint,
+        onClick = onClick,
+        trailing = { RowArrow() },
+    )
     RepublicHairline()
 }
 
 @Composable
-private fun FileValue(label: String, value: String) {
-    Eyebrow(label, Republic.Muted)
-    Text(value, style = MaterialTheme.typography.bodyMedium, color = Republic.Paper)
+private fun PersonCompactLink(world: WorldState, person: Person, open: (Detail) -> Unit) {
+    val rank = world.primaryRank(person.id)
+    RepublicRow(
+        title = person.name,
+        subtitle = listOfNotNull(rank?.name, person.duty).distinct().joinToString(" · "),
+        leading = { PersonPortrait(person, null, 38, world.allegianceOf(person), rank?.track) },
+        onClick = { open(Detail(DetailKind.PERSON, person.id)) },
+        trailing = { RowArrow() },
+    )
+    RepublicHairline()
 }
 
-private fun PositionKind.label() = when (this) {
+private fun positionKindLabel(kind: PositionKind): String = when (kind) {
     PositionKind.LEAD -> "Leitung"
     PositionKind.DEPUTY -> "Stellvertretung"
-    PositionKind.STAFF -> "Stab / Fachstelle"
+    PositionKind.STAFF -> "Stab & Dienstposten"
 }
 
-private fun RelationshipType.label() = when (this) {
+private fun goalLabel(kind: GoalKind): String = when (kind) {
+    GoalKind.ADVANCE -> "Karriereaufstieg & höhere Verantwortung"
+    GoalKind.TRAIN -> "Fachliche Weiterbildung & Einsatzreife"
+    GoalKind.CONNECTION -> "Netzwerk & persönliche Bindungen stärken"
+}
+
+private fun skillDescription(skill: Skill): String = when (skill) {
+    Skill.LEADERSHIP -> "Befehlsführung, Personalmoral und Eignung für Leitungsstellen"
+    Skill.STRATEGY -> "Feldzugsplanung, Korridorsteuerung und Großverbände"
+    Skill.TACTICS -> "Gefechtsführung, Flottenmanöver und Einsatzreaktion"
+    Skill.DIPLOMACY -> "Verhandlungen, Bündnispflege und persönliche Überzeugungskraft"
+    Skill.POLITICS -> "Senatsarbeit, Koalitionen und institutioneller Einfluss"
+    Skill.ECONOMICS -> "Budgetführung, Werftplanung und Versorgungslogistik"
+    Skill.INTELLIGENCE -> "Aufklärung, Lagebewertung und Risikoerkennung"
+    Skill.ADMINISTRATION -> "Organisationsführung, Personalakten und Abläufe"
+    Skill.DISCIPLINE -> "Zuverlässigkeit und erhöhter Lernerfolg bei Weiterbildung (ab 60)"
+    Skill.COMBAT -> "Praxiserfahrung im aktiven Gefechts- und Fronteinsatz"
+}
+
+internal fun relationshipTypeLabel(type: RelationshipType): String = when (type) {
     RelationshipType.ACQUAINTANCE -> "Bekanntschaft"
     RelationshipType.FRIEND -> "Freundschaft"
     RelationshipType.CLOSE_FRIEND -> "Enge Freundschaft"
     RelationshipType.PARTNER -> "Partnerschaft"
-    RelationshipType.SPOUSE -> "Ehe"
+    RelationshipType.SPOUSE -> "Ehepartner"
     RelationshipType.FAMILY -> "Familie"
-    RelationshipType.COLLEAGUE -> "Zusammenarbeit"
+    RelationshipType.COLLEAGUE -> "Kollege"
     RelationshipType.RIVAL -> "Rivalität"
-    RelationshipType.SUPERVISOR -> "Dienstaufsicht"
+    RelationshipType.SUPERVISOR -> "Vorgesetzt"
+}
+
+private fun interactionDescription(interaction: Interaction): String = when (interaction) {
+    Interaction.CONTACT -> "Stellt ersten Kontakt her und eröffnet weitere Gespräche."
+    Interaction.TALK -> "Stärkt Sympathie und gegenseitigen Respekt im persönlichen Austausch."
+    Interaction.FRIENDSHIP -> "Vertieft eine bestehende Bekanntschaft zu einer Freundschaft."
+    Interaction.TIME_TOGETHER -> "Fördert Vertrauen, Sympathie und persönliche Bindung am gemeinsamen Standort."
+    Interaction.SUPPORT -> "Bietet fachliche oder persönliche Unterstützung an – stärkt Loyalität."
+    Interaction.PARTNERSHIP -> "Schlägt eine persönliche Partnerschaft vor (NPC prüft Zuneigung & Vertrauen)."
+    Interaction.COOPERATE -> "Vereinbart dienstliche Zusammenarbeit und stärkt professionellen Respekt."
+}
+
+private fun interactionLockReason(
+    interaction: Interaction,
+    cooldownLeft: Long,
+    sameLocation: Boolean,
+    hasContact: Boolean,
+    own: Relationship?,
+    theirs: Relationship?,
+): String? {
+    if (cooldownLeft > 0L) return "Wartezeit noch ${duration(cooldownLeft)}."
+    if (interaction != Interaction.CONTACT && !hasContact) return "Erfordert zuerst eine Kontaktaufnahme."
+    if (interaction in setOf(Interaction.TIME_TOGETHER, Interaction.PARTNERSHIP) && !sameLocation) {
+        return "Erfordert denselben Aufenthaltsort im selben Sternensystem."
+    }
+    if (interaction == Interaction.PARTNERSHIP) {
+        if (own != null && (RelationshipType.PARTNER in own.types || RelationshipType.SPOUSE in own.types)) {
+            return "Partnerschaft besteht bereits."
+        }
+        val trust = minOf(own?.trust ?: 0, theirs?.trust ?: 0)
+        val sympathy = minOf(own?.sympathy ?: 0, theirs?.sympathy ?: 0)
+        if (trust < 40 || sympathy < 40) {
+            return "Erfordert mindestens 40 Vertrauen und 40 Sympathie auf beiden Seiten."
+        }
+    }
+    return null
+}
+
+private fun chronicleBucket(kind: EventKind): String = when (kind) {
+    EventKind.APPLICATION, EventKind.RECOMMENDATION, EventKind.APPOINTMENT, EventKind.PROMOTION,
+    EventKind.TRANSFER, EventKind.RESIGNATION, EventKind.DISMISSAL, EventKind.TERM_ENDED,
+    EventKind.TRAINING, EventKind.PERSONNEL_RECORD -> "Karriere"
+    EventKind.ORGANIZATION, EventKind.MEMBERSHIP, EventKind.DELEGATION, EventKind.CONTRACT_ENDED -> "Organisation"
+    EventKind.RELATIONSHIP, EventKind.BIRTHDAY -> "Beziehung"
+    EventKind.FLEET_MOVEMENT, EventKind.PRODUCTION, EventKind.READINESS, EventKind.CONFLICT -> "Militär"
+    EventKind.SHORTAGE, EventKind.CRISIS -> "System"
 }

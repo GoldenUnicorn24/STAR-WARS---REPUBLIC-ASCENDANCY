@@ -7,6 +7,7 @@ pluginManagement {
                 includeGroupByRegex("com\\.google\\.testing\\.platform(\\..*)?")
             }
         }
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
         mavenCentral()
         gradlePluginPortal()
     }
