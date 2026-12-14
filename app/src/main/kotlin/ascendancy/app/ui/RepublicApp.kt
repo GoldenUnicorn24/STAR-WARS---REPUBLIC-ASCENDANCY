@@ -229,7 +229,7 @@ fun RepublicApp(model: CampaignViewModel) {
                                             openClock = { overlay = Overlay.CLOCK },
                                             closeSelection = { detailStack = emptyList() },
                                         )
-                                        Destination.MANAGE -> Manage(snapshot, ::open)
+                                        Destination.MANAGE -> Manage(snapshot, wide, ::open)
                                         Destination.HOLONET -> HoloNet(snapshot, model, ::open)
                                         Destination.PROFILE -> Profile(
                                             world = snapshot,

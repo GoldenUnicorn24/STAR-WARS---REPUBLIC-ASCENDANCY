@@ -535,27 +535,38 @@ internal fun ShipyardSummaryCard(
 }
 
 @Composable
-internal fun Manage(world: WorldState, open: (Detail) -> Unit) {
+internal fun Manage(world: WorldState, wide: Boolean, open: (Detail) -> Unit) {
     var manageTab by rememberSaveable { mutableStateOf("Übersicht") }
     val catalog = ascendancy.app.art.currentArtCatalog()
 
     Column(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .background(Republic.Oled)
-                .padding(horizontal = Republic.Inset, vertical = 8.dp),
-        ) {
-            ScrollableTabs(
-                options = listOf("Übersicht", "Bodenkräfte", "Staffeln", "Gefechte"),
-                selected = manageTab,
-                onSelect = { manageTab = it },
-            )
+        if (!wide) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Republic.Oled)
+                    .padding(horizontal = Republic.Inset, vertical = 4.dp),
+            ) {
+                ScrollableTabs(
+                    options = listOf("Übersicht", "Bodenkräfte", "Staffeln", "Gefechte"),
+                    selected = manageTab,
+                    onSelect = { manageTab = it },
+                )
+            }
+            RepublicHairline()
         }
-        RepublicHairline()
 
         CampaignList(Modifier.weight(1f)) {
             item { ViewHeading("Verwalten", "Flotten, Fertigung und Dienstkonto") }
+            if (wide) {
+                item {
+                    ScrollableTabs(
+                        options = listOf("Übersicht", "Bodenkräfte", "Staffeln", "Gefechte"),
+                        selected = manageTab,
+                        onSelect = { manageTab = it },
+                    )
+                }
+            }
 
             when (manageTab) {
                 "Bodenkräfte" -> {
@@ -1244,7 +1255,7 @@ internal fun CampaignList(
 ) {
     LazyColumn(
         modifier.fillMaxSize().testTag("campaign_list"),
-        contentPadding = PaddingValues(start = Republic.Inset, end = Republic.Inset, top = 16.dp, bottom = 68.dp),
+        contentPadding = PaddingValues(start = Republic.Inset, end = Republic.Inset, top = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         content = content,
     )

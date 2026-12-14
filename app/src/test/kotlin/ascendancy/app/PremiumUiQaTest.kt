@@ -330,8 +330,15 @@ class PremiumUiQaTest {
         tap("Verwalten")
         waitFor("Flotten, Fertigung und Dienstkonto")
         scrollListAndTap("1. Einsatzverband")
+        waitFor("Verbandsakte")
         waitFor("Stationiert")
         capture("14-flotte-querformat")
+        compose.activityRule.scenario.recreate()
+        waitFor("Verbandsakte")
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        tap("HoloNet")
+        waitFor("Einsatzverband bereit")
     }
 
     @Test
