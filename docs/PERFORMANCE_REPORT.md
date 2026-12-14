@@ -41,3 +41,20 @@ Die beiden Läufe nutzten OpenJDK 21.0.13, zwei virtuelle CPUs und denselben Wor
 | 0.2.3 erster lokaler Lauf | 413 | 236 | 687 | 1863 | 110 |
 
 Die höhere mediane Laufzeit und niedrigere verstrichene Gesamtzeit erlauben bei je einem Lauf keine belastbare Aussage über einen Geschwindigkeitsgewinn. Der Benchmark beginnt nach der Erzeugung der Welt. Er misst weder die erstmalige Portraitzuweisung noch das Dekodieren, die UI oder Android-Framezeiten. SimulationTest prüft 1, 5 und 20 Jahre mit Seeds 7, 220194 und −80.
+
+## 0.2.3 · Flottenstand b25654d
+
+Nach dem Wiederanlauf der Cloud-Umgebung brauchte derselbe Test während des parallelen Gesamtbuilds 1.940 ms, davon 945 ms Thread-CPU. Median 886 µs, P95 32.307 µs, maximal beobachteter Heap 105 MiB. Diese Einzelmessung ist deutlich langsamer als im ersten Lauf. Der Wechsel der Ausführungsumgebung und die gleichzeitigen Android-Aufgaben lassen keinen Rückschluss auf die Ursache zu.
+
+Für einen Vergleich in der wiederaufgenommenen Umgebung folgten sechs sequenzielle Aufrufe des identischen WorldPerformanceTest mit JUnitCore 4.13.2, je eigener JVM, OpenJDK 21, aktiviertem Assertionsmodus und 512 MiB Heap ohne laufenden Gradle-Build. Reihenfolge alt, neu, neu, alt, alt, neu. Alle sechs Tests bestanden.
+
+| Stand | Gesamt ms | Thread-CPU ms | Median µs | P95 µs | beobachteter Heap MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.2.2 | 2968 | 2181 | 2980 | 35036 | 76 |
+| 0.2.3 | 2277 | 1770 | 1725 | 26463 | 76 |
+| 0.2.3 | 2514 | 2051 | 3754 | 23109 | 76 |
+| 0.2.2 | 2276 | 1748 | 1950 | 29772 | 76 |
+| 0.2.2 | 2891 | 2182 | 4316 | 34212 | 77 |
+| 0.2.3 | 3216 | 2418 | 4268 | 34174 | 76 |
+
+Der Median der drei Gesamtzeiten liegt bei 2.891 bzw. 2.514 ms. Der Median der drei Tagesmediane stieg von 2.980 auf 3.754 µs. Die Streuung ist groß. Aus diesen Läufen lässt sich weder ein stabiler Geschwindigkeitsgewinn noch eine garantierte Framerate ableiten.

@@ -22,3 +22,7 @@ Koordinaten und Verbindungen bilden eine schematische Spielkarte. Die Zuordnung 
 ## 0.2.3 · Personen
 
 Die Szenarioerstellung weist NPCs vor dem ersten Speichern eine Portrait-ID zu. Karriere, Fraktionswechsel und Ticks behalten sie bei. Die Initialisierung nutzt keine Zufallswerte der Simulation. Das Entscheidungsbudget bleibt bei acht NPC-Befehlen pro Spieltag.
+
+## 0.2.3 · Flotten
+
+[Regeln und Kosten](V0.3_MILITARY_FOUNDATION.md) gelten für die zentrale Simulation. Reform und Maintain durchlaufen dieselbe Command-ID-Prüfung wie Flug und Bestellung. Ein Reparaturauftrag belegt den vorhandenen Werftplatz. Die Simulationsuhr löst den Abschluss an der Fälligkeit aus. NPC-Budget und Tagesrhythmus bleiben unverändert.
