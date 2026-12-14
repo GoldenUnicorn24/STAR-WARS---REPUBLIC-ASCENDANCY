@@ -6,13 +6,13 @@ JVM-Profil auf der Codex-Cloud-VM, Linux x86-64, Temurin 21.0.5+11, Gradle 8.10.
 
 | Eingabe | Messgröße | Gemessener Wert |
 | --- | --- | ---: |
-| 600 Systeme, 1.001 Personen, 365 Tage | Verstrichene Zeit im Tageslauf | 2.033 ms |
-| Dieselbe Welt | CPU-Zeit des Testthreads | 784 ms |
-| Dieselbe Welt | Median je Schritt von 24 Spielstunden | 0,977 ms |
-| Dieselbe Welt | 95. Perzentil je Schritt von 24 Spielstunden | 33,851 ms |
-| Dieselbe Welt | Beobachtete Heap-Belegung des Testprozesses | 95 MiB |
+| 600 Systeme, 1.001 Personen, 365 Tage | Verstrichene Zeit im Tageslauf | 399 ms |
+| Dieselbe Welt | CPU-Zeit des Testthreads | 247 ms |
+| Dieselbe Welt | Median je Schritt von 24 Spielstunden | 0,616 ms |
+| Dieselbe Welt | 95. Perzentil je Schritt von 24 Spielstunden | 1,015 ms |
+| Dieselbe Welt | Beobachtete Heap-Belegung des Testprozesses | 118 MiB |
 
-Der Lauf teilte sich die VM mit Android-Build und Software-Emulator. Die Messung liefert eine CPU- und Speicherkontrolle für die JVM-Simulation. Metriken für Android-Kaltstart, UI-Framezeiten und dauerhaft erreichbare Bildrate erfordern Geräteprofiling.
+Der Lauf teilte sich die VM mit dem Android-Build. Je nach Auslastung variieren Laufzeit und Heap-Belegung. Die Messung liefert eine CPU- und Speicherkontrolle für die JVM-Simulation. Metriken für Android-Kaltstart, UI-Framezeiten und dauerhaft erreichbare Bildrate erfordern Geräteprofiling.
 
 ## Skalierungsmechanismen
 

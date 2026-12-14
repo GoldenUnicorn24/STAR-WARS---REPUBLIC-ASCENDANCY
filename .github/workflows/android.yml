@@ -66,7 +66,11 @@ jobs:
           fi
           yes | "$sdkmanager_bin" --licenses >/dev/null || true
           "$sdkmanager_bin" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64"
-          echo no | "$(dirname "$sdkmanager_bin")/avdmanager" create avd --name Ascendancy-CI --package "system-images;android-34;google_apis;x86_64"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/ascendancy-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | "$(dirname "$sdkmanager_bin")/avdmanager" create avd --name Ascendancy-CI --path "$ANDROID_AVD_HOME/Ascendancy-CI.avd" --package "system-images;android-34;google_apis;x86_64"
+          "${ANDROID_HOME}/emulator/emulator" -list-avds | grep -Fx Ascendancy-CI
       - name: Configure emulator acceleration
         run: |
           acceleration=off
@@ -83,8 +87,12 @@ jobs:
           export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
           export ANDROID_I_WANT_MY_TCG=yes
           "${ANDROID_HOME}/emulator/emulator" -avd Ascendancy-CI -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 -cores 2 -accel "$ASCENDANCY_ACCELERATION" > build/emulator-qa/boot.log 2>&1 &
+          export ASCENDANCY_EMULATOR_PID=$!
           trap 'adb emu kill || true' EXIT
-          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'
+          if ! timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do kill -0 "$ASCENDANCY_EMULATOR_PID" || exit 1; sleep 2; done'; then
+            tail -100 build/emulator-qa/boot.log
+            exit 1
+          fi
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
           adb shell wm size 720x1600

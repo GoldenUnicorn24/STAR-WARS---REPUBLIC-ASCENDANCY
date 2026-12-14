@@ -20,7 +20,7 @@ python3 scripts/verify_assets.py
   :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
 ```
 
-Die Debug-APK liegt unter `app/build/outputs/apk/debug/app-debug.apk` und wird in GitHub Actions als `republic-ascendancy-v0.2.0-debug` bereitgestellt. Mit `-DcaptureQa=true` rendert die App-Test-Suite zusätzliche Aufnahmen in `docs/qa/v0.2.0/`.
+Die Debug-APK liegt unter `app/build/outputs/apk/debug/app-debug.apk` und wird in GitHub Actions als `republic-ascendancy-v0.2.0-debug` bereitgestellt. Ein Android-Update über eine vorhandene Installation benötigt denselben Signaturschlüssel. Bei unterschiedlich signierten Entwicklungsbuilds lassen sich Spielstände über den Export und Import übertragen. Mit `-DcaptureQa=true` rendert die App-Test-Suite zusätzliche Aufnahmen in `docs/qa/v0.2.0/`.
 
 ```sh
 ./gradlew :core:data:connectedDebugAndroidTest :app:connectedDebugAndroidTest

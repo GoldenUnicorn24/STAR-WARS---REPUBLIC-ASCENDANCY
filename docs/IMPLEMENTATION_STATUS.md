@@ -27,3 +27,22 @@ python3 scripts/verify_assets.py
 ```
 
 Der JVM- und Android-Build verwendet JDK 21, SDK 35 und Build Tools 35.0.0. Details zur Messung stehen im [Performancebericht](PERFORMANCE_REPORT.md). Das [QA-Protokoll](qa/README.md) verlinkt die gerenderten Ansichten. Die Debug-APK wird als lokaler Entwicklungsbuild und als CI-Artefakt ausgeliefert.
+
+### Ergebnisse für den Quellcode `e954abfa8e2885370e3d82ca417c09a993daa3a7`
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| JVM-Simulation | 20 Tests bestanden. Enthält 1, 5 und 20 Spieljahre mit drei Seeds, Dienstposten, Rechte und Regelsätze sowie den Lauf mit 600 Systemen und 1.001 Personen. |
+| Daten und Migration | 12 Tests bestanden. Enthält ein mit dem freigegebenen V0.1.1-Code exportiertes Fixture, Format 1 ohne Porträtfeld, laufende Reise und Fertigung, fehlende oder beschädigte Daten, bytegleiche Migrationssicherung und Porträtzuschnitt. |
+| RepublicOS | 3 Robolectric-Native-Graphics-Tests bestanden. 24 PNG-Aufnahmen aus Compose, darunter Karten-Vollbild, Querformat-Master-Detail, 1,35× Schrift, neue Akten und ein vollständiger Reise-, Bau- und Speicherablauf. |
+| Lint | 0 Fehler, 18 Warnungen und 1 Information über App, Daten- und Designmodul. |
+| Laufzeitgrafik | 32 Manifest-Einträge geprüft. Alle 16 WebP-Ressourcen bestehen die Prüfsummen- und Größenkontrolle und sind bytegleich zum Basiscommit. |
+| APKs | Debug-APK sowie Instrumentierungs-APKs für App und Datenmodul gebaut. Paket-ID, Version und Signatur der Debug-APK separat geprüft. |
+
+Die lokale Debug-APK hat 11.972.900 Bytes. SHA-256 `453afa680cc6bd1d70dbd6ffce4c6b94ea902727450776f82d141716ece33cf7`.
+
+[GitHub-Build und APK-Artefakt](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/actions/runs/49232041058#artifacts) · [Entwurfs-PR](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/pull/2)
+
+### Android-Laufzeit
+
+Die Cloud-VM ohne KVM konnte das API-28-Image starten, Android blieb aber beim Mounten von `/vendor` in einer Neustartschleife. ADB meldete das Gerät als offline. Der Pipeline-Job `emulator` prüft die Instrumentierungs-Suiten separat mit API 34 und lädt bei einem Lauf Emulatorprotokoll und Android-Testberichte hoch. Physische Geräte, TalkBack und Frame-Timing bleiben außerhalb der lokalen Abnahme.
