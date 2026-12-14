@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -66,6 +67,8 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
     val isHighCommand = managedOrgs.size >= 2 || commandFleets.size > 1
     val isStaffOfficer = commandFleets.isEmpty() && commandYards.isEmpty()
 
+    val openQuick = LocalQuickActionOpener.current
+
     // Compact Commander Identity Strip (clickable to full Personalakte)
     val commanderHeader: @Composable () -> Unit = {
         Surface(
@@ -80,7 +83,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                PersonPortrait(player, world.portrait, 46, world.allegianceOf(player), playerRank?.track)
+                PersonPortrait(player, world.portrait, 48, world.allegianceOf(player), playerRank?.track)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(player.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -88,16 +91,19 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                             RankPlaque(playerRank.level, trackAccent(playerRank.track), playerRank.name, compact = true)
                         }
                     }
-                    Text(
-                        listOfNotNull(
-                            activePositions.firstOrNull()?.name ?: player.duty,
-                            playerOrg?.name,
-                        ).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Republic.Muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        FactionEmblem(world.allegianceOf(player), size = 14, showMedallion = false)
+                        Text(
+                            listOfNotNull(
+                                activePositions.firstOrNull()?.name ?: player.duty,
+                                playerOrg?.name,
+                            ).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Republic.Muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 RowArrow()
             }
@@ -341,16 +347,25 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun FleetCommandCard(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
+    val openQuick = LocalQuickActionOpener.current
     val ships = world.shipsByFleet[fleet.id].orEmpty()
     val flagship = world.flagshipHull(fleet)
     val transit = fleet.voyage
     val avgCondition = ships.map { it.condition }.average().toInt().coerceIn(0, 100)
+    val fleetAllegiance = world.factions.find { it.id == fleet.factionId }?.allegiance ?: Allegiance.REPUBLIC
 
     Surface(
-        onClick = { open(Detail(DetailKind.FLEET, fleet.id)) },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(Republic.Corner)
+            .combinedClickable(
+                role = Role.Button,
+                onClick = { open(Detail(DetailKind.FLEET, fleet.id)) },
+                onLongClick = { openQuick(QuickTarget.FleetTarget(fleet.id)) },
+            ),
         shape = Republic.Corner,
         color = Republic.Base,
         border = BorderStroke(0.75.dp, Republic.Hairline),
@@ -401,16 +416,26 @@ internal fun FleetCommandCard(world: WorldState, fleet: Fleet, open: (Detail) ->
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(fleet.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(
+                            Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            FactionEmblem(fleetAllegiance, size = 15, showMedallion = false)
+                            Text(fleet.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                         RowArrow()
                     }
-                    Text(
-                        "${ships.size} Schiffe · ${world.location(fleet)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (transit != null) Republic.Mint else Republic.Muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FormationTierBadge(ships.size, allegianceColor(fleetAllegiance))
+                        Text(
+                            "${ships.size} Schiffe · ${world.location(fleet)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (transit != null) Republic.Mint else Republic.Muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     Text(
                         world.compositionSummary(fleet),
                         style = MaterialTheme.typography.labelSmall,
@@ -436,13 +461,12 @@ internal fun FleetCommandCard(world: WorldState, fleet: Fleet, open: (Detail) ->
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     StatusText("Stationiert · Zustand $avgCondition %", conditionColor(avgCondition))
-                    if (ships.isNotEmpty() && world.canCommand(world.playerId, fleet)) TextButton(
-                        onClick = { open(Detail(DetailKind.COURSE, fleet.id)) },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    ) {
-                        Icon(Glyphs.AltRoute, null, Modifier.size(16.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text("Kurs setzen")
+                    if (ships.isNotEmpty() && world.canCommand(world.playerId, fleet)) {
+                        PremiumActionButton(
+                            label = "Kurs setzen",
+                            icon = Glyphs.AltRoute,
+                            onClick = { open(Detail(DetailKind.COURSE, fleet.id)) },
+                        )
                     }
                 }
             }
@@ -681,21 +705,11 @@ internal fun HoloNet(world: WorldState, model: CampaignViewModel, open: (Detail)
             }
         }
         item {
-            OutlinedTextField(
+            PremiumTextField(
                 value = query,
                 onValueChange = { query = it.take(60) },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Bericht, Absender oder System filtern") },
-                leadingIcon = { Icon(Glyphs.Search, null, Modifier.size(19.dp), tint = Republic.Muted) },
-                trailingIcon = if (query.isNotEmpty()) {
-                    {
-                        IconButton({ query = "" }) {
-                            Icon(Glyphs.Close, "Filter leeren", Modifier.size(18.dp))
-                        }
-                    }
-                } else null,
-                singleLine = true,
-                shape = Republic.SmallCorner,
+                placeholder = "Bericht, Absender oder System filtern",
+                leadingIcon = Glyphs.Search,
             )
         }
         item {
@@ -791,28 +805,36 @@ internal fun ReportRow(
     val sender = world.sender(report)
     val senderOrg = sender?.let { world.primaryMembership(it.id)?.let { m -> world.organizationsById[m.organizationId] } }
     val senderAllegiance = sender?.let { world.allegianceOf(it) } ?: Allegiance.REPUBLIC
+    val urgent = report.kind == DispatchKind.DISRUPTION
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 10.dp),
+            .then(
+                if (urgent) Modifier
+                    .clip(Republic.SmallCorner)
+                    .background(Republic.AmberDim.copy(alpha = 0.42f))
+                    .border(0.75.dp, Republic.Amber.copy(alpha = 0.45f), Republic.SmallCorner)
+                    .padding(horizontal = 10.dp, vertical = 10.dp)
+                else Modifier.padding(vertical = 10.dp),
+            )
+            .clickable(role = Role.Button, onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Box {
             if (sender != null) {
-                PersonPortrait(sender, null, 42, senderAllegiance, world.primaryRank(sender.id)?.track)
+                PersonPortrait(sender, null, 44, senderAllegiance, world.primaryRank(sender.id)?.track)
             } else {
                 Box(
                     Modifier
-                        .size(42.dp)
+                        .size(44.dp)
                         .clip(CircleShape)
                         .background(brief.color.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        if (report.kind == DispatchKind.DISRUPTION) Glyphs.WarningAmber else Glyphs.Article,
+                        if (urgent) Glyphs.WarningAmber else Glyphs.Article,
                         null,
                         Modifier.size(19.dp),
                         tint = brief.color,
@@ -824,9 +846,27 @@ internal fun ReportRow(
                     Modifier
                         .align(Alignment.TopEnd)
                         .size(10.dp)
-                        .background(Republic.Blue, CircleShape)
+                        .background(if (urgent) Republic.Amber else Republic.Blue, CircleShape)
                         .border(1.5.dp, Republic.Base, CircleShape),
                 )
+            }
+            if (senderOrg != null) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(Republic.Oled)
+                        .border(0.75.dp, organizationAccent(senderOrg, world).copy(alpha = 0.6f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        organizationSealIcon(senderOrg),
+                        null,
+                        Modifier.size(11.dp),
+                        tint = organizationAccent(senderOrg, world),
+                    )
+                }
             }
         }
 
@@ -906,6 +946,7 @@ internal fun Profile(
     settings: () -> Unit,
     menu: () -> Unit,
 ) {
+    val openQuick = LocalQuickActionOpener.current
     val person = world.player
     val playerRank = world.primaryRank(person.id)
     val playerMembership = world.primaryMembership(person.id)
@@ -925,7 +966,10 @@ internal fun Profile(
                 ) {
                     PersonPortrait(person, world.portrait, 68, Allegiance.REPUBLIC, playerRank?.track)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Eyebrow(world.playerFaction.name.uppercase(), Republic.Blue)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FactionEmblem(world.allegianceOf(person), size = 16, showMedallion = false)
+                            Eyebrow(world.playerFaction.name.uppercase(), Republic.Blue)
+                        }
                         Text(person.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
                         if (playerRank != null) {
                             RankPlaque(playerRank.level, trackAccent(playerRank.track), playerRank.name, compact = true)
@@ -945,16 +989,17 @@ internal fun Profile(
                     ),
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryAction(
+                    PremiumSecondaryButton(
                         label = if (world.portrait == null) "Porträt hinzufügen" else "Porträt ändern",
                         onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                         modifier = Modifier.weight(1f),
                         icon = Glyphs.AddPhotoAlternate,
                     )
                     if (world.portrait != null) {
-                        SecondaryAction(
+                        PremiumDestructiveButton(
                             label = "Entfernen",
                             onClick = model::clearActivePortrait,
+                            modifier = Modifier.weight(0.75f),
                             icon = Glyphs.Delete,
                         )
                     }
@@ -975,6 +1020,7 @@ internal fun Profile(
                         subtitle = "${partner.duty}" + (rel?.let { " · Zuneigung ${it.affection} · Vertrauen ${it.trust}" }.orEmpty()),
                         leading = { PersonPortrait(partner, null, 44, world.allegianceOf(partner), world.primaryRank(partner.id)?.track) },
                         onClick = { open(Detail(DetailKind.PERSON, partner.id)) },
+                        onLongClick = { openQuick(QuickTarget.PersonTarget(partner.id)) },
                         trailing = { RowArrow() },
                     )
                 }
@@ -1009,7 +1055,7 @@ internal fun Profile(
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
                 RepublicRow("Speicherstände", "Manuell sichern, laden, importieren oder exportieren", icon = Glyphs.Save, onClick = saves, trailing = { RowArrow() })
                 RepublicHairline()
-                RepublicRow("Einstellungen", "Haptik, Krisenpause und Animationen", icon = Glyphs.Tune, onClick = settings, trailing = { RowArrow() })
+                RepublicRow("Einstellungen", "Haptik, Krisenpause, Animationen & Grafikbestand", icon = Glyphs.Tune, onClick = settings, trailing = { RowArrow() })
                 RepublicHairline()
                 RepublicRow("Hauptmenü", "Der letzte Simulationsstand ist automatisch gesichert.", icon = Glyphs.Home, onClick = menu, trailing = { RowArrow() })
             }
@@ -1020,15 +1066,12 @@ internal fun Profile(
                 open(Detail(DetailKind.PERSON, person.id))
             }
             FileLink("Chronik", "Laufbahn und galaktische Ereignisse", Glyphs.Article) { open(Detail(DetailKind.CHRONICLE)) }
-            RepublicSectionHeader("Personalverzeichnis", "OFFIZIERE & KONTAKTE")
-            OutlinedTextField(
-                peopleQuery,
-                { peopleQuery = it.take(60) },
-                Modifier.fillMaxWidth(),
-                label = { Text("Personal suchen (${world.people.size - 1})") },
-                leadingIcon = { Icon(Glyphs.Search, null, Modifier.size(18.dp), tint = Republic.Muted) },
-                singleLine = true,
-                shape = Republic.SmallCorner,
+            RepublicSectionHeader("Personalverzeichnis", "OFFIZIERE & KONTAKTE · LANGDRUCK FÜR AKTIONEN")
+            PremiumTextField(
+                value = peopleQuery,
+                onValueChange = { peopleQuery = it.take(60) },
+                placeholder = "Personal suchen (${world.people.size - 1})",
+                leadingIcon = Glyphs.Search,
             )
         }
         val roster = world.people.filter { it.id != person.id && (it.name.contains(peopleQuery.trim(), true) || it.duty.contains(peopleQuery.trim(), true)) }
@@ -1041,6 +1084,7 @@ internal fun Profile(
                 subtitle = listOfNotNull(rank?.name, npc.duty, allegianceLabel(allegiance)).distinct().joinToString(" · "),
                 leading = { PersonPortrait(npc, null, 40, allegiance, rank?.track) },
                 onClick = { open(Detail(DetailKind.PERSON, npc.id)) },
+                onLongClick = { openQuick(QuickTarget.PersonTarget(npc.id)) },
                 trailing = { RowArrow() },
             )
             RepublicHairline()

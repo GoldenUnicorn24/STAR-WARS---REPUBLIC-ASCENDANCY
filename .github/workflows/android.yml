@@ -1,4 +1,4 @@
-name: Android Republic Identity
+name: Android Premium Experience
 on:
   push:
     branches: [main, "codex/**", "gemini/**", "antigravity/**"]
@@ -36,14 +36,14 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: republic-ascendancy-v0.2.1-debug
+          name: republic-ascendancy-v0.2.2-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: republic-identity-verification
+          name: premium-experience-verification
           path: |
             **/build/reports/tests/**
             **/build/reports/lint-results-debug.*
@@ -112,7 +112,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: republic-identity-emulator-verification
+          name: premium-experience-emulator-verification
           path: |
             build/emulator-qa/**
             **/build/reports/androidTests/**

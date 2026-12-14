@@ -1,6 +1,8 @@
-# Premium UI & Visual Review · RepublicOS 2.0 -> 3.0 (V0.1.1 – V0.2.1)
+# Premium UI & Visual Review · RepublicOS 2.0 -> 4.0 (V0.1.1 – V0.2.2)
 
-> **V0.2.1 Update (RepublicOS 3.0 · The Face of the Republic):** Das vollständige Vorher-/Nachher-Audit der überarbeiteten Personalakten, Fähigkeiten, Beziehungen, Karrieren, Organisationshierarchien, Planetenakten, Galaxiskarte 3.0, rollenadaptiven Kommandozentrale, HoloNet 3.0 und Chronik befindet sich in [`docs/V0.2.1_VISUAL_REVIEW.md`](V0.2.1_VISUAL_REVIEW.md) (inkl. 27 gerenderter Aufnahmen in [`docs/qa/v0.2.1/`](qa/v0.2.1/)). Nachfolgend bleibt die V0.1.1-Referenzdokumentation vollständig erhalten.
+> **V0.2.2 Update (RepublicOS 4.0 · Premium Experience):** Das vollständige Screen-Inventar, die 10-teilige Premium-Button-Familie, die 88 integrierten Laufzeit-Grafiken, Klonkriegs-Embleme, Entscheidungs-Sheets, Steuerzentrale und alle 37 gerenderten Aufnahmen sind in [`docs/V0.2.2_UI_AUDIT.md`](V0.2.2_UI_AUDIT.md), [`docs/REPUBLIC_OS_4_DESIGN_SYSTEM.md`](REPUBLIC_OS_4_DESIGN_SYSTEM.md) und [`docs/qa/v0.2.2/`](qa/v0.2.2/) dokumentiert.
+>
+> **V0.2.1 Update (RepublicOS 3.0 · The Face of the Republic):** Das V0.2.1-Audit bleibt in [`docs/V0.2.1_VISUAL_REVIEW.md`](V0.2.1_VISUAL_REVIEW.md) erhalten. Nachfolgend bleibt die V0.1.1-Referenzdokumentation vollständig erhalten.
 
 Dieser Bericht dokumentiert die visuelle und funktionale Überarbeitung von **STAR WARS – REPUBLIC: ASCENDANCY** von der technisch orientierten V0.1 Foundation zu **V0.1.1 – Premium Visual Experience** auf Basis echter gerenderter Android-Compose-Aufnahmen und Kontaktbögen.
 

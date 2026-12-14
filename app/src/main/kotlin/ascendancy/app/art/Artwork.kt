@@ -54,6 +54,10 @@ class ArtCatalog private constructor(
 
     fun count(): Int = entries.size
 
+    fun countByType(type: String): Int = entries.values.count { it.type == type }
+
+    fun distinctIdsByType(type: String): Int = entries.values.asSequence().filter { it.type == type }.map { it.id }.distinct().count()
+
     fun idsWithPrefix(prefix: String, variant: String): List<AssetId> = entries.values
         .asSequence()
         .filter { it.variant == variant && it.id.startsWith(prefix) }

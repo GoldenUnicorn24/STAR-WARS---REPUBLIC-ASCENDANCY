@@ -61,17 +61,117 @@ internal fun organizationCategoryLabel(organization: Organization): String = whe
 }
 
 internal fun organizationSealIcon(organization: Organization): ImageVector = when (organization.id.value) {
-    "org.republic", "org.high-command" -> Glyphs.Crest
-    "org.navy", "org.sector-command" -> Glyphs.Ship
-    "org.first", "org.patrol" -> Glyphs.Hub
-    "org.gar" -> Glyphs.Shield
-    "org.kamino-training" -> Glyphs.Award
-    "org.jedi" -> Glyphs.Star
-    "org.intelligence" -> Glyphs.Sensors
-    "org.kdy" -> Glyphs.Construction
-    "org.confederacy" -> Glyphs.Crosshair
-    "org.techno-union", "org.trade" -> Glyphs.AccountBalance
-    else -> if (organization.ownerPersonId != null) Glyphs.Flag else Glyphs.AccountTree
+    "org.republic" -> Glyphs.EmblemRepublic
+    "org.high-command" -> Glyphs.EmblemHighCommand
+    "org.navy", "org.sector-command", "org.first", "org.patrol" -> Glyphs.EmblemNavy
+    "org.gar" -> Glyphs.EmblemGar
+    "org.kamino-training" -> Glyphs.EmblemKamino
+    "org.jedi" -> Glyphs.EmblemJedi
+    "org.intelligence" -> Glyphs.EmblemIntelligence
+    "org.kdy" -> Glyphs.EmblemKdy
+    "org.confederacy" -> Glyphs.EmblemSeparatist
+    "org.techno-union" -> Glyphs.EmblemTechnoUnion
+    "org.trade" -> Glyphs.EmblemNeutral
+    else -> if (organization.ownerPersonId != null) Glyphs.Flag else Glyphs.EmblemNeutral
+}
+
+internal fun factionEmblemIcon(allegiance: Allegiance): ImageVector = when (allegiance) {
+    Allegiance.REPUBLIC -> Glyphs.EmblemRepublic
+    Allegiance.SEPARATIST -> Glyphs.EmblemSeparatist
+    Allegiance.NEUTRAL -> Glyphs.EmblemNeutral
+}
+
+/**
+ * Renders the Clone Wars-era faction emblem (8-spoke Galactic Republic roundel, 6-sided CIS hex,
+ * or neutral astrogation compass). Automatically upgrades to locally imported WebP emblems if present.
+ */
+@Composable
+internal fun FactionEmblem(
+    allegiance: Allegiance,
+    size: Int = 28,
+    modifier: Modifier = Modifier,
+    showMedallion: Boolean = true,
+) {
+    val accent = allegianceColor(allegiance)
+    val catalog = currentArtCatalog()
+    val orgId = when (allegiance) {
+        Allegiance.REPUBLIC -> EntityId("org.republic")
+        Allegiance.SEPARATIST -> EntityId("org.confederacy")
+        Allegiance.NEUTRAL -> EntityId("org.trade")
+    }
+    val resolved = catalog.resolveOrganization(orgId, variant = "emblem")
+    val shape = RoundedCornerShape((size * 0.3f).dp.coerceIn(6.dp, 14.dp))
+
+    if (!showMedallion && resolved == null) {
+        Icon(
+            imageVector = factionEmblemIcon(allegiance),
+            contentDescription = allegianceLabel(allegiance),
+            modifier = modifier.size(size.dp),
+            tint = accent,
+        )
+        return
+    }
+
+    Box(
+        modifier = modifier
+            .size(size.dp)
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    listOf(accent.copy(alpha = 0.22f), Republic.Oled.copy(alpha = 0.92f)),
+                ),
+            )
+            .border(0.85.dp, accent.copy(alpha = 0.55f), shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (resolved != null) {
+            Artwork(
+                id = resolved.id,
+                variant = resolved.variant,
+                modifier = Modifier.fillMaxSize().padding((size * 0.1f).dp),
+                description = allegianceLabel(allegiance),
+                contentScale = ContentScale.Fit,
+            )
+        } else {
+            Icon(
+                imageVector = factionEmblemIcon(allegiance),
+                contentDescription = allegianceLabel(allegiance),
+                modifier = Modifier.size((size * 0.66f).dp),
+                tint = accent,
+            )
+        }
+    }
+}
+
+/**
+ * Compact faction identity pill combining the Clone Wars faction emblem with label.
+ */
+@Composable
+internal fun FactionBadge(
+    allegiance: Allegiance,
+    modifier: Modifier = Modifier,
+    label: String = allegianceLabel(allegiance),
+) {
+    val accent = allegianceColor(allegiance)
+    Row(
+        modifier = modifier
+            .clip(Republic.Pill)
+            .background(Republic.Oled.copy(alpha = 0.80f))
+            .background(accent.copy(alpha = 0.14f))
+            .border(0.75.dp, accent.copy(alpha = 0.45f), Republic.Pill)
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        FactionEmblem(allegiance = allegiance, size = 16, showMedallion = false)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = accent,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
 }
 
 internal fun trackAccent(track: ServiceTrack?): Color = when (track) {
@@ -137,7 +237,7 @@ internal fun permissionLabel(permission: Permission): String = when (permission)
 
 /**
  * Renders an organization's reviewed emblem artwork if imported via manifest.json,
- * or a dignified geometric RepublicOS seal medallion tinted with the organization's identity color.
+ * or a precision Clone Wars-inspired RepublicOS 4.0 vector insignia medallion.
  */
 @Composable
 internal fun OrganizationEmblem(
@@ -157,10 +257,10 @@ internal fun OrganizationEmblem(
             .clip(shape)
             .background(
                 Brush.linearGradient(
-                    listOf(accent.copy(alpha = 0.20f), Republic.Oled.copy(alpha = 0.92f)),
+                    listOf(accent.copy(alpha = 0.22f), Republic.Oled.copy(alpha = 0.94f)),
                 ),
             )
-            .border(1.dp, accent.copy(alpha = 0.55f), shape),
+            .border(1.dp, accent.copy(alpha = 0.58f), shape),
         contentAlignment = Alignment.Center,
     ) {
         if (resolved != null) {
@@ -174,15 +274,16 @@ internal fun OrganizationEmblem(
         } else {
             Box(
                 Modifier
-                    .size((size * 0.78f).dp)
+                    .size((size * 0.80f).dp)
                     .clip(CircleShape)
-                    .border(0.75.dp, accent.copy(alpha = 0.28f), CircleShape),
+                    .background(Republic.Oled.copy(alpha = 0.55f))
+                    .border(0.75.dp, accent.copy(alpha = 0.34f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = organizationSealIcon(organization),
                     contentDescription = organization.name,
-                    modifier = Modifier.size((size * 0.46f).dp),
+                    modifier = Modifier.size((size * 0.54f).dp),
                     tint = accent,
                 )
             }
