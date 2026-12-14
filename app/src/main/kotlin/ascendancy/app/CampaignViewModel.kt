@@ -122,7 +122,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun onCleared() {
-        pendingCropBitmap?.recycle()
+        // Compose may still draw the previous frame. Let Android release it after the last reference.
         pendingCropBitmap = null
         super.onCleared()
     }
@@ -185,6 +185,13 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    suspend fun preview(id: Long) = try {
+        repository.preview(id)
+    } catch (error: Exception) {
+        if (error is CancellationException) throw error
+        null
+    }
+
     fun refreshSlots() = perform("Speicherstände konnten nicht gelesen werden.") { slots = repository.slots() }
 
     fun save(name: String, done: () -> Unit) = perform("Spielstand konnte nicht gespeichert werden.") {
@@ -198,6 +205,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         speed = 0
         try {
             repository.restore(slot.id)
+            discardPortraitCrop()
         } finally {
             slots = repository.slots()
         }
@@ -218,7 +226,6 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun loadPortrait(uri: Uri, forActiveCampaign: Boolean = false) =
         perform("Das ausgewählte Porträt konnte nicht gelesen werden.") {
             val decoded = PortraitImporter.decodeForCrop(getApplication<Application>().contentResolver, uri)
-            pendingCropBitmap?.recycle()
             pendingCropBitmap = decoded
             pendingCropForActiveCampaign = forActiveCampaign
         }
@@ -246,7 +253,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun clearDraftPortrait() { draftPortrait = null }
 
     fun discardPortraitCrop() {
-        pendingCropBitmap?.recycle()
+        // Compose may still draw the previous frame. Let Android release it after the last reference.
         pendingCropBitmap = null
         pendingCropForActiveCampaign = false
     }

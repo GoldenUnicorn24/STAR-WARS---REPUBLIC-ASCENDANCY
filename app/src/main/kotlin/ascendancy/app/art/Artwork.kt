@@ -21,11 +21,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import ascendancy.designsystem.republicMotion
-import ascendancy.model.Allegiance
+import ascendancy.model.WorldState
 import ascendancy.model.AssetId
 import ascendancy.model.EntityId
 import ascendancy.model.Person
-import ascendancy.model.ServiceTrack
+import ascendancy.model.CommanderPortrait
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -44,6 +44,16 @@ data class ResolvedArt(
     val id: AssetId,
     val variant: String,
 )
+
+internal data class CharacterIdentity(val person: Person, val upload: CommanderPortrait?, val art: ResolvedArt?)
+
+internal object CharacterIdentityResolver {
+    fun resolve(world: WorldState, id: EntityId, catalog: ArtCatalog, hero: Boolean = false): CharacterIdentity? {
+        val person = world.peopleById[id] ?: return null
+        if (id == world.playerId) return CharacterIdentity(person, world.portrait, null)
+        return CharacterIdentity(person, null, person.portrait?.let { catalog.assignedPortrait(it, hero) })
+    }
+}
 
 class ArtCatalog private constructor(
     private val entries: Map<Pair<String, String>, ArtMeta>,
@@ -65,69 +75,10 @@ class ArtCatalog private constructor(
         .sortedBy { it.value }
         .toList()
 
-    /**
-     * Resolves a reviewed portrait asset for [person] with deterministic, permanent fallback:
-     * 1. Explicit [Person.portrait] AssetId if reviewed.
-     * 2. Individual named AssetId (`portrait.<slug>`) if reviewed.
-     * 3. Deterministic pool asset (`portrait.pool.<track>.<gender>.*` -> broader pools) selected
-     *    via stable FNV-1a hash of [person.id], ensuring NPC faces never change between opens.
-     */
-    fun resolvePortrait(
-        person: Person,
-        allegiance: Allegiance,
-        track: ServiceTrack? = null,
-        preferHero: Boolean = false,
-    ): ResolvedArt? {
+    internal fun assignedPortrait(id: AssetId, preferHero: Boolean): ResolvedArt? {
         val variants = if (preferHero) listOf("hero", "thumbnail") else listOf("thumbnail", "hero")
-        val directCandidates = buildList {
-            person.portrait?.let(::add)
-            add(AssetId("portrait.${person.id.value.removePrefix("person.")}"))
-        }.distinct()
-        for (candidate in directCandidates) {
-            for (variant in variants) {
-                if (path(candidate, variant) != null) return ResolvedArt(candidate, variant)
-            }
-        }
-        val genderKey = inferGenderPoolKey(person)
-        val trackKey = when (track) {
-            ServiceTrack.NAVY -> "navy"
-            ServiceTrack.ARMY -> "army"
-            ServiceTrack.CIVIL -> "civil"
-            ServiceTrack.CORPORATE -> "corporate"
-            null -> null
-        }
-        val factionKey = when (allegiance) {
-            Allegiance.REPUBLIC -> "republic"
-            Allegiance.SEPARATIST -> "cis"
-            Allegiance.NEUTRAL -> "neutral"
-        }
-        val prefixes = buildList {
-            if (allegiance == Allegiance.SEPARATIST) {
-                add("portrait.pool.cis.$genderKey.")
-                add("portrait.pool.cis.")
-            } else {
-                if (trackKey != null) {
-                    add("portrait.pool.$trackKey.$genderKey.")
-                    add("portrait.pool.$trackKey.")
-                }
-                add("portrait.pool.$factionKey.$genderKey.")
-                add("portrait.pool.$factionKey.")
-            }
-            add("portrait.pool.$genderKey.")
-            add("portrait.pool.")
-        }.distinct()
-
-        val hash = stableHash(person.id.value)
-        for (prefix in prefixes) {
-            for (variant in variants) {
-                val pool = idsWithPrefix(prefix, variant)
-                if (pool.isNotEmpty()) {
-                    val chosen = pool[(hash % pool.size.toUInt()).toInt()]
-                    return ResolvedArt(chosen, variant)
-                }
-            }
-        }
-        return null
+        val variant = variants.firstOrNull { meta(id, it)?.type == "portrait" } ?: return null
+        return ResolvedArt(id, variant)
     }
 
     /** Resolves an organization emblem, thumbnail, or hero banner; supports generic pool for custom orgs. */
@@ -219,14 +170,6 @@ class ArtCatalog private constructor(
             return hash
         }
 
-        private fun inferGenderPoolKey(person: Person): String {
-            val cue = "${person.gender} ${person.pronouns}".lowercase()
-            return when {
-                "sie" in cue || "weib" in cue || "female" in cue || "frau" in cue -> "female"
-                "er/" in cue || "ihm" in cue || "männ" in cue || "male" in cue || "mann" in cue -> "male"
-                else -> "neutral"
-            }
-        }
     }
 }
 
@@ -268,6 +211,7 @@ fun Artwork(
     description: String? = null,
     variant: String = "hero",
     alignment: Alignment = Alignment.Center,
+    fallback: @Composable () -> Unit = {},
     contentScale: ContentScale = if (variant == "cutout" || variant == "tactical" || variant == "emblem") {
         ContentScale.Fit
     } else {
@@ -275,7 +219,7 @@ fun Artwork(
     },
 ) {
     val context = LocalContext.current
-    val path = LocalArt.current.path(id, variant) ?: return
+    val path = LocalArt.current.path(id, variant) ?: return fallback()
     val cached = remember(path) { ArtworkMemoryCache.get(path) }
     var bitmap by remember(path) { mutableStateOf(cached) }
     var loadedFromCache by remember(path) { mutableStateOf(cached != null) }
@@ -283,10 +227,12 @@ fun Artwork(
     LaunchedEffect(path) {
         if (bitmap != null) return@LaunchedEffect
         val decoded = withContext(Dispatchers.IO) {
-            ArtworkMemoryCache.get(path) ?: context.assets.open(path).use { stream ->
-                BitmapFactory.decodeStream(stream)?.asImageBitmap()?.also {
-                    ArtworkMemoryCache.put(path, it)
+            ArtworkMemoryCache.get(path) ?: try {
+                context.assets.open(path).use { stream ->
+                    BitmapFactory.decodeStream(stream)?.asImageBitmap()?.also { ArtworkMemoryCache.put(path, it) }
                 }
+            } catch (_: java.io.IOException) {
+                null
             }
         }
         bitmap = decoded
@@ -307,5 +253,5 @@ fun Artwork(
             alignment = alignment,
             contentScale = contentScale,
         )
-    }
+    } ?: fallback()
 }

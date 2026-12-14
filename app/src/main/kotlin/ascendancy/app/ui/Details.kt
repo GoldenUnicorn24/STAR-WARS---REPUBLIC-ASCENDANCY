@@ -461,7 +461,7 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit) {
                     title = officer?.name ?: "Dienstposten unbesetzt",
                     subtitle = officer?.duty ?: "Kommando noch nicht zugewiesen",
                     leading = officer?.let {
-                        { PersonPortrait(it, null, 42, world.allegianceOf(it), world.primaryRank(it.id)?.track) }
+                        { PersonPortrait(world, it.id, 42) }
                     },
                     icon = Glyphs.Badge,
                     onClick = officer?.let { { open(Detail(DetailKind.PERSON, officer.id)) } },
@@ -966,7 +966,7 @@ private fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignViewM
         RepublicRow(
             title = "Werftleitung · ${supervisor.name}",
             subtitle = supervisor.duty,
-            leading = { PersonPortrait(supervisor, null, 42, world.allegianceOf(supervisor), world.primaryRank(supervisor.id)?.track) },
+            leading = { PersonPortrait(world, supervisor.id, 42) },
             onClick = { open(Detail(DetailKind.PERSON, supervisor.id)) },
             trailing = { RowArrow() },
         )
@@ -1206,9 +1206,6 @@ private fun CourseFile(world: WorldState, fleet: Fleet, detail: Detail, model: C
 private fun ReportFile(world: WorldState, report: Dispatch, open: (Detail) -> Unit) {
     val brief = world.brief(report)
     val sender = world.sender(report)
-    val senderAllegiance = sender?.let { s ->
-        world.factions.find { it.id == s.factionId }?.allegiance
-    } ?: Allegiance.REPUBLIC
 
     RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -1220,7 +1217,7 @@ private fun ReportFile(world: WorldState, report: Dispatch, open: (Detail) -> Un
             RepublicRow(
                 title = sender.name,
                 subtitle = sender.duty,
-                leading = { PersonPortrait(sender, null, 42, senderAllegiance) },
+                leading = { PersonPortrait(world, sender.id, 42) },
                 onClick = { open(Detail(DetailKind.PERSON, sender.id)) },
                 trailing = { RowArrow() },
             )

@@ -50,6 +50,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ascendancy.app.BuildConfig
 import ascendancy.app.CampaignViewModel
+import ascendancy.app.art.CharacterIdentityResolver
 import ascendancy.app.art.ArtCatalog
 import ascendancy.app.art.Artwork
 import ascendancy.app.art.hasArtwork
@@ -269,13 +274,7 @@ internal fun MainMenu(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    PersonPortrait(
-                                        person = snapshot.player,
-                                        uploaded = snapshot.portrait,
-                                        size = 52,
-                                        allegiance = playerAllegiance,
-                                        track = playerRank?.track,
-                                    )
+                                    PersonPortrait(snapshot, snapshot.player.id, 52)
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
@@ -1015,10 +1014,22 @@ internal fun PortraitCropSheet(
     var offsetX by remember(bitmap) { mutableFloatStateOf(0f) }
     var offsetY by remember(bitmap) { mutableFloatStateOf(0f) }
     val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
+    val shortSide = minOf(bitmap.width, bitmap.height).toFloat()
+    val scaleXFactor = bitmap.width / shortSide
+    val scaleYFactor = bitmap.height / shortSide
+    fun adjust(nextZoom: Float, dx: Float = 0f, dy: Float = 0f) {
+        zoom = nextZoom.coerceIn(1f, 3.5f)
+        fun shift(value: Float, delta: Float, factor: Float): Float {
+            val limit = (0.5f - 0.5f / (factor * zoom)).coerceAtLeast(0f)
+            return (value - delta / (factor * zoom)).coerceIn(-limit, limit)
+        }
+        offsetX = shift(offsetX, dx, scaleXFactor)
+        offsetY = shift(offsetY, dy, scaleYFactor)
+    }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!busy) onDismiss() },
         sheetState = sheetState,
         containerColor = Republic.Base,
     ) {
@@ -1036,46 +1047,30 @@ internal fun PortraitCropSheet(
             }
             Caption("Verschiebe und zoome das Bild. Es wird lokal komprimiert und ohne Metadaten gespeichert.")
 
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .heightIn(max = 300.dp)
+            Box(
+                modifier = Modifier.widthIn(max = 300.dp).fillMaxWidth().aspectRatio(1f)
                     .clip(Republic.Corner)
                     .background(Republic.Oled)
                     .border(1.dp, Republic.Line, Republic.Corner)
                     .pointerInput(bitmap) {
                         detectTransformGestures { _, pan, gestureZoom, _ ->
-                            val nextZoom = (zoom * gestureZoom).coerceIn(1f, 3.5f)
-                            val maxShift = (nextZoom - 1f) / (2f * nextZoom)
-                            val scaleFactor = maxOf(size.width, size.height).toFloat().coerceAtLeast(1f)
-                            val nextX = (offsetX - pan.x / (scaleFactor * nextZoom)).coerceIn(-maxShift - 0.35f, maxShift + 0.35f)
-                            val nextY = (offsetY - pan.y / (scaleFactor * nextZoom)).coerceIn(-maxShift - 0.35f, maxShift + 0.35f)
-                            zoom = nextZoom
-                            offsetX = nextX
-                            offsetY = nextY
+                            adjust(zoom * gestureZoom, pan.x / size.width, pan.y / size.height)
                         }
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                val aspect = bitmap.width.toFloat() / bitmap.height.toFloat().coerceAtLeast(1f)
-                val maxW = maxWidth
-                val maxH = maxHeight
-                Image(
-                    bitmap = imageBitmap,
-                    contentDescription = "Porträtvorschau zum Zuschneiden",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(maxW, maxH)
-                        .graphicsLayer {
-                            scaleX = zoom
-                            scaleY = zoom
-                            translationX = -offsetX * size.width * zoom * if (aspect > 1f) aspect else 1f
-                            translationY = -offsetY * size.height * zoom * if (aspect < 1f) 1f / aspect else 1f
-                        },
-                )
+                // Draw the same source rectangle as the encoder, even at the edges of a panorama.
+                Canvas(Modifier.matchParentSize().semantics { contentDescription = "Porträtvorschau zum Zuschneiden" }) {
+                    val crop = ascendancy.data.PortraitImporter.cropBounds(bitmap, 0.5f + offsetX, 0.5f + offsetY, zoom)
+                    drawImage(
+                        imageBitmap,
+                        srcOffset = IntOffset(crop.left, crop.top),
+                        srcSize = IntSize(crop.width(), crop.height()),
+                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                    )
+                }
                 Canvas(Modifier.matchParentSize()) {
-                    val radius = size.minDimension * 0.44f
+                    val radius = size.minDimension * 0.5f - 2.dp.toPx()
                     drawCircle(
                         color = Republic.Blue.copy(alpha = 0.85f),
                         radius = radius,
@@ -1101,7 +1096,7 @@ internal fun PortraitCropSheet(
                 value = zoom,
                 valueText = "${"%.1f".format(zoom)}×",
                 valueRange = 1f..3.5f,
-                onValueChange = { zoom = it },
+                onValueChange = { adjust(it) },
             )
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1120,25 +1115,42 @@ internal fun PortraitCropSheet(
     }
 }
 
+// A campaign load and every crop create a new upload instance, even for equal bytes.
+// Simulation snapshots retain the instance. Never store private images in the public asset cache.
+private class UploadKey(val personId: EntityId?, val image: CommanderPortrait) {
+    override fun equals(other: Any?) = other is UploadKey && personId == other.personId && image === other.image
+    override fun hashCode() = 31 * personId.hashCode() + System.identityHashCode(image)
+}
+
+private val uploads = android.util.LruCache<UploadKey, ImageBitmap>(3)
+
+private fun decodeUpload(key: UploadKey): ImageBitmap? {
+    uploads.get(key)?.let { return it }
+    val encoded = key.image.jpegBase64
+    if (encoded.length !in 4..384_000) return null
+    val bytes = try {
+        Base64.getDecoder().decode(encoded)
+    } catch (_: IllegalArgumentException) {
+        return null
+    }
+    val info = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, info)
+    if (info.outMimeType != "image/jpeg" || info.outWidth !in 1..512 || info.outHeight !in 1..512) return null
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()?.also { uploads.put(key, it) }
+}
+
 @Composable
-internal fun Portrait(
+private fun Portrait(
     portrait: CommanderPortrait?,
     name: String,
     size: Int,
-    accent: Color = Republic.Blue,
+    accent: Color,
+    personId: EntityId? = null,
 ) {
-    var bitmap by remember(portrait) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(portrait) {
-        bitmap = portrait?.let {
-            withContext(Dispatchers.IO) {
-                val bytes = Base64.getDecoder().decode(it.jpegBase64)
-                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-                if (options.outWidth in 1..512 && options.outHeight in 1..512) {
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-                } else null
-            }
-        }
+    val key = portrait?.let { UploadKey(personId, it) }
+    var bitmap by remember(key) { mutableStateOf(key?.let { uploads.get(it) }) }
+    LaunchedEffect(key) {
+        if (key != null && bitmap == null) bitmap = withContext(Dispatchers.IO) { decodeUpload(key) }
     }
     val ringModifier = Modifier
         .size(size.dp)
@@ -1149,7 +1161,7 @@ internal fun Portrait(
         Image(pixels, "Porträt von $name", ringModifier, contentScale = ContentScale.Crop)
     } else {
         Box(
-            ringModifier.background(
+            ringModifier.testTag("monogram.${personId?.value ?: "draft"}").background(
                 Brush.radialGradient(
                     listOf(Republic.Elevated, Republic.Raised, Republic.Base),
                 ),
@@ -1174,30 +1186,22 @@ internal fun Portrait(
 }
 
 @Composable
-internal fun PersonPortrait(
-    person: Person,
-    uploaded: CommanderPortrait?,
-    size: Int,
-    allegiance: Allegiance = Allegiance.REPUBLIC,
-    track: ServiceTrack? = null,
-) {
-    val accent = allegianceColor(allegiance)
-    val catalog = ascendancy.app.art.currentArtCatalog()
-    val resolved = if (uploaded == null) {
-        catalog.resolvePortrait(person, allegiance, track = track, preferHero = size >= 72)
-    } else null
-
-    if (resolved != null) {
+internal fun PersonPortrait(world: WorldState, personId: EntityId, size: Int) {
+    val identity = CharacterIdentityResolver.resolve(world, personId, ascendancy.app.art.currentArtCatalog(), size >= 72)
+        ?: return
+    val person = identity.person
+    val accent = allegianceColor(world.allegianceOf(person))
+    val art = identity.art
+    if (art == null) {
+        Portrait(identity.upload, person.name, size, accent, personId)
+    } else {
         Artwork(
-            id = resolved.id,
-            modifier = Modifier
-                .size(size.dp)
-                .clip(CircleShape)
+            id = art.id,
+            modifier = Modifier.size(size.dp).clip(CircleShape)
                 .border(1.25.dp, accent.copy(alpha = 0.65f), CircleShape),
             description = "Porträt von ${person.name}",
-            variant = resolved.variant,
+            variant = art.variant,
+            fallback = { Portrait(null, person.name, size, accent, personId) },
         )
-    } else {
-        Portrait(uploaded, person.name, size, accent)
     }
 }

@@ -82,7 +82,7 @@ object OpeningScenario {
         require(draft.gender.length <= 24 && draft.gender.none(Char::isISOControl))
         val world = createLegacy(draft, seed)
         val prepared = GalaxyScenario.expand(world, originalSystems)
-        return SocietyScenario.populate(prepared, draft.role, draft.rules, draft.gender.trim(), fresh = true)
+        return SocietyScenario.populate(prepared, draft.role, draft.rules, draft.gender.trim(), fresh = true).let(PortraitAssignments::initialize)
     }
 
     /** Format 1 and 2 shared the same simulation shape. Runtime entities win over scenario defaults. */

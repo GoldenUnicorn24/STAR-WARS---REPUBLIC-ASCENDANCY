@@ -34,6 +34,54 @@ class PremiumUiQaTest {
     val chain: RuleChain = RuleChain.outerRule(cleanDbRule).around(compose)
 
     @Test
+    @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+    fun syntheticPortraitPixelsFollowCampaignAndRemoval() {
+        completeNewCampaignWizard("Ari Sol")
+        waitFor("Bereit für den Einsatz")
+        val activity = compose.activity
+        val vm = androidx.lifecycle.ViewModelProvider(activity)[CampaignViewModel::class.java]
+        val file = File(activity.cacheDir, "synthetic.png")
+        val pattern = Bitmap.createBitmap(240, 120, Bitmap.Config.ARGB_8888)
+        fun select(color: Int) {
+            pattern.eraseColor(color)
+            file.outputStream().use { pattern.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            compose.runOnIdle { vm.loadPortrait(android.net.Uri.fromFile(file), true) }
+            waitFor("Ausschnitt festlegen")
+        }
+        fun checkColor(expected: Int) {
+            val images = compose.onAllNodesWithContentDescription("Porträt von Ari Sol", useUnmergedTree = true)
+            compose.waitUntil(15_000) { images.fetchSemanticsNodes().isNotEmpty() }
+            compose.waitForIdle()
+            val image = images[0].captureToImage().asAndroidBitmap()
+            val pixel = image.getPixel(image.width / 2, image.height / 2)
+            for (shift in listOf(0, 8, 16)) {
+                assertTrue("Wrong portrait pixel $pixel", kotlin.math.abs(((pixel shr shift) and 255) - ((expected shr shift) and 255)) <= 5)
+            }
+        }
+        val blue = android.graphics.Color.BLUE
+        val green = android.graphics.Color.GREEN
+        select(blue)
+        compose.runOnIdle { vm.confirmPortraitCrop(0.7f, 0.5f, 1.5f) }
+        checkColor(blue)
+        tap("Profil")
+        waitFor("Dienstakte")
+        checkColor(blue)
+        select(green)
+        compose.runOnIdle { vm.discardPortraitCrop() }
+        checkColor(blue)
+        select(green)
+        compose.runOnIdle { vm.confirmPortraitCrop(0.5f, 0.5f, 1f) }
+        compose.waitUntil(15_000) { !vm.busy }
+        checkColor(green)
+        tap("Heute")
+        checkColor(green)
+        compose.runOnIdle { vm.clearActivePortrait() }
+        waitForTag("monogram.person.commander")
+        compose.onNodeWithContentDescription("Porträt von Ari Sol").assertDoesNotExist()
+        file.delete()
+    }
+
+    @Test
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
     fun portraitEndToEndCampaignAndScreenshots() {
         waitForTag("new_campaign")
@@ -57,6 +105,7 @@ class PremiumUiQaTest {
         capture("02c-neues-spiel-zusammenfassung")
         tag("start_campaign").performClick()
         waitFor("Bereit für den Einsatz")
+        tag("monogram.person.commander").assertIsDisplayed()
         capture("03-heute")
 
         // Compact Control Center Sheet
@@ -350,7 +399,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.2.2").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.2.3").canonicalFile.apply { mkdirs() }
         lateinit var drawn: Bitmap
         compose.activityRule.scenario.onActivity { activity ->
             val root = activity.window.decorView.rootView
@@ -381,7 +430,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.2.2").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.2.3").canonicalFile.apply { mkdirs() }
         val bitmap: Bitmap = runCatching {
             compose.onRoot(useUnmergedTree = true).captureToImage().asAndroidBitmap()
         }.getOrElse {

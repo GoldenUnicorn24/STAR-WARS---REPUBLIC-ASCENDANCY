@@ -83,7 +83,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                PersonPortrait(player, world.portrait, 48, world.allegianceOf(player), playerRank?.track)
+                PersonPortrait(world, player.id, 48)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(player.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -242,7 +242,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                             RepublicRow(
                                 title = other.name,
                                 subtitle = "${other.duty} · Vertrauen ${rel.trust} · Respekt ${rel.respect}",
-                                leading = { PersonPortrait(other, null, 38, world.allegianceOf(other), world.primaryRank(other.id)?.track) },
+                                leading = { PersonPortrait(world, other.id, 38) },
                                 onClick = { open(Detail(DetailKind.PERSON, other.id)) },
                                 trailing = { RowArrow() },
                             )
@@ -759,13 +759,7 @@ private fun HoloEventRow(world: WorldState, event: WorldEvent, onClick: () -> Un
         verticalAlignment = Alignment.Top,
     ) {
         when {
-            leadPerson != null -> PersonPortrait(
-                person = leadPerson,
-                uploaded = if (leadPerson.id == world.playerId) world.portrait else null,
-                size = 42,
-                allegiance = world.allegianceOf(leadPerson),
-                track = world.primaryRank(leadPerson.id)?.track,
-            )
+            leadPerson != null -> PersonPortrait(world, leadPerson.id, 42)
             leadOrg != null -> OrganizationEmblem(leadOrg, world, size = 42)
             else -> Box(
                 Modifier.size(42.dp).clip(CircleShape).background(color.copy(alpha = 0.14f)),
@@ -804,7 +798,6 @@ internal fun ReportRow(
     val brief = world.brief(report)
     val sender = world.sender(report)
     val senderOrg = sender?.let { world.primaryMembership(it.id)?.let { m -> world.organizationsById[m.organizationId] } }
-    val senderAllegiance = sender?.let { world.allegianceOf(it) } ?: Allegiance.REPUBLIC
     val urgent = report.kind == DispatchKind.DISRUPTION
 
     Row(
@@ -824,7 +817,7 @@ internal fun ReportRow(
     ) {
         Box {
             if (sender != null) {
-                PersonPortrait(sender, null, 44, senderAllegiance, world.primaryRank(sender.id)?.track)
+                PersonPortrait(world, sender.id, 44)
             } else {
                 Box(
                     Modifier
@@ -964,7 +957,7 @@ internal fun Profile(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(15.dp),
                 ) {
-                    PersonPortrait(person, world.portrait, 68, Allegiance.REPUBLIC, playerRank?.track)
+                    PersonPortrait(world, person.id, 68)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FactionEmblem(world.allegianceOf(person), size = 16, showMedallion = false)
@@ -1018,7 +1011,7 @@ internal fun Profile(
                     RepublicRow(
                         title = partner.name,
                         subtitle = "${partner.duty}" + (rel?.let { " · Zuneigung ${it.affection} · Vertrauen ${it.trust}" }.orEmpty()),
-                        leading = { PersonPortrait(partner, null, 44, world.allegianceOf(partner), world.primaryRank(partner.id)?.track) },
+                        leading = { PersonPortrait(world, partner.id, 44) },
                         onClick = { open(Detail(DetailKind.PERSON, partner.id)) },
                         onLongClick = { openQuick(QuickTarget.PersonTarget(partner.id)) },
                         trailing = { RowArrow() },
@@ -1082,7 +1075,7 @@ internal fun Profile(
             RepublicRow(
                 title = npc.name,
                 subtitle = listOfNotNull(rank?.name, npc.duty, allegianceLabel(allegiance)).distinct().joinToString(" · "),
-                leading = { PersonPortrait(npc, null, 40, allegiance, rank?.track) },
+                leading = { PersonPortrait(world, npc.id, 40) },
                 onClick = { open(Detail(DetailKind.PERSON, npc.id)) },
                 onLongClick = { openQuick(QuickTarget.PersonTarget(npc.id)) },
                 trailing = { RowArrow() },

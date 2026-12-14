@@ -33,6 +33,18 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
 
     suspend fun slots(): List<SaveSlot> = serial { database.slots() }
 
+    /** A slot preview must never publish another campaign or rotate autosaves. */
+    suspend fun preview(id: Long): WorldState? = serial {
+        val stored = database.read(id) ?: return@serial null
+        if (stored.slot.damaged) return@serial null
+        try {
+            SaveCodec.decode(stored.bytes).world
+        } catch (error: Exception) {
+            if (!SaveCodec.isInvalid(error)) throw error
+            null
+        }
+    }
+
     suspend fun resumeLatest(): Resume = serial {
         val slots = database.slots(SaveKind.AUTO)
         val active = slots.firstOrNull()
@@ -47,10 +59,10 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
                 continue
             }
             val recovered = slot.id != active?.id
-            if (decoded.sourceVersion != SaveCodec.VERSION || recovered) {
+            if (decoded.needsBackup || recovered) {
                 database.write(
                     decoded.world, "Autospeicher", SaveKind.AUTO,
-                    stored.takeIf { decoded.sourceVersion != SaveCodec.VERSION },
+                    stored.takeIf { decoded.needsBackup },
                 )
             }
             publishSaved(decoded.world)
@@ -113,7 +125,7 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
         }
         database.write(
             decoded.world, "Autospeicher", SaveKind.AUTO,
-            stored.takeIf { decoded.sourceVersion != SaveCodec.VERSION },
+            stored.takeIf { decoded.needsBackup },
         )
         publishSaved(decoded.world)
     }

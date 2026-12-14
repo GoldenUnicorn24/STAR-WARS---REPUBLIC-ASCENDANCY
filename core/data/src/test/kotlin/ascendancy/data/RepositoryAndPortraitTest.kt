@@ -23,6 +23,37 @@ import java.util.UUID
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class RepositoryAndPortraitTest {
     @Test
+    fun twoCampaignsSamePlayerIdKeepDistinctPortraitsAfterRestoreAndRemoval() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val name = "identity-${UUID.randomUUID()}.db"
+        val repository = CampaignRepository(context, name)
+        try {
+            val draft = CommanderDraft("Raen Sol", EntityId("system.naboo"), 28, "sie/ihr")
+            val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(Color.BLUE)
+            val first = PortraitImporter.encodeCrop(bitmap)
+            bitmap.eraseColor(Color.GREEN)
+            val second = PortraitImporter.encodeCrop(bitmap)
+            assertNotEquals(first, second)
+            repository.start(draft.copy(portrait = first))
+            val one = repository.save("Blau")
+            repository.start(draft.copy(portrait = second))
+            val two = repository.save("Grün")
+            assertEquals(first, repository.preview(one.id)?.portrait)
+            assertEquals(second, repository.world.value?.portrait)
+            repository.updatePortrait(null)
+            assertNull(repository.world.value?.portrait)
+            repository.restore(one.id)
+            assertEquals(first, repository.world.value?.portrait)
+            repository.restore(two.id)
+            assertEquals(second, repository.world.value?.portrait)
+        } finally {
+            repository.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
     fun migratingAnAutoSlotKeepsItsOriginalBytesAndLoadsTheNewFormat() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val name = "migration-${UUID.randomUUID()}.db"

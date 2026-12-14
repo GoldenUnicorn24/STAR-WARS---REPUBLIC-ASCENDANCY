@@ -251,6 +251,24 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
                     trailing = { RowArrow() },
                 )
                 if (selected == slot.id) {
+                    if (!slot.damaged) key(slot.id) {
+                        var preview by remember { mutableStateOf<WorldState?>(null) }
+                        var loading by remember { mutableStateOf(true) }
+                        LaunchedEffect(slot.id) {
+                            preview = model.preview(slot.id)
+                            loading = false
+                        }
+                        val snapshot = preview
+                        if (snapshot != null) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                PersonPortrait(snapshot, snapshot.playerId, 48)
+                                Column {
+                                    Text(snapshot.player.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+                                    Caption(snapshot.primaryRank(snapshot.playerId)?.name ?: snapshot.player.duty)
+                                }
+                            }
+                        } else Caption(if (loading) "Vorschau wird geladen …" else "Vorschau nicht verfügbar")
+                    }
                     Caption(
                         if (slot.damaged) "Die Datei wurde für eine mögliche Wiederherstellung erhalten."
                         else "Der gewählte Spielstand wird sofort als aktive Kampagne geladen.",
@@ -524,13 +542,7 @@ private fun SearchResultRow(world: WorldState, item: SearchItem, select: (Detail
             val person = world.peopleById[item.personId]
             if (person != null) {
                 {
-                    PersonPortrait(
-                        person = person,
-                        uploaded = if (person.id == world.playerId) world.portrait else null,
-                        size = 38,
-                        allegiance = world.allegianceOf(person),
-                        track = world.primaryRank(person.id)?.track,
-                    )
+                    PersonPortrait(world, person.id, 38)
                 }
             } else null
         }
@@ -589,19 +601,12 @@ internal fun EntityQuickActionSheet(
             val detail = Detail(DetailKind.PERSON, person.id)
             val saved = detail.key in model.favorites
             val rank = world.primaryRank(person.id)
-            val alg = world.allegianceOf(person)
             PremiumQuickActionSheet(
                 eyebrow = "SCHNELLAKTION · PERSONAL",
                 title = person.name,
                 subtitle = listOfNotNull(rank?.name, person.duty.takeIf { it.isNotBlank() }).joinToString(" · "),
                 leading = {
-                    PersonPortrait(
-                        person = person,
-                        uploaded = if (person.id == world.playerId) world.portrait else null,
-                        size = 44,
-                        allegiance = alg,
-                        track = world.primaryRank(person.id)?.track,
-                    )
+                    PersonPortrait(world, person.id, 44)
                 },
                 actions = buildList {
                     add(

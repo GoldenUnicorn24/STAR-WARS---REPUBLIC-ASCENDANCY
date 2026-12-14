@@ -10,6 +10,21 @@ class SaveCodecTest {
     private val start = OpeningScenario.create(CommanderDraft("Raen Sol", EntityId("system.naboo"), 28, "sie/ihr"))
 
     @Test
+    fun formatThreeBackfillsOnlyMissingNpcsAndRecoversBadBase64Once() {
+        val old = start.copy(
+            people = start.people.map { it.copy(portrait = null) },
+            portrait = CommanderPortrait("not base64!"),
+        )
+        val migrated = SaveCodec.decode(SaveCodec.encode(old))
+        assertTrue(migrated.needsBackup)
+        assertEquals(start, migrated.world)
+        val next = SaveCodec.decode(SaveCodec.encode(migrated.world))
+        assertFalse(next.needsBackup)
+        assertEquals(start, next.world)
+        assertTrue(start.people.filterNot { it.id == start.playerId }.all { it.portrait != null })
+    }
+
+    @Test
     fun roundTripPreservesAllDomainStateIncludingInFlightAndPaidOrders() {
         val fleet = start.fleet(EntityId("fleet.first"))
         val ship = start.ships.first()

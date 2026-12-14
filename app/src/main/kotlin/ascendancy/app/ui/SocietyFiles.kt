@@ -100,13 +100,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                PersonPortrait(
-                    person = person,
-                    uploaded = if (isPlayer) world.portrait else null,
-                    size = 74,
-                    allegiance = allegiance,
-                    track = primaryRank?.track,
-                )
+                PersonPortrait(world, person.id, 74)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(person.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
                     Text(
@@ -218,7 +212,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                             if (pRel != null) append(" · Zuneigung ${pRel.affection} · Vertrauen ${pRel.trust}")
                         },
                         leading = {
-                            PersonPortrait(partner, null, 44, world.allegianceOf(partner), world.primaryRank(partner.id)?.track)
+                            PersonPortrait(world, partner.id, 44)
                         },
                         onClick = { open(Detail(DetailKind.PERSON, partner.id)) },
                         trailing = { RowArrow() },
@@ -489,7 +483,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                     RepublicRow(
                         title = partner.name,
                         subtitle = "${partner.duty} · ${world.systemsById[partner.locationId]?.name.orEmpty()}",
-                        leading = { PersonPortrait(partner, null, 48, world.allegianceOf(partner), world.primaryRank(partner.id)?.track) },
+                        leading = { PersonPortrait(world, partner.id, 48) },
                         onClick = { open(Detail(DetailKind.PERSON, partner.id)) },
                         trailing = { RowArrow() },
                     )
@@ -521,7 +515,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                             title = other.name,
                             subtitle = listOfNotNull(otherOrg, other.duty).joinToString(" · "),
                             leading = {
-                                PersonPortrait(other, null, 44, world.allegianceOf(other), world.primaryRank(other.id)?.track)
+                                PersonPortrait(world, other.id, 44)
                             },
                             onClick = { open(Detail(DetailKind.PERSON, other.id)) },
                             trailing = { RowArrow() },
@@ -744,7 +738,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
             },
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                PersonPortrait(person, null, 48, allegiance, primaryRank?.track)
+                PersonPortrait(world, person.id, 48)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(activePositions.firstOrNull()?.name ?: person.duty, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
                     Caption(if (sameLocation) "Gemeinsamer Standort: ${location?.name.orEmpty()}" else "Standort: ${location?.name.orEmpty()} (anderes System)")
@@ -1131,7 +1125,7 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
                                 title = holder.name,
                                 subtitle = "${post.name} · ${positionKindLabel(post.kind)}",
                                 leading = {
-                                    PersonPortrait(holder, null, 44, world.allegianceOf(holder), world.primaryRank(holder.id)?.track)
+                                    PersonPortrait(world, holder.id, 44)
                                 },
                                 onClick = { open(Detail(DetailKind.PERSON, holder.id)) },
                                 trailing = { RowArrow() },
@@ -1154,7 +1148,7 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
                         RepublicRow(
                             title = owner.name,
                             subtitle = "Eigentümer (getrennt von operativen Führungsrechten)",
-                            leading = { PersonPortrait(owner, null, 38, world.allegianceOf(owner)) },
+                            leading = { PersonPortrait(world, owner.id, 38) },
                             onClick = { open(Detail(DetailKind.PERSON, owner.id)) },
                             trailing = { RowArrow() },
                         )
@@ -1269,7 +1263,7 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
                             },
                             leading = {
                                 if (holder != null) {
-                                    PersonPortrait(holder, null, 42, world.allegianceOf(holder), world.primaryRank(holder.id)?.track)
+                                    PersonPortrait(world, holder.id, 42)
                                 } else {
                                     Box(
                                         Modifier.size(42.dp).clip(CircleShape).background(Republic.AmberDim),
@@ -1323,7 +1317,7 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
                 RepublicRow(
                     title = member.name,
                     subtitle = "${rank?.name ?: member.duty} · Leistung ${membership.assessment}",
-                    leading = { PersonPortrait(member, null, 40, world.allegianceOf(member), rank?.track) },
+                    leading = { PersonPortrait(world, member.id, 40) },
                     onClick = { open(Detail(DetailKind.PERSON, member.id)) },
                     trailing = { RowArrow() },
                 )
@@ -1441,7 +1435,7 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
             RepublicRow(
                 title = incumbent.name,
                 subtitle = "${world.primaryRank(incumbent.id)?.name ?: incumbent.duty} · seit ${galacticDate(active.startsHour)}",
-                leading = { PersonPortrait(incumbent, null, 48, world.allegianceOf(incumbent), world.primaryRank(incumbent.id)?.track) },
+                leading = { PersonPortrait(world, incumbent.id, 48) },
                 onClick = { open(Detail(DetailKind.PERSON, incumbent.id)) },
                 trailing = { RowArrow() },
             )
@@ -1503,7 +1497,7 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
                 RepublicRow(
                     title = candidate.name,
                     subtitle = "${world.primaryRank(candidate.id)?.name ?: candidate.duty} · $recCount Empfehlung(en) · ${timestamp(app.hour)}",
-                    leading = { PersonPortrait(candidate, null, 44, world.allegianceOf(candidate), world.primaryRank(candidate.id)?.track) },
+                    leading = { PersonPortrait(world, candidate.id, 44) },
                     onClick = { open(Detail(DetailKind.PERSON, candidate.id)) },
                     trailing = { RowArrow() },
                 )
@@ -1534,7 +1528,6 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
     val nominee = pendingAppointee
     if (nominee != null) {
         val nomineeRank = world.primaryRank(nominee.id)
-        val nomineeAlg = world.allegianceOf(nominee)
         val nomineeCheck = CareerRules.qualifications(world, nominee, position)
         PremiumDecisionSheet(
             eyebrow = "ENTSCHEIDUNG · ERNENNUNG",
@@ -1551,7 +1544,7 @@ internal fun PositionFile(world: WorldState, position: Position, model: Campaign
             },
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                PersonPortrait(nominee, null, 52, nomineeAlg, nomineeRank?.track)
+                PersonPortrait(world, nominee.id, 52)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(nominee.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
                     if (nomineeRank != null) {
@@ -1843,7 +1836,7 @@ private fun PersonCompactLink(world: WorldState, person: Person, open: (Detail) 
     RepublicRow(
         title = person.name,
         subtitle = listOfNotNull(rank?.name, person.duty).distinct().joinToString(" · "),
-        leading = { PersonPortrait(person, null, 38, world.allegianceOf(person), rank?.track) },
+        leading = { PersonPortrait(world, person.id, 38) },
         onClick = { open(Detail(DetailKind.PERSON, person.id)) },
         trailing = { RowArrow() },
     )

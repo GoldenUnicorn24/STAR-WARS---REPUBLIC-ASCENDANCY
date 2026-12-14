@@ -15,7 +15,7 @@ object SaveCodec {
     @Serializable
     internal data class Envelope(val version: Int, val sha256: String, val payload: String)
 
-    data class Decoded(val world: WorldState, val sourceVersion: Int)
+    data class Decoded(val world: WorldState, val sourceVersion: Int, val needsBackup: Boolean)
 
     fun encode(world: WorldState): ByteArray {
         val payload = json.encodeToString(WorldState.serializer(), world)
@@ -30,14 +30,17 @@ object SaveCodec {
         val envelope = json.decodeFromString(Envelope.serializer(), bytes.decodeToString(throwOnInvalidSequence = true))
         require(envelope.version in 1..VERSION) { "Diese Spielstandversion wird nicht unterstützt." }
         require(envelope.sha256 == digest(envelope.payload)) { "Die Prüfsumme des Spielstands stimmt nicht." }
-        val world = json.decodeFromString(WorldState.serializer(), envelope.payload)
+        val original = json.decodeFromString(WorldState.serializer(), envelope.payload)
+        // Only recover optional image data after authenticating the complete envelope.
+        val world = if (original.portrait?.let { !validPortrait(it) } == true) original.copy(portrait = null) else original
         val upgraded = if (envelope.version < VERSION) {
             require(world.contentVersion == 1) { "Das alte Speicherformat enthält eine unbekannte Szenarioversion." }
             validateCore(world)
             OpeningScenario.migrateLegacy(world)
         } else world
-        validate(upgraded)
-        return Decoded(upgraded, envelope.version)
+        val assigned = PortraitAssignments.initialize(upgraded)
+        validate(assigned)
+        return Decoded(assigned, envelope.version, assigned != original)
     }
 
     internal fun isInvalid(error: Exception): Boolean =
@@ -152,11 +155,17 @@ object SaveCodec {
         require(world.dailyNpcCommands.size <= 8 && world.dailyNpcCommands.all {
             it.value.startsWith("cmd.ai-${world.hour / GalacticCalendar.DAY}-")
         })
-        world.portrait?.let {
-            require(it.jpegBase64.length <= 384_000)
-            val bytes = Base64.getDecoder().decode(it.jpegBase64)
-            require(bytes.size >= 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte())
+        world.portrait?.let { require(validPortrait(it)) }
+    }
+
+    private fun validPortrait(portrait: CommanderPortrait): Boolean {
+        if (portrait.jpegBase64.length !in 4..384_000) return false
+        val bytes = try {
+            Base64.getDecoder().decode(portrait.jpegBase64)
+        } catch (_: IllegalArgumentException) {
+            return false
         }
+        return bytes.size >= 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte()
     }
 
     private val ZERO = Resources(0, 0, 0)

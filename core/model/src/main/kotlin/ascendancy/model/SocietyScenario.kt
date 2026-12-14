@@ -146,7 +146,6 @@ internal object SocietyScenario {
                 },
                 birthHour = world.hour - age * GalacticCalendar.YEAR - birthdayOffset,
                 important = active || individual in world.people || individual.knownCharacter,
-                portrait = if (individual.id in setOf(person("vey"), person("tal"))) AssetId("portrait.${individual.id.value.substringAfter('.')}") else individual.portrait,
                 skills = CharacterSkills(Skill.entries.associateWith { trait() }),
                 personality = CharacterPersonality(trait(), trait(), trait(), trait(), trait(), trait(), trait()),
                 condition = individual.condition.copy(experience = if (active) 70 else random.nextInt(4, 24)),
