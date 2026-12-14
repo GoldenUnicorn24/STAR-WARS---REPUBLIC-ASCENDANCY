@@ -35,16 +35,14 @@ class PremiumUiQaTest {
     @Test
     @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
     fun syntheticPortraitPixelsFollowCampaignAndRemoval() {
-        completeNewCampaignWizard("Ari Sol")
-        waitFor("Bereit für den Einsatz")
         val activity = compose.activity
         val vm = compose.runOnIdle { androidx.lifecycle.ViewModelProvider(activity)[CampaignViewModel::class.java] }
         val file = File(activity.cacheDir, "synthetic.png")
         val pattern = Bitmap.createBitmap(240, 120, Bitmap.Config.ARGB_8888)
-        fun select(color: Int) {
+        fun select(color: Int, active: Boolean = true) {
             pattern.eraseColor(color)
             file.outputStream().use { pattern.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            compose.runOnIdle { vm.loadPortrait(android.net.Uri.fromFile(file), true) }
+            compose.runOnIdle { vm.loadPortrait(android.net.Uri.fromFile(file), active) }
             waitFor("Ausschnitt festlegen")
         }
         fun checkColor(expected: Int) {
@@ -76,8 +74,15 @@ class PremiumUiQaTest {
         }
         val blue = android.graphics.Color.BLUE
         val green = android.graphics.Color.GREEN
-        select(blue)
-        compose.runOnIdle { vm.confirmPortraitCrop(0.7f, 0.5f, 1.5f) }
+        completeNewCampaignWizard("Ari Sol") {
+            select(blue, active = false)
+            compose.runOnIdle { vm.confirmPortraitCrop(0.7f, 0.5f, 1.5f) }
+            compose.waitUntil(15_000) {
+                ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS)
+                !vm.busy && vm.draftPortrait != null
+            }
+        }
+        waitFor("Bereit für den Einsatz")
         checkColor(blue)
         tap("Profil")
         waitFor("Dienstakte")
@@ -115,7 +120,16 @@ class PremiumUiQaTest {
         waitFor("Schiff verlegen")
         checkColor(green)
         pressBackButton()
+        tag("course").performScrollTo().performClick()
+        tag("pick_destination").performScrollTo().performClick()
+        tag("destination_system.vulpter").performScrollTo().performClick()
+        tag("confirm_flight").performScrollTo().performClick()
+        waitFor("Im Transit")
         pressBackButton()
+        tap("HoloNet")
+        waitFor("Abflug nach Vulpter")
+        checkColor(green)
+        tap("Heute")
         compose.runOnIdle { vm.clearActivePortrait() }
         compose.waitUntil(15_000) {
             compose.onAllNodesWithTag("monogram.person.commander", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -418,6 +432,8 @@ class PremiumUiQaTest {
         }
         travel("anaxes")
         travel("kuat")
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.onNodeWithText("Schiffe").performScrollTo().performClick()
         clickTag("fleet_ship_${ship.id.value}")
         waitFor("Schiff verlegen")
         assertTrue(world().ships.single { it.id == ship.id }.systems.supply < 100)
@@ -441,7 +457,7 @@ class PremiumUiQaTest {
         assertTrue(saved == world())
     }
 
-    private fun completeNewCampaignWizard(name: String) {
+    private fun completeNewCampaignWizard(name: String, portrait: () -> Unit = {}) {
         waitForTag("new_campaign")
         waitForArtLoaded()
         tag("new_campaign").performScrollTo().performClick()
@@ -453,6 +469,7 @@ class PremiumUiQaTest {
         compose.onNodeWithTag("commander_name").performScrollTo().performTextInput(name)
         tag("step_next").performClick()
         waitFor("Optionales Dienstporträt")
+        portrait()
         tag("step_next").performClick()
         waitFor("Kommandoakte prüfen")
         tag("start_campaign").performClick()

@@ -137,7 +137,7 @@ fun RepublicApp(model: CampaignViewModel) {
     val inOverlay = overlay != null || quickTarget != null
     LaunchedEffect(model.notice, inOverlay) {
         model.notice?.takeUnless { inOverlay }?.let {
-            snackbar.showSnackbar(it, withDismissAction = true)
+            snackbar.showSnackbar(it, withDismissAction = true, duration = SnackbarDuration.Short)
             model.dismissNotice()
         }
     }
