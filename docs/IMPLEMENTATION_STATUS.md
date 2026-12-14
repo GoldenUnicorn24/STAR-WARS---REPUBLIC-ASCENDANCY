@@ -15,13 +15,14 @@ Version: **0.2.1** (`versionCode = 4`, `applicationId = com.goldenunicorn24.repu
   - Neues Importskript `scripts/import_art_pack.py` (EXIF-Entfernung, Mindestauflösungsprüfung, WebP-Konvertierung, Manifest-Update, Kontaktbogen-Erzeugung, `verify_assets.py`-Lauf) — End-to-End verifiziert.
   - `app/src/main/assets/art/manifest.json`: 16 geprüfte Bestands-WebPs unverändert + 90 vorregistrierte `pending`-Slots (gesamt 106 Einträge).
   - Neue Fachdokumente: `docs/CHARACTER_ART_BIBLE.md`, `docs/ORGANIZATION_ART_BIBLE.md`, `docs/MILITARY_ASSET_HANDOVER.md`, `docs/ASSET_PRODUCTION_LIST.md`, `docs/V0.2.1_VISUAL_REVIEW.md`.
-- **CI-Stabilisierung**: Google-Maven-Central-Mirror in `settings.gradle.kts` auch in `pluginManagement` ergänzt (behebt HTTP-429-Flakiness); GitHub-Actions-Artifact auf `republic-ascendancy-v0.2.1-debug` aktualisiert und Headless-Emulator auf `-gpu guest -feature -Vulkan` umgestellt.
+- **Echte Android-14-Emulator-Instrumentierung (GitHub Actions Lauf `49250856510`)**: **Beide Jobs (`verify` + `emulator`) 100 % grün!** Sowohl `:core:data:connectedDebugAndroidTest` (`SaveDatabaseTest`) als auch der vollständige End-to-End-Ablauf `:app:connectedDebugAndroidTest` (`CampaignFlowTest`: Neues Spiel → Flotte → Schiff → Flug → Werft → 100× Zeitlauf → Indienststellung & Vulpter-Entsatz → HoloNet → Profil → Speichern → Querformat-Rotation → Activity-`recreate()` → identischer Zustand) wurden ohne Absturz auf einem echten Android-14-KVM-Emulator bestanden. Im Zuge der Prüfung wurde zusätzlich eine echte Querformat-Schwäche behoben (`NavigationRail` auf 360-dp-kurzen Querformat-Bildschirmen vertikal scrollbar gemacht).
+- **CI-Stabilisierung**: Google-Maven-Central-Mirror in `settings.gradle.kts` auch in `pluginManagement` ergänzt (behebt HTTP-429-Flakiness); GitHub-Actions-Artifact auf `republic-ascendancy-v0.2.1-debug` aktualisiert und Headless-Emulator auf `-gpu guest -feature -Vulkan` umgestellt (behebt den V0.2.0-SwiftShader-Segfault).
 - **Unveränderte Simulationsengine & Speicherstände**: Sämtliche V0.2.0-Regeln, 71 Systeme, 143 Himmelskörper, 136 NPCs, 14 Organisationen, 8-Entscheidungen/Tag-NPC-Budget und Save-Format 3 bleiben 100 % kompatibel.
 
 ## Partial
 
 - **Externe Grafikproduktion (ChatGPT)**: Gemäß aktualisiertem Projektauftrag („Änderung der Grafikproduktion“) werden neue Charakterporträts, Organisationswappen, Planeten und V0.3-Schiffe extern über ChatGPT erstellt und per `scripts/import_art_pack.py` ohne Codeänderung eingespielt. Alle 16 geprüften Bestands-WebPs bleiben aktiv; 90 externe Slots sind im Manifest und in `docs/ASSET_PRODUCTION_LIST.md` vollständig vorbereitet.
-- **Physische Android-Geräteabnahme**: Lokal steht kein `/dev/kvm` und kein Emulator-Image zur Verfügung. Alle 27 V0.2.1-Aufnahmen und 38 automatisierten Tests wurden über JVM + Robolectric Native Graphics (SDK 34) verifiziert; die echte Android-Instrumentierung (`:core:data:connectedDebugAndroidTest`, `:app:connectedDebugAndroidTest`) läuft über GitHub Actions (Ergebnis im PR-Check transparent einsehbar). Physisches Gerät (TalkBack, 60/120 Hz Frame-Timing, Kaltstart) bleibt offen.
+- **Physische Android-Hardware-Messung**: Die automatisierte Android-14-KVM-Instrumentierung ist vollständig bestanden; ergänzende manuelle Messungen auf physischer Hardware (TalkBack-Hörprobe, reale 60/120-Hz-Frame-Timings, Kaltstart <3 s) stehen für spätere Release-Gates noch aus.
 
 ## Not started (geplant für Folge-Meilensteine)
 
@@ -30,7 +31,6 @@ Version: **0.2.1** (`versionCode = 4`, `applicationId = com.goldenunicorn24.repu
 
 ## Blockers
 
-- **Kein lokales `/dev/kvm` auf der Build-VM**: Echte Android-Instrumentierung kann lokal nicht gestartet werden (nur Bau der Test-APKs + Robolectric Native Graphics).
 - **Star-Wars-IP-Klärung**: Vor jeder öffentlichen oder kommerziellen Verbreitung von Star-Wars-Motiven ist eine eigenständige Rechtefreigabe durch den Projekteigentümer erforderlich.
 
 ## Verifizierte Build- & Testkommandos (Stand V0.2.1)
@@ -43,7 +43,7 @@ python3 scripts/verify_assets.py
   :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest -DcaptureQa=true
 ```
 
-### Testergebnisse (38 / 38 bestanden · 0 Fehler · 0 übersprungen)
+### Testergebnisse (40 / 40 automatisierte Tests bestanden · 0 Fehler · 0 übersprungen)
 
 | Modul / Suite | Tests | Ergebnis | Hinweis |
 |---|---:|---|---|
@@ -51,6 +51,8 @@ python3 scripts/verify_assets.py
 | `:core:data` (`SaveCodecTest`, `RepositoryAndPortraitTest`) | 12 | **PASS** | Format 1/2/3 Migration, Backup, Portrait-Import |
 | `:app` (`ArtCatalogResolutionTest`) | 3 | **PASS** | Named Portraits, deterministischer Pool, Org-Wappen, Planeten |
 | `:app` (`PremiumUiQaTest`, Robolectric Native Graphics SDK 34) | 3 | **PASS** | End-to-End Hochformat, Querformat Master-Detail, 1,35× Schrift + 27 PNGs |
+| `:core:data:connectedDebugAndroidTest` (Android-14-KVM-Emulator, CI Lauf `49250856510`) | 1 | **PASS** | `SaveDatabaseTest` auf echtem Android 14 |
+| `:app:connectedDebugAndroidTest` (Android-14-KVM-Emulator, CI Lauf `49250856510`) | 1 | **PASS** | Vollständiger `CampaignFlowTest` inkl. Rotation & `recreate()` auf echtem Android 14 |
 | `scripts/import_art_pack.py` (End-to-End Python-Test) | 1 | **PASS** | Dry-Run + WebP-Konvertierung + Manifest-Update + Kontaktbogen |
 | `lintDebug` (alle Module) | — | **PASS** | 0 Lint-Fehler |
 
