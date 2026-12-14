@@ -58,12 +58,6 @@ jobs:
           distribution: temurin
           java-version: "21.0.5+11.0.LTS"
           cache: gradle
-      - name: Enable KVM access on the hosted runner
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          test -w /dev/kvm
       - name: Install Android SDK and emulator image
         run: |
           sdkmanager_bin="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
@@ -73,11 +67,22 @@ jobs:
           yes | "$sdkmanager_bin" --licenses >/dev/null || true
           "$sdkmanager_bin" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64"
           echo no | "$(dirname "$sdkmanager_bin")/avdmanager" create avd --name Ascendancy-CI --package "system-images;android-34;google_apis;x86_64"
+      - name: Configure emulator acceleration
+        run: |
+          acceleration=off
+          if [ -c /dev/kvm ]; then
+            sudo chmod a+rw /dev/kvm
+            if "${ANDROID_HOME}/emulator/emulator" -accel-check; then
+              acceleration=on
+            fi
+          fi
+          echo "ASCENDANCY_ACCELERATION=$acceleration" >> "$GITHUB_ENV"
       - name: Run Android instrumentation
         run: |
           mkdir -p build/emulator-qa
           export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
-          "${ANDROID_HOME}/emulator/emulator" -avd Ascendancy-CI -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel on > build/emulator-qa/boot.log 2>&1 &
+          export ANDROID_I_WANT_MY_TCG=yes
+          "${ANDROID_HOME}/emulator/emulator" -avd Ascendancy-CI -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 -cores 2 -accel "$ASCENDANCY_ACCELERATION" > build/emulator-qa/boot.log 2>&1 &
           trap 'adb emu kill || true' EXIT
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'
           adb shell input keyevent KEYCODE_WAKEUP

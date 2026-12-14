@@ -126,6 +126,10 @@ internal object SocietyScenario {
                 }
             }
         }
+        val postingLocation = organizations.first { it.id == primary.organization }.systemId
+        val shipStations = world.ships.mapNotNull { ship ->
+            ship.commanderId?.let { it to world.fleet(ship.fleetId).systemId }
+        }.toMap()
         val people = seeds.map { individual ->
             val random = kotlin.random.Random(world.seed xor individual.id.value.hashCode().toLong())
             fun trait() = random.nextInt(25, 86)
@@ -135,6 +139,8 @@ internal object SocietyScenario {
             val birthdayOffset = if (player) 0L else random.nextLong(GalacticCalendar.YEAR / GalacticCalendar.DAY) * GalacticCalendar.DAY
             individual.copy(
                 duty = if (player) role.label else individual.duty,
+                locationId = if (fresh && player) postingLocation ?: individual.locationId
+                    else shipStations[individual.id] ?: individual.locationId,
                 gender = if (player) gender else individual.gender.ifBlank {
                     when (individual.pronouns) { "sie/ihr" -> "weiblich"; "er/ihm" -> "männlich"; else -> "" }
                 },

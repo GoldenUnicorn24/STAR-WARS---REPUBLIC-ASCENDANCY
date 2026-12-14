@@ -208,6 +208,10 @@ object Simulation {
             world = world.copy(corridor = operation.copy(status = CorridorStatus.SECURED))
             book(Resources(900, 0, 24), LedgerReason.RELIEF, operation.id)
             post(DispatchKind.RELIEF, escort.id, operation.systemId, cause = operation.id)
+            world = world.recordEvent(
+                EventKind.CRISIS, operation.id, "Geleitschutz", "${escort.name} sichert den Vulpter-Korridor",
+                organizations = setOfNotNull(escort.organizationId), systemId = operation.systemId,
+            )
         }
 
         private fun finish(order: BuildOrder) {

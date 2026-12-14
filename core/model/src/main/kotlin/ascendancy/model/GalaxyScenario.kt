@@ -24,6 +24,19 @@ internal object GalaxyScenario {
         "kashyyyk" to "kashyyyk", "ilum" to "ilum",
     )
 
+    private val briefings = mapOf(
+        "kamino" to "Ozeanwelt mit republikanischer Klonausbildung in Tipoca City.",
+        "rothana" to "Schwerindustrieller Standort mit kurzen Wegen zum Kamino-Korridor.",
+        "christophsis" to "Kristallwelt und Verbindungspunkt zwischen den Einsatzgebieten von Ryloth und Geonosis.",
+        "tatooine" to "Wüstenwelt mit neutraler Korridoraufsicht im Spielstart.",
+        "mandalore" to "Das mandalorianische Zentrum bleibt zu Beginn der Kampagne neutral.",
+        "mon-cala" to "Ozeanwelt und Industriestandort am östlichen Außenrand.",
+        "umbara" to "Umkämpfter Zugang zur Expansionsregion mit angespannter Versorgung.",
+        "mygeeto" to "Separatistisch geführter Industriestandort mit Anbindung an Muunilinst.",
+        "kashyyyk" to "Heimat der Wookiees mit Verbindungen in den Kernkorridor.",
+        "ilum" to "Eiswelt mit Kybervorkommen. Der Zugang führt über Ord Mantell.",
+    )
+
     // slug | displayed place | region | political owner | controller | x | y | priority | neighbors
     private val catalog = """
         coruscant|Coruscant|K|R|R|380|407|100|
@@ -117,7 +130,7 @@ internal object GalaxyScenario {
             )
             val base = existing[id] ?: fallback[id] ?: StarSystem(
                 id, name, region, factionIds.getValue(ownerKey), factionIds.getValue(controllerKey),
-                row[5].toInt(), row[6].toInt(), "System im Kartensektor $region.",
+                row[5].toInt(), row[6].toInt(), briefings[slug].orEmpty(),
             )
             base.copy(
                 sectorId = sectors.first { it.region == base.region }.id,

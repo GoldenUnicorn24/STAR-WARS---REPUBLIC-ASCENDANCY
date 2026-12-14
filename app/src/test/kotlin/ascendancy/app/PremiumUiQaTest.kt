@@ -38,7 +38,7 @@ class PremiumUiQaTest {
     fun portraitEndToEndCampaignAndScreenshots() {
         waitForTag("new_campaign")
         waitForArtLoaded()
-        capture("01-hauptmenue-v0.1.1")
+        capture("01-hauptmenue")
 
         tag("new_campaign").performScrollTo().performClick()
         waitFor("Dein Kommando")
