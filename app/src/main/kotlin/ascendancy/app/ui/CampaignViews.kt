@@ -69,44 +69,24 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
 
     val openQuick = LocalQuickActionOpener.current
 
-    // Compact Commander Identity Strip (clickable to full Personalakte)
     val commanderHeader: @Composable () -> Unit = {
-        Surface(
-            onClick = { open(Detail(DetailKind.PERSON, player.id)) },
-            modifier = Modifier.fillMaxWidth(),
-            shape = Republic.Corner,
-            color = Republic.Base,
-            border = BorderStroke(0.75.dp, Republic.Hairline),
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { open(Detail(DetailKind.PERSON, player.id)) }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                PersonPortrait(world, player.id, 48)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(player.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (playerRank != null) {
-                            RankPlaque(playerRank.level, trackAccent(playerRank.track), playerRank.name, compact = true)
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        FactionEmblem(world.allegianceOf(player), size = 14, showMedallion = false)
-                        Text(
-                            listOfNotNull(
-                                activePositions.firstOrNull()?.name ?: player.duty,
-                                playerOrg?.name,
-                            ).joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Republic.Muted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                RowArrow()
+            PersonPortrait(world, player.id, 56)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(player.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+                val post = activePositions.firstOrNull { it.organizationId == playerOrg?.id }
+                val office = post?.name ?: player.duty
+                val org = playerOrg?.name?.takeUnless { office.contains(it, ignoreCase = true) }
+                Text(listOfNotNull(playerRank?.name, office, org).distinct().joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
             }
+            FactionEmblem(world.allegianceOf(player), size = 24, showMedallion = false)
+            RowArrow()
         }
     }
 
@@ -124,52 +104,25 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
             phase == CorridorStatus.SECURED -> Republic.Mint
             else -> Republic.Blue
         }
-        val statusChip = when {
-            phase == CorridorStatus.DISRUPTED -> "Krisenlage"
-            isStaffOfficer -> "Stabsdienst"
-            phase == CorridorStatus.SECURED -> "Gesichert"
-            isHighCommand -> "Sektorlage"
-            else -> "Beobachtung"
-        }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(Republic.LargeCorner)
-                .background(Republic.Base)
-                .border(0.75.dp, if (phase == CorridorStatus.DISRUPTED) Republic.Amber.copy(alpha = 0.45f) else Republic.Line.copy(alpha = 0.7f), Republic.LargeCorner),
-        ) {
-            Artwork(heroArt, Modifier.matchParentSize(), alignment = Alignment.CenterEnd)
-            Box(
-                Modifier.matchParentSize().background(
-                    Brush.horizontalGradient(
-                        0.0f to Republic.Oled.copy(alpha = 0.96f),
-                        0.55f to Republic.Oled.copy(alpha = 0.84f),
-                        1.0f to Republic.Oled.copy(alpha = 0.28f),
-                    ),
-                ),
-            )
+        Box(Modifier.fillMaxWidth().clip(Republic.SmallCorner).background(Republic.Base)) {
+            Artwork(heroArt, Modifier.matchParentSize(), alignment = Alignment.TopEnd)
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                0f to Color.Transparent, 0.32f to Republic.Oled.copy(alpha = 0.68f), 0.72f to Republic.Base,
+            )))
             Column(
-                Modifier.padding(16.dp).widthIn(max = if (wide) 520.dp else 420.dp),
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 72.dp, bottom = 16.dp)
+                    .widthIn(max = if (wide) 520.dp else 420.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                @OptIn(ExperimentalLayoutApi::class)
-                FlowRow(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Eyebrow(
-                        when {
-                            phase == CorridorStatus.DISRUPTED -> "KORRIDOR VULPTER"
-                            isStaffOfficer -> "PERSÖNLICHE LAUFBAHN"
-                            isHighCommand -> "STRATEGISCHES OBERKOMMANDO"
-                            else -> "KORRIDOR VULPTER"
-                        },
-                        statusColor,
-                        Modifier.align(Alignment.CenterVertically),
-                    )
-                    StatusBadge(statusChip, statusColor)
-                }
+                Text(
+                    when {
+                        phase == CorridorStatus.DISRUPTED -> "Krise · Vulpter"
+                        isStaffOfficer -> "Persönliche Laufbahn"
+                        isHighCommand -> "Sektorlage · Oberkommando"
+                        else -> "Korridor Vulpter"
+                    },
+                    style = MaterialTheme.typography.labelLarge, color = statusColor,
+                )
                 Text(
                     when {
                         phase == CorridorStatus.DISRUPTED -> "Versorgung unterbrochen"
@@ -250,10 +203,10 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                     }
                 }
             } else if (isHighCommand || pendingApplications.isNotEmpty() || openVacanciesInScope > 0) {
-                RepublicSectionHeader("Führung & Personal", "VERANTWORTUNGSBEREICH")
+                SectionTitle("Führung & Personal")
                 CompactMetricStrip(
                     listOf(
-                        Triple("ORGS", managedOrgs.size.coerceAtLeast(if (playerOrg != null) 1 else 0).toString(), Republic.Blue),
+                        Triple("ORGS", managedOrgs.size.toString(), Republic.Blue),
                         Triple("OFFEN", openVacanciesInScope.toString(), if (openVacanciesInScope > 0) Republic.Amber else Republic.Mint),
                         Triple("ANTRÄGE", pendingApplications.size.toString(), if (pendingApplications.isNotEmpty()) Republic.Mint else Republic.Muted),
                     ),
@@ -274,7 +227,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
     val operationsSection: @Composable () -> Unit = {
         if (!isStaffOfficer) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                RepublicSectionHeader("Aktive Operationen", "FLOTTE & FERTIGUNG")
+                SectionTitle("Aktive Operationen")
                 commandFleets.forEach { FleetCommandCard(world, it, open) }
                 commandYards.forEach { yard ->
                     ShipyardSummaryCard(world, yard, world.ordersByYard[yard.id], open)
@@ -340,8 +293,13 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
             item { commanderHeader() }
             item { briefingHero() }
             item { BalanceStrip(world.account.balance, showDailyAllocation = true) { open(Detail(DetailKind.LEDGER)) } }
-            item { rolePrioritySection() }
-            item { operationsSection() }
+            if (isHighCommand || pendingApplications.isNotEmpty() || isStaffOfficer) {
+                item { rolePrioritySection() }
+                item { operationsSection() }
+            } else {
+                item { operationsSection() }
+                item { rolePrioritySection() }
+            }
             item { feedSection() }
         }
     }
@@ -669,7 +627,7 @@ internal fun Manage(world: WorldState, open: (Detail) -> Unit) {
 @Composable
 internal fun HoloNet(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    val reports = remember(world.dispatches, model.reportFilter, query) {
+    val reports = remember(world.dispatches, world.people, world.appointments, world.fleets, world.shipyards, model.reportFilter, query) {
         val q = query.trim()
         world.dispatches.asReversed().filter { dispatch ->
             val categoryMatch = when (model.reportFilter) {
@@ -700,10 +658,7 @@ internal fun HoloNet(world: WorldState, model: CampaignViewModel, open: (Detail)
 
     CampaignList {
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                ViewHeading("HoloNet", "Lageberichte und Einsatzchronik")
-                if (unreadTotal > 0) StatusBadge("$unreadTotal ungelesen", Republic.Blue)
-            }
+            ViewHeading("HoloNet", "Lageberichte und Einsatzchronik · $unreadTotal ungelesen")
         }
         item {
             PremiumTextField(
@@ -870,27 +825,7 @@ internal fun ReportRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        brief.category,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = brief.color,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                    Text("·", style = MaterialTheme.typography.labelSmall, color = Republic.Subtle)
-                    Text(
-                        senderOrg?.name ?: brief.channel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Republic.Subtle,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Text(brief.category, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = brief.color)
                 Text(
                     timestamp(report.hour),
                     style = MaterialTheme.typography.bodySmall,
@@ -905,16 +840,12 @@ internal fun ReportRow(
                     fontWeight = if (unread) FontWeight.Bold else FontWeight.SemiBold,
                 ),
                 color = Republic.Paper,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             if (sender != null) {
                 Text(
-                    "${sender.name} · ${sender.duty}",
+                    "${sender.name} · ${senderOrg?.name ?: sender.duty}",
                     style = MaterialTheme.typography.bodySmall,
                     color = Republic.Muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (showPreview) {
@@ -958,7 +889,7 @@ internal fun Profile(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(15.dp),
                 ) {
-                    PersonPortrait(world, person.id, 68)
+                    PersonPortrait(world, person.id, 80)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FactionEmblem(world.allegianceOf(person), size = 16, showMedallion = false)
@@ -966,9 +897,10 @@ internal fun Profile(
                         }
                         Text(person.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
                         if (playerRank != null) {
-                            RankPlaque(playerRank.level, trackAccent(playerRank.track), playerRank.name, compact = true)
+                            Text(playerRank.name, style = MaterialTheme.typography.titleMedium, color = trackAccent(playerRank.track))
                         }
-                        Caption("${person.duty} · Herkunft ${world.system(person.origin).name}")
+                        Caption(world.activePositionsOf(person.id).joinToString(" · ") { it.name }.ifBlank { person.duty })
+                        Caption("Herkunft ${world.system(person.origin).name}")
                         Caption(
                             listOfNotNull("${GalacticCalendar.age(person, world.hour)} Jahre", person.gender.takeIf { it.isNotBlank() }, person.pronouns.takeIf { it.isNotBlank() }).joinToString(" · "),
                             color = Republic.Subtle,
@@ -1136,55 +1068,33 @@ internal fun BalanceStrip(
     showDailyAllocation: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().then(
-            if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier,
-        ),
-        color = Republic.Base,
-        shape = Republic.Corner,
-        border = BorderStroke(0.75.dp, Republic.Hairline),
+    Column(
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Eyebrow("DIENSTKONTO", if (onClick != null) Republic.Blue else Republic.Muted)
-                if (onClick != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Buchungen", style = MaterialTheme.typography.labelMedium, color = Republic.Blue)
-                        RowArrow()
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ResourceMetric(
-                    value = number(resources.credits),
-                    label = "Credits",
-                    icon = Glyphs.Credits,
-                    tint = Republic.Blue,
-                    delta = if (showDailyAllocation) "+360 / Tag" else null,
-                    modifier = Modifier.weight(1.1f),
-                )
-                ResourceMetric(
-                    value = number(resources.alloy),
-                    label = "Legierung",
-                    icon = Glyphs.Alloy,
-                    tint = Republic.Neutral,
-                    delta = if (showDailyAllocation) "+12 / Tag" else null,
-                    modifier = Modifier.weight(0.95f),
-                )
-                ResourceMetric(
-                    value = number(resources.fuel),
-                    label = "Treibstoff",
-                    icon = Glyphs.Fuel,
-                    tint = Republic.Mint,
-                    delta = if (showDailyAllocation) "+8 / Tag" else null,
-                    modifier = Modifier.weight(0.95f),
-                )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Dienstkonto", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+            if (onClick != null) {
+                Text("Buchungen", style = MaterialTheme.typography.labelLarge, color = Republic.Blue)
+                RowArrow()
             }
         }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            @Composable
+            fun RowScope.balance(label: String, amount: Long, daily: Long) {
+                Column(Modifier.weight(1f)) {
+                    Text(label, style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
+                    Text(number(amount), style = MaterialTheme.typography.titleLarge, color = Republic.Paper)
+                    if (showDailyAllocation) Text("+${number(daily)} / Tag", style = MaterialTheme.typography.bodySmall, color = Republic.Mint)
+                }
+            }
+            val daily = ascendancy.simulation.Simulation.dailyAllocation
+            balance("Credits", resources.credits, daily.credits)
+            balance("Legierung", resources.alloy, daily.alloy)
+            balance("Treibstoff", resources.fuel, daily.fuel)
+        }
+        RepublicHairline()
     }
 }
 
@@ -1199,9 +1109,7 @@ internal fun ResourceMetric(
 ) {
     Column(
         modifier = modifier
-            .clip(Republic.SmallCorner)
-            .background(Republic.Oled.copy(alpha = 0.55f))
-            .padding(horizontal = 9.dp, vertical = 9.dp),
+            .padding(vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {

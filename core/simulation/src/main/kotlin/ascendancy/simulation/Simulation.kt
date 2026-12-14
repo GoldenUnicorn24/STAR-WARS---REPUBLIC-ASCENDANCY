@@ -5,6 +5,8 @@ import ascendancy.model.*
 data class AdvanceResult(val world: WorldState, val crisis: Boolean)
 
 object Simulation {
+    val dailyAllocation = Resources(360, 12, 8)
+
     fun dispatch(world: WorldState, order: Order): OrderResult {
         if (!order.id.value.matches(COMMAND_ID) || order.actor !in world.peopleById) {
             return OrderResult.Refused(Rejection.INVALID)
@@ -152,7 +154,7 @@ object Simulation {
             val previousHour = world.hour
             world = world.copy(hour = next)
             val hour = world.hour
-            if (hour % 24 == 0L) book(Resources(360, 12, 8), LedgerReason.DAILY_ALLOCATION)
+            if (hour % 24 == 0L) book(dailyAllocation, LedgerReason.DAILY_ALLOCATION)
             val crisis = world.corridor.status == CorridorStatus.WATCH && hour >= world.corridor.disruptionHour
             if (crisis) disrupt()
             for (fleet in world.fleets) {

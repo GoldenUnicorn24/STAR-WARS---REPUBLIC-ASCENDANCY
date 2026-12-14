@@ -379,7 +379,7 @@ private fun SystemPreviewOverlay(
                     }
                     Text(system.name, style = MaterialTheme.typography.titleLarge, color = Republic.Paper)
                 }
-                IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                     Icon(Glyphs.Close, "Vorschau schließen", Modifier.size(18.dp), tint = Republic.Muted)
                 }
             }
@@ -906,7 +906,7 @@ private fun StarChartMap(
                         IconButton(
                             onClick = { zoom = (zoom + 0.6f).coerceAtMost(maxZoom) },
                             enabled = zoom < maxZoom,
-                            modifier = Modifier.size(42.dp),
+                            modifier = Modifier.size(48.dp),
                         ) {
                             Icon(Glyphs.Add, "Karte vergrößern", Modifier.size(18.dp), tint = if (zoom < maxZoom) Republic.Paper else Republic.Subtle)
                         }
@@ -917,7 +917,7 @@ private fun StarChartMap(
                                 if (zoom == 1f) { panX = 0f; panY = 0f }
                             },
                             enabled = zoom > 1f,
-                            modifier = Modifier.size(42.dp),
+                            modifier = Modifier.size(48.dp),
                         ) {
                             Icon(Glyphs.Remove, "Karte verkleinern", Modifier.size(18.dp), tint = if (zoom > 1f) Republic.Paper else Republic.Subtle)
                         }
@@ -925,7 +925,7 @@ private fun StarChartMap(
                             Box(Modifier.width(24.dp).height(0.75.dp).background(Republic.Hairline))
                             IconButton(
                                 onClick = { requestFocus++ },
-                                modifier = Modifier.size(42.dp),
+                                modifier = Modifier.size(48.dp),
                             ) {
                                 Icon(Glyphs.Crosshair, "Auf ${targetFocus.name} zentrieren", Modifier.size(18.dp), tint = Republic.Blue)
                             }
@@ -944,7 +944,7 @@ private fun MapToggleChip(label: String, selected: Boolean, onClick: () -> Unit)
         shape = Republic.Pill,
         color = if (selected) Republic.BlueDim.copy(alpha = 0.92f) else Republic.Glass,
         border = BorderStroke(0.75.dp, if (selected) Republic.Blue.copy(alpha = 0.65f) else Republic.Line.copy(alpha = 0.7f)),
-        modifier = Modifier.heightIn(min = 34.dp),
+        modifier = Modifier.heightIn(min = 48.dp),
     ) {
         Row(
             Modifier.padding(horizontal = 10.dp, vertical = 6.dp),

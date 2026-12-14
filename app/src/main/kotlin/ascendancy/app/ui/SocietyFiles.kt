@@ -57,81 +57,36 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
     val outgoingToPerson = world.relationshipsByPerson[world.playerId].orEmpty().find { it.to == person.id }
     val incomingFromPerson = world.relationshipsByPerson[person.id].orEmpty().find { it.to == world.playerId }
 
-    // Premium Character Header
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(Republic.Corner)
-            .background(
-                Brush.linearGradient(
-                    listOf(accent.copy(alpha = 0.16f), Republic.Base, Republic.Oled),
-                ),
-            )
-            .border(0.75.dp, accent.copy(alpha = 0.32f), Republic.Corner)
-            .padding(16.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FactionEmblem(allegiance, size = 18, showMedallion = false)
-                    Eyebrow(allegianceLabel(allegiance).uppercase(), accent)
-                    if (person.knownCharacter) {
-                        StatusBadge("Kanon", Republic.Amber)
-                    } else if (isPlayer) {
-                        StatusBadge("Eigene Akte", Republic.Mint)
-                    }
-                }
-                if (primaryRank != null) {
-                    RankPlaque(
-                        level = primaryRank.level,
-                        trackColor = trackAccent(primaryRank.track),
-                        rankLabel = primaryRank.name,
-                        compact = true,
-                    )
-                }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            PersonPortrait(world, person.id, 96)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(person.name, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+                primaryRank?.let { Text(it.name, style = MaterialTheme.typography.titleMedium, color = accent) }
+                Text(activePositions.joinToString(" · ") { it.name }.ifBlank { person.duty },
+                    style = MaterialTheme.typography.bodyMedium, color = Republic.Muted)
             }
-
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PersonPortrait(world, person.id, 74)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(person.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
-                    Text(
-                        activePositions.firstOrNull()?.name ?: person.duty,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = accent,
-                    )
-                    val metaLine = listOfNotNull(
-                        "$age Jahre",
-                        person.gender.takeIf { it.isNotBlank() },
-                        person.pronouns.takeIf { it.isNotBlank() },
-                        location?.name,
-                    ).joinToString(" · ")
-                    Text(metaLine, style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
-                    if (primaryOrg != null) {
-                        Row(
-                            modifier = Modifier
-                                .clip(Republic.Pill)
-                                .background(Republic.Oled.copy(alpha = 0.65f))
-                                .clickable { open(Detail(DetailKind.ORGANIZATION, primaryOrg.id)) }
-                                .padding(horizontal = 9.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(organizationSealIcon(primaryOrg), null, Modifier.size(13.dp), tint = organizationAccent(primaryOrg, world))
-                            Text(primaryOrg.name, style = MaterialTheme.typography.labelSmall, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
+        }
+        val origin = world.systemsById[person.origin]?.name
+        val faction = world.factions.find { it.id == person.factionId }?.name
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FactionEmblem(allegiance, size = 20, showMedallion = false)
+            Text(listOfNotNull(faction, if (person.knownCharacter) "Kanon" else if (isPlayer) "Eigene Akte" else null)
+                .joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = Republic.Muted)
+        }
+        Caption(listOfNotNull("$age Jahre", person.gender.takeIf { it.isNotBlank() }, person.pronouns.takeIf { it.isNotBlank() },
+            origin?.let { "Aus $it" }, location?.name?.let { "Standort $it" }).joinToString(" · "))
+        if (primaryOrg != null) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .clickable { open(Detail(DetailKind.ORGANIZATION, primaryOrg.id)) },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(organizationSealIcon(primaryOrg), null, Modifier.size(20.dp), tint = organizationAccent(primaryOrg, world))
+                Text(primaryOrg.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Republic.Blue)
+                RowArrow()
             }
-
+        }
+        RepublicHairline()
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CompactMetricStrip(
                 listOf(
                     Triple("ERFAHRUNG", person.condition.experience.toString(), Republic.Blue),

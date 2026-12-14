@@ -70,7 +70,7 @@ internal fun ControlCenterSheet(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Eyebrow("STEUERZENTRALE · REPUBLICOS 4.0", Republic.Blue)
+                Eyebrow("STEUERZENTRALE · REPUBLICOS 5.0 · PILOT", Republic.Blue)
                 Text(galacticDate(world.hour), style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
             }
             StatusBadge(
@@ -129,7 +129,7 @@ internal fun SettingsSheet(model: CampaignViewModel) {
     val planetCount = model.art.countByType("planet")
 
     SheetColumn {
-        Eyebrow("REPUBLICOS 4.0")
+        Eyebrow("REPUBLICOS 5.0 · PILOT")
         Text("Einstellungen", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
             PremiumSwitchRow(

@@ -2,7 +2,6 @@ package ascendancy.app
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -467,17 +466,9 @@ class PremiumUiQaTest {
         }
         if (System.getProperty("captureQa") != "true") return
         val qaDir = File("../docs/qa/v0.2.3").canonicalFile.apply { mkdirs() }
-        val bitmap: Bitmap = runCatching {
-            compose.onRoot(useUnmergedTree = true).captureToImage().asAndroidBitmap()
-        }.getOrElse {
-            lateinit var drawn: Bitmap
-            compose.activityRule.scenario.onActivity { activity ->
-                val root = activity.window.decorView.rootView
-                drawn = Bitmap.createBitmap(root.width.coerceAtLeast(1), root.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(drawn)
-                root.draw(canvas)
-            }
-            drawn
+        val bitmap = compose.runOnIdle {
+            val root = compose.activity.window.decorView.rootView
+            Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
         }
         assertTrue("Screenshot $name must have non-zero dimensions", bitmap.width > 0 && bitmap.height > 0)
         File(qaDir, "$name.png").outputStream().use { out ->

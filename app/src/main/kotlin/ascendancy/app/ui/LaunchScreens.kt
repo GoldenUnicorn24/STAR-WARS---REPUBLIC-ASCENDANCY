@@ -264,7 +264,7 @@ internal fun MainMenu(
                             modifier = Modifier.fillMaxWidth(),
                             shape = Republic.Corner,
                             color = Republic.Base.copy(alpha = 0.92f),
-                            border = BorderStroke(0.85.dp, Republic.Line.copy(alpha = 0.85f)),
+
                         ) {
                             Column(
                                 Modifier.padding(14.dp),
@@ -392,7 +392,7 @@ internal fun MainMenu(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Eyebrow("V${BuildConfig.VERSION_NAME} · REPUBLICOS 4.0", Republic.Subtle)
+                        Eyebrow("V${BuildConfig.VERSION_NAME} · REPUBLICOS 5.0 · PILOT", Republic.Subtle)
                         Text(
                             "OFFLINE · LOKAL",
                             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),

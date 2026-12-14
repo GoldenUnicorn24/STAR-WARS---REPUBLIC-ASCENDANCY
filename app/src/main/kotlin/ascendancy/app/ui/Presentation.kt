@@ -99,14 +99,18 @@ internal data class Brief(
     val senderId: EntityId?,
 )
 
+internal fun WorldState.fleetCommander(fleet: Fleet): Person? {
+    val organization = fleet.organizationId ?: return null
+    val post = positions.singleOrNull { it.organizationId == organization && it.kind == PositionKind.LEAD } ?: return null
+    val holder = appointmentsByPosition[post.id] ?: return null
+    return peopleById[holder.personId]
+}
+
 internal fun WorldState.brief(report: Dispatch): Brief {
     val destination = report.systemId?.let { system(it).name }.orEmpty()
     val fleet = fleets.find { it.id == report.subjectId }
     val fleetName = fleet?.name.orEmpty()
-    val fleetCommanderId = fleet?.organizationId?.let { organization ->
-        positions.singleOrNull { it.organizationId == organization && it.kind == PositionKind.LEAD }
-            ?.let { appointmentsByPosition[it.id]?.personId }
-    }
+    val fleetCommanderId = fleet?.let { fleetCommander(it)?.id }
     val yardSupervisor = shipyards.singleOrNull { it.systemId == report.systemId }?.supervisorId
     return when (report.kind) {
         DispatchKind.BRIEFING -> Brief(

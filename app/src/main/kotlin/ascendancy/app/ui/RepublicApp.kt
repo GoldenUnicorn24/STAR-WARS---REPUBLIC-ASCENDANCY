@@ -366,7 +366,7 @@ private fun CampaignFrame(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                FactionEmblem(Allegiance.REPUBLIC, size = 32)
+                FactionEmblem(world.allegianceOf(world.player), size = 32)
                 Spacer(Modifier.height(2.dp))
                 Column(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -427,7 +427,7 @@ private fun CampaignFrame(
                                 selected = tab == destination,
                                 onClick = { select(destination) },
                                 badgeCount = if (destination == Destination.HOLONET) unreadCount else 0,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(if (destination == Destination.MANAGE) 1.2f else 1f),
                             )
                         }
                     }
@@ -450,7 +450,7 @@ private fun CampaignBar(
         Modifier
             .fillMaxWidth()
             .background(Republic.Oled)
-            .padding(start = Republic.Inset, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = Republic.Inset, end = 8.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -461,14 +461,13 @@ private fun CampaignBar(
                     galacticDate(world.hour),
                     style = MaterialTheme.typography.labelLarge,
                     color = Republic.Paper,
-                    maxLines = 1,
                 )
                 if (world.corridor.status == ascendancy.model.CorridorStatus.DISRUPTED) {
                     Box(Modifier.size(7.dp).background(Republic.Amber, CircleShape))
                 }
             }
             Text(
-                "${number(world.account.balance.credits)} Cr · ${world.player.duty}",
+                "${number(world.account.balance.credits)} Cr",
                 style = MaterialTheme.typography.bodySmall,
                 color = Republic.Muted,
                 maxLines = 1,
@@ -478,7 +477,7 @@ private fun CampaignBar(
 
         if (wide) {
             Surface(
-                shape = Republic.Pill,
+                shape = Republic.SmallCorner,
                 color = Republic.Base,
                 border = BorderStroke(0.75.dp, Republic.Hairline),
             ) {
@@ -487,9 +486,9 @@ private fun CampaignBar(
                         val active = speed == rate
                         Surface(
                             onClick = { onSpeed(rate) },
-                            shape = Republic.Pill,
+                            shape = Republic.SmallCorner,
                             color = if (active) (if (rate == 0) Republic.Raised else Republic.BlueDim) else Republic.Base,
-                            modifier = Modifier.heightIn(min = 34.dp).testTag("inline_speed_$rate"),
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("inline_speed_$rate"),
                         ) {
                             Box(Modifier.padding(horizontal = 9.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
                                 Text(
@@ -528,10 +527,10 @@ internal fun ClockPill(speed: Int, onClick: () -> Unit) {
     val active = speed > 0
     Surface(
         onClick = onClick,
-        shape = Republic.Pill,
+        shape = Republic.SmallCorner,
         color = if (active) Republic.BlueDim else Republic.Base,
-        border = BorderStroke(0.75.dp, if (active) Republic.Blue.copy(alpha = 0.7f) else Republic.Line),
-        modifier = Modifier.heightIn(min = 40.dp).testTag("clock"),
+
+        modifier = Modifier.heightIn(min = 48.dp).testTag("clock"),
     ) {
         Row(
             Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
