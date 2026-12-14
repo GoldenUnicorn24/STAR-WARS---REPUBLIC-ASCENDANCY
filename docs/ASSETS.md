@@ -1,19 +1,71 @@
-# Art-Pipeline
+# Art-Pipeline & Asset-Dokumentation · V0.1.1
 
-`app/src/main/assets/art/manifest.json` ist die Laufzeitschnittstelle. Weltobjekte referenzieren stabile Asset-IDs. `ArtCatalog` löst sie zur Laufzeit auf. Compose-Ansichten verwenden `Artwork` mit der benötigten Variante. Für eine vorhandene Klasse genügt ein passender Manifest-Eintrag, um Hero und Vorschau in Schiffsakte, Werft und Verbandsliste zu aktivieren.
+`app/src/main/assets/art/manifest.json` ist die verbindliche Laufzeitschnittstelle für sämtliche Spielgrafiken. Weltobjekte referenzieren stabile Asset-IDs (`ship.venator`, `system.kuat`, `scene.orbital-dawn` usw.). `ArtCatalog` lädt geprüfte Einträge aus dem Manifest, während `Artwork` mit einem speicherbegrenzten `LruCache` (maximal 36 MB bzw. 1/8 Heap) flimmerfrei und ohne wiederholtes WebP-Decoding rendert.
+
+## Schema & Integritätsprüfung
 
 | Feld | Bedeutung |
 | --- | --- |
-| `id`, `type`, `variant` | Stabile Asset-ID, Typ und Variante. Eine Kombination aus ID und Variante kommt einmal vor. |
-| `path`, `width`, `height`, `bytes`, `sha256` | Relativer Pfad zum WebP, exakte Pixelgröße, Dateigröße und SHA-256. |
-| `source`, `license`, `status` | Herkunft, dokumentierte Rechte und Freigabe. `pending` beschreibt eine geplante Variante. `reviewed` beschreibt geprüfte, freigegebene Bilder. `development` gilt für projektspezifische P01-Hintergründe. |
+| `id`, `type`, `variant` | Stabile Asset-ID, Typ (`scene`, `ship`, `planet`, `portrait`) und Variante (`hero`, `cutout`, `thumbnail`, `tactical`). Jede `(id, variant)`-Kombination ist eindeutig. |
+| `path`, `width`, `height`, `bytes`, `sha256` | Relativer Pfad zum Laufzeit-WebP, exakte Pixelabmessungen, Bytegröße und SHA-256-Prüfsumme. |
+| `source`, `license`, `status` | Erstellungsart, Rechte-/IP-Hinweis und Prüfstatus (`reviewed`, `development`, `pending`). |
 
-## Übergabe an Gemini
+Validierung vor jedem Build:
 
-1. Rechte und Referenzen je Erscheinungsbild klären. Mit den im Projektvertrag benannten Pilotklassen beginnen. Die Foundation registriert `ship.venator`, `ship.arquitens` und `ship.pelta`.
-2. Im Kontaktbogen Geometrie, Proportionen, Klasse, Perspektive, Zuschnitt und Licht prüfen. Die Masters außerhalb der APK ablegen.
-3. Hero als WebP im Zielverhältnis 16:9 exportieren. Das Hero-Master hat mindestens 1600 × 900 Pixel. Freisteller und 256- oder 512-Pixel-Vorschau erhalten eigene Varianten. Die taktische Draufsicht kann später als `tactical` bereitgestellt werden.
-4. Einträge mit Metadaten und Freigabe ergänzen. `python3 scripts/verify_assets.py` prüft WebP-Format, Dimensionen, Größe, Prüfsummen, Pfade und Duplikate. Danach Schiffsakte und Werft auf dem Gerät visuell abnehmen.
-5. Die P01-Hero-Ansichten laden lokal verfügbare und freigegebene Klassenbilder. Systemakten lesen Hero-Bilder über ihre System-ID wie `system.kuat`. Personalakten lesen Miniaturporträts über IDs wie `portrait.vey`. Cutouts und Taktiksprites sind registrierbar. Ihre Nutzung und optionale lokale Asset-Pakete folgen später.
+```sh
+python3 scripts/verify_assets.py
+```
 
-Der auf dem Hauptmenü und im Lagebrief verwendete Exoplaneten-Hintergrund wurde für diesen privaten Entwicklungsbuild generiert und visuell geprüft. Er stellt keinen benannten Star-Wars-Planeten dar. Die P01-Schiffsakten zeigen Klassen, Kommandanten, Zustand und Verlauf als Text. Im Manifest sind die ausstehenden Renderings sichtbar. Nutzungsrechte und öffentliche Freigabe bleiben ein eigenes Gate.
+Das Skript prüft Schema-Version, Namenskonventionen, WebP-Header, exakte Dimensionen, Dateigrößenlimit (`<= 2 MB`), SHA-256-Prüfsummen, Duplikate sowie Vollständigkeit aller `.webp`-Dateien im Asset-Ordner.
+
+---
+
+## Verifizierte Laufzeit-Assets in V0.1.1 (16 WebP-Dateien · 1,57 MB gesamt)
+
+Alle 16 aktiven Laufzeit-WebP-Dateien wurden als fotorealistische 3D-Renderings im Klonkriegs-Stil (22 VSY) mit einheitlichem Dreiviertelwinkel (Bug diagonal nach links unten, kühles Schlüssellicht von links oben, konsistente republikanische Farbgebung) bzw. als exakte 90°-Draufsicht generiert, über Chroma-Key-Extraktion mit Despill-Verfahren freigestellt und im Kontaktbogen visuell geprüft.
+
+### 1. Hauptmenü-Szene
+
+| Asset-ID | Variante | Auflösung | Format / Größe | Verwendung | Status |
+| --- | --- | --- | --- | --- | --- |
+| `scene.orbital-dawn` | `hero` | 1600 × 900 | WebP · 114 KB | Cinematische Hauptmenü-Szene (Venator, Arquitens & Eskorte im Orbit) | `reviewed` |
+
+### 2. Aktive Republikanische Schiffsklassen (Pilot-Batch 1 · vollständig)
+
+| Asset-ID | Varianten | Auflösungen | Besonderheiten | Verwendung in der App | Status |
+| --- | --- | --- | --- | --- | --- |
+| `ship.venator` | `hero`, `cutout`, `thumbnail`, `tactical` | 1600×900 · 1024×576 (RGBA) · 512×288 · 512×512 (RGBA) | Doppelbrücke, roter Hangarstreifen, Republik-Markierungen, seitliche Rumpfeinschnitte | Schiffsakte (`RS Vigilanz`), Verbands-Hero (`cutout`), Werftkatalog, Schiffsregister, Taktik-Vorschau (`tactical`) | `reviewed` |
+| `ship.arquitens` | `hero`, `cutout`, `thumbnail`, `tactical` | 1600×900 · 1024×576 (RGBA) · 512×288 · 512×512 (RGBA) | Gegabelter Bug, drei Hecktriebwerke, Republik-Streifen, Deckgeschütze | Schiffsakte (`RS Lanze`), Flottenliste, Werftkatalog, Bauauftrag, Taktik-Vorschau | `reviewed` |
+| `ship.pelta` | `hero`, `cutout`, `thumbnail`, `tactical` | 1600×900 · 1024×576 (RGBA) · 512×288 · 512×512 (RGBA) | Kompakter abgerundeter Rumpf ohne hohen Brückenturm, geschwungene Stabilisatorflügel, drei Triebwerksgondeln | Schiffsakte (`RS Meridian`), Flottenliste, Werftkatalog, Bauauftrag, Taktik-Vorschau | `reviewed` |
+
+### 3. Kernwelten & Einsatzsysteme
+
+| Asset-ID | Variante | Auflösung | Motiv | Verwendung | Status |
+| --- | --- | --- | --- | --- | --- |
+| `system.kuat` | `hero` | 1600 × 900 | Kuat mit dem markanten Kuat-Drive-Yards-Orbitalwerftring | Systemakte Kuat, Orbitalwerft-Header, Lagebriefing Heute | `reviewed` |
+| `system.vulpter` | `hero` | 1600 × 900 | Schwer industrialisierter Handelskorridor im Zwielicht | Systemakte Vulpter, Krisen-Lagebriefing Heute | `reviewed` |
+| `system.coruscant` | `hero` | 1600 × 900 | Galaktische Hauptwelt (Ökumenopolis am Tag-Nacht-Terminator) | Systemakte Coruscant, Kampagnenstart-Banner | `reviewed` |
+
+### Kontaktbögen zur visuellen Abnahme
+
+- [Schiffsklassen-Kontaktbogen (Hero, Cutout, Tactical, Thumbnail)](qa/contact-sheet-ships.png)
+- [Szenen- & Planetensysteme-Kontaktbogen](qa/contact-sheet-scenes-systems.png)
+
+---
+
+## Transparent dokumentierte offene Assets (`pending` im Manifest)
+
+Das Bildgenerierungs-Kontingent (`gemini-nano-banana-3`) dieser Sitzung erlaubte 14 Generierungen, die vollständig und qualitätsgeprüft für die aktiv spielbaren V0.1.1-Kernklassen (`Venator`, `Arquitens`, `Pelta` in allen 4 Varianten), das neue Hauptmenü sowie die drei zentralen Kernwelten (`Kuat`, `Vulpter`, `Coruscant`) eingesetzt wurden.
+
+Gemäß Projektvertrag (`AGENTS.md`, Abschnitt 3) wurden **keine** primitiven SVG-Zeichnungen, Stockbilder oder minderwertigen Platzhalter für die noch ausstehenden Klassen erzeugt. Folgende Einträge sind ehrlich als `pending` im Manifest registriert und für Batch 2+ vorgesehen:
+
+- **NPC-Porträts:** `portrait.vey`, `portrait.tal` (sowie weitere generische Offiziersporträts). Bis zur Freigabe rendert RepublicOS 2.0 fraktionskodierte typografische Monogramm-Medaillons; Spieler können zudem jederzeit ein lokales Porträt per interaktivem Pan-/Zoom-Zuschnitt hochladen.
+- **Weitere 7 Sternensysteme:** `system.anaxes`, `system.corellia`, `system.bothawui`, `system.naboo`, `system.ryloth`, `system.geonosis`, `system.muunilinst`.
+- **Schiffsklassen Batch 2 (Republik & Separatisten):** `ship.acclamator`, `ship.consular`, `ship.cr90`, `ship.providence`, `ship.munificent`, `ship.recusant`, `ship.lucrehulk` sowie Jäger/Transporter und Bodeneinheiten für V0.3/V0.8.
+
+---
+
+## Herkunft, Auflösung & Nutzungsrechte
+
+- **Erstellung:** Generiert mit Antigravity `generate_image` (`1344 × 756` nativ für 16:9, `1024 × 1024` nativ für 1:1) und über das reproduzierbare Python-Verarbeitungsskript (Lanczos-Resampling auf Zielauflösung `1600 × 900` bzw. Downscaling auf `1024 × 576` / `512 × 512` / `512 × 288`, Chroma-Key-Extraktion mit Kanten-Despill, WebP-Kompression) aufbereitet.
+- **Rechte- & IP-Hinweis:** Sämtliche Grafiken sind KI-generierte Entwicklungsassets für diesen privaten, nicht-kommerziellen Meilenstein. Es wurden keine geschützten Fremddateien, gescrapten Medien oder Schauspielerfotos eingebunden. Vor einer öffentlichen oder kommerziellen Verbreitung von Star-Wars-Motiven ist eine eigenständige Rechte- und IP-Freigabe durch den Projekteigentümer zwingend erforderlich.

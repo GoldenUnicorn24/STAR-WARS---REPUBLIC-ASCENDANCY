@@ -78,6 +78,13 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
         result.crisis
     }
 
+    suspend fun updatePortrait(portrait: ascendancy.model.CommanderPortrait?) = serial {
+        val start = checkNotNull(current.value)
+        val updated = start.copy(portrait = portrait)
+        SaveCodec.validate(updated)
+        commit(updated)
+    }
+
     suspend fun save(name: String): SaveSlot = serial {
         val world = checkNotNull(current.value)
         require(name.trim().length in 1..48 && name.none(Char::isISOControl))

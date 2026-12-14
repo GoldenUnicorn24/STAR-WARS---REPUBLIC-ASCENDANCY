@@ -11,35 +11,71 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.util.Base64
+import kotlin.math.roundToInt
 
 object PortraitImporter {
-    suspend fun crop(resolver: ContentResolver, uri: Uri): CommanderPortrait = withContext(Dispatchers.IO) {
+    /** Decodes and normalizes EXIF orientation into a memory-safe working bitmap for interactive pan/zoom cropping. */
+    suspend fun decodeForCrop(resolver: ContentResolver, uri: Uri): Bitmap = withContext(Dispatchers.IO) {
         val bytes = checkNotNull(resolver.openInputStream(uri)).use { it.readBounded(12 * 1024 * 1024) }
         val info = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, info)
         require(info.outWidth in 64..16_384 && info.outHeight in 64..16_384) { "Bildgröße wird nicht unterstützt." }
         var sample = 1
         val longest = maxOf(info.outWidth, info.outHeight)
-        while (longest / sample > 1600) sample *= 2
+        while (longest / sample > 1280) sample *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         val source = requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)) {
             "Das Bild konnte nicht geöffnet werden."
         }
         val exif = ExifInterface(bytes.inputStream())
-        val side = minOf(source.width, source.height)
+        val needsTransform = exif.isFlipped || exif.rotationDegrees != 0
+        if (!needsTransform) return@withContext source
         val transform = Matrix().apply {
             if (exif.isFlipped) postScale(-1f, 1f)
             postRotate(exif.rotationDegrees.toFloat())
         }
-        val crop = Bitmap.createBitmap(source, (source.width - side) / 2, (source.height - side) / 2, side, side, transform, true)
-        val pixelSize = minOf(side, 512)
-        val scaled = Bitmap.createScaledBitmap(crop, pixelSize, pixelSize, true)
+        val oriented = Bitmap.createBitmap(source, 0, 0, source.width, source.height, transform, true)
+        if (oriented !== source) source.recycle()
+        oriented
+    }
+
+    /**
+     * Extracts a square crop centered around normalized coordinates (centerX, centerY in 0..1)
+     * with zoom (1f..4f), scales to <= 512px, strips all EXIF metadata by JPEG re-encoding.
+     */
+    suspend fun encodeCrop(
+        source: Bitmap,
+        centerX: Float = 0.5f,
+        centerY: Float = 0.5f,
+        zoom: Float = 1f,
+    ): CommanderPortrait = withContext(Dispatchers.IO) {
+        val clampedZoom = zoom.coerceIn(1f, 4f)
+        val baseSide = minOf(source.width, source.height).toFloat()
+        val cropSide = (baseSide / clampedZoom).roundToInt().coerceIn(32, minOf(source.width, source.height))
+        val half = cropSide / 2f
+        val cx = (centerX.coerceIn(0f, 1f) * source.width).coerceIn(half, source.width - half)
+        val cy = (centerY.coerceIn(0f, 1f) * source.height).coerceIn(half, source.height - half)
+        val left = (cx - half).roundToInt().coerceIn(0, source.width - cropSide)
+        val top = (cy - half).roundToInt().coerceIn(0, source.height - cropSide)
+
+        val cropped = Bitmap.createBitmap(source, left, top, cropSide, cropSide)
+        val pixelSize = minOf(cropSide, 512)
+        val scaled = if (cropSide == pixelSize) cropped else Bitmap.createScaledBitmap(cropped, pixelSize, pixelSize, true)
         val output = ByteArrayOutputStream()
-        // JPEG encoding writes a pixel copy and discards all original metadata.
+        // Fresh JPEG re-encoding guarantees EXIF removal and bounded save size.
         check(scaled.compress(Bitmap.CompressFormat.JPEG, 86, output))
-        if (scaled !== crop) scaled.recycle()
-        if (crop !== source) crop.recycle()
-        source.recycle()
+        if (scaled !== cropped) scaled.recycle()
+        if (cropped !== source) cropped.recycle()
         CommanderPortrait(Base64.getEncoder().encodeToString(output.toByteArray()))
+    }
+
+    /** Convenience center-crop entry point preserved for direct callers. */
+    suspend fun crop(resolver: ContentResolver, uri: Uri): CommanderPortrait {
+        val oriented = decodeForCrop(resolver, uri)
+        return try {
+            encodeCrop(oriented, centerX = 0.5f, centerY = 0.5f, zoom = 1f)
+        } finally {
+            oriented.recycle()
+        }
     }
 }

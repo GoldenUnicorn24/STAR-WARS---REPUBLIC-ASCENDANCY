@@ -52,8 +52,9 @@ class CampaignFlowTest {
         back()
 
         tap("Verwalten")
-        compose.onNodeWithText("Orbitalwerft Kuat").performScrollTo().performClick()
+        tapInList("Orbitalwerft Kuat")
         waitFor("Werftplatz frei")
+        capture("07-werft")
         tap("Arquitens")
         tag("confirm_build").performScrollTo().performClick()
         waitFor("Fertigung läuft")
@@ -61,7 +62,7 @@ class CampaignFlowTest {
 
         tap("HoloNet")
         waitFor("Bauauftrag angenommen")
-        capture("07-holonet")
+        capture("08-holonet")
         tag("clock").performClick()
         tag("speed_100").performClick()
         waitFor("Schiff in Dienst gestellt", timeout = 45_000)
@@ -70,8 +71,8 @@ class CampaignFlowTest {
         tag("speed_0").performClick()
         tap("Profil")
         waitFor("Dienstakte")
-        capture("08-profil")
-        compose.onNodeWithText("Speicherstände").performScrollTo().performClick()
+        capture("09-profil")
+        tapInList("Speicherstände")
         tag("save_name").performScrollTo().performTextInput("Vulpter gesichert")
         Espresso.closeSoftKeyboard()
         tag("save_confirm").performScrollTo().performClick()
@@ -84,12 +85,12 @@ class CampaignFlowTest {
         }
         tap("Galaxis")
         waitFor("10 Systeme · Hyperraumkorridore")
-        capture("09-galaxis-querformat")
+        capture("10-galaxis-querformat")
         tap("Verwalten")
         waitFor("Flotten, Fertigung und Dienstkonto")
-        tap("1. Einsatzverband")
+        tapInList("1. Einsatzverband")
         waitFor("Stationiert")
-        capture("10-flotte-querformat")
+        capture("11-flotte-querformat")
         compose.activityRule.scenario.recreate()
         waitFor("Stationiert")
         back()
@@ -109,6 +110,15 @@ class CampaignFlowTest {
     }
 
     private fun tap(text: String) {
+        waitFor(text)
+        compose.onAllNodesWithText(text).filter(hasClickAction()).onFirst().performClick()
+    }
+
+    private fun tapInList(text: String) {
+        val listNodes = compose.onAllNodesWithTag("campaign_list").fetchSemanticsNodes()
+        if (listNodes.isNotEmpty()) {
+            compose.onNodeWithTag("campaign_list").performScrollToNode(hasText(text, substring = true))
+        }
         waitFor(text)
         compose.onAllNodesWithText(text).filter(hasClickAction()).onFirst().performClick()
     }

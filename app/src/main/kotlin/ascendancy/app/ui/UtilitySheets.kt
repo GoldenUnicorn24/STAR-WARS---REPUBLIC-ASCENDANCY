@@ -6,22 +6,22 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ascendancy.app.CampaignViewModel
 import ascendancy.data.SaveKind
-import ascendancy.model.WorldState
 import ascendancy.designsystem.*
+import ascendancy.model.WorldState
 
 @Composable
 internal fun InlineNotice(model: CampaignViewModel) {
     val notice = model.notice ?: return
     RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Raised) {
-        Text(notice, style = MaterialTheme.typography.bodyMedium)
+        Text(notice, style = MaterialTheme.typography.bodyMedium, color = Republic.Paper)
         TextButton(model::dismissNotice) { Text("Schließen") }
     }
 }
@@ -29,24 +29,38 @@ internal fun InlineNotice(model: CampaignViewModel) {
 @Composable
 internal fun SettingsSheet(model: CampaignViewModel) {
     SheetColumn {
-        Eyebrow("REPUBLICOS")
-        Text("Einstellungen", style = MaterialTheme.typography.headlineMedium)
-        RepublicRow("Haptisches Feedback", "Kurze Rückmeldung bei der Zeitsteuerung.", trailing = {
-            Switch(
-                checked = model.haptics, onCheckedChange = model::toggleHaptics,
-                modifier = Modifier.testTag("haptic_toggle").semantics { contentDescription = "Haptisches Feedback" },
-            )
-        })
-        HorizontalDivider()
-        RepublicRow("Automatische Krisenpause", "Hält die Uhr bei einer neuen akuten Versorgungsstörung an.", trailing = {
-            Switch(
-                checked = model.crisisPause, onCheckedChange = model::toggleCrisisPause,
-                modifier = Modifier.testTag("crisis_toggle").semantics { contentDescription = "Automatische Krisenpause" },
-            )
-        })
-        HorizontalDivider()
-        Caption("Animationen folgen der Systemeinstellung. Die App speichert ausschließlich lokal.")
-        Eyebrow("V0.1 · ENTWICKLUNGSBUILD", Republic.Muted)
+        Eyebrow("REPUBLICOS 2.0")
+        Text("Einstellungen", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f), padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+            RepublicRow("Haptisches Feedback", "Kurze Rückmeldung bei Zeitsteuerung und Aktionen.", trailing = {
+                Switch(
+                    checked = model.haptics,
+                    onCheckedChange = model::toggleHaptics,
+                    modifier = Modifier.testTag("haptic_toggle").semantics { contentDescription = "Haptisches Feedback" },
+                )
+            })
+            RepublicHairline()
+            RepublicRow("Automatische Krisenpause", "Hält die Spielzeit bei einer akuten Versorgungsstörung an.", trailing = {
+                Switch(
+                    checked = model.crisisPause,
+                    onCheckedChange = model::toggleCrisisPause,
+                    modifier = Modifier.testTag("crisis_toggle").semantics { contentDescription = "Automatische Krisenpause" },
+                )
+            })
+            RepublicHairline()
+            RepublicRow("Animationen & Bewegung", "Dezente Übergänge und Bewegungseffekte im Hauptmenü.", trailing = {
+                Switch(
+                    checked = model.animationsEnabled,
+                    onCheckedChange = model::toggleAnimations,
+                    modifier = Modifier.testTag("animations_toggle").semantics { contentDescription = "Animationen" },
+                )
+            })
+        }
+        Caption("Systemweite Einstellungen für reduzierte Bewegung werden stets respektiert. Alle Daten bleiben offline auf diesem Gerät.")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Eyebrow("V0.1.1 · PREMIUM VISUAL", Republic.Muted)
+            Eyebrow("${model.art.count()} ASSETS GELADEN", Republic.Blue)
+        }
         InlineNotice(model)
     }
 }
@@ -66,95 +80,140 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
     }
     SheetColumn {
         Eyebrow("LOKALES ARCHIV")
-        Text("Speicherstände", style = MaterialTheme.typography.headlineMedium)
+        Text("Speicherstände", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
         InlineNotice(model)
         if (world != null) {
-            OutlinedTextField(
-                name, { name = it.take(48) }, Modifier.fillMaxWidth().testTag("save_name"),
-                label = { Text("Name für neuen Spielstand") }, singleLine = true,
-            )
-            PrimaryAction(
-                "Jetzt speichern",
-                { model.save(name) { name = "" } },
-                Modifier.fillMaxWidth().testTag("save_confirm"),
-                Glyphs.Save, enabled = !model.busy && name.trim().isNotEmpty(),
-            )
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f)) {
+                Eyebrow("MANUELLE SICHERUNG", Republic.Blue)
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(48) },
+                    modifier = Modifier.fillMaxWidth().testTag("save_name"),
+                    label = { Text("Name für neuen Spielstand") },
+                    singleLine = true,
+                    shape = Republic.SmallCorner,
+                )
+                PrimaryAction(
+                    label = "Jetzt speichern",
+                    onClick = { model.save(name) { name = "" } },
+                    modifier = Modifier.fillMaxWidth().testTag("save_confirm"),
+                    icon = Glyphs.Save,
+                    enabled = !model.busy && name.trim().isNotEmpty(),
+                )
+            }
         }
         SecondaryAction(
-            "Spielstand importieren", { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
-            Modifier.fillMaxWidth(), enabled = !model.busy,
+            label = "Spielstand importieren",
+            onClick = { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
+            modifier = Modifier.fillMaxWidth(),
+            icon = Glyphs.Folder,
+            enabled = !model.busy,
         )
-        if (model.slots.isEmpty()) Caption("Hier erscheinen Autospeicher und manuelle Spielstände.")
-        model.slots.forEach { slot ->
-            val kind = when (slot.kind) {
-                SaveKind.AUTO -> "Automatisch"
-                SaveKind.MANUAL -> "Manuell"
-                SaveKind.RECOVERY -> "Sicherung"
-            }
-            HorizontalDivider()
-            RepublicRow(
-                slot.name, "$kind · ${timestamp(slot.hour)}" + if (slot.damaged) " · Nicht lesbar" else "",
-                icon = if (slot.damaged) Glyphs.WarningAmber else Glyphs.Folder,
-                onClick = { selected = if (selected == slot.id) null else slot.id }, trailing = { RowArrow() },
-            )
-            if (selected == slot.id) {
-                Caption(if (slot.damaged) "Die Datei wurde für eine mögliche Wiederherstellung erhalten."
-                    else "Der gewählte Stand wird zur aktiven Kampagne.")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryAction(
-                        "Laden", { model.restore(slot, loaded) }, Modifier.weight(1f),
-                        enabled = !slot.damaged && !model.busy,
+        if (model.slots.isEmpty()) {
+            EmptyStatePanel(Glyphs.Folder, "Keine Speicherstände", "Hier erscheinen automatische und manuelle Spielstände.")
+        } else {
+            model.slots.forEach { slot ->
+                val kind = when (slot.kind) {
+                    SaveKind.AUTO -> "Automatisch"
+                    SaveKind.MANUAL -> "Manuell"
+                    SaveKind.RECOVERY -> "Sicherung"
+                }
+                val tint = when {
+                    slot.damaged -> Republic.Amber
+                    slot.kind == SaveKind.MANUAL -> Republic.Blue
+                    slot.kind == SaveKind.AUTO -> Republic.Mint
+                    else -> Republic.Neutral
+                }
+                RepublicHairline()
+                RepublicRow(
+                    title = slot.name,
+                    subtitle = "$kind · ${timestamp(slot.hour)}" + if (slot.damaged) " · Nicht lesbar" else "",
+                    icon = if (slot.damaged) Glyphs.WarningAmber else Glyphs.Folder,
+                    tint = tint,
+                    onClick = { selected = if (selected == slot.id) null else slot.id },
+                    trailing = { RowArrow() },
+                )
+                if (selected == slot.id) {
+                    Caption(
+                        if (slot.damaged) "Die Datei wurde für eine mögliche Wiederherstellung erhalten."
+                        else "Der gewählte Spielstand wird sofort als aktive Kampagne geladen.",
                     )
-                    SecondaryAction("Exportieren", {
-                        exportId = slot.id
-                        exporter.launch("ascendancy-${slot.id}.json")
-                    }, Modifier.weight(1f), enabled = !model.busy)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PrimaryAction(
+                            label = "Laden",
+                            onClick = { model.restore(slot, loaded) },
+                            modifier = Modifier.weight(1f),
+                            enabled = !slot.damaged && !model.busy,
+                        )
+                        SecondaryAction(
+                            label = "Exportieren",
+                            onClick = {
+                                exportId = slot.id
+                                exporter.launch("ascendancy-${slot.id}.json")
+                            },
+                            modifier = Modifier.weight(1f),
+                            enabled = !model.busy,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-private data class SearchItem(val detail: Detail, val title: String, val category: String)
+private data class SearchItem(val detail: Detail, val title: String, val category: String, val icon: ImageVector)
 
 @Composable
 internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (Detail) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val listings = remember(world) {
         buildList {
-            add(SearchItem(Detail(DetailKind.LEDGER), "Dienstkonto", "Verwalten"))
-            world.shipyards.forEach { add(SearchItem(Detail(DetailKind.YARD, it.id), it.name, "Fertigung")) }
-            world.systems.forEach { add(SearchItem(Detail(DetailKind.SYSTEM, it.id), it.name, "System")) }
-            world.fleets.forEach { add(SearchItem(Detail(DetailKind.FLEET, it.id), it.name, "Verband")) }
-            world.ships.forEach { add(SearchItem(Detail(DetailKind.SHIP, it.id), it.name, world.hull(it.hullId).name)) }
-            world.people.forEach { add(SearchItem(Detail(DetailKind.PERSON, it.id), it.name, it.duty)) }
-            world.dispatches.asReversed().forEach { add(SearchItem(Detail(DetailKind.REPORT, it.id), world.brief(it).title, "HoloNet")) }
+            add(SearchItem(Detail(DetailKind.LEDGER), "Dienstkonto", "Verwalten", Glyphs.AccountBalance))
+            world.shipyards.forEach { add(SearchItem(Detail(DetailKind.YARD, it.id), it.name, "Fertigung", Glyphs.Construction)) }
+            world.systems.forEach { add(SearchItem(Detail(DetailKind.SYSTEM, it.id), it.name, "System · ${it.region}", Glyphs.Public)) }
+            world.fleets.forEach { add(SearchItem(Detail(DetailKind.FLEET, it.id), it.name, "Verband", Glyphs.Hub)) }
+            world.ships.forEach { add(SearchItem(Detail(DetailKind.SHIP, it.id), it.name, "${world.hull(it.hullId).name}-Klasse", Glyphs.Ship)) }
+            world.people.forEach { add(SearchItem(Detail(DetailKind.PERSON, it.id), it.name, it.duty, Glyphs.Badge)) }
+            world.dispatches.asReversed().forEach { add(SearchItem(Detail(DetailKind.REPORT, it.id), world.brief(it).title, "HoloNet", Glyphs.Article)) }
         }
     }
     val favorites = listings.filter { it.detail.key in model.favorites }
     val recent = model.recent.mapNotNull { key -> listings.find { it.detail.key == key } }
+
     SheetColumn {
-        Text("Suche und Befehle", style = MaterialTheme.typography.headlineMedium)
+        Eyebrow("BEFEHLSPALETTE", Republic.Blue)
+        Text("Suche und Befehle", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
         OutlinedTextField(
-            query, { query = it.take(70) }, Modifier.fillMaxWidth(),
+            value = query,
+            onValueChange = { query = it.take(70) },
+            modifier = Modifier.fillMaxWidth(),
             label = { Text("System, Schiff, Person oder Meldung") },
-            leadingIcon = { Icon(Glyphs.Search, null) }, singleLine = true,
+            leadingIcon = { Icon(Glyphs.Search, null, tint = Republic.Muted) },
+            trailingIcon = if (query.isNotEmpty()) {
+                { IconButton({ query = "" }) { Icon(Glyphs.Close, "Leeren", Modifier.size(18.dp)) } }
+            } else null,
+            singleLine = true,
+            shape = Republic.SmallCorner,
         )
         if (query.isBlank()) {
             if (favorites.isNotEmpty()) {
-                Eyebrow("FAVORITEN")
+                Eyebrow("FAVORITEN", Republic.Blue)
                 favorites.forEach { ResultRow(it, select) }
             }
             if (recent.isNotEmpty()) {
-                Eyebrow("ZULETZT GEÖFFNET")
+                Eyebrow("ZULETZT GEÖFFNET", Republic.Muted)
                 recent.forEach { ResultRow(it, select) }
             }
-            Eyebrow("SCHNELLZUGRIFF")
+            Eyebrow("SCHNELLZUGRIFF", Republic.Muted)
             listings.filter { it.detail.kind in setOf(DetailKind.LEDGER, DetailKind.YARD, DetailKind.FLEET) }
                 .take(8).forEach { ResultRow(it, select) }
         } else {
-            val matches = listings.filter { it.title.contains(query.trim(), true) || it.category.contains(query.trim(), true) }
-            if (matches.isEmpty()) Caption("Keine passenden Einträge.")
+            val matches = listings.filter {
+                it.title.contains(query.trim(), true) || it.category.contains(query.trim(), true)
+            }
+            if (matches.isEmpty()) {
+                EmptyStatePanel(Glyphs.Search, "Keine Treffer", "Kein System, Schiff, Kontakt oder Bericht passt zu „${query.trim()}“.")
+            }
             matches.take(30).forEach { ResultRow(it, select) }
             if (matches.size > 30) Caption("30 von ${matches.size} Treffern. Verfeinere die Suche für weitere Einträge.")
         }
@@ -163,5 +222,12 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
 
 @Composable
 private fun ResultRow(item: SearchItem, select: (Detail) -> Unit) {
-    RepublicRow(item.title, item.category, onClick = { select(item.detail) }, trailing = { RowArrow() })
+    RepublicRow(
+        title = item.title,
+        subtitle = item.category,
+        icon = item.icon,
+        onClick = { select(item.detail) },
+        trailing = { RowArrow() },
+    )
+    RepublicHairline()
 }

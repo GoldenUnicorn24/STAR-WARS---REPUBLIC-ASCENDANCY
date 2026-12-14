@@ -1,6 +1,7 @@
 package ascendancy.app
 
 import android.app.Application
+import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -41,15 +42,21 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         private set
     var crisisPause by mutableStateOf(true)
         private set
+    var animationsEnabled by mutableStateOf(true)
+        private set
     var favorites by mutableStateOf(emptySet<String>())
         private set
     var recent by mutableStateOf(emptyList<String>())
+        private set
+    var readDispatches by mutableStateOf(emptySet<String>())
         private set
     var galaxyFilter by mutableStateOf("Alle")
         private set
     var reportFilter by mutableStateOf("Alle")
         private set
-    var portraitPreview by mutableStateOf<CommanderPortrait?>(null)
+    var pendingCropBitmap by mutableStateOf<Bitmap?>(null)
+        private set
+    var pendingCropForActiveCampaign by mutableStateOf(false)
         private set
     var draftPortrait by mutableStateOf<CommanderPortrait?>(null)
         private set
@@ -71,8 +78,10 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                 slots = repository.slots()
                 haptics = repository.preference("haptics") != "false"
                 crisisPause = repository.preference("crisisPause") != "false"
+                animationsEnabled = repository.preference("animationsEnabled") != "false"
                 favorites = readKeys("favorites").toSet()
                 recent = readKeys("recent")
+                readDispatches = readKeys("readDispatches").toSet()
                 galaxyFilter = repository.preference("galaxyFilter") ?: "Alle"
                 reportFilter = repository.preference("reportFilter") ?: "Alle"
                 if (resume.recovered) notice = "Letzter intakter Autospeicher wiederhergestellt."
@@ -100,9 +109,19 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    override fun onCleared() {
+        pendingCropBitmap?.recycle()
+        pendingCropBitmap = null
+        super.onCleared()
+    }
+
     fun changeSpeed(value: Int) {
         require(value in SPEEDS)
         speed = value
+    }
+
+    fun togglePause() {
+        speed = if (speed == 0) 1 else 0
     }
 
     fun dismissNotice() { notice = null }
@@ -111,8 +130,11 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         repository.start(draft)
         speed = 0
         draftPortrait = null
+        discardPortraitCrop()
         recent = emptyList()
+        readDispatches = emptySet()
         storeKeys("recent", recent)
+        storeKeys("readDispatches", readDispatches)
         done()
     }
 
@@ -164,18 +186,41 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         notice = "Spielstand importiert"
     }
 
-    fun loadPortrait(uri: Uri) = perform("Das ausgewählte Porträt konnte nicht gelesen werden.") {
-        portraitPreview = PortraitImporter.crop(getApplication<Application>().contentResolver, uri)
-    }
+    fun loadPortrait(uri: Uri, forActiveCampaign: Boolean = false) =
+        perform("Das ausgewählte Porträt konnte nicht gelesen werden.") {
+            val decoded = PortraitImporter.decodeForCrop(getApplication<Application>().contentResolver, uri)
+            pendingCropBitmap?.recycle()
+            pendingCropBitmap = decoded
+            pendingCropForActiveCampaign = forActiveCampaign
+        }
 
-    fun usePortraitPreview() {
-        draftPortrait = portraitPreview
-        portraitPreview = null
+    fun confirmPortraitCrop(centerX: Float, centerY: Float, zoom: Float) =
+        perform("Porträtausschnitt konnte nicht gespeichert werden.") {
+            val source = pendingCropBitmap ?: return@perform
+            val encoded = PortraitImporter.encodeCrop(source, centerX, centerY, zoom)
+            if (pendingCropForActiveCampaign && world.value != null) {
+                repository.updatePortrait(encoded)
+                notice = "Porträt aktualisiert"
+            } else {
+                draftPortrait = encoded
+            }
+            discardPortraitCrop()
+        }
+
+    fun clearActivePortrait() = perform("Porträt konnte nicht entfernt werden.") {
+        if (world.value != null) {
+            repository.updatePortrait(null)
+            notice = "Porträt entfernt"
+        }
     }
 
     fun clearDraftPortrait() { draftPortrait = null }
 
-    fun discardPortraitPreview() { portraitPreview = null }
+    fun discardPortraitCrop() {
+        pendingCropBitmap?.recycle()
+        pendingCropBitmap = null
+        pendingCropForActiveCampaign = false
+    }
 
     fun toggleHaptics(value: Boolean) {
         haptics = value
@@ -187,6 +232,11 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         preference("crisisPause", value.toString())
     }
 
+    fun toggleAnimations(value: Boolean) {
+        animationsEnabled = value
+        preference("animationsEnabled", value.toString())
+    }
+
     fun filterGalaxy(value: String) {
         galaxyFilter = value
         preference("galaxyFilter", value)
@@ -195,6 +245,12 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun filterReports(value: String) {
         reportFilter = value
         preference("reportFilter", value)
+    }
+
+    fun markDispatchRead(id: EntityId) {
+        if (id.value in readDispatches) return
+        readDispatches = readDispatches + id.value
+        storeKeys("readDispatches", readDispatches)
     }
 
     fun toggleFavorite(key: String) {

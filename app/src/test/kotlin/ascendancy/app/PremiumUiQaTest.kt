@@ -1,0 +1,249 @@
+package ascendancy.app
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PremiumUiQaTest {
+    private val cleanDbRule = object : ExternalResource() {
+        override fun before() {
+            val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+            ctx.deleteDatabase("campaign.db")
+        }
+    }
+    private val compose = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val chain: RuleChain = RuleChain.outerRule(cleanDbRule).around(compose)
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    fun portraitEndToEndCampaignAndScreenshots() {
+        waitForTag("new_campaign")
+        waitForArtLoaded()
+        capture("01-hauptmenue-v0.1.1")
+
+        tag("new_campaign").performScrollTo().performClick()
+        waitFor("Dein Kommando")
+        capture("02-neues-spiel")
+
+        compose.onNodeWithTag("commander_name").performScrollTo().performTextInput("Ari Sol")
+        tag("start_campaign").performScrollTo().performClick()
+        waitFor("Bereit für den Einsatz")
+        capture("03-heute")
+
+        tap("Galaxis")
+        waitFor("10 Systeme · Hyperraumkorridore")
+        capture("04-galaxis")
+
+        tap("Heute")
+        waitFor("Einsatzverband öffnen")
+        tap("Einsatzverband öffnen")
+        waitFor("Stationiert")
+        capture("05-flotte")
+
+        tap("RS Vigilanz")
+        waitFor("Schiff verlegen")
+        capture("06-schiff-venator")
+
+        pressBackButton()
+        waitFor("Stationiert")
+        tag("course").performScrollTo().performClick()
+        tag("pick_destination").performScrollTo().performClick()
+        tag("destination_system.vulpter").performClick()
+        tag("confirm_flight").performScrollTo().performClick()
+        waitFor("Im Transit")
+
+        pressBackButton()
+        tap("Verwalten")
+        waitFor("Flotten, Fertigung und Dienstkonto")
+        scrollListAndTap("Orbitalwerft Kuat")
+        waitFor("Werftplatz frei")
+        capture("07-werft-kuat")
+
+        scrollDetailAndTap("Arquitens")
+        waitFor("Bau beauftragen")
+        capture("08-bauauftrag-arquitens")
+        tag("confirm_build").performScrollTo().performClick()
+        waitFor("Fertigung läuft")
+
+        pressBackButton()
+        tap("HoloNet")
+        waitFor("Bauauftrag angenommen")
+        capture("09-holonet")
+
+        // Advance simulation at 100x via Robolectric MainLooper ticks until commissioning & Vulpter relief complete
+        tag("clock").performClick()
+        tag("speed_100").performClick()
+        advanceSimulationUntil("Schiff in Dienst gestellt")
+        advanceSimulationUntil("Korridor wieder offen")
+        tag("clock").performClick()
+        tag("speed_0").performClick()
+
+        tap("Profil")
+        waitFor("Dienstakte")
+        capture("10-profil")
+
+        scrollListAndTap("Speicherstände")
+        tag("save_name").performScrollTo().performTextInput("Vulpter gesichert")
+        tag("save_confirm").performScrollTo().performClick()
+        waitFor("Vulpter gesichert")
+
+        // Close sheet and return to Main Menu to capture Continue Campaign preview card
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        scrollListAndTap("Hauptmenü")
+        waitFor("Fortsetzen")
+        capture("11-hauptmenue-fortsetzen")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w840dp-h412dp-land-xhdpi")
+    fun landscapeMasterDetailAndScreenshots() {
+        waitForTag("new_campaign")
+        waitForArtLoaded()
+        tag("new_campaign").performScrollTo().performClick()
+        waitFor("Dein Kommando")
+        compose.onNodeWithTag("commander_name").performScrollTo().performTextInput("Ari Sol")
+        tag("start_campaign").performScrollTo().performClick()
+        waitFor("Bereit für den Einsatz")
+        capture("12-heute-querformat")
+
+        tap("Galaxis")
+        waitFor("10 Systeme · Hyperraumkorridore")
+        capture("13-galaxis-querformat")
+
+        tap("Verwalten")
+        waitFor("Flotten, Fertigung und Dienstkonto")
+        scrollListAndTap("1. Einsatzverband")
+        waitFor("Stationiert")
+        capture("14-flotte-querformat")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi", fontScale = 1.35f)
+    fun largeFontAccessibilityRendersWithoutErrors() {
+        waitForTag("new_campaign")
+        waitForArtLoaded()
+        tag("new_campaign").performScrollTo().performClick()
+        waitFor("Dein Kommando")
+        compose.onNodeWithTag("commander_name").performScrollTo().performTextInput("Ari Sol")
+        tag("start_campaign").performScrollTo().performClick()
+        waitFor("Bereit für den Einsatz")
+        capture("15-heute-grosse-schrift")
+    }
+
+    private fun advanceSimulationUntil(expectedText: String) {
+        var found = false
+        for (step in 0 until 20) {
+            if (compose.onAllNodesWithText(expectedText, substring = true).fetchSemanticsNodes().isNotEmpty()) {
+                found = true
+                break
+            }
+            compose.activityRule.scenario.onActivity {
+                ShadowLooper.idleMainLooper(1_400, TimeUnit.MILLISECONDS)
+            }
+            Thread.sleep(150)
+            compose.waitForIdle()
+        }
+        assertTrue("Expected '$expectedText' after advancing simulation at 100x", found)
+    }
+
+    private fun waitForArtLoaded() {
+        compose.waitUntil(15_000) {
+            var count = 0
+            compose.activityRule.scenario.onActivity { activity ->
+                val vm = androidx.lifecycle.ViewModelProvider(activity)[CampaignViewModel::class.java]
+                count = vm.art.count()
+            }
+            count >= 16
+        }
+        compose.waitForIdle()
+    }
+
+    private fun waitForTag(value: String, timeout: Long = 15_000) {
+        compose.waitUntil(timeout) {
+            compose.onAllNodes(hasTestTag(value) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun waitFor(text: String, timeout: Long = 15_000) {
+        compose.waitUntil(timeout) {
+            compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun tap(text: String) {
+        waitFor(text)
+        compose.onAllNodesWithText(text, substring = true).filter(hasClickAction()).onFirst().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun scrollListAndTap(text: String) {
+        val listNodes = compose.onAllNodesWithTag("campaign_list").fetchSemanticsNodes()
+        if (listNodes.isNotEmpty()) {
+            compose.onNodeWithTag("campaign_list").performScrollToNode(hasText(text, substring = true))
+        }
+        tap(text)
+    }
+
+    private fun scrollDetailAndTap(text: String) {
+        waitFor(text)
+        val node = compose.onAllNodesWithText(text, substring = true).filter(hasClickAction()).onFirst()
+        runCatching { node.performScrollTo() }
+        node.performClick()
+        compose.waitForIdle()
+    }
+
+    private fun pressBackButton() {
+        compose.onNodeWithContentDescription("Zurück").performClick()
+        compose.waitForIdle()
+    }
+
+    private fun tag(value: String): SemanticsNodeInteraction {
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag(value).fetchSemanticsNodes().isNotEmpty() }
+        return compose.onNodeWithTag(value)
+    }
+
+    private fun capture(name: String) {
+        repeat(4) {
+            Thread.sleep(120)
+            compose.waitForIdle()
+        }
+        if (System.getProperty("captureQa") != "true") return
+        val qaDir = File("../docs/qa").canonicalFile.apply { mkdirs() }
+        val bitmap: Bitmap = runCatching {
+            compose.onRoot(useUnmergedTree = true).captureToImage().asAndroidBitmap()
+        }.getOrElse {
+            lateinit var drawn: Bitmap
+            compose.activityRule.scenario.onActivity { activity ->
+                val root = activity.window.decorView.rootView
+                drawn = Bitmap.createBitmap(root.width.coerceAtLeast(1), root.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(drawn)
+                root.draw(canvas)
+            }
+            drawn
+        }
+        assertTrue("Screenshot $name must have non-zero dimensions", bitmap.width > 0 && bitmap.height > 0)
+        File(qaDir, "$name.png").outputStream().use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+    }
+}

@@ -1,0 +1,52 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer Republic tactical ring -->
+    <path
+        android:pathData="M54,23 A31,31 0 1,1 53.99,23 Z"
+        android:strokeColor="#79A9E9"
+        android:strokeWidth="2.2"
+        android:fillColor="#00000000" />
+    <!-- 8-spoke Galactic Republic Naval Emblem (brushed titanium) -->
+    <!-- Cardinal & diagonal precision spokes -->
+    <path
+        android:fillColor="#F2F5FA"
+        android:pathData="M52.3,26.5 L55.7,26.5 L55.1,43.5 L52.9,43.5 Z" />
+    <path
+        android:fillColor="#F2F5FA"
+        android:pathData="M52.9,64.5 L55.1,64.5 L55.7,81.5 L52.3,81.5 Z" />
+    <path
+        android:fillColor="#F2F5FA"
+        android:pathData="M26.5,52.3 L43.5,52.9 L43.5,55.1 L26.5,55.7 Z" />
+    <path
+        android:fillColor="#F2F5FA"
+        android:pathData="M64.5,52.9 L81.5,52.3 L81.5,55.7 L64.5,55.1 Z" />
+    <!-- Diagonal spokes -->
+    <path
+        android:fillColor="#DCE6F5"
+        android:pathData="M34.0,36.4 L36.4,34.0 L47.2,45.6 L45.6,47.2 Z" />
+    <path
+        android:fillColor="#DCE6F5"
+        android:pathData="M71.6,34.0 L74.0,36.4 L62.4,47.2 L60.8,45.6 Z" />
+    <path
+        android:fillColor="#DCE6F5"
+        android:pathData="M45.6,60.8 L47.2,62.4 L36.4,74.0 L34.0,71.6 Z" />
+    <path
+        android:fillColor="#DCE6F5"
+        android:pathData="M60.8,62.4 L62.4,60.8 L74.0,71.6 L71.6,74.0 Z" />
+    <!-- Central armored hub ring -->
+    <path
+        android:pathData="M54,43 A11,11 0 1,1 53.99,43 Z"
+        android:fillColor="#0E1522"
+        android:strokeColor="#F2F5FA"
+        android:strokeWidth="2.4" />
+    <!-- Inner crimson Republic Naval starlight core -->
+    <path
+        android:fillColor="#C94A54"
+        android:pathData="M54,47.5 L59.5,54 L54,60.5 L48.5,54 Z" />
+    <path
+        android:fillColor="#F2F5FA"
+        android:pathData="M54,51.2 L56.8,54 L54,56.8 L51.2,54 Z" />
+</vector>
