@@ -8,7 +8,7 @@ import java.security.MessageDigest
 import java.util.Base64
 
 object SaveCodec {
-    const val VERSION = 2
+    const val VERSION = 3
     const val MAX_BYTES = 16 * 1024 * 1024
     private val json = Json { encodeDefaults = true }
 
@@ -31,8 +31,13 @@ object SaveCodec {
         require(envelope.version in 1..VERSION) { "Diese Spielstandversion wird nicht unterstützt." }
         require(envelope.sha256 == digest(envelope.payload)) { "Die Prüfsumme des Spielstands stimmt nicht." }
         val world = json.decodeFromString(WorldState.serializer(), envelope.payload)
-        validate(world)
-        return Decoded(world, envelope.version)
+        val upgraded = if (envelope.version < VERSION) {
+            require(world.contentVersion == 1) { "Das alte Speicherformat enthält eine unbekannte Szenarioversion." }
+            validateCore(world)
+            OpeningScenario.migrateLegacy(world)
+        } else world
+        validate(upgraded)
+        return Decoded(upgraded, envelope.version)
     }
 
     internal fun isInvalid(error: Exception): Boolean =
@@ -42,11 +47,14 @@ object SaveCodec {
         .digest(payload.encodeToByteArray()).joinToString("") { "%02x".format(it) }
 
     fun validate(world: WorldState) {
-        require(world.contentVersion == OpeningScenario.CONTENT_VERSION && world.hour >= 0 && world.nextId > 0) {
-            "Szenarioversion oder Spielzeit ist ungültig."
-        }
-        require(world.fleets.isNotEmpty() && world.shipyards.isNotEmpty() && world.dispatches.isNotEmpty()) {
-            "Dem Kampagnenstand fehlen Flotte, Werft oder Einsatzberichte."
+        require(world.contentVersion == OpeningScenario.CONTENT_VERSION) { "Unbekannte Szenarioversion." }
+        validateCore(world)
+        validateLivingWorld(world)
+    }
+
+    private fun validateCore(world: WorldState) {
+        require(world.hour in 0..10_000 * GalacticCalendar.YEAR && world.nextId in 1 until Long.MAX_VALUE / 2) {
+            "Spielzeit oder ID-Zähler ist ungültig."
         }
         val ids = buildList {
             addAll(world.factions.map { it.id })
@@ -66,6 +74,21 @@ object SaveCodec {
             addAll(world.dispatches.map { it.id })
             add(world.corridor.id)
             addAll(world.acceptedCommands)
+            addAll(world.dailyNpcCommands)
+            addAll(world.organizations.map { it.id })
+            addAll(world.memberships.map { it.id })
+            addAll(world.ranks.map { it.id })
+            addAll(world.positions.map { it.id })
+            addAll(world.applications.map { it.id })
+            addAll(world.recommendations.map { it.id })
+            addAll(world.delegations.map { it.id })
+            addAll(world.relationships.map { it.id })
+            addAll(world.accounts.map { it.id })
+            addAll(world.contracts.map { it.id })
+            addAll(world.sectors.map { it.id })
+            addAll(world.bodies.map { it.id })
+            addAll(world.facilities.map { it.id })
+            addAll(world.chronicle.searchable().map { it.id })
         }
         require(ids.all { it.value.matches(ID) } && ids.toSet().size == ids.size) { "Entitäts-IDs sind ungültig." }
         require(ids.all {
@@ -85,7 +108,7 @@ object SaveCodec {
         require(world.appointments.all {
             people[it.personId]?.factionId == it.factionId && it.roleId in roles
         })
-        require(world.appointments.distinctBy { it.personId to it.roleId }.size == world.appointments.size)
+        require(world.factions.count { it.allegiance == Allegiance.REPUBLIC } == 1)
         require(world.systems.all {
             it.ownerId in factions && it.controllerId in factions && it.mapX in 0..1000 && it.mapY in 0..1000
         })
@@ -107,14 +130,15 @@ object SaveCodec {
             it.fleetId in fleets && it.hullId in hulls && it.condition in 0..100 &&
                 it.commissionedHour in 0..world.hour && (it.commanderId == null || it.commanderId in people)
         })
-        require(world.ships.map { it.fleetId }.toSet() == fleets.keys)
+        require(world.fleets.all { it.voyage == null || world.shipsByFleet[it.id].orEmpty().isNotEmpty() })
         require(world.hulls.all { it.cost.covers(ZERO) && it.buildHours > 0 })
         require(world.shipyards.all {
             it.systemId in systems && it.factionId in factions && it.supervisorId in people
         })
         require(world.orders.distinctBy { it.shipyardId }.size == world.orders.size && world.orders.all {
             it.shipyardId in yards && it.hullId in hulls && it.startHour in 0..world.hour &&
-                it.readyHour > world.hour && it.paid == hulls.getValue(it.hullId).cost &&
+                it.readyHour > world.hour && (it.paid == hulls.getValue(it.hullId).cost ||
+                    (world.rules.unlimitedResources && it.paid == ZERO)) &&
                 it.readyHour - it.startHour == hulls.getValue(it.hullId).buildHours.toLong()
         })
         require(world.ledger.all { it.accountId == world.account.id && it.hour in 0..world.hour })
@@ -124,7 +148,10 @@ object SaveCodec {
         })
         require(world.corridor.systemId in systems && world.corridor.disruptionHour > 0)
         require((world.corridor.status == CorridorStatus.WATCH) == (world.hour < world.corridor.disruptionHour))
-        require(world.acceptedCommands.all { it.value.startsWith("cmd.") })
+        require(world.acceptedCommands.all { it.value.startsWith("cmd.") && !it.value.startsWith("cmd.ai-") })
+        require(world.dailyNpcCommands.size <= 8 && world.dailyNpcCommands.all {
+            it.value.startsWith("cmd.ai-${world.hour / GalacticCalendar.DAY}-")
+        })
         world.portrait?.let {
             require(it.jpegBase64.length <= 384_000)
             val bytes = Base64.getDecoder().decode(it.jpegBase64)

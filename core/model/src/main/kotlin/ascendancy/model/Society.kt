@@ -1,0 +1,219 @@
+package ascendancy.model
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class GameMode(val label: String) { CAREER("Karriere"), SANDBOX("Sandbox"), CREATIVE("Kreativmodus") }
+
+@Serializable
+data class RuleProfile(
+    val mode: GameMode = GameMode.CAREER,
+    val freeAppointments: Boolean = false,
+    val unlimitedResources: Boolean = false,
+    val reserveBudget: Boolean = false,
+) {
+    val valid get() = (mode == GameMode.CREATIVE || !freeAppointments && !unlimitedResources) &&
+        (!reserveBudget || mode == GameMode.SANDBOX)
+}
+
+enum class StartingRole(val label: String, val description: String) {
+    OFFICER("Marineoffizier", "Stabsdienst, Ausbildung und Bewerbungen innerhalb der Marine."),
+    COMMANDER("Flottenkommandant", "Befehle für den 1. Einsatzverband und Werftaufträge in Kuat."),
+    ADMIRAL("Sektoradmiral", "Führt die Verbände und Werften des Sektorkommandos."),
+    SUPREME("Oberbefehlshaber", "Übergeordnetes Mandat für die militärischen Organisationen der Republik."),
+}
+
+@Serializable
+data class Organization(
+    val id: EntityId,
+    val name: String,
+    val description: String,
+    val factionId: EntityId,
+    val parentId: EntityId? = null,
+    val systemId: EntityId? = null,
+    val ownerPersonId: EntityId? = null,
+    val accountId: EntityId? = null,
+    val foundedHour: Long = 0,
+    val artwork: AssetId = AssetId(id.value),
+)
+
+@Serializable
+enum class ServiceTrack { NAVY, ARMY, CIVIL, CORPORATE }
+
+@Serializable
+data class Rank(
+    val id: EntityId,
+    val name: String,
+    val track: ServiceTrack,
+    val level: Int,
+    val serviceHours: Long = 0,
+    val experience: Int = 0,
+    val assessment: Int = 0,
+    val recommendations: Int = 0,
+)
+
+@Serializable
+data class OrganizationMembership(
+    val id: EntityId,
+    val personId: EntityId,
+    val organizationId: EntityId,
+    val joinedHour: Long,
+    val rankId: EntityId? = null,
+    val assessment: Int = 0,
+)
+
+@Serializable
+enum class PositionKind { LEAD, DEPUTY, STAFF }
+
+@Serializable
+data class Position(
+    val id: EntityId,
+    val organizationId: EntityId,
+    val roleId: EntityId,
+    val name: String,
+    val kind: PositionKind = PositionKind.STAFF,
+    val requiredRankId: EntityId? = null,
+    val coversChildren: Boolean = false,
+    val exclusive: Boolean = true,
+)
+
+@Serializable
+data class Application(
+    val id: EntityId,
+    val personId: EntityId,
+    val positionId: EntityId,
+    val hour: Long,
+)
+
+@Serializable
+data class Recommendation(
+    val id: EntityId,
+    val authorId: EntityId,
+    val candidateId: EntityId,
+    val positionId: EntityId,
+    val hour: Long,
+)
+
+@Serializable
+data class Delegation(
+    val id: EntityId,
+    val grantorId: EntityId,
+    val granteeId: EntityId,
+    val organizationId: EntityId,
+    val permission: Permission,
+    val startsHour: Long,
+    val endsHour: Long,
+)
+
+@Serializable
+enum class Skill(val label: String) {
+    LEADERSHIP("Führung"), STRATEGY("Strategie"), TACTICS("Taktik"), DIPLOMACY("Diplomatie"),
+    POLITICS("Politik"), ECONOMICS("Wirtschaft"), INTELLIGENCE("Intelligenz"),
+    ADMINISTRATION("Verwaltung"), DISCIPLINE("Disziplin"), COMBAT("Kampferfahrung"),
+}
+
+@Serializable
+data class CharacterSkills(val scores: Map<Skill, Int> = emptyMap()) {
+    operator fun get(skill: Skill) = scores[skill] ?: 35
+
+    fun improve(skill: Skill, amount: Int) = copy(scores = scores + (skill to (get(skill) + amount).coerceIn(0, 100)))
+}
+
+@Serializable
+data class CharacterPersonality(
+    val ambition: Int = 50,
+    val loyalty: Int = 50,
+    val empathy: Int = 50,
+    val courage: Int = 50,
+    val integrity: Int = 50,
+    val risk: Int = 50,
+    val assertiveness: Int = 50,
+) {
+    fun values() = listOf(ambition, loyalty, empathy, courage, integrity, risk, assertiveness)
+}
+
+@Serializable
+data class CharacterCondition(
+    val health: Int = 100,
+    val morale: Int = 70,
+    val stress: Int = 15,
+    val satisfaction: Int = 60,
+    val reputation: Int = 0,
+    val experience: Int = 0,
+)
+
+@Serializable
+enum class GoalKind { ADVANCE, TRAIN, CONNECTION }
+
+@Serializable
+data class CharacterGoal(val kind: GoalKind, val weight: Int)
+
+@Serializable
+data class CharacterMemory(
+    val hour: Long,
+    val otherId: EntityId?,
+    val event: EventKind,
+    val impact: Int,
+)
+
+@Serializable
+enum class RelationshipType {
+    ACQUAINTANCE, FRIEND, CLOSE_FRIEND, PARTNER, SPOUSE, FAMILY, COLLEAGUE, RIVAL, SUPERVISOR,
+}
+
+@Serializable
+enum class Interaction(val label: String, val cooldown: Long) {
+    CONTACT("Kontakt aufnehmen", 48), TALK("Gespräch führen", 24), FRIENDSHIP("Freundschaft vertiefen", 96),
+    TIME_TOGETHER("Gemeinsame Zeit verbringen", 48), SUPPORT("Unterstützung anbieten", 96),
+    PARTNERSHIP("Partnerschaft vorschlagen", 168), COOPERATE("Zusammenarbeit vereinbaren", 72),
+}
+
+@Serializable
+data class Relationship(
+    val id: EntityId,
+    val from: EntityId,
+    val to: EntityId,
+    val trust: Int = 0,
+    val sympathy: Int = 0,
+    val respect: Int = 0,
+    val loyalty: Int = 0,
+    val affection: Int = 0,
+    val rivalry: Int = 0,
+    val types: Set<RelationshipType> = emptySet(),
+    val lastInteractionHour: Long? = null,
+    val cooldownUntil: Long = 0,
+)
+
+@Serializable
+data class Contract(
+    val id: EntityId,
+    val principalId: EntityId,
+    val partnerId: EntityId,
+    val description: String,
+    val startsHour: Long,
+    val endsHour: Long,
+)
+
+object GalacticCalendar {
+    const val DAY = 24L
+    const val YEAR = 365 * DAY
+    private val months = listOf(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+
+    data class Date(val elapsedYear: Long, val month: Int, val day: Int, val hour: Int) {
+        val eraYear get() = if (elapsedYear < 22) "${22 - elapsedYear} VSY" else "${elapsedYear - 22} NSY"
+    }
+
+    fun date(hour: Long): Date {
+        var day = (Math.floorMod(hour, YEAR) / DAY).toInt()
+        val month = months.indexOfFirst { length ->
+            if (day < length) true else {
+                day -= length
+                false
+            }
+        }
+        return Date(Math.floorDiv(hour, YEAR), month + 1, day + 1, Math.floorMod(hour, DAY).toInt())
+    }
+
+    fun age(person: Person, hour: Long): Int =
+        person.birthHour?.let { ((hour - it) / YEAR).coerceIn(0, Int.MAX_VALUE.toLong()).toInt() } ?: person.age
+}

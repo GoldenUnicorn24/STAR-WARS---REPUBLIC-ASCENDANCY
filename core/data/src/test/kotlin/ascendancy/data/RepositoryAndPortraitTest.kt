@@ -23,6 +23,33 @@ import java.util.UUID
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class RepositoryAndPortraitTest {
     @Test
+    fun migratingAnAutoSlotKeepsItsOriginalBytesAndLoadsTheNewFormat() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val name = "migration-${UUID.randomUUID()}.db"
+        val original = legacyFixture()
+        SaveDatabase(context, name).use { db ->
+            db.writableDatabase.execSQL(
+                "INSERT INTO saves(name, kind, hour, saved_at, data) VALUES (?, ?, ?, ?, ?)",
+                arrayOf("Vor Migration", "AUTO", 8L, 1L, original),
+            )
+        }
+        val repository = CampaignRepository(context, name)
+        try {
+            assertTrue(repository.resumeLatest().loaded)
+            assertEquals("Raen Sol", repository.world.value?.player?.name)
+            val backup = repository.slots().single { it.kind == SaveKind.RECOVERY }
+            val migrated = repository.slots().first { it.kind == SaveKind.AUTO }
+            SaveDatabase(context, name).use { db ->
+                assertArrayEquals(original, db.read(backup.id)?.bytes)
+                assertEquals(3, SaveCodec.decode(checkNotNull(db.read(migrated.id)).bytes).sourceVersion)
+            }
+        } finally {
+            repository.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
     fun rotatingAutosavesManualSlotsCorruptionRecoveryAndPortraitUpdate() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val name = "robo-${UUID.randomUUID()}.db"

@@ -38,7 +38,7 @@ class PremiumUiQaTest {
     fun portraitEndToEndCampaignAndScreenshots() {
         waitForTag("new_campaign")
         waitForArtLoaded()
-        capture("01-hauptmenue-v0.1.1")
+        capture("01-hauptmenue")
 
         tag("new_campaign").performScrollTo().performClick()
         waitFor("Dein Kommando")
@@ -50,8 +50,30 @@ class PremiumUiQaTest {
         capture("03-heute")
 
         tap("Galaxis")
-        waitFor("10 Systeme · Hyperraumkorridore")
+        waitFor("71 Systeme · Hyperraumkorridore")
         capture("04-galaxis")
+        tap("Vollbildkarte")
+        waitFor("Vollbild verlassen")
+        compose.onNodeWithContentDescription("Karte vergrößern").performClick()
+        capture("16-vollbildkarte")
+        tap("Systeme suchen")
+        tag("system_query").performTextInput("Kamino")
+        tag("system_result.system.kamino").performClick()
+        waitFor("Systemakte")
+        capture("17-systemakte-kamino")
+        pressBackButton()
+        tap("Vollbild verlassen")
+
+        tap("Verwalten")
+        tag("manage_organizations").assertIsDisplayed().performClick()
+        waitFor("Organisationsverzeichnis")
+        scrollDetailAndTap("1. Einsatzverband")
+        waitFor("Organisationsakte")
+        capture("18-organisationsakte")
+        tap("Dienstposten")
+        capture("19-dienstposten")
+        pressBackButton()
+        pressBackButton()
 
         tap("Heute")
         waitFor("Einsatzverband öffnen")
@@ -100,6 +122,17 @@ class PremiumUiQaTest {
         tap("Profil")
         waitFor("Dienstakte")
         capture("10-profil")
+        tag("campaign_list").performScrollToNode(hasTestTag("profile_file"))
+        tag("profile_file").assertIsDisplayed().performClick()
+        waitFor("Personalakte")
+        capture("20-personalakte")
+        tap("Werte")
+        capture("21-faehigkeiten")
+        pressBackButton()
+        scrollListAndTap("Chronik")
+        waitForTag("chronicle_search")
+        capture("22-chronik")
+        pressBackButton()
 
         scrollListAndTap("Speicherstände")
         tag("save_name").performScrollTo().performTextInput("Vulpter gesichert")
@@ -127,8 +160,15 @@ class PremiumUiQaTest {
         capture("12-heute-querformat")
 
         tap("Galaxis")
-        waitFor("10 Systeme · Hyperraumkorridore")
+        waitFor("71 Systeme · Hyperraumkorridore")
         capture("13-galaxis-querformat")
+        tap("Vollbildkarte")
+        tap("Systeme suchen")
+        tag("system_query").performTextInput("Kamino")
+        tag("system_result.system.kamino").performClick()
+        waitFor("Systemakte")
+        capture("23-karte-master-detail")
+        tap("Vollbild verlassen")
 
         tap("Verwalten")
         waitFor("Flotten, Fertigung und Dienstkonto")
@@ -148,6 +188,16 @@ class PremiumUiQaTest {
         tag("start_campaign").performScrollTo().performClick()
         waitFor("Bereit für den Einsatz")
         capture("15-heute-grosse-schrift")
+        tap("Galaxis")
+        tap("Vollbildkarte")
+        val zoom = compose.onNodeWithContentDescription("Karte vergrößern")
+        zoom.assertIsDisplayed()
+        val sector = compose.onAllNodesWithText("Regionen").filter(hasClickAction()).onFirst()
+        sector.assertIsDisplayed()
+        assertTrue(!zoom.getUnclippedBoundsInRoot().let { a ->
+            sector.getUnclippedBoundsInRoot().let { b -> a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top }
+        })
+        capture("24-karte-grosse-schrift")
     }
 
     private fun advanceSimulationUntil(expectedText: String) {
@@ -185,8 +235,12 @@ class PremiumUiQaTest {
     }
 
     private fun waitFor(text: String, timeout: Long = 15_000) {
-        compose.waitUntil(timeout) {
-            compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+        try {
+            compose.waitUntil(timeout) {
+                compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (error: ComposeTimeoutException) {
+            throw AssertionError("Fehlender Text: $text\n${compose.onRoot().printToString(3)}", error)
         }
     }
 
@@ -228,7 +282,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.2.0").canonicalFile.apply { mkdirs() }
         val bitmap: Bitmap = runCatching {
             compose.onRoot(useUnmergedTree = true).captureToImage().asAndroidBitmap()
         }.getOrElse {

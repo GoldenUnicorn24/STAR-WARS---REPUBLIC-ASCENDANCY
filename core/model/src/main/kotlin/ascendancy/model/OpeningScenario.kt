@@ -2,7 +2,7 @@ package ascendancy.model
 
 /** Game assumptions for the opening scenario, set in 22 VSY. */
 object OpeningScenario {
-    const val CONTENT_VERSION = 1
+    const val CONTENT_VERSION = 2
     const val SEED = 220194L
 
     private val republic = EntityId("faction.republic")
@@ -19,7 +19,7 @@ object OpeningScenario {
         id: String, name: String, region: String, owner: EntityId, x: Int, y: Int, text: String,
     ) = StarSystem(EntityId("system.$id"), name, region, owner, owner, x, y, text)
 
-    val systems = listOf(
+    private val originalSystems = listOf(
         system("coruscant", "Coruscant", "Kernwelten", republic, 380, 407, "Politisches Zentrum der Republik und Ausgangspunkt der Kernrouten."),
         system("kuat", "Kuat", "Kernwelten", republic, 533, 390, "Die Orbitalwerft versorgt den ersten Einsatzverband mit Schiffen und Material."),
         system("anaxes", "Anaxes", "Kernwelten", republic, 405, 220, "Flottenstützpunkt am nördlichen Zugang zu den Kernwelten."),
@@ -71,12 +71,35 @@ object OpeningScenario {
         Hull(pelta, "Pelta", "Fregatte für Flottenversorgung", Resources(3_200, 65, 0), 36, AssetId("ship.pelta")),
     )
 
+    val systems: List<StarSystem> by lazy {
+        createLegacy(CommanderDraft("Szenario", originalSystems[0].id, 30, "")).let {
+            GalaxyScenario.expand(it, originalSystems).systems
+        }
+    }
+
     fun create(draft: CommanderDraft, seed: Long = SEED): WorldState {
+        require(draft.rules.valid)
+        require(draft.gender.length <= 24 && draft.gender.none(Char::isISOControl))
+        val world = createLegacy(draft, seed)
+        val prepared = GalaxyScenario.expand(world, originalSystems)
+        return SocietyScenario.populate(prepared, draft.role, draft.rules, draft.gender.trim(), fresh = true)
+    }
+
+    /** Format 1 and 2 shared the same simulation shape. Runtime entities win over scenario defaults. */
+    fun migrateLegacy(world: WorldState): WorldState {
+        require(world.contentVersion == 1)
+        return SocietyScenario.populate(
+            GalaxyScenario.expand(world, originalSystems), StartingRole.COMMANDER, RuleProfile(), "", fresh = false,
+        )
+    }
+
+    internal fun createLegacy(draft: CommanderDraft, seed: Long = SEED): WorldState {
         val name = draft.name.trim()
         require(name.length in 2..40 && name.none(Char::isISOControl))
         require(draft.age in 18..100)
         require(draft.pronouns.length <= 24 && draft.pronouns.none(Char::isISOControl))
-        require(systems.any { it.id == draft.origin && it.ownerId == republic })
+        require((originalSystems.any { it.id == draft.origin && it.ownerId == republic }) ||
+            (draft.origin !in originalSystems.map { it.id } && systems.any { it.id == draft.origin && it.ownerId == republic }))
 
         val kuat = EntityId("system.kuat")
         val corridor = Corridor(
@@ -84,7 +107,7 @@ object OpeningScenario {
             CorridorStatus.WATCH, 48L + Math.floorMod(seed, 13L),
         )
         return WorldState(
-            contentVersion = CONTENT_VERSION,
+            contentVersion = 1,
             seed = seed,
             hour = 0,
             nextId = 1,
@@ -95,10 +118,10 @@ object OpeningScenario {
                 Faction(cis, "Separatisten", Allegiance.SEPARATIST),
                 Faction(neutral, "Neutrale Systeme", Allegiance.NEUTRAL),
             ),
-            roles = listOf(Role(office, "Flottenkommando", Permission.entries.toSet())),
+            roles = listOf(Role(office, "Flottenkommando", setOf(Permission.ISSUE_FLIGHT_ORDERS, Permission.COMMISSION_SHIP))),
             people = roster + Person(commander, name, draft.origin, draft.age, draft.pronouns.trim(), "Flottenkommando", republic),
             appointments = listOf(Appointment(EntityId("office.sector-command"), commander, republic, office)),
-            systems = systems,
+            systems = originalSystems,
             routes = routes,
             account = Account(EntityId("account.republic-fleet"), republic, Resources(14_000, 260, 180)),
             ledger = emptyList(),

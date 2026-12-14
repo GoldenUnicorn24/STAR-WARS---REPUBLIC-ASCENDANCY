@@ -34,7 +34,7 @@ class CampaignFlowTest {
         capture("03-heute")
 
         tap("Galaxis")
-        waitFor("10 Systeme · Hyperraumkorridore")
+        waitFor("71 Systeme · Hyperraumkorridore")
         capture("04-galaxis")
         tap("Heute")
         tap("Einsatzverband öffnen")
@@ -84,7 +84,7 @@ class CampaignFlowTest {
             compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         }
         tap("Galaxis")
-        waitFor("10 Systeme · Hyperraumkorridore")
+        waitFor("71 Systeme · Hyperraumkorridore")
         capture("10-galaxis-querformat")
         tap("Verwalten")
         waitFor("Flotten, Fertigung und Dienstkonto")

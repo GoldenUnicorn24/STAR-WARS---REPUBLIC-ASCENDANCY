@@ -11,11 +11,11 @@ class SaveCodecTest {
 
     @Test
     fun roundTripPreservesAllDomainStateIncludingInFlightAndPaidOrders() {
-        val fleet = start.fleets.single()
+        val fleet = start.fleet(EntityId("fleet.first"))
         val ship = start.ships.first()
         val voyage = Order.Move(EntityId("cmd.fly"), start.playerId, fleet.id, EntityId("system.anaxes"), ship.id)
         val enroute = (Simulation.dispatch(start, voyage) as OrderResult.Applied).world
-        val order = Order.Commission(EntityId("cmd.build"), start.playerId, start.shipyards.single().id, EntityId("hull.pelta"))
+        val order = Order.Commission(EntityId("cmd.build"), start.playerId, EntityId("facility.kuat"), EntityId("hull.pelta"))
         val paid = (Simulation.dispatch(enroute, order) as OrderResult.Applied).world
         val evolved = Simulation.advance(paid, 8).world
         val read = SaveCodec.decode(SaveCodec.encode(evolved))
@@ -26,15 +26,98 @@ class SaveCodecTest {
     }
 
     @Test
-    fun migratesVersionOneFixtureWithoutPortraitField() {
-        val fixture = Json.decodeFromString(SaveCodec.Envelope.serializer(), SaveCodec.encode(start).decodeToString())
+    fun migratesVersionTwoWrittenByPremiumWithActiveOrdersAndPortrait() {
+        val decoded = SaveCodec.decode(legacyFixture())
+        assertEquals(2, decoded.sourceVersion)
+        val world = decoded.world
+        assertEquals("Raen Sol", world.player.name)
+        assertEquals(8L, world.hour)
+        assertNotNull(world.portrait)
+        assertEquals(Resources(10_800, 195, 168), world.account.balance)
+        assertEquals(3, world.ships.size)
+        assertEquals(20L, world.fleet(EntityId("fleet.first")).voyage?.arrivalHour)
+        assertEquals(36L, world.orders.single().readyHour)
+        assertEquals(listOf(DispatchKind.BRIEFING, DispatchKind.DEPARTURE, DispatchKind.ORDER), world.dispatches.map { it.kind })
+        assertTrue(world.canCommand(world.playerId, world.fleet(EntityId("fleet.first"))))
+        assertEquals(71, world.systems.size)
+        assertEquals(world, SaveCodec.decode(SaveCodec.encode(world)).world)
+        val completed = Simulation.advance(world, 28).world
+        assertEquals(EntityId("system.anaxes"), completed.fleet(EntityId("fleet.first")).systemId)
+        assertTrue(completed.orders.isEmpty())
+        assertEquals(4, completed.ships.size)
+    }
+
+    @Test
+    fun migratesVersionOneWithoutPortraitField() {
+        val fixture = envelope(legacyFixture())
         val payload = Json.parseToJsonElement(fixture.payload).jsonObject.toMutableMap().apply { remove("portrait") }
-        val text = JsonObject(payload).toString()
-        val old = fixture.copy(version = 1, payload = text, sha256 = SaveCodec.digest(text))
-        val decoded = SaveCodec.decode(Json.encodeToString(SaveCodec.Envelope.serializer(), old).encodeToByteArray())
+        val decoded = SaveCodec.decode(repack(fixture, JsonObject(payload), version = 1))
         assertEquals(1, decoded.sourceVersion)
-        assertEquals(start, decoded.world)
-        assertEquals(2, SaveCodec.decode(SaveCodec.encode(decoded.world)).sourceVersion)
+        val expected = SaveCodec.decode(legacyFixture()).world.copy(portrait = null)
+        assertEquals(expected, decoded.world)
+        assertEquals(3, SaveCodec.decode(SaveCodec.encode(decoded.world)).sourceVersion)
+    }
+
+    @Test
+    fun incompleteLegacyWorldIsRejectedInsteadOfInventingLostProgress() {
+        val fixture = envelope(legacyFixture())
+        val payload = Json.parseToJsonElement(fixture.payload).jsonObject.toMutableMap().apply { remove("ships") }
+        assertThrows(IllegalArgumentException::class.java) { SaveCodec.decode(repack(fixture, JsonObject(payload))) }
+    }
+
+    @Test
+    fun validEmptyMilitaryAndCivilOrganizationsRoundTrip() {
+        val empty = start.copy(
+            fleets = emptyList(), ships = emptyList(), shipyards = emptyList(), dispatches = emptyList(),
+            organizations = start.organizations + Organization(
+                EntityId("org.unstaffed"), "Leere Organisation", "", start.player.factionId,
+            ),
+        )
+        assertEquals(empty, SaveCodec.decode(SaveCodec.encode(empty)).world)
+        val advanced = Simulation.advance(empty, 100, false).world
+        assertTrue(advanced.fleets.isEmpty())
+        assertEquals(CorridorStatus.DISRUPTED, advanced.corridor.status)
+        SaveCodec.validate(advanced)
+    }
+
+    @Test
+    fun refusesCyclesAndAppointmentsWithoutMembership() {
+        val organization = start.organizations.first()
+        val cyclic = start.copy(organizations = start.organizations.map {
+            if (it.id == organization.id) it.copy(parentId = EntityId("org.first")) else it
+        })
+        assertThrows(IllegalArgumentException::class.java) { SaveCodec.validate(cyclic) }
+        val orphan = start.copy(memberships = start.memberships.filterNot { it.personId == start.playerId })
+        assertThrows(IllegalArgumentException::class.java) { SaveCodec.validate(orphan) }
+    }
+
+    @Test
+    fun scenarioIntegrityIncludesUniquePeopleBodiesAndConnectedRoutes() {
+        SaveCodec.validate(start)
+        assertEquals(1, start.factions.count { it.allegiance == Allegiance.REPUBLIC })
+        assertEquals(start.people.size, start.people.map { it.id }.distinct().size)
+        assertTrue(start.people.size >= 101)
+        assertTrue(start.bodies.size >= 100)
+        val root = EntityId("system.coruscant")
+        val visited = linkedSetOf(root)
+        val queue = ArrayDeque(listOf(root))
+        while (queue.isNotEmpty()) {
+            val current = queue.removeFirst()
+            for (route in start.routesBySystem[current].orEmpty()) {
+                val neighbor = if (route.from == current) route.to else route.from
+                if (visited.add(neighbor)) queue.addLast(neighbor)
+            }
+        }
+        assertEquals(start.systemsById.keys, visited)
+    }
+
+    private fun envelope(bytes: ByteArray) =
+        Json.decodeFromString(SaveCodec.Envelope.serializer(), bytes.decodeToString())
+
+    private fun repack(fixture: SaveCodec.Envelope, data: JsonObject, version: Int = fixture.version): ByteArray {
+        val payload = data.toString()
+        val changed = fixture.copy(version = version, payload = payload, sha256 = SaveCodec.digest(payload))
+        return Json.encodeToString(SaveCodec.Envelope.serializer(), changed).encodeToByteArray()
     }
 
     @Test
@@ -58,3 +141,6 @@ class SaveCodecTest {
         assertThrows(IllegalArgumentException::class.java) { SaveCodec.validate(debt) }
     }
 }
+
+internal fun legacyFixture(): ByteArray =
+    checkNotNull(SaveCodecTest::class.java.getResourceAsStream("/legacy/v011-active.json")).use { it.readBytes() }

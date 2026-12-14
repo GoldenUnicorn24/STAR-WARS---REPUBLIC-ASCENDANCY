@@ -69,3 +69,16 @@ Gemäß Projektvertrag (`AGENTS.md`, Abschnitt 3) wurden **keine** primitiven SV
 
 - **Erstellung:** Generiert mit Antigravity `generate_image` (`1344 × 756` nativ für 16:9, `1024 × 1024` nativ für 1:1) und über das reproduzierbare Python-Verarbeitungsskript (Lanczos-Resampling auf Zielauflösung `1600 × 900` bzw. Downscaling auf `1024 × 576` / `512 × 512` / `512 × 288`, Chroma-Key-Extraktion mit Kanten-Despill, WebP-Kompression) aufbereitet.
 - **Rechte- & IP-Hinweis:** Sämtliche Grafiken sind KI-generierte Entwicklungsassets für diesen privaten, nicht-kommerziellen Meilenstein. Es wurden keine geschützten Fremddateien, gescrapten Medien oder Schauspielerfotos eingebunden. Vor einer öffentlichen oder kommerziellen Verbreitung von Star-Wars-Motiven ist eine eigenständige Rechte- und IP-Freigabe durch den Projekteigentümer zwingend erforderlich.
+
+## Grafikauftrag für Antigravity nach V0.2.0
+
+Die 16 freigegebenen Laufzeitdateien und ihre Manifest-Prüfsummen wurden übernommen. Neue Akten und Kartenmarker verwenden stabile IDs. Das nächste Grafikpaket soll die spielrelevanten neuen Standorte und Organisationsakten ergänzen.
+
+| Priorität | Asset-IDs | Auftrag |
+| --- | --- | --- |
+| 1 | `system.kamino`, `system.anaxes`, `system.corellia`, `system.christophsis`, `system.mandalore` | Je ein 1600×900-Orbitalhero mit konsistenter Perspektive und textfreundlicher Lichtverteilung |
+| 1 | `portrait.vey`, `portrait.tal`, `portrait.keth`, `portrait.patrol` | Offiziersporträts für die wichtigsten frühen Kontakte. Lesbar in Medaillon, Liste und Personalakte |
+| 2 | `org.navy`, `org.gar`, `org.high-command`, `org.kdy`, `org.confederacy`, `org.jedi` | Eigenständige Organisationsgrafik oder Wappen, jeweils als freigestellte Variante und Aktenmotiv |
+| 2 | `system.geonosis`, `system.mon-cala`, `system.ryloth`, `system.kashyyyk`, `system.tatooine` | Nächster Planetenbatch für die stark frequentierten Detailansichten |
+
+Grafiken über das bestehende Manifest registrieren. Zusätzlich Kontaktbögen, mobile Zuschnitte, Quellen und Rechtefreigabe dokumentieren.

@@ -21,6 +21,7 @@ import ascendancy.simulation.FlightPlan
 import ascendancy.simulation.Order
 import ascendancy.simulation.OrderResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -60,7 +61,12 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         private set
     var draftPortrait by mutableStateOf<CommanderPortrait?>(null)
         private set
+    private var pendingAdvance: Job? = null
     var foreground = false
+        set(value) {
+            field = value
+            if (!value) pendingAdvance?.cancel()
+        }
     var inCampaign = false
 
     init {
@@ -96,15 +102,21 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
             while (true) {
                 delay(1_200)
                 if (!foreground || !inCampaign || speed == 0 || busy) continue
-                try {
-                    if (repository.advance(speed, crisisPause)) {
+                val step = launch {
+                    try {
+                        if (repository.advance(speed, crisisPause, checkpoint = false)) {
+                            speed = 0
+                            notice = "Krisenpause · Meldung aus Vulpter"
+                        }
+                    } catch (error: Exception) {
+                        if (error is CancellationException) throw error
                         speed = 0
-                        notice = "Krisenpause · Meldung aus Vulpter"
+                        showError(error, "Autospeicher fehlgeschlagen. Die Zeit wurde angehalten.")
                     }
-                } catch (error: Exception) {
-                    speed = 0
-                    showError(error, "Autospeicher fehlgeschlagen. Die Zeit wurde angehalten.")
                 }
+                pendingAdvance = step
+                step.join()
+                pendingAdvance = null
             }
         }
     }
@@ -118,10 +130,22 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun changeSpeed(value: Int) {
         require(value in SPEEDS)
         speed = value
+        if (value == 0) {
+            pendingAdvance?.cancel()
+            checkpoint()
+        }
     }
 
-    fun togglePause() {
-        speed = if (speed == 0) 1 else 0
+    fun togglePause() = changeSpeed(if (speed == 0) 1 else 0)
+
+    fun checkpoint() {
+        viewModelScope.launch {
+            try {
+                repository.checkpoint()
+            } catch (error: Exception) {
+                showError(error, "Autospeicher fehlgeschlagen.")
+            }
+        }
     }
 
     fun dismissNotice() { notice = null }
@@ -144,11 +168,16 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun commission(yard: EntityId, hull: EntityId, done: () -> Unit) =
         order(done) { actor -> Order.Commission(commandId(), actor, yard, hull) }
 
+    fun submit(create: (EntityId, EntityId) -> Order) =
+        order({}) { actor -> create(commandId(), actor) }
+
     private fun order(done: () -> Unit, create: (EntityId) -> Order) = perform("Auftrag konnte nicht gespeichert werden.") {
         val actor = checkNotNull(world.value).playerId
-        when (val result = repository.order(create(actor))) {
+        val command = create(actor)
+        when (val result = repository.order(command)) {
             is OrderResult.Applied -> {
-                notice = "Auftrag erteilt"
+                val event = result.world.chronicle.recent.lastOrNull()?.takeIf { it.triggerId == command.id }
+                notice = if (command is ascendancy.simulation.SocietyOrder) event?.effect ?: "Gespeichert" else "Auftrag erteilt"
                 done()
             }
             is OrderResult.Refused -> notice = rejectionText(result.reason)

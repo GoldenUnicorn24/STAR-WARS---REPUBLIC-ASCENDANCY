@@ -1,4 +1,4 @@
-name: Android Foundation
+name: Android Living Galaxy
 on:
   push:
     branches: [main, "codex/**", "gemini/**", "antigravity/**"]
@@ -36,14 +36,84 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: republic-ascendancy-v0.1.1-debug
+          name: republic-ascendancy-v0.2.0-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: foundation-verification
+          name: living-galaxy-verification
           path: |
             **/build/reports/tests/**
             **/build/reports/lint-results-debug.*
+
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "21.0.5+11.0.LTS"
+          cache: gradle
+      - name: Install Android SDK and emulator image
+        run: |
+          sdkmanager_bin="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager_bin" ]; then
+            sdkmanager_bin="$(command -v sdkmanager)"
+          fi
+          yes | "$sdkmanager_bin" --licenses >/dev/null || true
+          "$sdkmanager_bin" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/ascendancy-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | "$(dirname "$sdkmanager_bin")/avdmanager" create avd --name Ascendancy-CI --path "$ANDROID_AVD_HOME/Ascendancy-CI.avd" --package "system-images;android-34;google_apis;x86_64"
+          "${ANDROID_HOME}/emulator/emulator" -list-avds | grep -Fx Ascendancy-CI
+      - name: Build instrumentation packages before booting Android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
+      - name: Configure emulator acceleration
+        run: |
+          acceleration=off
+          if [ -c /dev/kvm ]; then
+            sudo chmod a+rw /dev/kvm
+            if "${ANDROID_HOME}/emulator/emulator" -accel-check; then
+              acceleration=on
+            fi
+          fi
+          echo "ASCENDANCY_ACCELERATION=$acceleration" >> "$GITHUB_ENV"
+      - name: Run Android instrumentation
+        run: |
+          mkdir -p build/emulator-qa
+          export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
+          export ANDROID_I_WANT_MY_TCG=yes
+          "${ANDROID_HOME}/emulator/emulator" -avd Ascendancy-CI -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -feature -Vulkan -memory 2048 -cores 2 -accel "$ASCENDANCY_ACCELERATION" > build/emulator-qa/boot.log 2>&1 &
+          export ASCENDANCY_EMULATOR_PID=$!
+          trap 'adb emu kill || true' EXIT
+          if ! timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do kill -0 "$ASCENDANCY_EMULATOR_PID" || exit 1; sleep 2; done'; then
+            tail -100 build/emulator-qa/boot.log
+            exit 1
+          fi
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell wm size 720x1600
+          adb shell wm density 320
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          test_status=0
+          ./gradlew --no-daemon --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process '-Dorg.gradle.jvmargs=-Xmx1280m -Dfile.encoding=UTF-8' :core:data:connectedDebugAndroidTest :app:connectedDebugAndroidTest || test_status=$?
+          adb logcat -d -t 1200 > build/emulator-qa/logcat.log 2>&1 || true
+          exit "$test_status"
+      - name: Upload emulator evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: living-galaxy-emulator-verification
+          path: |
+            build/emulator-qa/**
+            **/build/reports/androidTests/**
+            **/build/outputs/androidTest-results/**

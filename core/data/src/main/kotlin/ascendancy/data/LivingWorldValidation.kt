@@ -1,0 +1,124 @@
+package ascendancy.data
+
+import ascendancy.model.*
+
+internal fun validateLivingWorld(world: WorldState) {
+    val now = world.hour
+    val organizations = world.organizationsById
+    val positions = world.positionsById
+    val people = world.peopleById
+    val systems = world.systemsById
+    val factions = world.factions.map { it.id }.toSet()
+    val accounts = world.accounts.associateBy { it.id }
+    val sectors = world.sectors.associateBy { it.id }
+    val bodies = world.bodies.associateBy { it.id }
+    val zero = Resources(0, 0, 0)
+    require(world.rules.valid) { "Der Spielmodus erlaubt dieses Regelprofil nicht." }
+    require(world.account.ownerId in organizations)
+    require(world.organizations.all {
+        it.name.isNotBlank() && it.factionId in factions && it.foundedHour in 0..now &&
+            (it.systemId == null || it.systemId in systems) &&
+            (it.ownerPersonId == null || it.ownerPersonId in people) &&
+            (it.accountId == null || accounts[it.accountId]?.ownerId == it.id)
+    })
+    for (organization in world.organizations) {
+        val visited = mutableSetOf(organization.id)
+        var parent = organization.parentId
+        while (parent != null) {
+            require(visited.add(parent) && parent in organizations) { "Ungültige Organisationshierarchie." }
+            parent = organizations.getValue(parent).parentId
+        }
+    }
+    require(world.accounts.all {
+        it.balance.covers(zero) && it.ownerId != null &&
+            (people[it.ownerId]?.factionId ?: organizations[it.ownerId]?.factionId) == it.factionId
+    })
+    require(world.accounts.map { it.ownerId }.distinct().size == world.accounts.size)
+    require(world.people.all {
+        val condition = it.condition
+        it.locationId in systems && it.gender.length <= 24 &&
+            (it.birthHour == null || it.birthHour in -200 * GalacticCalendar.YEAR..now) &&
+            (it.accountId == null || accounts[it.accountId]?.ownerId == it.id) &&
+            it.skills.scores.values.all { score -> score in 0..100 } &&
+            it.personality.values().all { score -> score in 0..100 } &&
+            listOf(condition.health, condition.morale, condition.stress, condition.satisfaction).all { score -> score in 0..100 } &&
+            condition.experience in 0..10_000 && it.goals.all { goal -> goal.weight in 0..100 } &&
+            it.memories.size <= 16 && it.memories.all { memory -> memory.hour in 0..now && (memory.otherId == null || memory.otherId in people) } &&
+            (it.lastTrainingHour == null || it.lastTrainingHour in 0..now)
+    }) { "Eine Personalakte enthält ungültige Daten." }
+    require(world.ranks.distinctBy { it.track to it.level }.size == world.ranks.size)
+    require(world.ranks.all {
+        it.name.isNotBlank() && it.level > 0 && it.serviceHours >= 0 && it.experience >= 0 &&
+            it.assessment in 0..100 && it.recommendations >= 0
+    })
+    require(world.memberships.distinctBy { it.personId to it.organizationId }.size == world.memberships.size)
+    require(world.memberships.all {
+        it.personId in people && it.organizationId in organizations && it.joinedHour in -200 * GalacticCalendar.YEAR..now &&
+            (it.rankId == null || it.rankId in world.ranksById) && it.assessment in 0..100
+    })
+    require(world.positions.all {
+        it.organizationId in organizations && it.roleId in world.rolesById && it.name.isNotBlank() &&
+            (it.requiredRankId == null || it.requiredRankId in world.ranksById)
+    })
+    require(world.appointments.distinctBy { it.positionId }.size == world.appointments.size)
+    require(world.appointments.all {
+        val position = positions[it.positionId] ?: return@all false
+        it.roleId == position.roleId && it.startsHour in 0..now && (it.endsHour?.let { end -> end > now } ?: true) &&
+            world.membershipsByPerson[it.personId].orEmpty().any { member -> member.organizationId == position.organizationId }
+    })
+    val exclusive = world.appointments.filter { positions[it.positionId]?.exclusive == true }
+    require(exclusive.distinctBy { it.personId }.size == exclusive.size)
+    require(world.applications.distinctBy { it.personId to it.positionId }.size == world.applications.size)
+    require(world.applications.all {
+        val position = positions[it.positionId] ?: return@all false
+        it.personId in people && it.hour in 0..now && it.positionId !in world.appointmentsByPosition &&
+            world.membershipsByPerson[it.personId].orEmpty().any { member -> member.organizationId == position.organizationId }
+    })
+    require(world.recommendations.distinctBy { Triple(it.authorId, it.candidateId, it.positionId) }.size == world.recommendations.size)
+    require(world.recommendations.all {
+        val position = positions[it.positionId] ?: return@all false
+        it.authorId != it.candidateId && it.authorId in people && it.candidateId in people && it.hour in 0..now &&
+            world.membershipsByPerson[it.candidateId].orEmpty().any { member -> member.organizationId == position.organizationId }
+    })
+    require(world.delegations.all {
+        it.grantorId in people && it.granteeId in people && it.grantorId != it.granteeId &&
+            it.organizationId in organizations && it.startsHour in 0..now && it.endsHour > now &&
+            it.endsHour - it.startsHour in 24..720 &&
+            it.permission in setOf(Permission.ISSUE_FLIGHT_ORDERS, Permission.COMMISSION_SHIP, Permission.RECOMMEND)
+    })
+    require(world.relationships.distinctBy { it.from to it.to }.size == world.relationships.size)
+    require(world.relationships.all {
+        it.from != it.to && it.from in people && it.to in people &&
+            listOf(it.trust, it.sympathy, it.respect, it.loyalty, it.affection, it.rivalry).all { score -> score in 0..100 } &&
+            (it.lastInteractionHour == null || it.lastInteractionHour in 0..now) && it.cooldownUntil >= 0
+    })
+    require(world.contracts.all {
+        it.principalId in organizations && it.partnerId in organizations && it.startsHour in 0..now && it.endsHour > now
+    })
+    require(world.systems.all {
+        (it.sectorId == null || sectors[it.sectorId]?.region == it.region) && it.strategicValue in 0..100 &&
+            (it.economy?.let { economy ->
+                economy.stock.covers(zero) && economy.output.covers(zero) && economy.demand.covers(zero) &&
+                    economy.infrastructure in 0..100 && economy.security in 0..100 &&
+                    listOf(economy.population.civilian, economy.population.industrial, economy.population.service).all { count -> count >= 0 }
+            } ?: true)
+    })
+    require(world.bodies.all {
+        it.systemId in systems && (it.parentId == null ||
+            (bodies[it.parentId]?.systemId == it.systemId &&
+                bodies[it.parentId]?.kind == if (it.kind == BodyKind.MOON) BodyKind.PLANET else BodyKind.STAR)) &&
+            (it.kind != BodyKind.STAR || it.parentId == null)
+    })
+    require(world.facilities.all { it.systemId in systems && it.organizationId in organizations })
+    require(world.fleets.all { organizations[it.organizationId]?.factionId == it.factionId })
+    require(world.shipyards.all { organizations[it.organizationId]?.factionId == it.factionId })
+    require(world.chronicle.recent.size <= 512 && world.chronicle.recent.zipWithNext().all { (a, b) -> a.hour <= b.hour })
+    require(world.chronicle.milestones.size <= 384 && world.chronicle.milestones.all { it.featured })
+    require(world.chronicle.searchable().all {
+        it.hour in 0..now && people.keys.containsAll(it.people) && organizations.keys.containsAll(it.organizations) &&
+            (it.systemId == null || it.systemId in systems)
+    })
+    val history = world.chronicle.archive
+    require(history.distinctBy { it.year to it.kind }.size == history.size &&
+        history.all { it.year in -1..now / GalacticCalendar.YEAR && it.count > 0 } && world.archivedCommerceReports >= 0)
+}
