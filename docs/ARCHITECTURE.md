@@ -1,42 +1,24 @@
-# Architektur der Foundation
+# Architektur · V0.2.0
 
-## Autorität und Abhängigkeiten
-
-`:core:model` hält serialisierbare Entitäten, Referenzen, Version und Startdaten. `:core:simulation` ist ein reines JVM-Modul mit Vorschauen, Commands und diskreten Stundenticks. `:core:data` serialisiert Änderungen über einen Mutex. Die Simulation läuft auf dem Default-Dispatcher, SQLite und Dateioperationen auf IO. `:app` projiziert den zuletzt bestätigten Snapshot und hält Navigationszustand. `:core:designsystem` definiert Farben, Typografie, Komponenten, Symbole und Bewegung. Es besitzt keine Spielregeln.
-
-```mermaid
-flowchart LR
-    UI[Compose und ViewModel] -->|Command mit ID| Daten[CampaignRepository]
-    Daten -->|prüfen und auswerten| Engine[Regeln und Stundenticks]
-    Engine --> Welt[WorldState]
-    Daten -->|Transaktion| SQLite[(SQLite)]
-    Daten -->|StateFlow nach Commit| UI
-    Art[Asset-Katalog] -->|Asset-ID| UI
-```
-
-Ein Command prüft Mandat, Zustand, Verfügbarkeit und Bestände gegen den aktuellen Snapshot. Der Flugauftrag kann zusätzlich den bestätigten Routenvorschlag vergleichen. Erfolg erzeugt einen neuen Snapshot mit Auftrag, Buchung, Meldung und verbrauchter Command-ID. SQLite veröffentlicht diesen Stand erst nach erfolgreicher Transaktion. Gleichzeitige Aktionen und Ticks sehen eine konsistente Reihenfolge. Gebuchte Ressourcen sind ganzzahlig. Jedes Schiff referenziert exakt einen Verband. Reise und Fertigung haben feste Stundenmarken. Routen über separatistisch kontrollierte Systeme sind für republikanische Flüge gesperrt.
-
-Der Scheduler führt pro Impuls bis zu 100 Stundenticks in fester Reihenfolge aus. Die aktive Kampagne und der Vordergrund steuern Impulse. Ein Kampagnenstart, ein Laden und ein Prozessneustart starten pausiert. Das Vorspulen wird bei einer weiter akuten Vulpter-Störung unterbrochen, sofern die Einstellung aktiv ist. Derselbe Startzustand und dieselbe Folge von Befehlen und Ticks ergeben denselben Spielstand. Die wöchentliche Handelsmeldung zieht ihr System aus Seed und Kalenderwoche.
-
-## Speicherung
-
-SQLite-Schema 1, Speicherformat 2 und Szenarioversion 1 entwickeln sich unabhängig. Ein exportierbarer Umschlag enthält die Version, den JSON-Zustand und dessen SHA-256-Prüfsumme. Der Decoder prüft Größenlimit, Integrität, IDs, Referenzen und zentrale Invarianten. Vor dem Umschreiben eines lesbaren Formats 1 wird eine Sicherung der Originalbytes gespeichert. Das Format-1-Testfixture repräsentiert ein Dokument ohne Porträtfeld. V0.1 ist der erste ausgelieferte Stand.
-
-Drei gültige Autospeicher rotieren. Manuelle Sicherungen und erhaltene beschädigte Dateien greifen auf getrennte Zeilen zu. Beim Wiederöffnen wird der jüngste intakte Autospeicher gesucht. Laden eines manuellen Slots erzeugt eine neue aktive Autosicherung. Ein neues Spiel sichert zuvor den letzten aktiven Stand. Import und Export laufen über Androids Dateiauswahl. Der Porträtimport schreibt den bestätigten Mittelausschnitt als JPEG neu und speichert ihn mit dem Spielstand. Dadurch bleiben Orientierung und Ausschnitt beim Export erhalten, während ursprüngliche Metadaten entfallen.
-
-## Erweiterung ab P04
-
-| System | Vorgesehener Anschluss an dieselbe Welt |
+| Modul | Verantwortung |
 | --- | --- |
-| Charaktere, Karriere, Beziehungen | Personen und Ämter um Fähigkeiten, Akten, Beziehungsentitäten und Bewerbungskommandos erweitern. Rechte an Amt, Mandat und Eigentum binden. |
-| Galaxis und Planeten | Systeme, Besitz und Kontrolle beibehalten. Himmelskörper, Sektoren, Versorgung und Fraktionswissen über eigene IDs referenzieren. Graph und Kalender bei größerer Karte indexieren. |
-| Militär und Schlachten | Verbände, einzelne Schiffe, Werften und Reiseaufträge vertiefen. Taktische Instanzen referenzieren dieselben Einheiten. Ein validiertes Ergebnis übernimmt Verluste und Folgen atomar in die Welt. |
-| Wirtschaft, Firmen und Börse | Das Dienstkonto und seine Bewegungen in bilanzierte Mehrkontenbuchhaltung migrieren. Markt, Lager, Verträge und Orderbuch mit festen Geldeinheiten modellieren. |
-| Politik, Recht und Diplomatie | Organisationen, Gesetze, Mandate, Abstimmungen und Verträge liefern Eingaben für die vorhandene Rechteprüfung. Verträge ändern dieselbe Fraktions- und Systemlage. |
-| Forschung | Projekte, Voraussetzungen und Forschungskosten mit Anlagen, Personen, Klassen und Konten per ID verbinden. |
-| Jedi und Geheimdienst | Ausbildung, Aufträge und Informationsqualität referenzieren die Personalakte und dieselben Systeme. Aussagen aus beobachtetem Wissen ableiten. |
-| Delegation und NPC-KI | Zeitlich begrenzte Planungsbudgets. Empfehlungen und Aktionen aus jeweils bekanntem Zustand ableiten. Delegierte Commands durchlaufen dieselbe Validierung mit einer expliziten Vollmacht. |
-| HoloNet und Chronik | Meldungen, Akten und Ursachen über IDs verbinden. Antworten als validierte Commands. Ältere Buchungen und Meldungen bei größerem Umfang indexieren und archivieren. |
-| Szenario-Studio | Versionierte Inhalte gegen Referenzen, Rollen, Kosten und Effekte prüfen. Vorschau in einem separaten Slot. Karriere, Sandbox und Kreativmodus erhalten explizite Regelprofile. |
+| `:core:model` | Serialisierbarer `WorldState`, IDs, abgeleitete Entity-Indizes, Berechtigungsprüfung, Szenario, Kalender und Chronik |
+| `:core:simulation` | Zentrale `Simulation.dispatch` für Spieler und NPCs, Flug- und Bauangebote, Karriere- und Organisationsaktionen, zeitgesteuerte Zustandsübergänge |
+| `:core:data` | Formatversionen, Integritäts- und Referenzprüfung, SQLite, Export und Import, Porträt-Import |
+| `:core:designsystem` und `:app` | RepublicOS-Tokens und Komponenten, Compose-Akten, Karte, Suche und Präsentation der Welt |
 
-Kanonische Namen und der zeitliche Rahmen dienen der Orientierung. Kartenkoordinaten, Routen, Startwerte, der Vulpter-Vorfall und die Personen sind Spielannahmen dieser Kampagne. Die beschriebenen Erweiterungen sind spätere Entwurfsentscheidungen. Die Foundation speichert vollständige Snapshots und verwendet lineare Sammlungen für die kleine Startwelt. Archivierung, segmentierte Simulation und Richtwerte für große Welten erfordern eigene Messungen.
+`CampaignRepository` serialisiert Änderungen über einen Mutex. Die Simulation läuft auf `Dispatchers.Default`, SQLite und Dateivorgänge auf `Dispatchers.IO`. Akten, Suchergebnisse und HoloNet lesen dieselben Objekte per stabiler ID. Ein Schiff referenziert genau einen Verband. Detachements übernehmen dessen Organisationszuordnung und behalten die Schiffs-ID.
+
+## Befehle und Zeit
+
+Ein Command wird vollständig geprüft, bevor er einen neuen Weltzustand liefert. Autorität folgt einem aktiven Dienstposten mit Mitgliedschaft, Rang, Organisationsbereich und zugehöriger Rolle. Abgeleitete Rechte aus Vollmachten gelten während der Laufzeit und hängen weiter vom Amt der ausstellenden Person ab. Der Empfang derselben Command-ID verändert den Zustand höchstens einmal. NPCs verwenden tagesgebundene IDs mit begrenzter Aufbewahrung.
+
+`Simulation.advance` springt bis zur nächsten relevanten Stunde. Ankünfte, Bauabschlüsse, Korridorereignisse, Geburtstage, Amtsfristen und Monatsübergänge werden beim Überschreiten ihrer Termine in gleichbleibender Reihenfolge verarbeitet. Ein tägliches Budget begrenzt NPC-Entscheidungen. Uhr und Ereignisregeln verwenden Spielstunden, Autospeicher verwenden zusätzlich eine monotone Laufzeituhr.
+
+## Speicherformate
+
+SQLite-Schema 1, Speicherformat 3 und Szenario 2 werden unabhängig geführt. Der JSON-Umschlag trägt weiterhin SHA-256 und ein 16-MiB-Limit. Beim Laden der Formate 1 und 2 wird zuerst der alte Weltzustand geprüft. Die Migration ergänzt Orte, Personen, Mitgliedschaften, Zuständigkeiten und einen Karriere-Regelsatz. Bestehende IDs und aktive Aufträge bleiben erhalten. SQLite schreibt Sicherung der Originalbytes und neuen Autospeicher zusammen in einer Transaktion. Manuelle Altstände werden beim Wiederherstellen migriert. Beschädigte Stände bleiben für Wiederherstellung und Diagnose erhalten.
+
+Spielerbefehle und bedeutende Zeitereignisse schreiben einen unmittelbaren Autospeicher. Ruhige Zeitschritte werden in der App spätestens nach sechs Sekunden laufender Simulation sowie bei Pause und Hintergrundwechsel gespeichert. Ein abrupter Prozessverlust kann Fortschritt seit dem letzten Checkpoint kosten. Drei gültige Autospeicher rotieren weiterhin. Werft, Flotte, Person und Chronik erhalten Indizes im Bedarf ihrer jeweiligen Abfragen. Vollständige JSON-Snapshots bleiben das Austausch- und Checkpointformat.
+
+Historie wird schrittweise verdichtet. Die jüngsten 512 Weltereignisse behalten Details. Bis zu 384 ausgewählte Meilensteine bleiben als durchsuchbare Einzelereignisse erhalten. Jahreszähler fassen ältere Ereignisse zusammen. Handel und tägliche Buchungen haben eigene Fenster. Archivierte Ledger-Beträge bleiben in einer fortgeführten Summe nachvollziehbar.

@@ -6,8 +6,24 @@ data class AdvanceResult(val world: WorldState, val crisis: Boolean)
 
 object Simulation {
     fun dispatch(world: WorldState, order: Order): OrderResult {
-        if (!order.id.value.matches(COMMAND_ID)) return OrderResult.Refused(Rejection.INVALID)
-        if (order.id in world.acceptedCommands) return OrderResult.AlreadyApplied
+        if (!order.id.value.matches(COMMAND_ID) || order.actor !in world.peopleById) {
+            return OrderResult.Refused(Rejection.INVALID)
+        }
+        val automated = order.id.value.startsWith("cmd.ai-")
+        if (automated && (order !is SocietyOrder || order.actor == world.playerId ||
+                order.id != WorldScheduler.commandId(world.hour / GalacticCalendar.DAY, order.actor))) {
+            return OrderResult.Refused(Rejection.INVALID)
+        }
+        if (order.id in world.acceptedCommands || order.id in world.dailyNpcCommands) return OrderResult.AlreadyApplied
+        if (order is SocietyOrder) {
+            val result = SocietyChange(world, order).apply()
+            if (result !is OrderResult.Applied) return result
+            return OrderResult.Applied(if (automated) {
+                result.world.copy(dailyNpcCommands = world.dailyNpcCommands + order.id)
+            } else {
+                result.world.copy(acceptedCommands = world.acceptedCommands + order.id)
+            })
+        }
         val change = Change(world)
         when (order) {
             is Order.Move -> when (val quote = Rules.flight(
@@ -21,6 +37,7 @@ object Simulation {
                     change.depart(order, quote.value)
                 }
             }
+            is SocietyOrder -> error("Society orders are handled before fleet orders")
             is Order.Commission -> when (val quote = Rules.commission(world, order.actor, order.shipyard, order.hull)) {
                 is Quote.Blocked -> return OrderResult.Refused(quote.reason)
                 is Quote.Available -> change.enqueue(order, quote.value)
@@ -32,8 +49,9 @@ object Simulation {
     fun advance(world: WorldState, hours: Int, pauseAtCrisis: Boolean = true): AdvanceResult {
         require(hours in 0..100)
         val change = Change(world)
-        repeat(hours) {
-            if (change.tick() && pauseAtCrisis) return AdvanceResult(change.world, crisis = true)
+        val end = Math.addExact(world.hour, hours.toLong())
+        while (change.world.hour < end) {
+            if (change.step(end) && pauseAtCrisis) return AdvanceResult(change.world, crisis = true)
         }
         return AdvanceResult(change.world, crisis = false)
     }
@@ -52,14 +70,25 @@ object Simulation {
 
         private fun post(kind: DispatchKind, subject: EntityId, system: EntityId? = null, detail: String? = null, cause: EntityId? = null) {
             val report = Dispatch(id("dispatch"), world.hour, kind, subject, system, detail, cause)
-            world = world.copy(dispatches = world.dispatches + report)
+            val history = world.dispatches + report
+            if (history.size > 768 && kind == DispatchKind.COMMERCE) {
+                val removed = history.filter { it.kind == DispatchKind.COMMERCE }.take(128).map { it.id }.toSet()
+                world = world.copy(
+                    dispatches = history.filterNot { it.id in removed },
+                    archivedCommerceReports = world.archivedCommerceReports + removed.size,
+                )
+            } else world = world.copy(dispatches = history)
         }
 
         private fun book(delta: Resources, reason: LedgerReason, source: EntityId? = null) {
             val entry = LedgerEntry(id("ledger"), world.account.id, world.hour, delta, reason, source)
+            val ledger = world.ledger + entry
+            val archiveCount = if (ledger.size > 1024) 128 else 0
+            val archived = ledger.take(archiveCount).fold(world.archivedLedger) { total, old -> total + old.change }
             world = world.copy(
                 account = world.account.copy(balance = world.account.balance + delta),
-                ledger = world.ledger + entry,
+                ledger = ledger.drop(archiveCount),
+                archivedLedger = archived,
             )
         }
 
@@ -86,17 +115,42 @@ object Simulation {
             }
             book(Resources(0, 0, -plan.fuel), LedgerReason.DEPARTURE, order.id)
             post(DispatchKind.DEPARTURE, moving.id, plan.legs.last(), cause = order.id)
+            world = world.recordEvent(
+                EventKind.FLEET_MOVEMENT, order.id, "Flugbefehl", "${moving.name} verlässt ${world.system(fleet.systemId).name}",
+                setOf(order.actor), setOfNotNull(fleet.organizationId), plan.legs.last(),
+            )
         }
 
         fun enqueue(order: Order.Commission, plan: BuildPlan) {
             val job = BuildOrder(id("order"), order.shipyard, order.hull, plan.cost, world.hour, world.hour + plan.hours)
             world = world.copy(orders = world.orders + job)
             book(Resources(0, 0, 0) - plan.cost, LedgerReason.COMMISSION, order.id)
-            post(DispatchKind.ORDER, order.hull, detail = world.hull(order.hull).name, cause = order.id)
+            val yard = world.yardsById.getValue(order.shipyard)
+            post(DispatchKind.ORDER, order.hull, yard.systemId, world.hull(order.hull).name, order.id)
+            world = world.recordEvent(
+                EventKind.PRODUCTION, order.id, yard.name, "Bauauftrag: ${world.hull(order.hull).name}",
+                setOf(order.actor), setOfNotNull(yard.organizationId), yard.systemId,
+            )
         }
 
-        fun tick(): Boolean {
-            world = world.copy(hour = world.hour + 1)
+        fun step(end: Long): Boolean {
+            val nextDay = (world.hour / GalacticCalendar.DAY + 1) * GalacticCalendar.DAY
+            var next = minOf(end, nextDay)
+            if (world.corridor.status == CorridorStatus.WATCH) next = minOf(next, world.corridor.disruptionHour)
+            world.fleets.forEach { fleet -> fleet.voyage?.let { next = minOf(next, it.arrivalHour) } }
+            world.orders.forEach { next = minOf(next, it.readyHour) }
+            world.appointments.forEach { it.endsHour?.let { hour -> next = minOf(next, hour) } }
+            world.delegations.forEach { next = minOf(next, it.endsHour) }
+            world.contracts.forEach { next = minOf(next, it.endsHour) }
+            for (person in world.people) {
+                val born = person.birthHour ?: continue
+                if (!person.important) continue
+                val elapsed = world.hour - born
+                val birthday = world.hour + GalacticCalendar.YEAR - Math.floorMod(elapsed, GalacticCalendar.YEAR)
+                next = minOf(next, birthday)
+            }
+            val previousHour = world.hour
+            world = world.copy(hour = next)
             val hour = world.hour
             if (hour % 24 == 0L) book(Resources(360, 12, 8), LedgerReason.DAILY_ALLOCATION)
             val crisis = world.corridor.status == CorridorStatus.WATCH && hour >= world.corridor.disruptionHour
@@ -109,6 +163,15 @@ object Simulation {
                         if (it.id == fleet.id) it.copy(systemId = destination, voyage = null) else it
                     })
                     post(DispatchKind.ARRIVAL, fleet.id, destination, cause = voyage.id)
+                    val commanders = world.shipsByFleet[fleet.id].orEmpty().mapNotNull { it.commanderId }.toSet()
+                    // A captain's station follows the commanded ship after arrival.
+                    world = world.copy(people = world.people.map {
+                        if (it.id in commanders) it.copy(locationId = destination) else it
+                    })
+                    world = world.recordEvent(
+                        EventKind.FLEET_MOVEMENT, voyage.id, "Ankunft", "${fleet.name} erreicht ${world.system(destination).name}",
+                        commanders, setOfNotNull(fleet.organizationId), destination,
+                    )
                 }
             }
             for (order in world.orders) {
@@ -116,6 +179,11 @@ object Simulation {
             }
             secureCorridor()
             if (hour % 168 == 0L) publishTrade()
+            world = WorldScheduler.expire(world)
+            world = WorldScheduler.birthdays(world, previousHour)
+            if (hour % GalacticCalendar.DAY == 0L) {
+                world = WorldScheduler.day(world.copy(dailyNpcCommands = emptySet()))
+            }
             return crisis && world.corridor.status == CorridorStatus.DISRUPTED
         }
 
@@ -125,13 +193,17 @@ object Simulation {
             val cost = Resources(0, 0, -minOf(20L, world.account.balance.fuel))
             book(cost, LedgerReason.DISRUPTION, operation.id)
             post(DispatchKind.DISRUPTION, operation.id, operation.systemId, (-cost.fuel).toString(), operation.id)
+            world = world.recordEvent(
+                EventKind.CRISIS, operation.id, "Störsignale", "Der Vulpter-Korridor ist unterbrochen", systemId = operation.systemId,
+            )
         }
 
         private fun secureCorridor() {
             val operation = world.corridor
             if (operation.status != CorridorStatus.DISRUPTED) return
             val escort = world.fleets.firstOrNull {
-                it.factionId == world.account.factionId && it.systemId == operation.systemId && it.voyage == null
+                it.factionId == world.account.factionId && it.systemId == operation.systemId &&
+                    it.voyage == null && world.shipsByFleet[it.id].orEmpty().isNotEmpty()
             } ?: return
             world = world.copy(corridor = operation.copy(status = CorridorStatus.SECURED))
             book(Resources(900, 0, 24), LedgerReason.RELIEF, operation.id)
@@ -139,20 +211,29 @@ object Simulation {
         }
 
         private fun finish(order: BuildOrder) {
-            val yard = world.shipyards.first { it.id == order.shipyardId }
+            val yard = world.yardsById.getValue(order.shipyardId)
             val hull = world.hull(order.hullId)
             val fleet = world.fleets.firstOrNull {
-                it.factionId == yard.factionId && it.systemId == yard.systemId && it.voyage == null
-            } ?: Fleet(id("fleet"), "Werftreserve Kuat", yard.factionId, yard.systemId).also {
+                it.organizationId == yard.organizationId && it.factionId == yard.factionId &&
+                    it.systemId == yard.systemId && it.voyage == null
+            } ?: Fleet(
+                id("fleet"), "Werftreserve ${world.system(yard.systemId).name}", yard.factionId, yard.systemId,
+                organizationId = yard.organizationId,
+            ).also {
                 world = world.copy(fleets = world.fleets + it)
             }
             val serial = world.nextId
             val ship = Ship(id("ship"), "RS ${hull.name} $serial", hull.id, fleet.id, null, 100, world.hour)
             world = world.copy(ships = world.ships + ship, orders = world.orders - order)
             post(DispatchKind.COMMISSIONED, ship.id, yard.systemId, cause = order.id)
+            world = world.recordEvent(
+                EventKind.PRODUCTION, order.id, yard.name, "${ship.name} in Dienst gestellt",
+                setOf(yard.supervisorId), setOfNotNull(yard.organizationId), yard.systemId,
+            )
         }
 
         private fun publishTrade() {
+            if (world.systems.isEmpty()) return
             val week = world.hour / 168
             val offset = Math.floorMod(world.seed xor (week * -7046029254386353131L), world.systems.size.toLong())
             val system = world.systems[offset.toInt()]

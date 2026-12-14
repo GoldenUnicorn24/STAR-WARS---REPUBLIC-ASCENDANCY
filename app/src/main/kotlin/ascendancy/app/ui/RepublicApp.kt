@@ -39,7 +39,15 @@ internal enum class Destination(val title: String, val icon: ImageVector) {
     PROFILE("Profil", Glyphs.Badge),
 }
 
-internal enum class DetailKind { FLEET, SHIP, SYSTEM, PERSON, YARD, REPORT, COURSE, BUILD, LEDGER }
+internal enum class DetailKind {
+    FLEET, SHIP, SYSTEM, PERSON, YARD, REPORT, COURSE, BUILD, LEDGER,
+    BODY, ORGANIZATION, ORGANIZATIONS, POSITION, CHRONICLE, EVENT,
+}
+
+private val recordKinds = setOf(
+    DetailKind.FLEET, DetailKind.SHIP, DetailKind.SYSTEM, DetailKind.PERSON, DetailKind.REPORT,
+    DetailKind.YARD, DetailKind.BODY, DetailKind.ORGANIZATION, DetailKind.POSITION, DetailKind.EVENT,
+)
 
 internal data class Detail(
     val kind: DetailKind,
@@ -47,6 +55,7 @@ internal data class Detail(
     val auxiliary: EntityId? = null,
     val target: EntityId? = null,
 ) {
+    val canBookmark get() = kind in recordKinds
     val key get() = listOf(kind.name, id?.value.orEmpty(), auxiliary?.value.orEmpty(), target?.value.orEmpty()).joinToString(":")
 
     companion object {
@@ -73,6 +82,7 @@ fun RepublicApp(model: CampaignViewModel) {
     val world by model.world.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf(Page.MENU) }
     var tab by rememberSaveable { mutableStateOf(Destination.TODAY) }
+    var fullMap by rememberSaveable { mutableStateOf(false) }
     var overlay by rememberSaveable { mutableStateOf<Overlay?>(null) }
     var detailStack by rememberSaveable(stateSaver = detailKeysSaver) { mutableStateOf(emptyList()) }
     val snackbar = remember { SnackbarHostState() }
@@ -83,7 +93,7 @@ fun RepublicApp(model: CampaignViewModel) {
 
     fun open(value: Detail) {
         if (detailStack.lastOrNull() != value.key) detailStack = detailStack + value.key
-        if (value.kind in setOf(DetailKind.FLEET, DetailKind.SHIP, DetailKind.SYSTEM, DetailKind.PERSON, DetailKind.REPORT)) {
+        if (value.canBookmark) {
             model.visit(value.key)
         }
         if (value.kind == DetailKind.REPORT && value.id != null) {
@@ -97,12 +107,14 @@ fun RepublicApp(model: CampaignViewModel) {
 
     fun returnToMenu() {
         model.changeSpeed(0)
+        fullMap = false
         detailStack = emptyList()
         page = Page.MENU
     }
 
     fun enterCampaign(resetTab: Boolean) {
         overlay = null
+        fullMap = false
         detailStack = emptyList()
         if (resetTab) tab = Destination.TODAY
         page = Page.CAMPAIGN
@@ -128,7 +140,11 @@ fun RepublicApp(model: CampaignViewModel) {
     }
 
     BackHandler(page != Page.MENU && overlay == null && model.pendingCropBitmap == null) {
-        if (detailStack.isNotEmpty()) closeDetail() else returnToMenu()
+        when {
+            detailStack.isNotEmpty() -> closeDetail()
+            fullMap -> fullMap = false
+            else -> returnToMenu()
+        }
     }
 
     ProvideArt(model.art) {
@@ -160,10 +176,12 @@ fun RepublicApp(model: CampaignViewModel) {
                             tab = tab,
                             wide = wide,
                             unreadCount = unreadCount,
+                            fullMap = tab == Destination.GALAXY && fullMap,
                             model = model,
                             select = { value ->
                                 if (tab != value) {
                                     detailStack = emptyList()
+                                    fullMap = false
                                     tab = value
                                 } else if (detailStack.isNotEmpty()) {
                                     detailStack = emptyList()
@@ -192,7 +210,12 @@ fun RepublicApp(model: CampaignViewModel) {
                             stateHolder.SaveableStateProvider(tab) {
                                 when (tab) {
                                     Destination.TODAY -> Today(snapshot, wide, model, ::open)
-                                    Destination.GALAXY -> Galaxy(snapshot, model, wide, detail?.id, ::open)
+                                    Destination.GALAXY -> Galaxy(
+                                        snapshot, model, wide, detail?.id, ::open, fullMap,
+                                        toggleFullMap = { fullMap = !fullMap },
+                                        openClock = { overlay = Overlay.CLOCK },
+                                        closeSelection = { detailStack = emptyList() },
+                                    )
                                     Destination.MANAGE -> Manage(snapshot, ::open)
                                     Destination.HOLONET -> HoloNet(snapshot, model, ::open)
                                     Destination.PROFILE -> Profile(
@@ -298,6 +321,7 @@ private fun CampaignFrame(
     tab: Destination,
     wide: Boolean,
     unreadCount: Int,
+    fullMap: Boolean,
     model: CampaignViewModel,
     select: (Destination) -> Unit,
     search: () -> Unit,
@@ -308,7 +332,7 @@ private fun CampaignFrame(
     content: @Composable () -> Unit,
 ) {
     Row(Modifier.fillMaxSize().safeDrawingPadding()) {
-        if (wide) {
+        if (wide && !fullMap) {
             NavigationRail(
                 containerColor = Republic.Base,
                 modifier = Modifier.fillMaxHeight().width(86.dp),
@@ -358,8 +382,10 @@ private fun CampaignFrame(
                     detailContent()
                 }
             } else {
-                CampaignBar(world, wide, model.speed, search, clock, onSpeed)
-                RepublicHairline()
+                if (!fullMap) {
+                    CampaignBar(world, wide, model.speed, search, clock, onSpeed)
+                    RepublicHairline()
+                }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Box(Modifier.weight(1f).fillMaxHeight()) { content() }
                     if (wide && detail != null) {
@@ -369,7 +395,7 @@ private fun CampaignFrame(
                         }
                     }
                 }
-                if (!wide) {
+                if (!wide && !fullMap) {
                     RepublicHairline()
                     NavigationBar(
                         modifier = Modifier.heightIn(min = 62.dp),

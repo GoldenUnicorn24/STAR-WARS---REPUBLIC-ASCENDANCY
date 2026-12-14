@@ -6,8 +6,8 @@ import org.junit.Test
 
 class SimulationTest {
     private val start = OpeningScenario.create(CommanderDraft("Ada Sol", EntityId("system.coruscant"), 34, "sie/ihr"))
-    private val fleet = start.fleets.single().id
-    private val yard = start.shipyards.single().id
+    private val fleet = EntityId("fleet.first")
+    private val yard = EntityId("facility.kuat")
     private val cruiser = EntityId("hull.arquitens")
     private val vulpter = EntityId("system.vulpter")
     private val anaxes = EntityId("system.anaxes")
@@ -21,9 +21,9 @@ class SimulationTest {
         assertEquals(OrderResult.AlreadyApplied, Simulation.dispatch(paid, order))
         assertEquals(1, paid.ledger.size)
         val before = Simulation.advance(paid, 47, pauseAtCrisis = false).world
-        assertEquals(3, before.ships.size)
+        assertEquals(start.ships.size, before.ships.size)
         val after = Simulation.advance(before, 1, pauseAtCrisis = false).world
-        assertEquals(4, after.ships.size)
+        assertEquals(start.ships.size + 1, after.ships.size)
         assertTrue(after.orders.isEmpty())
         val ship = after.ships.last()
         assertEquals(cruiser, ship.hullId)
@@ -76,12 +76,12 @@ class SimulationTest {
 
     @Test
     fun shipDetachesWithoutDuplicationAndUsesItsOwnFuel() {
-        val ship = start.ships.last()
+        val ship = start.shipsByFleet.getValue(fleet).last()
         val departure = apply(start, Order.Move(EntityId("cmd.split"), start.playerId, fleet, anaxes, ship.id))
         assertEquals(176, departure.account.balance.fuel)
         assertEquals(start.ships.map { it.id }, departure.ships.map { it.id })
         assertEquals(2, departure.ships.count { it.fleetId == fleet })
-        val detached = departure.fleets.single { it.id != fleet }
+        val detached = departure.fleets.single { it.id !in start.fleetsById }
         assertEquals(detached.id, departure.ships.single { it.id == ship.id }.fleetId)
         val arrived = Simulation.advance(departure, 20).world
         assertEquals(anaxes, arrived.fleet(detached.id).systemId)
@@ -116,7 +116,7 @@ class SimulationTest {
         val ordered = apply(start, Order.Commission(EntityId("cmd.yard"), start.playerId, yard, cruiser))
         val left = apply(ordered, Order.Move(EntityId("cmd.out"), start.playerId, fleet, anaxes))
         val done = Simulation.advance(left, 48, pauseAtCrisis = false).world
-        val reserve = done.fleets.single { it.id != fleet }
+        val reserve = done.fleets.single { it.id !in start.fleetsById }
         assertEquals(EntityId("system.kuat"), reserve.systemId)
         assertEquals(reserve.id, done.ships.last().fleetId)
         assertEquals(3, done.ships.count { it.fleetId == fleet })
@@ -143,10 +143,12 @@ class SimulationTest {
                 assertEquals(limit, world.hour)
                 assertEquals(260 + limit / 24 * 12, world.account.balance.alloy)
                 assertEquals(160 + limit / 24 * 8, world.account.balance.fuel)
-                assertEquals(world.account.balance, world.ledger.fold(start.account.balance) { a, e -> a + e.change })
+                assertEquals(world.account.balance, world.ledger.fold(start.account.balance + world.archivedLedger) { a, e -> a + e.change })
+                assertTrue(world.ledger.size <= 1024)
+                assertTrue(world.chronicle.recent.size <= 512)
                 assertEquals(world.ledger.size, world.ledger.map { it.id }.toSet().size)
                 assertEquals(world.dispatches.size, world.dispatches.map { it.id }.toSet().size)
-                assertEquals(setOf(fleet), world.ships.map { it.fleetId }.toSet())
+                assertEquals(start.fleetsById.keys, world.ships.map { it.fleetId }.toSet())
             }
         }
     }

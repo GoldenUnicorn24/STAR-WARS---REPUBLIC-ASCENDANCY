@@ -52,6 +52,9 @@ import ascendancy.app.art.ArtCatalog
 import ascendancy.app.art.Artwork
 import ascendancy.app.art.hasArtwork
 import ascendancy.designsystem.*
+import ascendancy.model.GameMode
+import ascendancy.model.RuleProfile
+import ascendancy.model.StartingRole
 import ascendancy.model.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -362,6 +365,14 @@ internal fun NewCampaign(model: CampaignViewModel, wide: Boolean, back: () -> Un
     var name by rememberSaveable { mutableStateOf("") }
     var age by rememberSaveable { mutableStateOf("34") }
     var pronouns by rememberSaveable { mutableStateOf("") }
+    var gender by rememberSaveable { mutableStateOf("") }
+    var mode by rememberSaveable { mutableStateOf(GameMode.CAREER) }
+    var role by rememberSaveable { mutableStateOf(StartingRole.COMMANDER) }
+    var showModes by remember { mutableStateOf(false) }
+    var showRoles by remember { mutableStateOf(false) }
+    var freeAppointments by rememberSaveable { mutableStateOf(false) }
+    var unlimitedResources by rememberSaveable { mutableStateOf(false) }
+    var reserveBudget by rememberSaveable { mutableStateOf(false) }
     var origin by rememberSaveable { mutableStateOf("system.coruscant") }
     var originOptions by remember { mutableStateOf(false) }
     val portrait = model.draftPortrait
@@ -412,39 +423,42 @@ internal fun NewCampaign(model: CampaignViewModel, wide: Boolean, back: () -> Un
                 ) {
                     Eyebrow("KAMPAGNENSTART · 22 VSY", Republic.Blue)
                     Text("Dein Kommando", style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
-                    Caption("Führe den 1. Einsatzverband mit Flotten- und Werftvollmacht in Kuat.")
+                    Caption(role.description)
                 }
             }
 
-            // Mode selector — only actually implemented mode active; future modes clearly explained
-            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Box(
-                            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Republic.Blue.copy(alpha = 0.14f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Glyphs.Crest, null, Modifier.size(19.dp), tint = Republic.Blue)
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text("Karriere · Flottenkommandant", style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-                            Caption("Dienstkonto, Vollmachten & historische Lage 22 VSY")
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box {
+                    SecondaryAction("Spielmodus · ${mode.label}", { showModes = true }, Modifier.fillMaxWidth())
+                    DropdownMenu(showModes, { showModes = false }) {
+                        GameMode.entries.forEach { option ->
+                            DropdownMenuItem(text = { Text(option.label) }, onClick = { mode = option; showModes = false })
                         }
                     }
-                    StatusBadge("Aktiv", Republic.Mint)
                 }
-                RepublicHairline()
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusBadge("Sandbox · V0.9", Republic.Subtle)
-                    StatusBadge("Kreativmodus · V0.9", Republic.Subtle)
+                Box {
+                    SecondaryAction("Startrolle · ${role.label}", { showRoles = true }, Modifier.fillMaxWidth())
+                    DropdownMenu(showRoles, { showRoles = false }) {
+                        StartingRole.entries.forEach { option ->
+                            DropdownMenuItem(text = { Text(option.label) }, onClick = { role = option; showRoles = false })
+                        }
+                    }
+                }
+                when (mode) {
+                    GameMode.CAREER -> Unit
+                    GameMode.SANDBOX -> {
+                        androidx.compose.material3.FilterChip(
+                            reserveBudget, { reserveBudget = !reserveBudget }, label = { Text("Erhöhte Startreserven") },
+                        )
+                    }
+                    GameMode.CREATIVE -> {
+                        androidx.compose.material3.FilterChip(
+                            freeAppointments, { freeAppointments = !freeAppointments }, label = { Text("Freie Ernennungen") },
+                        )
+                        androidx.compose.material3.FilterChip(
+                            unlimitedResources, { unlimitedResources = !unlimitedResources }, label = { Text("Unbegrenzte Ressourcen") },
+                        )
+                    }
                 }
             }
         }
@@ -482,6 +496,10 @@ internal fun NewCampaign(model: CampaignViewModel, wide: Boolean, back: () -> Un
                         shape = Republic.SmallCorner,
                     )
                 }
+                OutlinedTextField(
+                    value = gender, onValueChange = { gender = it.take(24) },
+                    modifier = Modifier.fillMaxWidth(), label = { Text("Geschlecht (optional)") }, singleLine = true,
+                )
                 Box {
                     SecondaryAction(
                         label = "Herkunft · ${selectedSystem.name} (${selectedSystem.region})",
@@ -550,7 +568,11 @@ internal fun NewCampaign(model: CampaignViewModel, wide: Boolean, back: () -> Un
                 label = "Dienst antreten",
                 onClick = {
                     if (validName && playerAge != null && playerAge in 18..100) {
-                        model.start(CommanderDraft(name, EntityId(origin), playerAge, pronouns, portrait), done)
+                        val rules = RuleProfile(
+                            mode, mode == GameMode.CREATIVE && freeAppointments,
+                            mode == GameMode.CREATIVE && unlimitedResources, mode == GameMode.SANDBOX && reserveBudget,
+                        )
+                        model.start(CommanderDraft(name, EntityId(origin), playerAge, pronouns, portrait, role, rules, gender), done)
                     }
                 },
                 modifier = Modifier.fillMaxWidth().testTag("start_campaign"),

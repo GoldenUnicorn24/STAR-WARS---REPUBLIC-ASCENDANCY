@@ -44,9 +44,7 @@ internal fun DetailContent(
 ) {
     val subject = detail.id
     val isFavorite = detail.key in model.favorites
-    val canBookmark = detail.kind in setOf(
-        DetailKind.FLEET, DetailKind.SHIP, DetailKind.SYSTEM, DetailKind.PERSON, DetailKind.REPORT,
-    )
+    val canBookmark = detail.canBookmark
 
     Column(Modifier.fillMaxSize().background(if (embedded) Republic.Base else Republic.Oled)) {
         // Dedicated crisp Detail AppBar
@@ -70,6 +68,12 @@ internal fun DetailContent(
                     DetailKind.COURSE -> "Flugbefehl"
                     DetailKind.BUILD -> "Bauauftrag"
                     DetailKind.LEDGER -> "Dienstkonto"
+                    DetailKind.BODY -> "Himmelskörper"
+                    DetailKind.ORGANIZATION -> "Organisationsakte"
+                    DetailKind.ORGANIZATIONS -> "Organisationsverzeichnis"
+                    DetailKind.POSITION -> "Dienstposten"
+                    DetailKind.CHRONICLE -> "Chronik"
+                    DetailKind.EVENT -> "Ereignisakte"
                 },
                 style = MaterialTheme.typography.titleMedium,
                 color = Republic.Paper,
@@ -102,7 +106,7 @@ internal fun DetailContent(
                 DetailKind.FLEET -> world.fleets.find { it.id == subject }?.let { FleetFile(world, it, open) } ?: Missing()
                 DetailKind.SHIP -> world.ships.find { it.id == subject }?.let { ShipFile(world, it, open) } ?: Missing()
                 DetailKind.SYSTEM -> world.systems.find { it.id == subject }?.let { SystemFile(world, it, open) } ?: Missing()
-                DetailKind.PERSON -> world.people.find { it.id == subject }?.let { PersonFile(world, it, open) } ?: Missing()
+                DetailKind.PERSON -> world.peopleById[subject]?.let { CharacterFile(world, it, model, open) } ?: Missing()
                 DetailKind.YARD -> world.shipyards.find { it.id == subject }?.let { ShipyardFile(world, it, open) } ?: Missing()
                 DetailKind.REPORT -> world.dispatches.find { it.id == subject }?.let { ReportFile(world, it, open) } ?: Missing()
                 DetailKind.COURSE -> world.fleets.find { it.id == subject }?.let { CourseFile(world, it, detail, model, close) } ?: Missing()
@@ -112,6 +116,12 @@ internal fun DetailContent(
                     if (yard != null && hull != null) BuildFile(world, yard, hull, model, close) else Missing()
                 }
                 DetailKind.LEDGER -> LedgerFile(world)
+                DetailKind.BODY -> world.bodies.find { it.id == subject }?.let { BodyFile(world, it, open) } ?: Missing()
+                DetailKind.ORGANIZATION -> world.organizationsById[subject]?.let { OrganizationFile(world, it, model, open) } ?: Missing()
+                DetailKind.ORGANIZATIONS -> OrganizationDirectory(world, model, open)
+                DetailKind.POSITION -> world.positionsById[subject]?.let { PositionFile(world, it, model, open) } ?: Missing()
+                DetailKind.CHRONICLE -> ChronicleFile(world, open)
+                DetailKind.EVENT -> world.chronicle.searchable().find { it.id == subject }?.let { EventFile(world, it, open) } ?: Missing()
             }
             InlineNotice(model)
             Spacer(Modifier.height(12.dp))
@@ -173,10 +183,10 @@ private fun HeroArtworkBanner(
 
 @Composable
 private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
-    val ships = world.ships.filter { it.fleetId == fleet.id }
+    val ships = world.shipsByFleet[fleet.id].orEmpty()
     val flagship = world.flagshipHull(fleet)
     val transit = fleet.voyage
-    val canMove = world.hasPermission(world.playerId, fleet.factionId, Permission.ISSUE_FLIGHT_ORDERS)
+    val canMove = world.canCommand(world.playerId, fleet)
     val avgCondition = ships.map { it.condition }.average().toInt().coerceIn(0, 100)
     var tab by rememberSaveable { mutableStateOf("Übersicht") }
 
@@ -355,7 +365,7 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit) {
     val hull = world.hull(ship.hullId)
     val fleet = world.fleet(ship.fleetId)
     val officer = world.people.find { it.id == ship.commanderId }
-    val canMove = fleet.voyage == null && world.hasPermission(world.playerId, fleet.factionId, Permission.ISSUE_FLIGHT_ORDERS)
+    val canMove = fleet.voyage == null && world.canCommand(world.playerId, fleet)
     var tab by rememberSaveable { mutableStateOf("Übersicht") }
 
     if (hasArtwork(hull.artwork)) {
@@ -577,20 +587,18 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
         }
     }
 
-    val candidate = world.fleets.firstOrNull {
-        Rules.flight(world, world.playerId, it.id, system.id) is Quote.Available
-    }
-    if (candidate != null) {
-        PrimaryAction(
-            label = "Verband hierher beordern",
-            onClick = { open(Detail(DetailKind.COURSE, candidate.id, target = system.id)) },
-            modifier = Modifier.fillMaxWidth(),
-            icon = Glyphs.AltRoute,
-        )
-    } else {
-        val firstFleet = world.fleets.first()
-        val quote = Rules.flight(world, world.playerId, firstFleet.id, system.id)
-        if (quote is Quote.Blocked) Caption(rejectionText(quote.reason))
+    val commanded = world.fleets.filter { world.canCommand(world.playerId, it) }
+    if (commanded.isEmpty()) Caption("Kein Verband im eigenen Befehlsbereich.")
+    commanded.forEach { fleet ->
+        when (val quote = Rules.flight(world, world.playerId, fleet.id, system.id)) {
+            is Quote.Available -> SecondaryAction(
+                label = if (commanded.size == 1) "Verband hierher beordern" else "${fleet.name} hierher beordern",
+                onClick = { open(Detail(DetailKind.COURSE, fleet.id, target = system.id)) },
+                modifier = Modifier.fillMaxWidth(),
+                icon = Glyphs.AltRoute,
+            )
+            is Quote.Blocked -> Caption("${fleet.name} · ${rejectionText(quote.reason)}")
+        }
     }
 
     SegmentedTabs(listOf("Übersicht", "Details", "Verlauf"), tab, onSelect = { tab = it })
@@ -599,12 +607,16 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
         "Übersicht" -> {
             val stationed = world.fleets.filter { it.systemId == system.id && it.voyage == null }
             val yards = world.shipyards.filter { it.systemId == system.id }
-            if (stationed.isEmpty() && yards.isEmpty()) {
-                EmptyStatePanel(Glyphs.Public, "Keine eigenen Einrichtungen", "In ${system.name} sind derzeit weder republikanische Verbände noch Werften stationiert.")
+            val installations = world.facilities.filter { it.systemId == system.id }
+            if (stationed.isEmpty() && yards.isEmpty() && installations.isEmpty()) {
+                EmptyStatePanel(Glyphs.Public, "Keine stationierten Einheiten", "Für ${system.name} sind derzeit keine Verbände oder Einrichtungen verzeichnet.")
             } else {
                 stationed.forEach { fleet -> FleetCommandCard(world, fleet, open) }
-                yards.forEach { yard ->
-                    ShipyardSummaryCard(world, yard, world.orders.find { it.shipyardId == yard.id }, open)
+                yards.forEach { yard -> ShipyardSummaryCard(world, yard, world.ordersByYard[yard.id], open) }
+                installations.forEach { facility ->
+                    FileLink(facility.name, facility.kind.label, Glyphs.Hub) {
+                        open(Detail(DetailKind.ORGANIZATION, facility.organizationId))
+                    }
                 }
             }
         }
@@ -615,10 +627,30 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
                 KeyValueRow("Kontrolle", world.factions.first { it.id == system.controllerId }.name)
                 RepublicHairline()
                 KeyValueRow("Region", system.region)
+                world.sectors.find { it.id == system.sectorId }?.let { KeyValueRow("Sektor", it.name) }
+                KeyValueRow("Strategischer Wert", "${system.strategicValue} / 100")
+                Caption("Politische Lage, Bestände und Reisezeiten sind Szenariowerte.")
+                system.reference?.let { Caption("Databank · $it") }
+            }
+            system.economy?.let { economy ->
+                SectionTitle("Lokale Infrastruktur")
+                KeyValueRow("Sicherheit", "${economy.security} / 100")
+                KeyValueRow("Infrastruktur", "${economy.infrastructure} / 100")
+                KeyValueRow("Zivilbevölkerung", number(economy.population.civilian))
+                KeyValueRow("Industrie", number(economy.population.industrial))
+                KeyValueRow("Dienstleistung", number(economy.population.service))
+                KeyValueRow("Vorräte", economy.stock.label().ifBlank { "Erschöpft" })
+                KeyValueRow("Ausstoß pro Monat", economy.output.label())
+                if (economy.shortage) StatusBadge("Materialengpass", Republic.Amber)
+            }
+            val bodies = world.bodies.filter { it.systemId == system.id }
+            if (bodies.isNotEmpty()) SectionTitle("Himmelskörper")
+            bodies.forEach {
+                FileLink(it.name, it.kind.label, Glyphs.Public) { open(Detail(DetailKind.BODY, it.id)) }
             }
             RepublicSectionHeader("Direkte Hyperraumrouten", "VERBINDUNGEN")
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
-                val connected = world.routes.filter { it.from == system.id || it.to == system.id }
+                val connected = world.routesBySystem[system.id].orEmpty()
                 connected.forEachIndexed { idx, route ->
                     val neighbor = world.system(if (route.from == system.id) route.to else route.from)
                     RepublicRow(
@@ -635,7 +667,9 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
         }
         "Verlauf" -> {
             val reports = world.dispatches.filter { it.systemId == system.id }.asReversed()
-            if (reports.isEmpty()) {
+            val events = world.chronicle.searchable().filter { it.systemId == system.id }
+            events.take(15).forEach { EventLink(it, open) }
+            if (reports.isEmpty() && events.isEmpty()) {
                 EmptyStatePanel(Glyphs.Article, "Keine Systemberichte", "Zu ${system.name} liegen im HoloNet noch keine Meldungen vor.")
             } else {
                 RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
@@ -645,45 +679,6 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun PersonFile(world: WorldState, person: Person, open: (Detail) -> Unit) {
-    val faction = world.factions.first { it.id == person.factionId }
-    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            PersonPortrait(person, if (person.id == world.playerId) world.portrait else null, 72, faction.allegiance)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Eyebrow("PERSONALAKTE", allegianceColor(faction.allegiance))
-                Text(person.name, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
-                Caption(person.duty)
-            }
-        }
-        RepublicHairline()
-        KeyValueRow("Fraktion", faction.name)
-        KeyValueRow("Alter", "${person.age} Jahre")
-        if (person.pronouns.isNotBlank()) KeyValueRow("Pronomen", person.pronouns)
-    }
-
-    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
-        RepublicRow(
-            title = "Herkunft · ${world.system(person.origin).name}",
-            subtitle = world.system(person.origin).region,
-            icon = Glyphs.Public,
-            onClick = { open(Detail(DetailKind.SYSTEM, person.origin)) },
-            trailing = { RowArrow() },
-        )
-        world.ships.filter { it.commanderId == person.id }.forEach { ship ->
-            RepublicHairline()
-            RepublicRow(
-                title = "Kommando · ${ship.name}",
-                subtitle = "${world.hull(ship.hullId).name}-Klasse",
-                icon = Glyphs.Ship,
-                onClick = { open(Detail(DetailKind.SHIP, ship.id)) },
-                trailing = { RowArrow() },
-            )
         }
     }
 }
@@ -804,7 +799,7 @@ private fun ShipyardFile(world: WorldState, yard: Shipyard, open: (Detail) -> Un
             trailing = { RowArrow() },
         )
     }
-    Caption("Fertige Schiffe werden einem stationierten Verband in Kuat zugeteilt. Ist kein Verband vor Ort, entsteht automatisch die Werftreserve Kuat.")
+    Caption("Fertige Schiffe gehen an einen stationierten Verband im Zuständigkeitsbereich der Werft. Andernfalls entsteht eine Werftreserve.")
 }
 
 @Composable
@@ -836,16 +831,17 @@ private fun BuildFile(world: WorldState, yard: Shipyard, hull: Hull, model: Camp
 
     val quote = Rules.commission(world, world.playerId, yard.id, hull.id)
     val balance = world.account.balance
-    val creditsAfter = balance.credits - hull.cost.credits
-    val alloyAfter = balance.alloy - hull.cost.alloy
+    val cost = if (quote is Quote.Available) quote.value.cost else hull.cost
+    val creditsAfter = balance.credits - cost.credits
+    val alloyAfter = balance.alloy - cost.alloy
 
     RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
         Eyebrow("KOSTEN- & ZEITÜBERSICHT", Republic.Blue)
         KeyValueRow("Bauzeit", "${duration(hull.buildHours.toLong())} · Fertig ${timestamp(world.hour + hull.buildHours)}")
         RepublicHairline()
-        BudgetComparisonRow("Credits", balance.credits, hull.cost.credits, creditsAfter)
+        BudgetComparisonRow("Credits", balance.credits, cost.credits, creditsAfter)
         RepublicHairline()
-        BudgetComparisonRow("Legierung", balance.alloy, hull.cost.alloy, alloyAfter)
+        BudgetComparisonRow("Legierung", balance.alloy, cost.alloy, alloyAfter)
     }
 
     if (quote is Quote.Blocked) {
@@ -899,38 +895,45 @@ private fun CourseFile(world: WorldState, fleet: Fleet, detail: Detail, model: C
 
     DetailHeading("FLUGBEFEHL", ship?.name ?: fleet.name, "Abflug aus ${start.name} · Treibstoffbestand ${number(world.account.balance.fuel)}")
 
-    Box {
-        SecondaryAction(
-            label = destination?.let { "Ziel · ${world.system(it).name}" } ?: "Zielsystem auswählen",
-            onClick = { expanded = true },
-            modifier = Modifier.fillMaxWidth().testTag("pick_destination"),
-            icon = Glyphs.Crosshair,
+    var query by rememberSaveable { mutableStateOf("") }
+    var limit by rememberSaveable { mutableIntStateOf(8) }
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    SecondaryAction(
+        label = destination?.let { "Ziel · ${world.system(it).name}" } ?: "Zielsystem auswählen",
+        onClick = { expanded = !expanded },
+        modifier = Modifier.fillMaxWidth().testTag("pick_destination"),
+        icon = Glyphs.Crosshair,
+    )
+    if (expanded) {
+        OutlinedTextField(
+            query, { query = it.take(55); limit = 8 }, Modifier.fillMaxWidth().testTag("destination_query"),
+            label = { Text("Zielsystem suchen") }, singleLine = true,
         )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            containerColor = Republic.Raised,
-        ) {
-            world.systems.filter { it.id != start.id }.sortedBy { it.name }.forEach { system ->
-                val candidate = Rules.flight(world, world.playerId, fleet.id, system.id, ship?.id)
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(system.name, color = Republic.Paper, style = MaterialTheme.typography.titleSmall)
-                            Caption(
-                                when (candidate) {
-                                    is Quote.Available -> "${duration(candidate.value.hours.toLong())} · ${candidate.value.fuel} Treibstoff"
-                                    is Quote.Blocked -> rejectionText(candidate.reason)
-                                },
-                                color = if (candidate is Quote.Available) Republic.Mint else Republic.Muted,
-                            )
-                        }
-                    },
-                    onClick = { selected = system.id.value; expanded = false },
-                    modifier = Modifier.testTag("destination_${system.id.value}"),
-                )
-            }
+        val candidates = remember(world.systems, world.corridor, start.id, query) {
+            val text = query.trim()
+            world.systems.filter { it.id != start.id && (it.name.contains(text, true) || it.region.contains(text, true)) }
+                .sortedWith(compareByDescending<StarSystem> {
+                    text.isBlank() && it.id == world.corridor.systemId && world.corridor.status != CorridorStatus.SECURED
+                }.thenByDescending { if (text.isBlank()) it.strategicValue else 0 }.thenBy { it.name })
         }
+        if (candidates.isEmpty()) Caption("Keine passenden Zielsysteme.")
+        candidates.take(limit).forEach { system ->
+            RepublicRow(
+                title = system.name,
+                subtitle = if (system.id == world.corridor.systemId && world.corridor.status != CorridorStatus.SECURED) {
+                    "${system.region} · Korridoroperation"
+                } else system.region,
+                modifier = Modifier.testTag("destination_${system.id.value}"),
+                icon = Glyphs.Public,
+                onClick = {
+                    selected = system.id.value
+                    focus.clearFocus()
+                    expanded = false
+                },
+                trailing = { RowArrow() },
+            )
+        }
+        if (candidates.size > limit) SecondaryAction("Weitere Ziele", { limit += 12 })
     }
 
     when (quote) {

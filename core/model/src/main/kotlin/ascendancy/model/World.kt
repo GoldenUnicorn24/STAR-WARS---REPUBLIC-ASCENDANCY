@@ -11,7 +11,9 @@ value class EntityId(val value: String)
 value class AssetId(val value: String)
 
 @Serializable
-enum class Permission { ISSUE_FLIGHT_ORDERS, COMMISSION_SHIP }
+enum class Permission {
+    ISSUE_FLIGHT_ORDERS, COMMISSION_SHIP, APPOINT, RECOMMEND, ADMIT_MEMBER, ESTABLISH_ORGANIZATION, GRANT_MANDATE,
+}
 
 @Serializable
 enum class Allegiance { REPUBLIC, SEPARATIST, NEUTRAL }
@@ -28,7 +30,12 @@ data class Appointment(
     val personId: EntityId,
     val factionId: EntityId,
     val roleId: EntityId,
-)
+    val positionId: EntityId? = null,
+    val startsHour: Long = 0,
+    val endsHour: Long? = null,
+) {
+    fun active(hour: Long) = startsHour <= hour && (endsHour == null || hour < endsHour)
+}
 
 @Serializable
 data class Person(
@@ -40,6 +47,18 @@ data class Person(
     val duty: String,
     val factionId: EntityId,
     val portrait: AssetId? = null,
+    val gender: String = "",
+    val locationId: EntityId = origin,
+    val birthHour: Long? = null,
+    val knownCharacter: Boolean = false,
+    val important: Boolean = false,
+    val skills: CharacterSkills = CharacterSkills(),
+    val personality: CharacterPersonality = CharacterPersonality(),
+    val condition: CharacterCondition = CharacterCondition(),
+    val goals: List<CharacterGoal> = emptyList(),
+    val memories: List<CharacterMemory> = emptyList(),
+    val accountId: EntityId? = null,
+    val lastTrainingHour: Long? = null,
 )
 
 @Serializable
@@ -53,6 +72,10 @@ data class StarSystem(
     val mapY: Int,
     val description: String,
     val artwork: AssetId? = null,
+    val sectorId: EntityId? = null,
+    val strategicValue: Int = 50,
+    val reference: String? = null,
+    val economy: LocalEconomy? = null,
 )
 
 @Serializable
@@ -84,7 +107,12 @@ data class Resources(val credits: Long, val alloy: Long, val fuel: Long) {
 }
 
 @Serializable
-data class Account(val id: EntityId, val factionId: EntityId, val balance: Resources)
+data class Account(
+    val id: EntityId,
+    val factionId: EntityId,
+    val balance: Resources,
+    val ownerId: EntityId? = null,
+)
 
 @Serializable
 data class LedgerEntry(
@@ -135,6 +163,7 @@ data class Fleet(
     val factionId: EntityId,
     val systemId: EntityId,
     val voyage: Voyage? = null,
+    val organizationId: EntityId? = null,
 )
 
 @Serializable
@@ -144,6 +173,7 @@ data class Shipyard(
     val systemId: EntityId,
     val factionId: EntityId,
     val supervisorId: EntityId,
+    val organizationId: EntityId? = null,
 )
 
 @Serializable
@@ -208,20 +238,94 @@ data class WorldState(
     val dispatches: List<Dispatch>,
     val corridor: Corridor,
     val acceptedCommands: Set<EntityId> = emptySet(),
+    val dailyNpcCommands: Set<EntityId> = emptySet(),
+    val rules: RuleProfile = RuleProfile(),
+    val organizations: List<Organization> = emptyList(),
+    val memberships: List<OrganizationMembership> = emptyList(),
+    val ranks: List<Rank> = emptyList(),
+    val positions: List<Position> = emptyList(),
+    val applications: List<Application> = emptyList(),
+    val recommendations: List<Recommendation> = emptyList(),
+    val delegations: List<Delegation> = emptyList(),
+    val relationships: List<Relationship> = emptyList(),
+    val accounts: List<Account> = emptyList(),
+    val contracts: List<Contract> = emptyList(),
+    val sectors: List<Sector> = emptyList(),
+    val bodies: List<CelestialBody> = emptyList(),
+    val facilities: List<Facility> = emptyList(),
+    val chronicle: Chronicle = Chronicle(),
+    val archivedLedger: Resources = Resources(0, 0, 0),
+    val archivedCommerceReports: Long = 0,
 ) {
-    val player get() = people.first { it.id == playerId }
+    val peopleById by lazy { people.associateBy { it.id } }
+    val organizationsById by lazy { organizations.associateBy { it.id } }
+    val positionsById by lazy { positions.associateBy { it.id } }
+    val rolesById by lazy { roles.associateBy { it.id } }
+    val ranksById by lazy { ranks.associateBy { it.id } }
+    val systemsById by lazy { systems.associateBy { it.id } }
+    val fleetsById by lazy { fleets.associateBy { it.id } }
+    val yardsById by lazy { shipyards.associateBy { it.id } }
+    val hullsById by lazy { hulls.associateBy { it.id } }
+    val shipsByFleet by lazy { ships.groupBy { it.fleetId } }
+    val membershipsByPerson by lazy { memberships.groupBy { it.personId } }
+    val appointmentsByPerson by lazy { appointments.groupBy { it.personId } }
+    val appointmentsByPosition by lazy { appointments.filter { it.active(hour) }.associateBy { it.positionId } }
+    val relationshipsByPerson by lazy { relationships.groupBy { it.from } }
+    val ordersByYard by lazy { orders.associateBy { it.shipyardId } }
+    val routesBySystem by lazy { routes.flatMap { listOf(it.from to it, it.to to it) }.groupBy({ it.first }, { it.second }) }
+
+    val player get() = peopleById.getValue(playerId)
     val playerFaction get() = factions.first { it.id == player.factionId }
 
-    fun system(id: EntityId) = systems.first { it.id == id }
-    fun fleet(id: EntityId) = fleets.first { it.id == id }
-    fun hull(id: EntityId) = hulls.first { it.id == id }
+    fun system(id: EntityId) = systemsById.getValue(id)
+    fun fleet(id: EntityId) = fleetsById.getValue(id)
+    fun hull(id: EntityId) = hullsById.getValue(id)
 
-    fun hasPermission(actorId: EntityId, factionId: EntityId, permission: Permission): Boolean {
-        return appointments.any { appointment ->
-            appointment.personId == actorId && appointment.factionId == factionId &&
-                roles.any { it.id == appointment.roleId && permission in it.permissions }
+    fun withinOrganization(organizationId: EntityId, ancestorId: EntityId): Boolean {
+        var current: EntityId? = organizationId
+        repeat(organizations.size) {
+            val id = current ?: return false
+            if (id == ancestorId) return true
+            current = organizationsById[id]?.parentId
+        }
+        return false
+    }
+
+    /** Direct authority. A grant cannot extend the authority of the appointment issuing it. */
+    fun hasMandate(actorId: EntityId, organizationId: EntityId, permission: Permission): Boolean {
+        if (actorId !in peopleById || organizationId !in organizationsById) return false
+        return appointmentsByPerson[actorId].orEmpty().any { appointment ->
+            val position = positionsById[appointment.positionId] ?: return@any false
+            appointment.active(hour) && permission in rolesById[appointment.roleId]?.permissions.orEmpty() &&
+                membershipsByPerson[actorId].orEmpty().any { membership ->
+                    val required = ranksById[position.requiredRankId]
+                    val held = ranksById[membership.rankId]
+                    membership.organizationId == position.organizationId &&
+                        (required == null || held?.track == required.track && held.level >= required.level)
+                } &&
+                (position.organizationId == organizationId ||
+                    position.coversChildren && withinOrganization(organizationId, position.organizationId))
         }
     }
+
+    fun hasAuthority(actorId: EntityId, organizationId: EntityId, permission: Permission): Boolean =
+        hasMandate(actorId, organizationId, permission) || delegations.any {
+            it.granteeId == actorId && it.organizationId == organizationId && it.permission == permission &&
+                hour in it.startsHour until it.endsHour && hasMandate(it.grantorId, organizationId, permission) &&
+                hasMandate(it.grantorId, organizationId, Permission.GRANT_MANDATE) &&
+                appointmentsByPerson[actorId].orEmpty().any { assignment ->
+                    val position = positionsById[assignment.positionId]
+                    assignment.active(hour) && position?.organizationId == organizationId &&
+                        position.kind == PositionKind.DEPUTY
+                }
+        }
+
+    fun canCommand(actorId: EntityId, fleet: Fleet) =
+        fleet.organizationId?.let { hasAuthority(actorId, it, Permission.ISSUE_FLIGHT_ORDERS) } == true
+
+    fun canCommission(actorId: EntityId, yard: Shipyard) =
+        yard.organizationId?.let { hasAuthority(actorId, it, Permission.COMMISSION_SHIP) } == true
+
 }
 
 data class CommanderDraft(
@@ -230,4 +334,7 @@ data class CommanderDraft(
     val age: Int,
     val pronouns: String,
     val portrait: CommanderPortrait? = null,
+    val role: StartingRole = StartingRole.COMMANDER,
+    val rules: RuleProfile = RuleProfile(),
+    val gender: String = "",
 )

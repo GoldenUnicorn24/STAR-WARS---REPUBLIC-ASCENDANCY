@@ -3,6 +3,7 @@ package ascendancy.data
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import ascendancy.model.CommanderDraft
 import ascendancy.model.OpeningScenario
 import ascendancy.model.WorldState
@@ -25,6 +26,8 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
     private val mutex = Mutex()
     private val current = MutableStateFlow<WorldState?>(null)
     val world = current.asStateFlow()
+    private var persisted: WorldState? = null
+    private var checkpointAt = 0L
 
     data class Resume(val loaded: Boolean, val recovered: Boolean, val unavailable: Boolean)
 
@@ -50,7 +53,7 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
                     stored.takeIf { decoded.sourceVersion != SaveCodec.VERSION },
                 )
             }
-            current.value = decoded.world
+            publishSaved(decoded.world)
             return@serial Resume(loaded = true, recovered = recovered, unavailable = false)
         }
         Resume(loaded = false, recovered = false, unavailable = slots.isNotEmpty())
@@ -59,9 +62,10 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
     suspend fun start(draft: CommanderDraft) = serial {
         val world = OpeningScenario.create(draft)
         SaveCodec.validate(world)
+        flushDirty()
         val previous = database.slots(SaveKind.AUTO).firstOrNull { !it.damaged }?.let { database.read(it.id) }
         database.write(world, "Autospeicher", SaveKind.AUTO, previous, "Sicherung vor Kampagnenwechsel")
-        current.value = world
+        publishSaved(world)
     }
 
     suspend fun order(order: Order): OrderResult = serial {
@@ -71,12 +75,19 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
         result
     }
 
-    suspend fun advance(hours: Int, pauseAtCrisis: Boolean): Boolean = serial {
+    suspend fun advance(hours: Int, pauseAtCrisis: Boolean, checkpoint: Boolean = true): Boolean = serial {
         val start = current.value ?: return@serial false
         val result = withContext(Dispatchers.Default) { Simulation.advance(start, hours, pauseAtCrisis) }
-        if (result.world != start) commit(result.world)
+        if (result.world !== start) {
+            val majorChange = result.crisis || start.orders != result.world.orders || start.fleets != result.world.fleets
+            if (checkpoint || majorChange || SystemClock.elapsedRealtime() - checkpointAt >= CHECKPOINT_MS) {
+                commit(result.world)
+            } else current.value = result.world
+        }
         result.crisis
     }
+
+    suspend fun checkpoint() = serial { flushDirty() }
 
     suspend fun updatePortrait(portrait: ascendancy.model.CommanderPortrait?) = serial {
         val start = checkNotNull(current.value)
@@ -88,6 +99,7 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
     suspend fun save(name: String): SaveSlot = serial {
         val world = checkNotNull(current.value)
         require(name.trim().length in 1..48 && name.none(Char::isISOControl))
+        flushDirty()
         database.write(world, name.trim(), SaveKind.MANUAL)
     }
 
@@ -103,7 +115,7 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
             decoded.world, "Autospeicher", SaveKind.AUTO,
             stored.takeIf { decoded.sourceVersion != SaveCodec.VERSION },
         )
-        current.value = decoded.world
+        publishSaved(decoded.world)
     }
 
     suspend fun export(id: Long, uri: Uri) = serial {
@@ -123,11 +135,32 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
 
     suspend fun writePreference(name: String, value: String) = serial { database.putPreference(name, value) }
 
-    suspend fun close() = serial { database.close() }
+    suspend fun close() = serial {
+        try {
+            flushDirty()
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun flushDirty() {
+        val active = current.value ?: return
+        if (active !== persisted) commit(active)
+    }
 
     private fun commit(world: WorldState) {
         database.write(world, "Autospeicher", SaveKind.AUTO)
+        publishSaved(world)
+    }
+
+    private fun publishSaved(world: WorldState) {
+        persisted = world
+        checkpointAt = SystemClock.elapsedRealtime()
         current.value = world
+    }
+
+    private companion object {
+        const val CHECKPOINT_MS = 6_000L
     }
 
     private suspend fun <T> serial(task: suspend () -> T): T = withContext(Dispatchers.IO) {

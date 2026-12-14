@@ -1,0 +1,164 @@
+package ascendancy.simulation
+
+import ascendancy.model.*
+
+/** Deterministic milestones, with a bounded number of NPC plans per simulated day. */
+internal object WorldScheduler {
+    private const val DAILY_NPC_BUDGET = 8
+
+    fun expire(start: WorldState): WorldState {
+        val expired = start.appointments.filter { it.endsHour != null && !it.active(start.hour) }
+        val delegations = start.delegations.filter { it.endsHour <= start.hour }
+        val contracts = start.contracts.filter { it.endsHour <= start.hour }
+        if (expired.isEmpty() && delegations.isEmpty() && contracts.isEmpty()) return start
+        var world = start.copy(
+            appointments = start.appointments - expired.toSet(),
+            delegations = start.delegations - delegations.toSet(),
+            contracts = start.contracts - contracts.toSet(),
+        )
+        for (appointment in expired) {
+            val position = world.positionsById.getValue(checkNotNull(appointment.positionId))
+            world = world.recordEvent(
+                EventKind.TERM_ENDED, appointment.id, position.name, "Die Amtszeit ist abgelaufen",
+                setOf(appointment.personId), setOf(position.organizationId),
+            )
+        }
+        for (contract in contracts) {
+            world = world.recordEvent(
+                EventKind.CONTRACT_ENDED, contract.id, contract.description, "Die Vertragsfrist ist abgelaufen",
+                organizations = setOf(contract.principalId, contract.partnerId),
+            )
+        }
+        return world
+    }
+
+    fun birthdays(start: WorldState, previousHour: Long): WorldState {
+        var world = start
+        val birthdays = start.people.filter {
+            it.important && it.birthHour != null && GalacticCalendar.age(it, start.hour) != GalacticCalendar.age(it, previousHour)
+        }
+        for (person in birthdays) {
+            world = world.recordEvent(
+                EventKind.BIRTHDAY, person.id, "Kalender", "${person.name} wird ${GalacticCalendar.age(person, world.hour)} Jahre alt",
+                setOf(person.id), systemId = person.locationId,
+            )
+        }
+        return world
+    }
+
+    fun day(start: WorldState): WorldState {
+        var world = start
+        val day = world.hour / GalacticCalendar.DAY
+        if (day == 1L) {
+            for (fleet in world.fleets) {
+                if (world.shipsByFleet[fleet.id].orEmpty().isEmpty()) continue
+                world = world.recordEvent(
+                    EventKind.READINESS, fleet.id, "Lagemeldung", "${fleet.name} meldet Einsatzbereitschaft",
+                    organizations = setOfNotNull(fleet.organizationId), systemId = fleet.systemId,
+                )
+            }
+        }
+        if (GalacticCalendar.date(world.hour).day == 1) world = economy(world)
+        if (day < 5) return world
+
+        val candidates = start.people.asSequence().filter { it.id != start.playerId }.partition { it.important }
+        // Important and background cohorts use separate quotas so a large roster cannot crowd out leaders.
+        val scheduled = cohort(candidates.first, day, 4) + cohort(candidates.second, day, DAILY_NPC_BUDGET - 4)
+        for (id in scheduled) {
+            val command = decision(world, world.peopleById.getValue(id), day) ?: continue
+            val result = Simulation.dispatch(world, command)
+            if (result is OrderResult.Applied) world = result.world
+        }
+        return world
+    }
+
+    private fun cohort(people: List<Person>, day: Long, budget: Int): List<EntityId> {
+        if (people.isEmpty()) return emptyList()
+        val slots = (people.size + budget - 1) / budget
+        val first = (day % slots).toInt() * budget
+        return people.drop(first).take(budget).map { it.id }
+    }
+
+    fun commandId(day: Long, actor: EntityId): EntityId {
+        val token = java.util.UUID.nameUUIDFromBytes(actor.value.encodeToByteArray())
+        return EntityId("cmd.ai-$day-$token")
+    }
+
+    private fun decision(world: WorldState, npc: Person, day: Long): SocietyOrder? {
+        val commandId = commandId(day, npc.id)
+        val memberships = world.membershipsByPerson[npc.id].orEmpty().map { it.organizationId }.toSet()
+        val goals = npc.goals.associate { it.kind to it.weight }
+        val vacancies = world.positions.filter { it.id !in world.appointmentsByPosition }
+        val authorized = vacancies.filter { world.hasMandate(npc.id, it.organizationId, Permission.APPOINT) }
+        val appointment = world.applications.asSequence().mapNotNull { bid ->
+            val position = authorized.find { it.id == bid.positionId } ?: return@mapNotNull null
+            val candidate = world.peopleById.getValue(bid.personId)
+            if (candidate.id == npc.id || CareerRules.qualifications(world, candidate, position) != null) return@mapNotNull null
+            if (position.exclusive && world.appointmentsByPerson[candidate.id].orEmpty().any {
+                it.active(world.hour) && world.positionsById[it.positionId]?.exclusive == true
+            }) return@mapNotNull null
+            val trust = world.relationshipsByPerson[npc.id].orEmpty().find { it.to == candidate.id }?.trust ?: 0
+            Triple(bid, position, candidate.skills[Skill.LEADERSHIP] + candidate.skills[Skill.ADMINISTRATION] + trust / 3)
+        }.maxByOrNull { it.third }
+        val target = vacancies.firstOrNull { position ->
+            position.organizationId in memberships && CareerRules.qualifications(world, npc, position) == null &&
+                world.applications.none { it.personId == npc.id && it.positionId == position.id } &&
+                (!position.exclusive || world.appointmentsByPerson[npc.id].orEmpty().none {
+                    it.active(world.hour) && world.positionsById[it.positionId]?.exclusive == true
+                })
+        }
+        val relation = world.relationshipsByPerson[npc.id].orEmpty().filter {
+            it.to != world.playerId && world.hour >= it.cooldownUntil
+        }.minByOrNull { it.lastInteractionHour ?: 0 }
+        val colleague = relation?.to ?: world.memberships.firstOrNull {
+            it.organizationId in memberships && it.personId != npc.id && it.personId != world.playerId &&
+                world.relationshipsByPerson[npc.id].orEmpty().none { existing -> existing.to == it.personId }
+        }?.personId
+
+        val options = buildList<Pair<Int, SocietyOrder>> {
+            if (appointment != null) {
+                add(200 to SocietyOrder.Appoint(commandId, npc.id, appointment.first.personId, appointment.second.id))
+            }
+            if (target != null) {
+                val utility = 30 + (goals[GoalKind.ADVANCE] ?: 0) + npc.personality.ambition / 2 - npc.condition.stress / 3
+                add(utility to SocietyOrder.Apply(commandId, npc.id, target.id))
+            }
+            if (colleague != null && npc.important) {
+                val utility = (goals[GoalKind.CONNECTION] ?: 0) + npc.personality.empathy / 2 - (relation?.rivalry ?: 0)
+                add(utility to SocietyOrder.Interact(commandId, npc.id, colleague, if (relation == null) Interaction.CONTACT else Interaction.TALK))
+            }
+            if (npc.lastTrainingHour?.let { world.hour - it < 24 } != true && npc.condition.health >= 40) {
+                val skill = listOf(Skill.LEADERSHIP, Skill.ADMINISTRATION, Skill.DIPLOMACY, Skill.DISCIPLINE)
+                    .minBy { npc.skills[it] }
+                val utility = (goals[GoalKind.TRAIN] ?: 0) + (100 - npc.skills[skill]) / 3 + npc.condition.stress / 3
+                // Give sustained training a chance to produce applicants among background officers.
+                add(utility to SocietyOrder.Train(commandId, npc.id, skill))
+            }
+        }
+        return options.maxByOrNull { it.first }?.second
+    }
+
+    private fun economy(start: WorldState): WorldState {
+        val shortages = mutableListOf<StarSystem>()
+        val recovered = mutableListOf<StarSystem>()
+        val systems = start.systems.map { system ->
+            val old = system.economy ?: return@map system
+            val available = old.stock + old.output
+            val shortage = !available.covers(old.demand)
+            val delta = available - old.demand
+            val stock = Resources(delta.credits.coerceIn(0, 10_000), delta.alloy.coerceIn(0, 10_000), delta.fuel.coerceIn(0, 10_000))
+            if (shortage && !old.shortage) shortages += system
+            if (!shortage && old.shortage) recovered += system
+            system.copy(economy = old.copy(stock = stock, shortage = shortage))
+        }
+        var world = start.copy(systems = systems)
+        for (system in shortages + recovered) {
+            world = world.recordEvent(
+                EventKind.SHORTAGE, system.id, "Monatliche Bestandsprüfung",
+                if (system in shortages) "${system.name} meldet Materialmangel" else "${system.name} meldet gesicherte Versorgung",
+                systemId = system.id,
+            )
+        }
+        return world
+    }
+}

@@ -166,14 +166,30 @@ private data class SearchItem(val detail: Detail, val title: String, val categor
 @Composable
 internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (Detail) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    val listings = remember(world) {
+    var category by rememberSaveable { mutableStateOf("Alle") }
+    val listings = remember(world.systems, world.bodies, world.organizations, world.positions,
+        world.people, world.fleets, world.ships, world.shipyards, world.dispatches, world.chronicle) {
         buildList {
             add(SearchItem(Detail(DetailKind.LEDGER), "Dienstkonto", "Verwalten", Glyphs.AccountBalance))
+            add(SearchItem(Detail(DetailKind.ORGANIZATIONS), "Organisationen verwalten", "Aktionen", Glyphs.Hub))
+            add(SearchItem(Detail(DetailKind.CHRONICLE), "Chronik durchsuchen", "Aktionen", Glyphs.Article))
+            add(SearchItem(Detail(DetailKind.PERSON, world.playerId), "Eigene Personalakte öffnen", "Aktionen", Glyphs.Badge))
+            world.organizations.forEach { add(SearchItem(Detail(DetailKind.ORGANIZATION, it.id), it.name, "Organisation", Glyphs.Hub)) }
+            world.positions.forEach {
+                val organization = world.organizationsById.getValue(it.organizationId)
+                add(SearchItem(Detail(DetailKind.POSITION, it.id), it.name, "Dienstposten · ${organization.name}", Glyphs.Badge))
+            }
+            world.bodies.filter { it.kind != ascendancy.model.BodyKind.STAR }.forEach {
+                add(SearchItem(Detail(DetailKind.BODY, it.id), it.name, "${it.kind.label} · ${world.system(it.systemId).name}", Glyphs.Public))
+            }
+            world.chronicle.searchable().forEach {
+                add(SearchItem(Detail(DetailKind.EVENT, it.id), it.effect, "Ereignis · ${galacticDate(it.hour)}", Glyphs.Article))
+            }
             world.shipyards.forEach { add(SearchItem(Detail(DetailKind.YARD, it.id), it.name, "Fertigung", Glyphs.Construction)) }
             world.systems.forEach { add(SearchItem(Detail(DetailKind.SYSTEM, it.id), it.name, "System · ${it.region}", Glyphs.Public)) }
             world.fleets.forEach { add(SearchItem(Detail(DetailKind.FLEET, it.id), it.name, "Verband", Glyphs.Hub)) }
             world.ships.forEach { add(SearchItem(Detail(DetailKind.SHIP, it.id), it.name, "${world.hull(it.hullId).name}-Klasse", Glyphs.Ship)) }
-            world.people.forEach { add(SearchItem(Detail(DetailKind.PERSON, it.id), it.name, it.duty, Glyphs.Badge)) }
+            world.people.forEach { add(SearchItem(Detail(DetailKind.PERSON, it.id), it.name, "Person · ${it.duty}", Glyphs.Badge)) }
             world.dispatches.asReversed().forEach { add(SearchItem(Detail(DetailKind.REPORT, it.id), world.brief(it).title, "HoloNet", Glyphs.Article)) }
         }
     }
@@ -187,7 +203,7 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
             value = query,
             onValueChange = { query = it.take(70) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("System, Schiff, Person oder Meldung") },
+            label = { Text("Name, Akte oder Aktion") },
             leadingIcon = { Icon(Glyphs.Search, null, tint = Republic.Muted) },
             trailingIcon = if (query.isNotEmpty()) {
                 { IconButton({ query = "" }) { Icon(Glyphs.Close, "Leeren", Modifier.size(18.dp)) } }
@@ -195,7 +211,8 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
             singleLine = true,
             shape = Republic.SmallCorner,
         )
-        if (query.isBlank()) {
+        FilterLine(listOf("Alle", "Person", "Organisation", "System", "Dienstposten", "Ereignis", "Aktionen"), category) { category = it }
+        if (query.isBlank() && category == "Alle") {
             if (favorites.isNotEmpty()) {
                 Eyebrow("FAVORITEN", Republic.Blue)
                 favorites.forEach { ResultRow(it, select) }
@@ -205,14 +222,15 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
                 recent.forEach { ResultRow(it, select) }
             }
             Eyebrow("SCHNELLZUGRIFF", Republic.Muted)
-            listings.filter { it.detail.kind in setOf(DetailKind.LEDGER, DetailKind.YARD, DetailKind.FLEET) }
+            listings.filter { it.detail.kind in setOf(DetailKind.LEDGER, DetailKind.YARD, DetailKind.FLEET, DetailKind.ORGANIZATIONS, DetailKind.CHRONICLE) }
                 .take(8).forEach { ResultRow(it, select) }
         } else {
             val matches = listings.filter {
-                it.title.contains(query.trim(), true) || it.category.contains(query.trim(), true)
+                (category == "Alle" || it.category.startsWith(category)) &&
+                    (it.title.contains(query.trim(), true) || it.category.contains(query.trim(), true))
             }
             if (matches.isEmpty()) {
-                EmptyStatePanel(Glyphs.Search, "Keine Treffer", "Kein System, Schiff, Kontakt oder Bericht passt zu „${query.trim()}“.")
+                EmptyStatePanel(Glyphs.Search, "Keine Treffer", "Zum aktuellen Suchtext und Filter gibt es keine Einträge.")
             }
             matches.take(30).forEach { ResultRow(it, select) }
             if (matches.size > 30) Caption("30 von ${matches.size} Treffern. Verfeinere die Suche für weitere Einträge.")

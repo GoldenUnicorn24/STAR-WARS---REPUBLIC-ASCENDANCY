@@ -1,35 +1,29 @@
-# Republic Ascendancy · V0.1.1 Premium Visual Experience
+# Republic Ascendancy · V0.2.0 The Living Galaxy
 
-Native, vollständig offline spielbare Android-Grand-Strategy-Simulation in deutscher Sprache. Der Entwicklungsbuild startet 22 VSY mit zehn Systemen, drei Fraktionen, zwölf NPCs, der Orbitalwerft Kuat und dem 1. Einsatzverband der Republik (`RS Vigilanz`, `RS Lanze`, `RS Meridian`).
+Native, offline spielbare Android-Strategie- und Lebenssimulation in deutscher Sprache. Der Entwicklungsbuild setzt 22 VSY ein und erweitert die Kampagne um Organisationshierarchien, Dienstposten, individuelle Personalakten und eine autonom fortlaufende Galaxis. Die RepublicOS-Oberfläche und die 16 Laufzeit-Renderings stammen aus der Premium-Version.
 
-V0.1.1 überarbeitet sämtliche Oberflächen auf **RepublicOS 2.0**, integriert 16 visuell geprüfte 3D-Rendering-Assets (`scene.orbital-dawn`, `ship.venator`, `ship.arquitens`, `ship.pelta` in Hero/Cutout/Thumbnail/Tactical sowie `system.kuat`, `system.vulpter`, `system.coruscant`), eine taktische Galaxiskarte, einen interaktiven Pan-/Zoom-Porträtzuschnitt, Vollbild-Akten ohne verschachtelte Bottom Sheets sowie adaptive Hoch- und Querformat-Layouts.
+## Spielen
 
-## Build und Tests
+1. **Neues Spiel** öffnen und Marineoffizier, Flottenkommandant, Sektoradmiral oder Oberbefehl auswählen. Charakterdaten und ein optionales Porträt werden lokal gespeichert. Karriere verwendet die Standardregeln. In Sandbox sind zusätzliche Startreserven verfügbar. Der Kreativmodus bietet eigene Schalter für freie Ernennungen und unbegrenzte Ressourcen.
+2. Unter **Heute** die zugewiesenen Verbände und Werften öffnen. Der Flottenkommandant beginnt mit dem 1. Einsatzverband und der Orbitalwerft Kuat. Sektoradmiral und Oberbefehl haben zusätzlich Zugriff auf die Kernpatrouille und ihre Werft.
+3. In **Galaxis** Systeme filtern, suchen und zoomen. **Vollbildkarte** nutzt die gesamte Fläche. Im Querformat öffnet sich die Systemakte daneben.
+4. Über **Verwalten → Organisationen** freie Stellen, Mitglieder und Zuständigkeiten prüfen. In der eigenen **Personalakte → Werte** ausbilden, anschließend auf einen passenden Posten bewerben. Zuständige Leitungen entscheiden über Bewerbungen.
+5. Über **Profil → Personalverzeichnis** Personen und ihre Beziehungen öffnen. **HoloNet** zeigt Einsatzberichte und neue Personal- und Lagemeldungen. Die **Chronik** lässt sich nach Personen, Orten und Ereignissen durchsuchen.
 
-JDK Temurin 21, Android SDK 35, Build Tools 35.0.0 und Platform Tools installieren (`ANDROID_HOME` setzen). Gradle 8.10.2 wird über den Wrapper geprüft geladen.
+## Build und QA
+
+JDK 21, Android SDK 35, Build Tools 35.0.0 und Platform Tools installieren. Gradle 8.10.2 wird über den Wrapper bezogen.
 
 ```sh
 python3 scripts/verify_assets.py
-./gradlew :core:simulation:test :core:data:testDebugUnitTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
+./gradlew lintDebug testDebugUnitTest :core:simulation:test \
+  :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
 ```
 
-Mit `-DcaptureQa=true` erstellt `:app:testDebugUnitTest` zusätzlich gerenderte Robolectric-Native-Graphics-Screenshots sämtlicher Haupt- und Detailansichten (Hochformat 360 dp, Querformat 840 dp und große Schrift 1,35×) in `docs/qa/`.
-
-Die Debug-APK liegt nach dem Build unter `app/build/outputs/apk/debug/app-debug.apk`.
-
-Für physische Geräte oder hardwarebeschleunigte Emulatoren:
+Die Debug-APK liegt unter `app/build/outputs/apk/debug/app-debug.apk` und wird in GitHub Actions als `republic-ascendancy-v0.2.0-debug` bereitgestellt. Mit `-DcaptureQa=true` rendert die App-Test-Suite zusätzliche Aufnahmen in `docs/qa/v0.2.0/`.
 
 ```sh
 ./gradlew :core:data:connectedDebugAndroidTest :app:connectedDebugAndroidTest
 ```
 
-## Spielablauf
-
-1. Neues Spiel öffnen, Stammdaten eingeben, optional ein lokales Porträt mit Pan & Zoom zuschneiden und den Dienst antreten.
-2. Auf **Heute** oder unter **Verwalten** den 1. Einsatzverband öffnen, Schiffsakten (inkl. 16:9-Hero und taktischer Draufsicht) prüfen und einen Kurs nach Vulpter setzen.
-3. In der **Orbitalwerft Kuat** Schiffsklassen vergleichen, Kosten und Restbudget prüfen und einen Bauauftrag bestätigen.
-4. Über die Zeitsteuerung (`Pause`, `1×`, `5×`, `20×`, `100×`) die Simulation beschleunigen und Meldungen in **HoloNet** lesen.
-5. Auf der **Galaxiskarte** Systeme filtern, zoomen, zentrieren und Flottenbewegungen in Echtzeit verfolgen.
-6. Unter **Profil** manuelle Spielstände anlegen, exportieren oder importieren und im Hauptmenü über die Kampagnenvorschau fortsetzen.
-
-[Implementierungsstand](docs/IMPLEMENTATION_STATUS.md) · [Premium UI Review](docs/PREMIUM_UI_REVIEW.md) · [Asset-Dokumentation](docs/ASSETS.md) · [Architektur](docs/ARCHITECTURE.md) · [QA-Screenshots](docs/qa/README.md)
+[Implementierungsstand](docs/IMPLEMENTATION_STATUS.md) · [Architektur](docs/ARCHITECTURE.md) · [Weltsimulation](docs/WORLD_SIMULATION.md) · [Charaktere](docs/CHARACTER_SYSTEM.md) · [Organisationen](docs/ORGANIZATION_SYSTEM.md) · [Performance](docs/PERFORMANCE_REPORT.md) · [Grafik](docs/ASSETS.md) · [QA](docs/qa/README.md)

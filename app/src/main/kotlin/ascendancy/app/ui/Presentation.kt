@@ -25,9 +25,12 @@ internal fun duration(hours: Long): String {
     }
 }
 
-internal fun timestamp(hour: Long) = "Tag ${hour / 24 + 1} · ${(hour % 24).toString().padStart(2, '0')}:00"
+internal fun timestamp(hour: Long): String {
+    val date = GalacticCalendar.date(hour)
+    return "${date.day.toString().padStart(2, '0')}.${date.month.toString().padStart(2, '0')}. · ${date.hour.toString().padStart(2, '0')}:00"
+}
 
-internal fun galacticDate(hour: Long) = "22 VSY · ${timestamp(hour)}"
+internal fun galacticDate(hour: Long) = "${GalacticCalendar.date(hour).eraYear} · ${timestamp(hour)}"
 
 internal fun conditionColor(condition: Int): Color = when {
     condition >= 85 -> Republic.Mint
@@ -43,6 +46,15 @@ internal fun rejectionText(reason: Rejection): String = when (reason) {
     Rejection.ALREADY_THERE -> "Der Verband befindet sich bereits in diesem System."
     Rejection.INSUFFICIENT_RESOURCES -> "Budget oder Bestand reichen für den Auftrag nicht aus."
     Rejection.YARD_OCCUPIED -> "Der Werftplatz ist belegt."
+    Rejection.POSITION_OCCUPIED -> "Der Dienstposten ist besetzt."
+    Rejection.INCOMPATIBLE_POST -> "Die Person hat bereits einen unvereinbaren Dienstposten."
+    Rejection.MEMBERSHIP_REQUIRED -> "Die Person muss Mitglied der zuständigen Organisation sein."
+    Rejection.QUALIFICATIONS -> "Voraussetzungen für diese Aktion fehlen. Prüfe Rang, Dienstzeit, Erfahrung und Empfehlungen."
+    Rejection.APPLICATION_REQUIRED -> "Die ausgewählte Person muss sich für den Posten bewerben."
+    Rejection.COOLDOWN -> "Die Aktion ist erst nach der Wartezeit wieder verfügbar."
+    Rejection.NOT_PRESENT -> "Für diese Interaktion ist ein gemeinsamer Aufenthaltsort oder ein bestehender Kontakt erforderlich."
+    Rejection.RELATIONSHIP_REQUIRED -> "Zugehörigkeit oder Beziehung reichen für die Zustimmung noch nicht aus."
+    Rejection.ALREADY_EXISTS -> "Dieser Eintrag besteht bereits."
 }
 
 internal fun allegianceColor(value: Allegiance): Color = when (value) {
@@ -64,15 +76,14 @@ internal fun WorldState.location(fleet: Fleet): String = fleet.voyage?.let {
 } ?: system(fleet.systemId).name
 
 internal fun WorldState.flagshipHull(fleet: Fleet): Hull? {
-    val fleetShips = ships.filter { it.fleetId == fleet.id }
+    val fleetShips = shipsByFleet[fleet.id].orEmpty()
     return fleetShips
         .map { hull(it.hullId) }
         .maxByOrNull { it.cost.credits }
 }
 
 internal fun WorldState.compositionSummary(fleet: Fleet): String {
-    return ships
-        .filter { it.fleetId == fleet.id }
+    return shipsByFleet[fleet.id].orEmpty()
         .groupBy { hull(it.hullId).name }
         .entries
         .sortedByDescending { (_, list) -> list.size }
@@ -124,9 +135,9 @@ internal fun WorldState.brief(report: Dispatch): Brief {
             category = "WERFT",
             channel = "Werft",
             title = "Bauauftrag angenommen",
-            body = "Die Orbitalwerft Kuat hat die Fertigung der Klasse ${report.detail} begonnen. Budget und Legierung sind gebucht.",
+            body = "Die Werft${if (destination.isNotBlank()) " in $destination" else ""} hat mit der Fertigung der Klasse ${report.detail} begonnen.",
             color = Republic.Blue,
-            senderId = shipyards.firstOrNull()?.supervisorId ?: EntityId("person.tal"),
+            senderId = shipyards.find { it.systemId == report.systemId }?.supervisorId ?: EntityId("person.tal"),
         )
         DispatchKind.COMMISSIONED -> Brief(
             category = "WERFT",
@@ -134,7 +145,7 @@ internal fun WorldState.brief(report: Dispatch): Brief {
             title = "Schiff in Dienst gestellt",
             body = "${ships.find { it.id == report.subjectId }?.name.orEmpty()} wurde dem Verband vor Ort in $destination zugeteilt.",
             color = Republic.Mint,
-            senderId = shipyards.firstOrNull()?.supervisorId ?: EntityId("person.tal"),
+            senderId = shipyards.find { it.systemId == report.systemId }?.supervisorId ?: EntityId("person.tal"),
         )
         DispatchKind.DISRUPTION -> Brief(
             category = "DRINGEND",

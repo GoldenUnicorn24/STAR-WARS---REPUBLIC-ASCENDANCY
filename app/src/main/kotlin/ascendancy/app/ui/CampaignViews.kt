@@ -41,12 +41,12 @@ import ascendancy.model.*
 internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, open: (Detail) -> Unit) {
     val operation = world.corridor
     val phase = operation.status
-    val flagshipFleet = world.fleets.first()
-    val yard = world.shipyards.first()
-    val activeOrder = world.orders.find { it.shipyardId == yard.id }
+    val commandFleets = world.fleets.filter { world.canCommand(world.playerId, it) }
+    val commandYards = world.shipyards.filter { world.canCommission(world.playerId, it) }
+    val flagshipFleet = commandFleets.firstOrNull()
     val destination = Detail(DetailKind.SYSTEM, operation.systemId)
-    val flagshipDetail = Detail(DetailKind.FLEET, flagshipFleet.id)
 
+    @OptIn(ExperimentalLayoutApi::class)
     val briefingHero: @Composable () -> Unit = {
         val heroArt = when {
             phase == CorridorStatus.DISRUPTED && hasArtwork(AssetId("system.vulpter")) -> AssetId("system.vulpter")
@@ -110,13 +110,14 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                     },
                     color = Republic.Paper.copy(alpha = 0.82f),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val showFleet = flagshipFleet?.takeIf { phase == CorridorStatus.WATCH }
                     PrimaryAction(
-                        label = if (phase == CorridorStatus.WATCH) "Einsatzverband öffnen" else "Vulpter öffnen",
-                        onClick = { open(if (phase == CorridorStatus.WATCH) flagshipDetail else destination) },
+                        label = if (showFleet != null) "Einsatzverband öffnen" else "Vulpter öffnen",
+                        onClick = { open(showFleet?.let { Detail(DetailKind.FLEET, it.id) } ?: destination) },
                         icon = Icons.AutoMirrored.Outlined.ArrowForward,
                     )
-                    if (phase == CorridorStatus.DISRUPTED && flagshipFleet.voyage == null) {
+                    if (phase == CorridorStatus.DISRUPTED && flagshipFleet != null && flagshipFleet.voyage == null) {
                         SecondaryAction(
                             label = "Kurs setzen",
                             onClick = { open(Detail(DetailKind.COURSE, flagshipFleet.id, target = operation.systemId)) },
@@ -131,8 +132,11 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
     val operationsSection: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             RepublicSectionHeader("Aktive Operationen", "FLOTTE & FERTIGUNG")
-            FleetCommandCard(world, flagshipFleet, open)
-            ShipyardSummaryCard(world, yard, activeOrder, open)
+            if (commandFleets.isEmpty() && commandYards.isEmpty()) Caption("Deinem Dienstposten sind keine Verbände oder Werften zugewiesen.")
+            commandFleets.forEach { FleetCommandCard(world, it, open) }
+            commandYards.forEach { yard ->
+                ShipyardSummaryCard(world, yard, world.ordersByYard[yard.id], open)
+            }
         }
     }
 
@@ -180,7 +184,10 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                     verticalAlignment = Alignment.Bottom,
                 ) {
                     ViewHeading("Heute", "${world.player.duty} · ${world.player.name}")
-                    StatusBadge("${world.ships.size} Schiffe · ${world.fleets.size} Verband", Republic.Blue)
+                    StatusBadge(
+                        "${commandFleets.sumOf { world.shipsByFleet[it.id].orEmpty().size }} Schiffe · ${commandFleets.size} Verbände",
+                        Republic.Blue,
+                    )
                 }
             }
             item { briefingHero() }
@@ -209,7 +216,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
 
 @Composable
 internal fun FleetCommandCard(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
-    val ships = world.ships.filter { it.fleetId == fleet.id }
+    val ships = world.shipsByFleet[fleet.id].orEmpty()
     val flagship = world.flagshipHull(fleet)
     val transit = fleet.voyage
     val avgCondition = ships.map { it.condition }.average().toInt().coerceIn(0, 100)
@@ -221,7 +228,7 @@ internal fun FleetCommandCard(world: WorldState, fleet: Fleet, open: (Detail) ->
         color = Republic.Base,
         border = BorderStroke(0.75.dp, Republic.Hairline),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -231,7 +238,7 @@ internal fun FleetCommandCard(world: WorldState, fleet: Fleet, open: (Detail) ->
                 if (flagship != null && hasArtwork(flagship.artwork, variant = "cutout")) {
                     Box(
                         Modifier
-                            .size(104.dp, 60.dp)
+                            .size(80.dp, 56.dp)
                             .clip(Republic.SmallCorner)
                             .background(
                                 Brush.radialGradient(
@@ -281,8 +288,6 @@ internal fun FleetCommandCard(world: WorldState, fleet: Fleet, open: (Detail) ->
                         world.compositionSummary(fleet),
                         style = MaterialTheme.typography.labelSmall,
                         color = Republic.Subtle,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -304,7 +309,7 @@ internal fun FleetCommandCard(world: WorldState, fleet: Fleet, open: (Detail) ->
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     StatusText("Stationiert · Zustand $avgCondition %", conditionColor(avgCondition))
-                    TextButton(
+                    if (ships.isNotEmpty() && world.canCommand(world.playerId, fleet)) TextButton(
                         onClick = { open(Detail(DetailKind.COURSE, fleet.id)) },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     ) {
@@ -391,6 +396,11 @@ internal fun ShipyardSummaryCard(
 internal fun Manage(world: WorldState, open: (Detail) -> Unit) {
     CampaignList {
         item { ViewHeading("Verwalten", "Flotten, Fertigung und Dienstkonto") }
+        item {
+            FileLink("Organisationen", "Hierarchien, Mitglieder und Dienstposten", Glyphs.Hub) {
+                open(Detail(DetailKind.ORGANIZATIONS))
+            }
+        }
         item { BalanceStrip(world.account.balance, showDailyAllocation = true) { open(Detail(DetailKind.LEDGER)) } }
 
         item {
@@ -402,7 +412,8 @@ internal fun Manage(world: WorldState, open: (Detail) -> Unit) {
                 },
             )
         }
-        items(world.fleets, key = { it.id.value }) { fleet ->
+        if (world.fleets.isEmpty()) item { Caption("Es sind keine Flotten registriert.") }
+        items(world.fleets.sortedByDescending { world.canCommand(world.playerId, it) }, key = { it.id.value }) { fleet ->
             FleetCommandCard(world, fleet, open)
         }
 
@@ -472,7 +483,8 @@ internal fun Manage(world: WorldState, open: (Detail) -> Unit) {
         item {
             RepublicSectionHeader("Fertigung & Werften", "ORBITALE PRODUKTION")
         }
-        items(world.shipyards, key = { it.id.value }) { yard ->
+        if (world.shipyards.isEmpty()) item { Caption("Es sind keine Werften registriert.") }
+        items(world.shipyards.sortedByDescending { world.canCommission(world.playerId, it) }, key = { it.id.value }) { yard ->
             val order = world.orders.find { it.shipyardId == yard.id }
             ShipyardSummaryCard(world, yard, order, open)
         }
@@ -486,6 +498,7 @@ internal fun HoloNet(world: WorldState, model: CampaignViewModel, open: (Detail)
         val q = query.trim()
         world.dispatches.asReversed().filter { dispatch ->
             val categoryMatch = when (model.reportFilter) {
+                "Personal", "Lage" -> false
                 "Flotte" -> dispatch.kind in setOf(DispatchKind.ARRIVAL, DispatchKind.DEPARTURE, DispatchKind.BRIEFING)
                 "Werft" -> dispatch.kind in setOf(DispatchKind.ORDER, DispatchKind.COMMISSIONED)
                 "Versorgung" -> dispatch.kind in setOf(DispatchKind.DISRUPTION, DispatchKind.RELIEF, DispatchKind.COMMERCE)
@@ -498,6 +511,15 @@ internal fun HoloNet(world: WorldState, model: CampaignViewModel, open: (Detail)
             brief.title.contains(q, true) || brief.body.contains(q, true) ||
                 brief.category.contains(q, true) || sender.contains(q, true)
         }
+    }
+    val events = world.chronicle.recent.asReversed().filter {
+        val category = model.reportFilter
+        val relevant = when (category) {
+            "Personal" -> it.people.isNotEmpty() && it.kind !in setOf(EventKind.FLEET_MOVEMENT, EventKind.PRODUCTION)
+            "Lage" -> it.people.isEmpty() && it.kind != EventKind.CRISIS
+            else -> false
+        }
+        relevant && listOf(it.kind.label, it.effect, it.cause).any { value -> value.contains(query.trim(), true) }
     }
     val unreadTotal = world.dispatches.count { it.id.value !in model.readDispatches }
 
@@ -527,9 +549,9 @@ internal fun HoloNet(world: WorldState, model: CampaignViewModel, open: (Detail)
             )
         }
         item {
-            FilterLine(listOf("Alle", "Flotte", "Werft", "Versorgung"), model.reportFilter, model::filterReports)
+            FilterLine(listOf("Alle", "Flotte", "Werft", "Versorgung", "Personal", "Lage"), model.reportFilter, model::filterReports)
         }
-        if (reports.isEmpty()) {
+        if (reports.isEmpty() && events.isEmpty()) {
             item {
                 EmptyStatePanel(
                     icon = Glyphs.Sensors,
@@ -537,25 +559,17 @@ internal fun HoloNet(world: WorldState, model: CampaignViewModel, open: (Detail)
                     body = "Zu diesem Filter liegen aktuell keine HoloNet-Einsatzberichte vor.",
                 )
             }
-        } else {
-            item {
-                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
-                    reports.forEachIndexed { idx, report ->
-                        ReportRow(
-                            world = world,
-                            report = report,
-                            unread = report.id.value !in model.readDispatches,
-                            showPreview = true,
-                            onClick = {
-                                model.markDispatchRead(report.id)
-                                open(Detail(DetailKind.REPORT, report.id))
-                            },
-                        )
-                        if (idx < reports.lastIndex) RepublicHairline()
-                    }
-                }
-            }
         }
+        items(reports, key = { it.id.value }) { report ->
+            ReportRow(world, report, unread = report.id.value !in model.readDispatches, showPreview = true) {
+                model.markDispatchRead(report.id)
+                open(Detail(DetailKind.REPORT, report.id))
+            }
+            RepublicHairline()
+        }
+        items(events, key = { it.id.value }) { event -> EventLink(event, open) }
+        item { FileLink("Chronik öffnen", "Ereignisse und Jahresarchiv durchsuchen", Glyphs.Article) { open(Detail(DetailKind.CHRONICLE)) } }
+
     }
 }
 
@@ -670,12 +684,13 @@ internal fun Profile(
     menu: () -> Unit,
 ) {
     val person = world.player
+    var peopleQuery by rememberSaveable { mutableStateOf("") }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) model.loadPortrait(uri, forActiveCampaign = true)
     }
 
     CampaignList {
-        item { ViewHeading("Profil", "Dienstakte") }
+        item { ViewHeading("Profil", "Dienstakte · ${world.rules.mode.label}") }
         item {
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
                 Row(
@@ -688,7 +703,7 @@ internal fun Profile(
                         Text(person.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
                         Caption("${person.duty} · Herkunft ${world.system(person.origin).name}")
                         Caption(
-                            listOfNotNull("${person.age} Jahre", person.pronouns.takeIf { it.isNotBlank() }).joinToString(" · "),
+                            listOfNotNull("${GalacticCalendar.age(person, world.hour)} Jahre", person.pronouns.takeIf { it.isNotBlank() }).joinToString(" · "),
                             color = Republic.Subtle,
                         )
                     }
@@ -715,10 +730,10 @@ internal fun Profile(
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
                 Eyebrow("VOLLMACHTEN & BUDGET", Republic.Muted)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (world.hasPermission(person.id, person.factionId, Permission.ISSUE_FLIGHT_ORDERS)) {
+                    if (world.fleets.any { world.canCommand(person.id, it) }) {
                         StatusBadge("Flottenbefehle", Republic.Blue)
                     }
-                    if (world.hasPermission(person.id, person.factionId, Permission.COMMISSION_SHIP)) {
+                    if (world.shipyards.any { world.canCommission(person.id, it) }) {
                         StatusBadge("Werftaufträge", Republic.Mint)
                     }
                 }
@@ -746,24 +761,29 @@ internal fun Profile(
         }
 
         item {
-            RepublicSectionHeader("Personalverzeichnis", "OFFIZIERE & KONTAKTE")
-        }
-        item {
-            val roster = world.people.filter { it.id != person.id }
-            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
-                roster.forEachIndexed { idx, npc ->
-                    val allegiance = world.factions.first { it.id == npc.factionId }.allegiance
-                    RepublicRow(
-                        title = npc.name,
-                        subtitle = "${npc.duty} · ${allegianceLabel(allegiance)}",
-                        leading = { PersonPortrait(npc, null, 40, allegiance) },
-                        onClick = { open(Detail(DetailKind.PERSON, npc.id)) },
-                        trailing = { RowArrow() },
-                    )
-                    if (idx < roster.lastIndex) RepublicHairline()
-                }
+            FileLink("Vollständige Personalakte", "Dienstposten, Werte und Beziehungen", Glyphs.Badge) {
+                open(Detail(DetailKind.PERSON, person.id))
             }
+            FileLink("Chronik", "Laufbahn und galaktische Ereignisse", Glyphs.Article) { open(Detail(DetailKind.CHRONICLE)) }
+            RepublicSectionHeader("Personalverzeichnis", "OFFIZIERE & KONTAKTE")
+            OutlinedTextField(
+                peopleQuery, { peopleQuery = it.take(60) }, Modifier.fillMaxWidth(),
+                label = { Text("Personal suchen") }, singleLine = true,
+            )
         }
+        val roster = world.people.filter { it.id != person.id && (it.name.contains(peopleQuery.trim(), true) || it.duty.contains(peopleQuery.trim(), true)) }
+        if (roster.isEmpty()) item { Caption("Keine passenden Personen.") }
+        items(roster, key = { it.id.value }) { npc ->
+            val allegiance = world.factions.first { it.id == npc.factionId }.allegiance
+            RepublicRow(
+                title = npc.name, subtitle = "${npc.duty} · ${allegianceLabel(allegiance)}",
+                leading = { PersonPortrait(npc, null, 40, allegiance) },
+                onClick = { open(Detail(DetailKind.PERSON, npc.id)) },
+                trailing = { RowArrow() },
+            )
+            RepublicHairline()
+        }
+
     }
 }
 
