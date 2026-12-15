@@ -489,10 +489,10 @@ object GroundUnitCatalog {
     fun available(world: WorldState, facility: Facility, spec: GroundUnitSpec): Boolean {
         val org = world.organizationsById[facility.organizationId] ?: return false
         val allegiance = world.factions.singleOrNull { it.id == org.factionId }?.allegiance ?: return false
-        // Clone academies only train clones; droid foundries only produce droids!
+        if (world.rules.mode == GameMode.CREATIVE) return true
+        // Clone academies only train clones; droid foundries only produce droids in Career/Sandbox!
         if (facility.kind == FacilityKind.ACADEMY && spec.allegiance != Allegiance.REPUBLIC) return false
         if (facility.kind == FacilityKind.FOUNDRY && spec.allegiance != Allegiance.SEPARATIST) return false
-        if (world.rules.mode == GameMode.CREATIVE) return true
         if (allegiance != spec.allegiance) return false
         val elapsedYears = world.hour / GalacticCalendar.YEAR
         return elapsedYears >= spec.unlockYear

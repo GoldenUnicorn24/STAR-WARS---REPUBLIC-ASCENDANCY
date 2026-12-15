@@ -561,7 +561,7 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit, mode
 }
 
 @Composable
-private fun KeyValueRow(label: String, value: String) {
+internal fun KeyValueRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = Republic.Muted)
         Spacer(Modifier.width(12.dp))
@@ -629,12 +629,11 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
     }
 
     system.economy?.let { econ ->
-        val totalPop = econ.population.civilian + econ.population.industrial + econ.population.service
         CompactMetricStrip(
             listOf(
                 Triple("STRATEGIE", "${system.strategicValue}/100", accent),
                 Triple("SICHERHEIT", "${econ.security}%", conditionColor(econ.security)),
-                Triple("EINWOHNER", compactPopulation(totalPop), Republic.Paper),
+                Triple("EINWOHNER", GalaxyDemographics.formatCompact(econ.population), Republic.Paper),
             ),
         )
         if (econ.shortage) {
@@ -695,6 +694,8 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
                             BodyKind.STAR -> Republic.Amber
                             BodyKind.PLANET -> accent
                             BodyKind.MOON -> Republic.Blue
+                            BodyKind.STATION -> Republic.Mint
+                            BodyKind.ASTEROID_BELT -> Republic.Subtle
                         }
                         val bodyArt = artCatalog.resolveBody(body, variant = "thumbnail")
                         Surface(
@@ -813,16 +814,37 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
                 system.reference?.let { Caption("Databank · $it") }
             }
             system.economy?.let { economy ->
+                val demoEntries = GalaxyDemographics.forSystem(system.id)
                 RepublicSectionHeader("Infrastruktur & Versorgung", "LOKALE WIRTSCHAFT")
                 RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
                     SkillBarRow("Sicherheitslage", economy.security, accent = conditionColor(economy.security))
                     RepublicHairline()
                     SkillBarRow("Infrastruktur", economy.infrastructure, accent = Republic.Blue)
                     RepublicHairline()
-                    Eyebrow("BEVÖLKERUNGSGRUPPEN", Republic.Muted)
-                    KeyValueRow("Zivilbevölkerung", number(economy.population.civilian))
-                    KeyValueRow("Industrie", number(economy.population.industrial))
-                    KeyValueRow("Dienstleistung", number(economy.population.service))
+                    Eyebrow("DEMOGRAFIE (22 VSY)", Republic.Muted)
+                    KeyValueRow("Gesamtbevölkerung", GalaxyDemographics.formatCompact(economy.population))
+                    KeyValueRow("Exakte Angabe", GalaxyDemographics.formatExact(economy.population))
+                    if (economy.population.known && economy.population.total > 0L) {
+                        KeyValueRow("Zivilbevölkerung", number(economy.population.civilian))
+                        KeyValueRow("Industrie", number(economy.population.industrial))
+                        KeyValueRow("Dienstleistung", number(economy.population.service))
+                    } else if (!economy.population.known) {
+                        Caption("Keine verlässliche Volkszählung für 22 VSY überliefert.")
+                    } else {
+                        Caption("System ohne dauerhafte Zivilbevölkerung.")
+                    }
+                    if (demoEntries.isNotEmpty()) {
+                        val primary = demoEntries.first()
+                        RepublicHairline()
+                        KeyValueRow("Kontinuität", primary.continuity.label)
+                        KeyValueRow("Verlässlichkeit", primary.confidence.label)
+                        Caption("${primary.source} · ${primary.note}")
+                        if (demoEntries.size > 1) {
+                            demoEntries.drop(1).forEach { sub ->
+                                Caption("${sub.name} (${sub.scope}): ${GalaxyDemographics.formatCompact(sub.population, sub.population != null)} — ${sub.note}")
+                            }
+                        }
+                    }
                     RepublicHairline()
                     KeyValueRow("Lagervorräte", economy.stock.label().ifBlank { "Erschöpft" })
                     KeyValueRow("Monatsausstoß", economy.output.label().ifBlank { "—" })
@@ -834,9 +856,16 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
                 RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
                     bodies.forEachIndexed { idx, body ->
                         if (idx > 0) RepublicHairline()
+                        val popTag = when {
+                            body.kind == BodyKind.STAR -> "Unbewohnt"
+                            body.population == null -> "Unbekannt"
+                            else -> GalaxyDemographics.formatCompact(body.population, known = true)
+                        }
                         RepublicRow(
                             title = body.name,
-                            subtitle = body.kind.label + (body.parentId?.let { pid -> world.bodies.find { it.id == pid }?.let { " · umkreist ${it.name}" } }.orEmpty()),
+                            subtitle = body.kind.label +
+                                (body.parentId?.let { pid -> world.bodies.find { it.id == pid }?.let { " · umkreist ${it.name}" } }.orEmpty()) +
+                                " · $popTag",
                             icon = Glyphs.Orbit,
                             tint = if (body.kind == BodyKind.STAR) Republic.Amber else accent,
                             onClick = { open(Detail(DetailKind.BODY, body.id)) },
@@ -895,13 +924,6 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
     }
 }
 
-private fun compactPopulation(value: Long): String = when {
-    value >= 1_000_000_000L -> "${"%.1f".format(value / 1_000_000_000.0)} Mrd."
-    value >= 1_000_000L -> "${"%.1f".format(value / 1_000_000.0)} Mio."
-    value >= 1_000L -> "${value / 1_000L} Tsd."
-    else -> value.toString()
-}
-
 @Composable
 private fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignViewModel, open: (Detail) -> Unit) {
     val activeOrders = world.activeOrdersAt(yard.id)
@@ -943,9 +965,9 @@ private fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignViewM
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             (activeOrders + queuedOrders).forEach { order ->
                 val craftSpec = order.squadronClassId?.let { SquadronCatalog.specs[it] }
-                val hull = world.hull(order.hullId)
-                val title = craftSpec?.name ?: "${hull.name}-Klasse"
-                val artId = craftSpec?.artwork ?: hull.artwork
+                val display = shipyardOrderDisplay(world, order)
+                val title = if (craftSpec != null) display.name else "${display.name}-Klasse"
+                val artId = display.artwork ?: world.hull(order.hullId).artwork
                 val isActive = order.status == OrderStatus.ACTIVE
                 val progress = if (isActive) {
                     ((world.hour - order.startHour).toFloat() / (order.readyHour - order.startHour).coerceAtLeast(1L)).coerceIn(0f, 1f)

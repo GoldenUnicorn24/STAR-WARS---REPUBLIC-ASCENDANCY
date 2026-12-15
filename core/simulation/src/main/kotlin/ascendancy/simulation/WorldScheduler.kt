@@ -103,7 +103,7 @@ internal object WorldScheduler {
             }
         }
 
-        // 2. Resupply low-supply ships
+        // 2. Resupply low-supply ships & replenish under-strength crews/squadrons
         for (fleet in myFleets) {
             if (fleet.voyage != null || world.inBattle(fleet)) continue
             val lowSupply = world.shipsByFleet[fleet.id].orEmpty().firstOrNull { it.systems.supply < 60 && !world.inRepair(it) }
@@ -111,6 +111,17 @@ internal object WorldScheduler {
                 val order = Maintain(commandId, commander.id, lowSupply.id, null)
                 if (NavalRules.service(world, order) is Quote.Available) return order
             }
+            val lowCrew = world.shipsByFleet[fleet.id].orEmpty().firstOrNull { it.missingCrew > it.profile.crew / 5 && !world.inRepair(it) }
+            if (lowCrew != null && NavalRules.crewQuote(world, commander.id, lowCrew.id) is Quote.Available) {
+                return Order.ReplenishCrew(commandId, commander.id, lowCrew.id)
+            }
+        }
+        val depletedSquadron = world.squadrons.firstOrNull { sq ->
+            sq.factionId == commander.factionId && sq.strength < sq.maxStrength &&
+                MilitaryRules.replenishSquadron(world, commander.id, sq.id) is Quote.Available
+        }
+        if (depletedSquadron != null) {
+            return MilitaryOrder.ReplenishSquadron(commandId, commander.id, depletedSquadron.id)
         }
 
         // 3. Build CIS ships at controlled CIS shipyards using CIS's own account (capped at 6 total CIS ships for long-run balance)
@@ -139,8 +150,26 @@ internal object WorldScheduler {
             }
         }
 
-        // 5. Withdraw severely battered CIS fleets back to Geonosis yard
-        val homeYard = myYards.firstOrNull()?.systemId
+        // 5. Produce CIS droids at controlled Geonosis Foundry when garrison drops below target (capped at 12 elements)
+        val foundry = world.facilities.firstOrNull {
+            it.kind == FacilityKind.FOUNDRY && world.organizationsById[it.organizationId]?.factionId == commander.factionId &&
+                world.canTrainAt(commander.id, it)
+        }
+        val homeGarrison = world.groundFormations.firstOrNull {
+            it.factionId == commander.factionId && it.systemId == foundry?.systemId && it.embarkedFleetId == null
+        }
+        if (foundry != null && homeGarrison != null) {
+            val pendingTraining = world.trainingOrders.count { it.facilityId == foundry.id }
+            if (homeGarrison.totalElements + pendingTraining < 12) {
+                val unitId = if (day % 3L == 0L) EntityId("unit.b2") else EntityId("unit.b1")
+                if (MilitaryRules.trainGroundUnit(world, commander.id, foundry.id, unitId, homeGarrison.id) is Quote.Available) {
+                    return MilitaryOrder.TrainGroundUnit(commandId, commander.id, foundry.id, unitId, homeGarrison.id)
+                }
+            }
+        }
+
+        // 6. Withdraw severely battered CIS fleets back to nearest safe controlled CIS yard
+        val homeYard = myYards.firstOrNull { world.system(it.systemId).controllerId == commander.factionId }?.systemId
         if (homeYard != null) {
             val battered = myFleets.firstOrNull { f ->
                 f.voyage == null && !world.inBattle(f) && f.systemId != homeYard &&

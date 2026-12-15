@@ -113,12 +113,21 @@ object MilitaryRules {
 
     fun assignSquadron(world: WorldState, actor: EntityId, squadronId: EntityId, carrierShipId: EntityId?): Rejection? {
         val squadron = world.squadronsById[squadronId] ?: return Rejection.INVALID
+        if (squadron.carrierShipId == carrierShipId) return Rejection.INVALID
         val currentCarrier = squadron.carrierShipId?.let { cid -> world.ships.singleOrNull { it.id == cid } }
         val currentFleet = currentCarrier?.let { world.fleet(it.fleetId) }
         if (currentFleet != null) {
             if (!world.canCommand(actor, currentFleet)) return Rejection.AUTHORITY
             if (world.inBattle(currentFleet)) return Rejection.IN_BATTLE
             if (currentFleet.voyage != null) return Rejection.IN_TRANSIT
+            if (world.inRepair(currentCarrier)) return Rejection.YARD_OCCUPIED
+        } else {
+            val authorized = world.organizations.any {
+                it.factionId == squadron.factionId &&
+                    (world.hasAuthority(actor, it.id, Permission.COMMISSION_SHIP) ||
+                        world.hasAuthority(actor, it.id, Permission.ISSUE_FLIGHT_ORDERS))
+            }
+            if (!authorized) return Rejection.AUTHORITY
         }
         if (carrierShipId == null) return null
         val targetShip = world.ships.singleOrNull { it.id == carrierShipId } ?: return Rejection.INVALID
@@ -145,11 +154,16 @@ object MilitaryRules {
             if (!world.canCommand(actor, fleet)) return Quote.Blocked(Rejection.AUTHORITY)
             if (world.inBattle(fleet)) return Quote.Blocked(Rejection.IN_BATTLE)
             if (fleet.voyage != null) return Quote.Blocked(Rejection.IN_TRANSIT)
+            if (world.inRepair(carrier)) return Quote.Blocked(Rejection.YARD_OCCUPIED)
         } else {
             val authorized = world.organizations.any {
                 it.factionId == squadron.factionId && world.hasAuthority(actor, it.id, Permission.COMMISSION_SHIP)
             }
             if (!authorized) return Quote.Blocked(Rejection.AUTHORITY)
+        }
+        val sysController = world.system(squadron.systemId).controllerId
+        if (isHostileFaction(world, squadron.factionId, sysController)) {
+            return Quote.Blocked(Rejection.ORBIT_CONTESTED)
         }
         val account = world.accountForFaction(squadron.factionId) ?: return Quote.Blocked(Rejection.AUTHORITY)
         val spec = squadron.spec
@@ -200,11 +214,14 @@ object MilitaryRules {
         val formation = world.formationsById[targetFormationId] ?: return Quote.Blocked(Rejection.INVALID)
         val org = world.organizationsById[facility.organizationId] ?: return Quote.Blocked(Rejection.INVALID)
         if (formation.factionId != org.factionId) return Quote.Blocked(Rejection.AUTHORITY)
+        if (world.activeGroundOpFor(formation.id) != null) return Quote.Blocked(Rejection.IN_BATTLE)
         if (!world.canTrainAt(actor, facility)) return Quote.Blocked(Rejection.AUTHORITY)
         if (world.system(facility.systemId).controllerId != org.factionId) return Quote.Blocked(Rejection.AUTHORITY)
-        // Clones ONLY at Academy (Kamino); Droids ONLY at Foundry (Geonosis)!
-        if (facility.kind == FacilityKind.ACADEMY && spec.allegiance != Allegiance.REPUBLIC) return Quote.Blocked(Rejection.AUTHORITY)
-        if (facility.kind == FacilityKind.FOUNDRY && spec.allegiance != Allegiance.SEPARATIST) return Quote.Blocked(Rejection.AUTHORITY)
+        // Clones ONLY at Academy (Kamino); Droids ONLY at Foundry (Geonosis), except explicit Creative sandbox!
+        if (world.rules.mode != GameMode.CREATIVE) {
+            if (facility.kind == FacilityKind.ACADEMY && spec.allegiance != Allegiance.REPUBLIC) return Quote.Blocked(Rejection.AUTHORITY)
+            if (facility.kind == FacilityKind.FOUNDRY && spec.allegiance != Allegiance.SEPARATIST) return Quote.Blocked(Rejection.AUTHORITY)
+        }
         if (!GroundUnitCatalog.available(world, facility, spec)) return Quote.Blocked(Rejection.ERA_LOCKED)
         val facilityOrders = world.trainingOrders.filter { it.facilityId == facility.id }
         if (facilityOrders.size >= facility.slots + 2) return Quote.Blocked(Rejection.FACILITY_OCCUPIED)
@@ -437,6 +454,27 @@ object CombatEngine {
             }
         }
 
+        // Handle embarked ground formations whose carrier fleet lost all ships or critical troop capacity
+        val survivingShipsByFleet = updatedShips.groupBy { it.fleetId }
+        val updatedFormations = world.groundFormations.map { formation ->
+            val carrierFleetId = formation.embarkedFleetId ?: return@map formation
+            if (carrierFleetId !in engagedFleetIds) return@map formation
+            val fleetShips = survivingShipsByFleet[carrierFleetId].orEmpty()
+            if (fleetShips.isEmpty()) {
+                // Carrier fleet wiped out: embarked troops suffer severe transit losses and are evacuated/dispersed off the dead fleet
+                val reduced = formation.units.mapValues { (_, count) -> count / 2 }.filterValues { it > 0 }
+                formation.copy(
+                    embarkedFleetId = null,
+                    units = reduced,
+                    morale = (formation.morale - 25).coerceAtLeast(15),
+                    readiness = (formation.readiness - 30).coerceAtLeast(15),
+                    wounded = formation.wounded + 120,
+                )
+            } else {
+                formation
+            }
+        }
+
         val logEntry = "${battle.phase.label}: Feuerwechsel ($effAtk vs. $effDef) · " +
             "Angreifer ${survivingAtk.size} / Verteidiger ${survivingDef.size} Schiffe" +
             if (destroyedNames.isNotEmpty()) " · Verluste: ${destroyedNames.joinToString()}" else ""
@@ -445,7 +483,11 @@ object CombatEngine {
         val withdrawing = battle.attackerDirective == TacticalDirective.WITHDRAW || battle.defenderDirective == TacticalDirective.WITHDRAW
         val finished = battle.phase == BattlePhase.RESOLUTION || survivingAtk.isEmpty() || survivingDef.isEmpty() || withdrawing
 
-        var nextWorld = world.copy(ships = updatedShips, squadrons = updatedSquadrons)
+        var nextWorld = world.copy(
+            ships = updatedShips,
+            squadrons = updatedSquadrons,
+            groundFormations = updatedFormations,
+        )
 
         if (!finished) {
             val nextPhase = if (battle.phase == BattlePhase.CONTACT) BattlePhase.ENGAGEMENT else BattlePhase.RESOLUTION
@@ -469,19 +511,49 @@ object CombatEngine {
             else -> null
         }
 
-        // Retreating or defeated surviving fleets fall back to nearest friendly system if available
+        // Retreating or defeated surviving fleets fall back to nearest friendly system together with onboard squadrons, troops, and commanders
         val defeatedFleets = when (victor) {
             battle.attackerFactionId -> battle.defenderFleetIds
             battle.defenderFactionId -> battle.attackerFleetIds
             else -> emptySet()
         }
+        val retreatDestinationByFleet = mutableMapOf<EntityId, EntityId>()
         val retreatFleets = nextWorld.fleets.map { fleet ->
             if (fleet.id in defeatedFleets && nextWorld.ships.any { it.fleetId == fleet.id }) {
                 val safeNeighbor = nextWorld.routesBySystem[fleet.systemId].orEmpty()
                     .map { if (it.from == fleet.systemId) it.to else it.from }
                     .firstOrNull { sysId -> nextWorld.system(sysId).controllerId == fleet.factionId }
-                if (safeNeighbor != null) fleet.copy(systemId = safeNeighbor, voyage = null) else fleet
+                if (safeNeighbor != null) {
+                    retreatDestinationByFleet[fleet.id] = safeNeighbor
+                    fleet.copy(systemId = safeNeighbor, voyage = null)
+                } else fleet
             } else fleet
+        }
+        val retreatingShipDest = nextWorld.ships
+            .mapNotNull { s -> retreatDestinationByFleet[s.fleetId]?.let { dest -> s.id to dest } }
+            .toMap()
+        val retreatingCommanderDest = nextWorld.ships
+            .mapNotNull { s ->
+                val cmd = s.commanderId ?: return@mapNotNull null
+                retreatDestinationByFleet[s.fleetId]?.let { dest -> cmd to dest }
+            }.toMap()
+        val syncedSquadrons = if (retreatingShipDest.isEmpty()) nextWorld.squadrons else {
+            nextWorld.squadrons.map { sq ->
+                val dest = sq.carrierShipId?.let { retreatingShipDest[it] }
+                if (dest != null) sq.copy(systemId = dest) else sq
+            }
+        }
+        val syncedFormations = if (retreatDestinationByFleet.isEmpty()) nextWorld.groundFormations else {
+            nextWorld.groundFormations.map { f ->
+                val dest = f.embarkedFleetId?.let { retreatDestinationByFleet[it] }
+                if (dest != null) f.copy(systemId = dest) else f
+            }
+        }
+        val syncedPeople = if (retreatingCommanderDest.isEmpty()) nextWorld.people else {
+            nextWorld.people.map { p ->
+                val dest = retreatingCommanderDest[p.id]
+                if (dest != null) p.copy(locationId = dest) else p
+            }
         }
 
         val currentSystem = nextWorld.system(battle.systemId)
@@ -519,6 +591,9 @@ object CombatEngine {
 
         nextWorld = nextWorld.copy(
             fleets = retreatFleets,
+            squadrons = syncedSquadrons,
+            groundFormations = syncedFormations,
+            people = syncedPeople,
             systems = updatedSystems,
             battles = nextWorld.battles.filterNot { it.id == battle.id },
             battleReports = (nextWorld.battleReports + report).takeLast(64),

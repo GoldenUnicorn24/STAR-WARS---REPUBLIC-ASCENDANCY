@@ -88,6 +88,21 @@ object Rules {
         if (moving.any(world::inRepair)) return Quote.Blocked(Rejection.YARD_OCCUPIED)
         if (moving.any { !it.canJump }) return Quote.Blocked(Rejection.SYSTEM_DAMAGED)
         if (moving.any { it.systems.crew * 4 < it.profile.crew }) return Quote.Blocked(Rejection.CREW_SHORTAGE)
+        if (shipId != null && ships.size > 1) {
+            val remainingShips = ships.filterNot { it.id == shipId }
+            val embarked = world.groundFormations.filter { it.embarkedFleetId == fleet.id }
+            if (embarked.isNotEmpty()) {
+                val remainingIds = remainingShips.map { s -> s.id }.toSet()
+                val remainingCap = remainingShips.sumOf { it.profile.cargo * 25 } +
+                    world.squadrons.filter { it.carrierShipId in remainingIds && it.strength > 0 }
+                        .sumOf { (it.spec.troopCapacity * it.strength) / it.maxStrength.coerceAtLeast(1) }
+                val remainingHeavy = remainingShips.any { it.hullId.value in setOf("hull.acclamator", "hull.lucrehulk") } ||
+                    world.squadrons.any { it.carrierShipId in remainingIds && it.strength > 0 && it.spec.heavyLift }
+                if (embarked.sumOf { it.transportWeight } > remainingCap || (embarked.any { it.needsHeavyLift } && !remainingHeavy)) {
+                    return Quote.Blocked(Rejection.TRANSPORT_REQUIRED)
+                }
+            }
+        }
         val path = shortestPath(world, fleet.factionId, fleet.systemId, destination, allowHostileDestination)
             ?: return Quote.Blocked(Rejection.NO_ROUTE)
         val legs = path.legs.size - 1
