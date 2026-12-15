@@ -462,7 +462,8 @@ internal fun ShipyardSummaryCard(
     val activeOrders = world.activeOrdersAt(yard.id)
     val queuedCount = world.queuedOrdersAt(yard.id).size
     val leadOrder = order ?: activeOrders.firstOrNull()
-    val activeHull = leadOrder?.let { world.hull(it.hullId) }
+    val orderDisplay = leadOrder?.let { shipyardOrderDisplay(world, it) }
+    val orderArtwork = orderDisplay?.artwork
     val freeSlots = (yard.slots - activeOrders.size).coerceAtLeast(0)
     Surface(
         onClick = { open(Detail(DetailKind.YARD, yard.id)) },
@@ -477,14 +478,14 @@ internal fun ShipyardSummaryCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (activeHull != null && hasArtwork(activeHull.artwork, variant = "thumbnail")) {
+                if (orderArtwork != null && hasArtwork(orderArtwork, variant = "thumbnail")) {
                     Box(
                         Modifier
                             .size(92.dp, 52.dp)
                             .clip(Republic.SmallCorner)
                             .border(0.75.dp, Republic.Blue.copy(alpha = 0.45f), Republic.SmallCorner),
                     ) {
-                        Artwork(activeHull.artwork, Modifier.fillMaxSize(), variant = "thumbnail")
+                        Artwork(orderArtwork, Modifier.fillMaxSize(), variant = "thumbnail")
                     }
                 } else {
                     Box(
@@ -503,10 +504,10 @@ internal fun ShipyardSummaryCard(
                         Text(yard.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
                         RowArrow()
                     }
-                    if (leadOrder != null && activeHull != null) {
+                    if (leadOrder != null && orderDisplay != null) {
                         val queueSuffix = if (queuedCount > 0) " · +$queuedCount wartend" else ""
                         Caption(
-                            "${activeHull.name} · ${duration(leadOrder.readyHour - world.hour)} bis Abschluss$queueSuffix",
+                            "${orderDisplay.name} · ${duration(leadOrder.readyHour - world.hour)} bis Abschluss$queueSuffix",
                             color = Republic.Blue,
                         )
                     } else {
