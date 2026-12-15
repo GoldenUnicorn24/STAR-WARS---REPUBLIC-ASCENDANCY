@@ -135,6 +135,11 @@ class ArtCatalog private constructor(
         for (v in order) {
             if (path(own, v) != null) return ResolvedArt(own, v)
         }
+        if (body.kind == BodyKind.STATION || body.kind == BodyKind.ASTEROID_BELT) {
+            for (v in order) {
+                if (path(body.artwork, v) != null) return ResolvedArt(body.artwork, v)
+            }
+        }
         if (body.kind == BodyKind.PLANET) {
             val systemSlug = body.systemId.value.removePrefix("system.")
             if (body.id.value == "body.$systemSlug") {

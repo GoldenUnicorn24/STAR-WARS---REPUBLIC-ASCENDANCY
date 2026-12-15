@@ -6,7 +6,13 @@ import kotlinx.serialization.Serializable
 data class Sector(val id: EntityId, val name: String, val region: String)
 
 @Serializable
-enum class BodyKind(val label: String) { PLANET("Planet"), MOON("Mond"), STAR("Stern") }
+enum class BodyKind(val label: String) {
+    PLANET("Planet"),
+    MOON("Mond"),
+    STAR("Stern"),
+    STATION("Station"),
+    ASTEROID_BELT("Asteroidenfeld"),
+}
 
 @Serializable
 data class CelestialBody(
@@ -17,6 +23,9 @@ data class CelestialBody(
     val parentId: EntityId? = null,
     val reference: String? = null,
     val artwork: AssetId = AssetId(id.value),
+    val population: Long? = null,
+    val inhabited: Boolean = false,
+    val demographicsNote: String = "",
 )
 
 @Serializable
@@ -38,7 +47,15 @@ data class Facility(
 )
 
 @Serializable
-data class Population(val civilian: Long, val industrial: Long, val service: Long)
+data class Population(
+    val civilian: Long,
+    val industrial: Long,
+    val service: Long,
+    val known: Boolean = true,
+) {
+    val total: Long
+        get() = Math.addExact(Math.addExact(civilian, industrial), service)
+}
 
 @Serializable
 data class LocalEconomy(
@@ -49,4 +66,5 @@ data class LocalEconomy(
     val infrastructure: Int,
     val security: Int,
     val shortage: Boolean = false,
+    val demographicsVersion: Int = 0,
 )

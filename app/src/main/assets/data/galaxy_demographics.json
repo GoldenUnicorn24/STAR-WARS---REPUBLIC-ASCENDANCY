@@ -1,0 +1,2101 @@
+{
+  "schema": 1,
+  "catalogVersion": 1,
+  "era": "22 VSY",
+  "systemCount": 71,
+  "bodyEntryCount": 76,
+  "rules": {
+    "starsAlwaysUninhabited": true,
+    "gasGiantsSeparatedFromMoons": true,
+    "unknownNotDisguisedAsZero": true,
+    "int64Safe": true,
+    "decoupledFromEconomicAndCombatBalance": true
+  },
+  "systems": [
+    {
+      "systemId": "system.coruscant",
+      "totalPopulation": 1000000000000,
+      "known": true,
+      "compact": "1 Bio.",
+      "exact": "1.000.000.000.000",
+      "bodies": [
+        "body.coruscant"
+      ]
+    },
+    {
+      "systemId": "system.kuat",
+      "totalPopulation": 3600000000,
+      "known": true,
+      "compact": "3,6 Mrd.",
+      "exact": "3.600.000.000",
+      "bodies": [
+        "body.kuat"
+      ]
+    },
+    {
+      "systemId": "system.anaxes",
+      "totalPopulation": 1200000000,
+      "known": true,
+      "compact": "1,2 Mrd.",
+      "exact": "1.200.000.000",
+      "bodies": [
+        "body.anaxes"
+      ]
+    },
+    {
+      "systemId": "system.corellia",
+      "totalPopulation": 3000000000,
+      "known": true,
+      "compact": "3 Mrd.",
+      "exact": "3.000.000.000",
+      "bodies": [
+        "body.corellia"
+      ]
+    },
+    {
+      "systemId": "system.alderaan",
+      "totalPopulation": 2000000000,
+      "known": true,
+      "compact": "2 Mrd.",
+      "exact": "2.000.000.000",
+      "bodies": [
+        "body.alderaan"
+      ]
+    },
+    {
+      "systemId": "system.chandrila",
+      "totalPopulation": 1200000000,
+      "known": true,
+      "compact": "1,2 Mrd.",
+      "exact": "1.200.000.000",
+      "bodies": [
+        "body.chandrila"
+      ]
+    },
+    {
+      "systemId": "system.brentaal",
+      "totalPopulation": 68000000000,
+      "known": true,
+      "compact": "68 Mrd.",
+      "exact": "68.000.000.000",
+      "bodies": [
+        "body.brentaal"
+      ]
+    },
+    {
+      "systemId": "system.ralltiir",
+      "totalPopulation": 8000000000,
+      "known": true,
+      "compact": "8 Mrd.",
+      "exact": "8.000.000.000",
+      "bodies": [
+        "body.ralltiir"
+      ]
+    },
+    {
+      "systemId": "system.vulpter",
+      "totalPopulation": 420000000,
+      "known": true,
+      "compact": "420 Mio.",
+      "exact": "420.000.000",
+      "bodies": [
+        "body.vulpter"
+      ]
+    },
+    {
+      "systemId": "system.abregado",
+      "totalPopulation": 500000000,
+      "known": true,
+      "compact": "500 Mio.",
+      "exact": "500.000.000",
+      "bodies": [
+        "body.abregado"
+      ]
+    },
+    {
+      "systemId": "system.aargau",
+      "totalPopulation": 6000000000,
+      "known": true,
+      "compact": "6 Mrd.",
+      "exact": "6.000.000.000",
+      "bodies": [
+        "body.aargau"
+      ]
+    },
+    {
+      "systemId": "system.empress-teta",
+      "totalPopulation": 310000000000,
+      "known": true,
+      "compact": "310 Mrd.",
+      "exact": "310.000.000.000",
+      "bodies": [
+        "body.empress-teta"
+      ]
+    },
+    {
+      "systemId": "system.tython",
+      "totalPopulation": null,
+      "known": false,
+      "compact": "Unbekannt",
+      "exact": "Unbekannt",
+      "bodies": [
+        "body.tython"
+      ]
+    },
+    {
+      "systemId": "system.cato-neimoidia",
+      "totalPopulation": 10000000,
+      "known": true,
+      "compact": "10 Mio.",
+      "exact": "10.000.000",
+      "bodies": [
+        "body.cato-neimoidia"
+      ]
+    },
+    {
+      "systemId": "system.neimoidia",
+      "totalPopulation": 4000000000,
+      "known": true,
+      "compact": "4 Mrd.",
+      "exact": "4.000.000.000",
+      "bodies": [
+        "body.neimoidia"
+      ]
+    },
+    {
+      "systemId": "system.onderon",
+      "totalPopulation": 2000000000,
+      "known": true,
+      "compact": "2 Mrd.",
+      "exact": "2.000.000.000",
+      "bodies": [
+        "body.onderon"
+      ]
+    },
+    {
+      "systemId": "system.thyferra",
+      "totalPopulation": 120000000,
+      "known": true,
+      "compact": "120 Mio.",
+      "exact": "120.000.000",
+      "bodies": [
+        "body.thyferra"
+      ]
+    },
+    {
+      "systemId": "system.jakku",
+      "totalPopulation": 25000,
+      "known": true,
+      "compact": "25 Tsd.",
+      "exact": "25.000",
+      "bodies": [
+        "body.jakku"
+      ]
+    },
+    {
+      "systemId": "system.umbara",
+      "totalPopulation": 850000000,
+      "known": true,
+      "compact": "850 Mio.",
+      "exact": "850.000.000",
+      "bodies": [
+        "body.umbara"
+      ]
+    },
+    {
+      "systemId": "system.mimban",
+      "totalPopulation": 40000000,
+      "known": true,
+      "compact": "40 Mio.",
+      "exact": "40.000.000",
+      "bodies": [
+        "body.mimban"
+      ]
+    },
+    {
+      "systemId": "system.naboo",
+      "totalPopulation": 4503500000,
+      "known": true,
+      "compact": "4,5 Mrd.",
+      "exact": "4.503.500.000",
+      "bodies": [
+        "body.naboo",
+        "body.rori"
+      ]
+    },
+    {
+      "systemId": "system.bothawui",
+      "totalPopulation": 2500000000,
+      "known": true,
+      "compact": "2,5 Mrd.",
+      "exact": "2.500.000.000",
+      "bodies": [
+        "body.bothawui"
+      ]
+    },
+    {
+      "systemId": "system.kothlis",
+      "totalPopulation": 180000000,
+      "known": true,
+      "compact": "180 Mio.",
+      "exact": "180.000.000",
+      "bodies": [
+        "body.kothlis"
+      ]
+    },
+    {
+      "systemId": "system.kashyyyk",
+      "totalPopulation": 45000000,
+      "known": true,
+      "compact": "45 Mio.",
+      "exact": "45.000.000",
+      "bodies": [
+        "body.kashyyyk"
+      ]
+    },
+    {
+      "systemId": "system.trandosha",
+      "totalPopulation": 850000000,
+      "known": true,
+      "compact": "850 Mio.",
+      "exact": "850.000.000",
+      "bodies": [
+        "body.trandosha"
+      ]
+    },
+    {
+      "systemId": "system.malastare",
+      "totalPopulation": 2000000000,
+      "known": true,
+      "compact": "2 Mrd.",
+      "exact": "2.000.000.000",
+      "bodies": [
+        "body.malastare"
+      ]
+    },
+    {
+      "systemId": "system.sullust",
+      "totalPopulation": 18500000000,
+      "known": true,
+      "compact": "18,5 Mrd.",
+      "exact": "18.500.000.000",
+      "bodies": [
+        "body.sullust"
+      ]
+    },
+    {
+      "systemId": "system.druckenwell",
+      "totalPopulation": 14000000000,
+      "known": true,
+      "compact": "14 Mrd.",
+      "exact": "14.000.000.000",
+      "bodies": [
+        "body.druckenwell"
+      ]
+    },
+    {
+      "systemId": "system.ord-mantell",
+      "totalPopulation": 4000000000,
+      "known": true,
+      "compact": "4 Mrd.",
+      "exact": "4.000.000.000",
+      "bodies": [
+        "body.ord-mantell"
+      ]
+    },
+    {
+      "systemId": "system.celanon",
+      "totalPopulation": 3200000000,
+      "known": true,
+      "compact": "3,2 Mrd.",
+      "exact": "3.200.000.000",
+      "bodies": [
+        "body.celanon"
+      ]
+    },
+    {
+      "systemId": "system.wayland",
+      "totalPopulation": 4500000,
+      "known": true,
+      "compact": "4,5 Mio.",
+      "exact": "4.500.000",
+      "bodies": [
+        "body.wayland"
+      ]
+    },
+    {
+      "systemId": "system.dathomir",
+      "totalPopulation": 5200,
+      "known": true,
+      "compact": "5,2 Tsd.",
+      "exact": "5.200",
+      "bodies": [
+        "body.dathomir"
+      ]
+    },
+    {
+      "systemId": "system.atollon",
+      "totalPopulation": 0,
+      "known": true,
+      "compact": "Unbewohnt",
+      "exact": "0 (Unbewohnt)",
+      "bodies": [
+        "body.atollon"
+      ]
+    },
+    {
+      "systemId": "system.roche",
+      "totalPopulation": 80000000,
+      "known": true,
+      "compact": "80 Mio.",
+      "exact": "80.000.000",
+      "bodies": [
+        "body.roche-asteroids"
+      ]
+    },
+    {
+      "systemId": "system.kamino",
+      "totalPopulation": 1000000000,
+      "known": true,
+      "compact": "1 Mrd.",
+      "exact": "1.000.000.000",
+      "bodies": [
+        "body.kamino"
+      ]
+    },
+    {
+      "systemId": "system.rothana",
+      "totalPopulation": 35000000,
+      "known": true,
+      "compact": "35 Mio.",
+      "exact": "35.000.000",
+      "bodies": [
+        "body.rothana"
+      ]
+    },
+    {
+      "systemId": "system.geonosis",
+      "totalPopulation": 100000000000,
+      "known": true,
+      "compact": "100 Mrd.",
+      "exact": "100.000.000.000",
+      "bodies": [
+        "body.geonosis"
+      ]
+    },
+    {
+      "systemId": "system.muunilinst",
+      "totalPopulation": 5000000000,
+      "known": true,
+      "compact": "5 Mrd.",
+      "exact": "5.000.000.000",
+      "bodies": [
+        "body.muunilinst"
+      ]
+    },
+    {
+      "systemId": "system.mygeeto",
+      "totalPopulation": 120000000,
+      "known": true,
+      "compact": "120 Mio.",
+      "exact": "120.000.000",
+      "bodies": [
+        "body.mygeeto"
+      ]
+    },
+    {
+      "systemId": "system.ryloth",
+      "totalPopulation": 1500000000,
+      "known": true,
+      "compact": "1,5 Mrd.",
+      "exact": "1.500.000.000",
+      "bodies": [
+        "body.ryloth"
+      ]
+    },
+    {
+      "systemId": "system.christophsis",
+      "totalPopulation": 650000000,
+      "known": true,
+      "compact": "650 Mio.",
+      "exact": "650.000.000",
+      "bodies": [
+        "body.christophsis"
+      ]
+    },
+    {
+      "systemId": "system.tatooine",
+      "totalPopulation": 200000,
+      "known": true,
+      "compact": "200 Tsd.",
+      "exact": "200.000",
+      "bodies": [
+        "body.tatooine"
+      ]
+    },
+    {
+      "systemId": "system.mandalore",
+      "totalPopulation": 4120000,
+      "known": true,
+      "compact": "4,1 Mio.",
+      "exact": "4.120.000",
+      "bodies": [
+        "body.mandalore",
+        "body.concordia"
+      ]
+    },
+    {
+      "systemId": "system.concord-dawn",
+      "totalPopulation": 9000000,
+      "known": true,
+      "compact": "9 Mio.",
+      "exact": "9.000.000",
+      "bodies": [
+        "body.concord-dawn"
+      ]
+    },
+    {
+      "systemId": "system.kalevala",
+      "totalPopulation": 18000000,
+      "known": true,
+      "compact": "18 Mio.",
+      "exact": "18.000.000",
+      "bodies": [
+        "body.kalevala"
+      ]
+    },
+    {
+      "systemId": "system.mon-cala",
+      "totalPopulation": 27000000000,
+      "known": true,
+      "compact": "27 Mrd.",
+      "exact": "27.000.000.000",
+      "bodies": [
+        "body.mon-cala"
+      ]
+    },
+    {
+      "systemId": "system.ilum",
+      "totalPopulation": 0,
+      "known": true,
+      "compact": "Unbewohnt",
+      "exact": "0 (Unbewohnt)",
+      "bodies": [
+        "body.ilum"
+      ]
+    },
+    {
+      "systemId": "system.felucia",
+      "totalPopulation": 8500000,
+      "known": true,
+      "compact": "8,5 Mio.",
+      "exact": "8.500.000",
+      "bodies": [
+        "body.felucia"
+      ]
+    },
+    {
+      "systemId": "system.saleucami",
+      "totalPopulation": 18000000,
+      "known": true,
+      "compact": "18 Mio.",
+      "exact": "18.000.000",
+      "bodies": [
+        "body.saleucami"
+      ]
+    },
+    {
+      "systemId": "system.columex",
+      "totalPopulation": 90000000,
+      "known": true,
+      "compact": "90 Mio.",
+      "exact": "90.000.000",
+      "bodies": [
+        "body.columex"
+      ]
+    },
+    {
+      "systemId": "system.taris",
+      "totalPopulation": 6000000000,
+      "known": true,
+      "compact": "6 Mrd.",
+      "exact": "6.000.000.000",
+      "bodies": [
+        "body.taris"
+      ]
+    },
+    {
+      "systemId": "system.dantooine",
+      "totalPopulation": 340000,
+      "known": true,
+      "compact": "340 Tsd.",
+      "exact": "340.000",
+      "bodies": [
+        "body.dantooine"
+      ]
+    },
+    {
+      "systemId": "system.serenno",
+      "totalPopulation": 450000000,
+      "known": true,
+      "compact": "450 Mio.",
+      "exact": "450.000.000",
+      "bodies": [
+        "body.serenno"
+      ]
+    },
+    {
+      "systemId": "system.yavin",
+      "totalPopulation": 0,
+      "known": true,
+      "compact": "Unbewohnt",
+      "exact": "0 (Unbewohnt)",
+      "bodies": [
+        "body.yavin",
+        "body.yavin-iv"
+      ]
+    },
+    {
+      "systemId": "system.ossus",
+      "totalPopulation": 1800000,
+      "known": true,
+      "compact": "1,8 Mio.",
+      "exact": "1.800.000",
+      "bodies": [
+        "body.ossus"
+      ]
+    },
+    {
+      "systemId": "system.kessel",
+      "totalPopulation": 12000000,
+      "known": true,
+      "compact": "12 Mio.",
+      "exact": "12.000.000",
+      "bodies": [
+        "body.kessel"
+      ]
+    },
+    {
+      "systemId": "system.formos",
+      "totalPopulation": 18000000,
+      "known": true,
+      "compact": "18 Mio.",
+      "exact": "18.000.000",
+      "bodies": [
+        "body.formos"
+      ]
+    },
+    {
+      "systemId": "system.nal-hutta",
+      "totalPopulation": 92000000000,
+      "known": true,
+      "compact": "92 Mrd.",
+      "exact": "92.000.000.000",
+      "bodies": [
+        "body.nal-hutta",
+        "body.nar-shaddaa"
+      ]
+    },
+    {
+      "systemId": "system.sarrish",
+      "totalPopulation": 65000000,
+      "known": true,
+      "compact": "65 Mio.",
+      "exact": "65.000.000",
+      "bodies": [
+        "body.sarrish"
+      ]
+    },
+    {
+      "systemId": "system.subterrel",
+      "totalPopulation": 42000000,
+      "known": true,
+      "compact": "42 Mio.",
+      "exact": "42.000.000",
+      "bodies": [
+        "body.subterrel"
+      ]
+    },
+    {
+      "systemId": "system.utapau",
+      "totalPopulation": 95000000,
+      "known": true,
+      "compact": "95 Mio.",
+      "exact": "95.000.000",
+      "bodies": [
+        "body.utapau"
+      ]
+    },
+    {
+      "systemId": "system.polis-massa",
+      "totalPopulation": 12000,
+      "known": true,
+      "compact": "12 Tsd.",
+      "exact": "12.000",
+      "bodies": [
+        "body.polis-massa-station"
+      ]
+    },
+    {
+      "systemId": "system.mustafar",
+      "totalPopulation": 20000,
+      "known": true,
+      "compact": "20 Tsd.",
+      "exact": "20.000",
+      "bodies": [
+        "body.mustafar"
+      ]
+    },
+    {
+      "systemId": "system.eriadu",
+      "totalPopulation": 22000000000,
+      "known": true,
+      "compact": "22 Mrd.",
+      "exact": "22.000.000.000",
+      "bodies": [
+        "body.eriadu"
+      ]
+    },
+    {
+      "systemId": "system.jabiim",
+      "totalPopulation": 32000000,
+      "known": true,
+      "compact": "32 Mio.",
+      "exact": "32.000.000",
+      "bodies": [
+        "body.jabiim"
+      ]
+    },
+    {
+      "systemId": "system.rishi",
+      "totalPopulation": 15000000,
+      "known": true,
+      "compact": "15 Mio.",
+      "exact": "15.000.000",
+      "bodies": [
+        "body.rishi"
+      ]
+    },
+    {
+      "systemId": "system.bespin",
+      "totalPopulation": 6000000,
+      "known": true,
+      "compact": "6 Mio.",
+      "exact": "6.000.000",
+      "bodies": [
+        "body.bespin"
+      ]
+    },
+    {
+      "systemId": "system.anoat",
+      "totalPopulation": 120000,
+      "known": true,
+      "compact": "120 Tsd.",
+      "exact": "120.000",
+      "bodies": [
+        "body.anoat"
+      ]
+    },
+    {
+      "systemId": "system.hoth",
+      "totalPopulation": 0,
+      "known": true,
+      "compact": "Unbewohnt",
+      "exact": "0 (Unbewohnt)",
+      "bodies": [
+        "body.hoth"
+      ]
+    },
+    {
+      "systemId": "system.endor",
+      "totalPopulation": 30000000,
+      "known": true,
+      "compact": "30 Mio.",
+      "exact": "30.000.000",
+      "bodies": [
+        "body.endor",
+        "body.forest-moon"
+      ]
+    },
+    {
+      "systemId": "system.bakura",
+      "totalPopulation": 65000000,
+      "known": true,
+      "compact": "65 Mio.",
+      "exact": "65.000.000",
+      "bodies": [
+        "body.bakura"
+      ]
+    }
+  ],
+  "bodies": [
+    {
+      "id": "body.coruscant",
+      "systemId": "system.coruscant",
+      "name": "Coruscant",
+      "population": 1000000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 14,
+      "serviceSharePct": 10,
+      "inhabited": true,
+      "scope": "Hauptplanet (Ökumenopolis)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; starwars.com Inside Intel: Coruscant; Wookieepedia Coruscant/Legends",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Dokumentierter Legends-Referenzwert von ca. 1 Billion (1.000 Mrd.) Einwohnern; Kanon-Quellen nennen teils abweichende Schätzungen."
+    },
+    {
+      "id": "body.kuat",
+      "systemId": "system.kuat",
+      "name": "Kuat",
+      "population": 3600000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 34,
+      "serviceSharePct": 9,
+      "inhabited": true,
+      "scope": "Hauptplanet inkl. Orbitalwerftringe",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "Coruscant and the Core Worlds; The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Hauptplanet und Kuat-Drive-Yards-Werftring als kombinierter Bevölkerungsbestand ohne Doppelzählung."
+    },
+    {
+      "id": "body.anaxes",
+      "systemId": "system.anaxes",
+      "name": "Anaxes",
+      "population": 1200000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 16,
+      "serviceSharePct": 18,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; Coruscant and the Core Worlds",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Traditionsreicher Marinestandort mit starkem militärischem Dienstleistungsanteil."
+    },
+    {
+      "id": "body.corellia",
+      "systemId": "system.corellia",
+      "name": "Corellia",
+      "population": 3000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 28,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; Coruscant and the Core Worlds",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Industrie-, Werft- und Handelszentrum des Corellianischen Sektors."
+    },
+    {
+      "id": "body.alderaan",
+      "systemId": "system.alderaan",
+      "name": "Alderaan",
+      "population": 2000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 12,
+      "serviceSharePct": 6,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "CANON",
+      "continuityLabel": "Kanon",
+      "source": "Star Wars: Absolutely Everything You Need to Know; The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Friedliche Kernwelt mit geringem militärischem Anteil in 22 VSY."
+    },
+    {
+      "id": "body.chandrila",
+      "systemId": "system.chandrila",
+      "name": "Chandrila",
+      "population": 1200000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 11,
+      "serviceSharePct": 7,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "Coruscant and the Core Worlds; The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Politisch einflussreiche Agrar- und Verwaltungswelt im Kern."
+    },
+    {
+      "id": "body.brentaal",
+      "systemId": "system.brentaal",
+      "name": "Brentaal IV",
+      "population": 68000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 24,
+      "serviceSharePct": 9,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "Coruscant and the Core Worlds; The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Hochverdichteter Handelsknoten an der Kreuzung von Hydian Way und Perlemian Trade Route."
+    },
+    {
+      "id": "body.ralltiir",
+      "systemId": "system.ralltiir",
+      "name": "Ralltiir",
+      "population": 8000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 20,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "Coruscant and the Core Worlds",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Finanz- und Handelswelt entlang der Perlemian Trade Route."
+    },
+    {
+      "id": "body.vulpter",
+      "systemId": "system.vulpter",
+      "name": "Vulpter",
+      "population": 420000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 38,
+      "serviceSharePct": 7,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (auf Basis Coruscant and the Core Worlds: stark industrialisierte Welt)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Stark industrialisierte, ökologisch belastete Kernwelt im Transitkorridor."
+    },
+    {
+      "id": "body.abregado",
+      "systemId": "system.abregado",
+      "name": "Abregado-rae",
+      "population": 500000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 18,
+      "serviceSharePct": 6,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "Heir to the Empire Sourcebook; The Essential Atlas",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Handels- und Raumhafenwelt am Rand der Kernwelten."
+    },
+    {
+      "id": "body.aargau",
+      "systemId": "system.aargau",
+      "name": "Aargau",
+      "population": 6000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 16,
+      "serviceSharePct": 12,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; Legends-Bankenwelt-Referenz",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Hochgesicherte Finanz- und Bankenwelt der Bank von Aargau."
+    },
+    {
+      "id": "body.empress-teta",
+      "systemId": "system.empress-teta",
+      "name": "Empress Teta",
+      "population": 310000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 30,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet (Ökumenopolis)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "Coruscant and the Core Worlds; The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Dicht besiedelte Tiefkern-Industriewelt (ehem. Koros Major) mit Carbonit-Wirtschaft."
+    },
+    {
+      "id": "body.tython",
+      "systemId": "system.tython",
+      "name": "Tython",
+      "population": null,
+      "unit": "Einwohner",
+      "industrialSharePct": 0,
+      "serviceSharePct": 0,
+      "inhabited": false,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "UNKNOWN",
+      "continuityLabel": "Unbekannt",
+      "source": "Keine verlässlichen 22-VSY-Zensusdaten (Tiefkern-Reliktwelt)",
+      "confidence": "UNKNOWN",
+      "confidenceLabel": "Unbekannt",
+      "note": "Bevölkerung in 22 VSY unbekannt; wird bewusst nicht als 0 getarnt."
+    },
+    {
+      "id": "body.cato-neimoidia",
+      "systemId": "system.cato-neimoidia",
+      "name": "Cato Neimoidia",
+      "population": 10000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 22,
+      "serviceSharePct": 12,
+      "inhabited": true,
+      "scope": "Hauptplanet (Brückenstädte)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; Revenge of the Sith Visual Dictionary",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Wohlhabende neimoidianische Schatzwelt mit exklusiven Brückenstädten."
+    },
+    {
+      "id": "body.neimoidia",
+      "systemId": "system.neimoidia",
+      "name": "Neimoidia",
+      "population": 4000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 26,
+      "serviceSharePct": 9,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Heimatwelt der Neimoidianer und Zentrum der Handelsföderation."
+    },
+    {
+      "id": "body.onderon",
+      "systemId": "system.onderon",
+      "name": "Onderon",
+      "population": 2000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 16,
+      "serviceSharePct": 10,
+      "inhabited": true,
+      "scope": "Hauptplanet (Iziz & Hochland)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Befestigte Metropole Iziz; in 22 VSY politisch umkämpft."
+    },
+    {
+      "id": "body.thyferra",
+      "systemId": "system.thyferra",
+      "name": "Thyferra",
+      "population": 120000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 32,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; X-Wing-Quellen",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Weltweite Schlüsselproduzentin von Bacta (Vratix und Konzernsiedlungen)."
+    },
+    {
+      "id": "body.jakku",
+      "systemId": "system.jakku",
+      "name": "Jakku",
+      "population": 25000,
+      "unit": "Einwohner",
+      "industrialSharePct": 12,
+      "serviceSharePct": 4,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (spärliche Wüstensiedlungen vor der imperialen Ära)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Keine späteren Post-Endor-Zahlen auf 22 VSY übertragen."
+    },
+    {
+      "id": "body.umbara",
+      "systemId": "system.umbara",
+      "name": "Umbara",
+      "population": 850000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 22,
+      "serviceSharePct": 14,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (Star Wars Databank: technologisch hochentwickelte Schattenwelt)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Hochentwickelte Schattenwelt; in 22 VSY separatistischer Frontsektor."
+    },
+    {
+      "id": "body.mimban",
+      "systemId": "system.mimban",
+      "name": "Mimban",
+      "population": 40000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 26,
+      "serviceSharePct": 6,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; Splinter of the Mind's Eye-Referenz",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Sumpf- und Bergbauwelt der Expansionsregion."
+    },
+    {
+      "id": "body.naboo",
+      "systemId": "system.naboo",
+      "name": "Naboo",
+      "population": 4500000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 12,
+      "serviceSharePct": 6,
+      "inhabited": true,
+      "scope": "Hauptplanet (Menschen & Gungans)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; Star Wars Databank",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Kombinierte Bevölkerung der Oberflächenstädte und Gungan-Unterwasserstädte; Mond Rori separat erfasst."
+    },
+    {
+      "id": "body.rori",
+      "systemId": "system.naboo",
+      "name": "Rori",
+      "population": 3500000,
+      "unit": "Einwohner",
+      "industrialSharePct": 14,
+      "serviceSharePct": 5,
+      "inhabited": true,
+      "scope": "Mond von Naboo",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "Star Wars Galaxies / Legends-Szenarioreferenz",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Sumpfiger Mond im Naboo-System; separat zum Hauptplaneten summiert."
+    },
+    {
+      "id": "body.bothawui",
+      "systemId": "system.bothawui",
+      "name": "Bothawui",
+      "population": 2500000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 18,
+      "serviceSharePct": 12,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Heimatwelt der Bothaner und zentraler Nachrichten- und Handelsknoten."
+    },
+    {
+      "id": "body.kothlis",
+      "systemId": "system.kothlis",
+      "name": "Kothlis",
+      "population": 180000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 16,
+      "serviceSharePct": 10,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (bothanische Kolonialwelt)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Bothanische Kolonie nahe Bothawui."
+    },
+    {
+      "id": "body.kashyyyk",
+      "systemId": "system.kashyyyk",
+      "name": "Kashyyyk",
+      "population": 45000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 14,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; Heir to the Empire Sourcebook",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Heimatwelt der Wookiees in den Wroshyr-Baumstädten."
+    },
+    {
+      "id": "body.trandosha",
+      "systemId": "system.trandosha",
+      "name": "Trandosha",
+      "population": 850000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 20,
+      "serviceSharePct": 12,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (Nachbarwelt im Kashyyyk-Sektor)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Heimatwelt der Trandoshaner im selben Sektor wie Kashyyyk."
+    },
+    {
+      "id": "body.malastare",
+      "systemId": "system.malastare",
+      "name": "Malastare",
+      "population": 2000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 30,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Treibstoffreiche Welt der Dug und Gran-Protektorate."
+    },
+    {
+      "id": "body.sullust",
+      "systemId": "system.sullust",
+      "name": "Sullust",
+      "population": 18500000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 36,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet (Untergrundstädte)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Vulkanische Industriewelt mit dicht besiedelten unterirdischen Städten und SoroSuub-Werken."
+    },
+    {
+      "id": "body.druckenwell",
+      "systemId": "system.druckenwell",
+      "name": "Druckenwell",
+      "population": 14000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 34,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Stark urbanisierte Werft- und Industriewelt im Mittleren Rand."
+    },
+    {
+      "id": "body.ord-mantell",
+      "systemId": "system.ord-mantell",
+      "name": "Ord Mantell",
+      "population": 4000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 24,
+      "serviceSharePct": 10,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Historischer Militär- und Handelsstützpunkt am Bright Jewel Corridor."
+    },
+    {
+      "id": "body.celanon",
+      "systemId": "system.celanon",
+      "name": "Celanon",
+      "population": 3200000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 22,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (Handelsmetropole an der Hydian Way)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Wichtiger Raumhafen zwischen Kernkorridor und Äußerem Rand."
+    },
+    {
+      "id": "body.wayland",
+      "systemId": "system.wayland",
+      "name": "Wayland",
+      "population": 4500000,
+      "unit": "Einwohner",
+      "industrialSharePct": 10,
+      "serviceSharePct": 4,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "Heir to the Empire Sourcebook; The Essential Atlas",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Waldreiche Welt mit kleinen einheimischen und kolonialen Siedlungen."
+    },
+    {
+      "id": "body.dathomir",
+      "systemId": "system.dathomir",
+      "name": "Dathomir",
+      "population": 5200,
+      "unit": "Einwohner",
+      "industrialSharePct": 4,
+      "serviceSharePct": 16,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Courtship of Princess Leia / The Essential Atlas",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Dünn besiedelte Welt der Nachtschwestern- und Nachtbrüder-Klans."
+    },
+    {
+      "id": "body.atollon",
+      "systemId": "system.atollon",
+      "name": "Atollon",
+      "population": 0,
+      "unit": "Einwohner",
+      "industrialSharePct": 0,
+      "serviceSharePct": 0,
+      "inhabited": false,
+      "scope": "Hauptplanet (Unbewohnt)",
+      "era": "22 VSY",
+      "continuity": "CANON",
+      "continuityLabel": "Kanon",
+      "source": "Star Wars Databank (unbewohnte Korallenwüstenwelt)",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "In 22 VSY unbewohnte Welt ohne ständige Zivilbevölkerung."
+    },
+    {
+      "id": "body.roche-asteroids",
+      "systemId": "system.roche",
+      "name": "Roche-Asteroiden",
+      "population": 80000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 42,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Asteroidenfeld (Verpine-Nester)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Asteroidenfeld mit hochentwickelten Verpine-Werkstätten statt eines Hauptplaneten."
+    },
+    {
+      "id": "body.kamino",
+      "systemId": "system.kamino",
+      "name": "Kamino",
+      "population": 1000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 22,
+      "serviceSharePct": 16,
+      "inhabited": true,
+      "scope": "Hauptplanet (Kaminoaner & Ausbildungsanlagen)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; Star Wars Databank",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Ozeanwelt mit Kuppelstädten (Tipoca City); Dienstanteil bildet Klonausbildungs- und Wachpersonal ab."
+    },
+    {
+      "id": "body.rothana",
+      "systemId": "system.rothana",
+      "name": "Rothana",
+      "population": 35000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 48,
+      "serviceSharePct": 12,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (Rothana Heavy Engineering Geheimwerften)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Schwerindustrielle Werft- und Fahrzeugschmiede von Kuat/Rothana im Wilden/Äußeren Rand."
+    },
+    {
+      "id": "body.geonosis",
+      "systemId": "system.geonosis",
+      "name": "Geonosis",
+      "population": 100000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 34,
+      "serviceSharePct": 14,
+      "inhabited": true,
+      "scope": "Hauptplanet (Geonosianische Stöcke)",
+      "era": "22 VSY",
+      "continuity": "CANON",
+      "continuityLabel": "Kanon",
+      "source": "Star Wars: Complete Locations; The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Gewaltige unterirdische Stöcke und Droidengießereien in 22 VSY (vor späteren Ereignissen)."
+    },
+    {
+      "id": "body.muunilinst",
+      "systemId": "system.muunilinst",
+      "name": "Muunilinst",
+      "population": 5000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 26,
+      "serviceSharePct": 10,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Sitz des InterGalaktischen Bankenverbands und schwerer Finanz-/Werftinfrastruktur."
+    },
+    {
+      "id": "body.mygeeto",
+      "systemId": "system.mygeeto",
+      "name": "Mygeeto",
+      "population": 120000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 38,
+      "serviceSharePct": 10,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Eisige Kristall- und Bergbauwelt unter Kontrolle des Bankenverbands."
+    },
+    {
+      "id": "body.ryloth",
+      "systemId": "system.ryloth",
+      "name": "Ryloth",
+      "population": 1500000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 20,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Heimatwelt der Twi'lek mit unterirdischen und Äquatorstädten."
+    },
+    {
+      "id": "body.christophsis",
+      "systemId": "system.christophsis",
+      "name": "Christophsis",
+      "population": 650000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 24,
+      "serviceSharePct": 9,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (The Clone Wars: urbane Kristallhandelswelt)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Strategische Kristallwelt mit dicht bebauten Turmstädten."
+    },
+    {
+      "id": "body.tatooine",
+      "systemId": "system.tatooine",
+      "name": "Tatooine",
+      "population": 200000,
+      "unit": "Einwohner",
+      "industrialSharePct": 14,
+      "serviceSharePct": 5,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "Star Wars Sourcebook; The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Spärlich besiedelte Wüstenwelt mit Raumhäfen Mos Eisley, Mos Espa und Feuchtfarmen."
+    },
+    {
+      "id": "body.mandalore",
+      "systemId": "system.mandalore",
+      "name": "Mandalore",
+      "population": 4000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 20,
+      "serviceSharePct": 14,
+      "inhabited": true,
+      "scope": "Hauptplanet (Sundari & Kuppeln)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; The Clone Wars",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Ökologisch verwüstete Oberfläche mit Kuppelstädten (Sundari); Mond Concordia separat erfasst."
+    },
+    {
+      "id": "body.concordia",
+      "systemId": "system.mandalore",
+      "name": "Concordia",
+      "population": 120000,
+      "unit": "Einwohner",
+      "industrialSharePct": 32,
+      "serviceSharePct": 10,
+      "inhabited": true,
+      "scope": "Mond von Mandalore",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (The Clone Wars: bewaldeter Bergbaumond)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Bergbau- und Exilmond im Mandalore-System; separat zum Hauptplaneten erfasst."
+    },
+    {
+      "id": "body.concord-dawn",
+      "systemId": "system.concord-dawn",
+      "name": "Concord Dawn",
+      "population": 9000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 16,
+      "serviceSharePct": 10,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (Agrar- und Grenzwelt im Mandalore-Sektor)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Mandalorianische Agrarwelt im äußeren Sektor."
+    },
+    {
+      "id": "body.kalevala",
+      "systemId": "system.kalevala",
+      "name": "Kalevala",
+      "population": 18000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 14,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (Heimatwelt des Hauses Kryze im Mandalore-Sektor)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Loyale Welt der Neuen Mandalorianer."
+    },
+    {
+      "id": "body.mon-cala",
+      "systemId": "system.mon-cala",
+      "name": "Mon Cala",
+      "population": 27000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 30,
+      "serviceSharePct": 10,
+      "inhabited": true,
+      "scope": "Hauptplanet (Mon Calamari & Quarren)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Ozeanwelt mit gewaltigen schwimmenden Städten und Tiefsee-Schiffswerften."
+    },
+    {
+      "id": "body.ilum",
+      "systemId": "system.ilum",
+      "name": "Ilum",
+      "population": 0,
+      "unit": "Einwohner",
+      "industrialSharePct": 0,
+      "serviceSharePct": 0,
+      "inhabited": false,
+      "scope": "Hauptplanet (Unbewohnt)",
+      "era": "22 VSY",
+      "continuity": "CANON",
+      "continuityLabel": "Kanon",
+      "source": "Star Wars Databank (heilige, unbewohnte Kyber-Eiswelt)",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Keine dauerhafte Bevölkerung in 22 VSY; nur zeitweilige Jedi-Initiationen."
+    },
+    {
+      "id": "body.felucia",
+      "systemId": "system.felucia",
+      "name": "Felucia",
+      "population": 8500000,
+      "unit": "Einwohner",
+      "industrialSharePct": 12,
+      "serviceSharePct": 6,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Pilzdschungelwelt mit verstreuten Agrarkolonien und einheimischen Felucianern."
+    },
+    {
+      "id": "body.saleucami",
+      "systemId": "system.saleucami",
+      "name": "Saleucami",
+      "population": 18000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 14,
+      "serviceSharePct": 7,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (Oasen- und Agrarwelt am Äußeren Rand)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Strategische Versorgungs- und Agrarwelt im Suolriep-Sektor."
+    },
+    {
+      "id": "body.columex",
+      "systemId": "system.columex",
+      "name": "Columex",
+      "population": 90000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 20,
+      "serviceSharePct": 6,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (Transitwelt im Äußeren Rand)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Regionale Handels- und Transitwelt."
+    },
+    {
+      "id": "body.taris",
+      "systemId": "system.taris",
+      "name": "Taris",
+      "population": 6000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 24,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet (Wiederaufgebaute Oberstadt)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Nach historischer Zerstörung über Jahrtausende wiederaufgebaute Metropole."
+    },
+    {
+      "id": "body.dantooine",
+      "systemId": "system.dantooine",
+      "name": "Dantooine",
+      "population": 340000,
+      "unit": "Einwohner",
+      "industrialSharePct": 10,
+      "serviceSharePct": 6,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Ländliche Graslandwelt mit kleinen Farmen und historischer Jedi-Enklave."
+    },
+    {
+      "id": "body.serenno",
+      "systemId": "system.serenno",
+      "name": "Serenno",
+      "population": 450000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 16,
+      "serviceSharePct": 12,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (Adels- und Finanzwelt, Heimat Graf Dookus)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Wohlhabende Adelswelt und politisches Machtzentrum der KUS."
+    },
+    {
+      "id": "body.yavin",
+      "systemId": "system.yavin",
+      "name": "Yavin",
+      "population": 0,
+      "unit": "Einwohner",
+      "industrialSharePct": 0,
+      "serviceSharePct": 0,
+      "inhabited": false,
+      "scope": "Gasriese (Unbewohnt)",
+      "era": "22 VSY",
+      "continuity": "CANON",
+      "continuityLabel": "Kanon",
+      "source": "Star Wars Databank (unbewohnter roter Gasriese)",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Gasriese ohne eigene Bevölkerung; Mond Yavin 4 separat erfasst."
+    },
+    {
+      "id": "body.yavin-iv",
+      "systemId": "system.yavin",
+      "name": "Yavin 4",
+      "population": 0,
+      "unit": "Einwohner",
+      "industrialSharePct": 0,
+      "serviceSharePct": 0,
+      "inhabited": false,
+      "scope": "Mond von Yavin (Unbewohnt in 22 VSY)",
+      "era": "22 VSY",
+      "continuity": "CANON",
+      "continuityLabel": "Kanon",
+      "source": "Star Wars Databank (verlassene Massassi-Tempel, keine Basis in 22 VSY)",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "In 22 VSY unbewohnter Dschungelmond; Rebellenbasis existiert erst Jahrzehnte später."
+    },
+    {
+      "id": "body.ossus",
+      "systemId": "system.ossus",
+      "name": "Ossus",
+      "population": 1800000,
+      "unit": "Einwohner",
+      "industrialSharePct": 8,
+      "serviceSharePct": 5,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas (spärliche Nachkommen der Ysanna & Reliktsiedlungen)",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Verwüstete historische Jedi-Bibliothekswelt mit geringer Restbevölkerung."
+    },
+    {
+      "id": "body.kessel",
+      "systemId": "system.kessel",
+      "name": "Kessel",
+      "population": 12000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 58,
+      "serviceSharePct": 12,
+      "inhabited": true,
+      "scope": "Hauptplanet (Gewürzminen)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Bergbau- und Gewürzabbauwelt unter Syndikats- und Pyke-Einfluss."
+    },
+    {
+      "id": "body.formos",
+      "systemId": "system.formos",
+      "name": "Formos",
+      "population": 18000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 24,
+      "serviceSharePct": 6,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (Raumhafen am Kessel-Run)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Schmuggel- und Umschlagstation nahe Kessel."
+    },
+    {
+      "id": "body.nal-hutta",
+      "systemId": "system.nal-hutta",
+      "name": "Nal Hutta",
+      "population": 7000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 24,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet (Hutt-Raum)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Hauptsitz des Hutt-Kartells; Mond Nar Shaddaa wird separat ohne Doppelzählung summiert."
+    },
+    {
+      "id": "body.nar-shaddaa",
+      "systemId": "system.nal-hutta",
+      "name": "Nar Shaddaa",
+      "population": 85000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 30,
+      "serviceSharePct": 10,
+      "inhabited": true,
+      "scope": "Mond von Nal Hutta (Schmugglermond-Ökumenopolis)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; Hutt Space",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Vollständig überbauter Mond mit gigantischer urbaner Bevölkerung."
+    },
+    {
+      "id": "body.sarrish",
+      "systemId": "system.sarrish",
+      "name": "Sarrish",
+      "population": 65000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 20,
+      "serviceSharePct": 10,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (Klonkriegs-Frontwelt im Äußeren Rand)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Umstrittene KUS-Garnisonswelt im südlichen Rand."
+    },
+    {
+      "id": "body.subterrel",
+      "systemId": "system.subterrel",
+      "name": "Subterrel",
+      "population": 42000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 36,
+      "serviceSharePct": 5,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (Bergbausektor nahe Kamino)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Erz- und Prospektorenwelt am Rand des Wilden Raums."
+    },
+    {
+      "id": "body.utapau",
+      "systemId": "system.utapau",
+      "name": "Utapau",
+      "population": 95000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 22,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet (Senklöcher)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; Revenge of the Sith",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Heimat der Pau'aner und Utai in tiefen Senkloch-Städten."
+    },
+    {
+      "id": "body.polis-massa-station",
+      "systemId": "system.polis-massa",
+      "name": "Polis-Massa-Station",
+      "population": 12000,
+      "unit": "Einwohner",
+      "industrialSharePct": 20,
+      "serviceSharePct": 45,
+      "inhabited": true,
+      "scope": "Asteroiden-Forschungsstation",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; Revenge of the Sith Visual Dictionary",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Kallidahin-Archäologie- und Medizinstation im Asteroidenfeld ohne Hauptplaneten."
+    },
+    {
+      "id": "body.mustafar",
+      "systemId": "system.mustafar",
+      "name": "Mustafar",
+      "population": 20000,
+      "unit": "Einwohner",
+      "industrialSharePct": 52,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Lavawelt mit Mustafarianern und automatisierten Bergbauanlagen der Techno-Union."
+    },
+    {
+      "id": "body.eriadu",
+      "systemId": "system.eriadu",
+      "name": "Eriadu",
+      "population": 22000000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 36,
+      "serviceSharePct": 10,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Bedeutendste Industriemetropole des Seswenna-Sektors am Rimma Trade Route."
+    },
+    {
+      "id": "body.jabiim",
+      "systemId": "system.jabiim",
+      "name": "Jabiim",
+      "population": 32000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 28,
+      "serviceSharePct": 12,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas; Republic-Comic-Referenz",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Regen- und Erz-Welt mit unruhiger politischer Lage in den Klonkriegen."
+    },
+    {
+      "id": "body.rishi",
+      "systemId": "system.rishi",
+      "name": "Rishi",
+      "population": 15000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 18,
+      "serviceSharePct": 12,
+      "inhabited": true,
+      "scope": "Hauptplanet (inkl. Horchposten-Sektor)",
+      "era": "22 VSY",
+      "continuity": "SCENARIO_ESTIMATE",
+      "continuityLabel": "Szenarioschätzung",
+      "source": "Szenarioschätzung 22 VSY (The Clone Wars: Rishi-System nahe Kamino)",
+      "confidence": "ESTIMATE",
+      "confidenceLabel": "Schätzung",
+      "note": "Tropische Welt am Zugang zum Kamino-Korridor."
+    },
+    {
+      "id": "body.bespin",
+      "systemId": "system.bespin",
+      "name": "Bespin",
+      "population": 6000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 38,
+      "serviceSharePct": 10,
+      "inhabited": true,
+      "scope": "Gasriese mit Wolkenstädten (Cloud City & Plattformen)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Bevölkerung lebt ausschließlich in schwebenden Tibanna-Gas-Siedlungen der bewohnbaren Atmosphärenzone."
+    },
+    {
+      "id": "body.anoat",
+      "systemId": "system.anoat",
+      "name": "Anoat",
+      "population": 120000,
+      "unit": "Einwohner",
+      "industrialSharePct": 28,
+      "serviceSharePct": 5,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "MEDIUM",
+      "confidenceLabel": "Mittel",
+      "note": "Stark verschmutzte Randwelt mit geringer verbliebener Industriebevölkerung."
+    },
+    {
+      "id": "body.hoth",
+      "systemId": "system.hoth",
+      "name": "Hoth",
+      "population": 0,
+      "unit": "Einwohner",
+      "industrialSharePct": 0,
+      "serviceSharePct": 0,
+      "inhabited": false,
+      "scope": "Hauptplanet (Unbewohnt)",
+      "era": "22 VSY",
+      "continuity": "CANON",
+      "continuityLabel": "Kanon",
+      "source": "Star Wars Databank (unbewohnte Eiswelt)",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "In 22 VSY vollständig unbewohnte Eiswelt."
+    },
+    {
+      "id": "body.endor",
+      "systemId": "system.endor",
+      "name": "Endor",
+      "population": 0,
+      "unit": "Einwohner",
+      "industrialSharePct": 0,
+      "serviceSharePct": 0,
+      "inhabited": false,
+      "scope": "Gasriese (Unbewohnt)",
+      "era": "22 VSY",
+      "continuity": "CANON",
+      "continuityLabel": "Kanon",
+      "source": "Star Wars Databank (unbewohnter Gasriese)",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Gasriese ohne eigene Bevölkerung; Waldmond von Endor separat erfasst."
+    },
+    {
+      "id": "body.forest-moon",
+      "systemId": "system.endor",
+      "name": "Waldmond von Endor",
+      "population": 30000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 4,
+      "serviceSharePct": 2,
+      "inhabited": true,
+      "scope": "Mond von Endor (Ewoks & Stämme)",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Bewohnter Waldmond; gesamte Systembevölkerung von Endor stammt ausschließlich von diesem Mond."
+    },
+    {
+      "id": "body.bakura",
+      "systemId": "system.bakura",
+      "name": "Bakura",
+      "population": 65000000,
+      "unit": "Einwohner",
+      "industrialSharePct": 20,
+      "serviceSharePct": 8,
+      "inhabited": true,
+      "scope": "Hauptplanet",
+      "era": "22 VSY",
+      "continuity": "LEGENDS",
+      "continuityLabel": "Legends",
+      "source": "The Truce at Bakura Sourcebook; The Essential Atlas",
+      "confidence": "HIGH",
+      "confidenceLabel": "Hoch",
+      "note": "Entlegene Welt im Wilden Raum mit Repulsorlift-Industrie und Namana-Agrarwirtschaft."
+    }
+  ]
+}

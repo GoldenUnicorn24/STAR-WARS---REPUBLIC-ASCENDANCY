@@ -124,9 +124,13 @@ internal object GalaxyScenario {
             val isIndustrial = slug in setOf("kuat", "rothana", "corellia", "geonosis", "sullust", "mon-cala")
             val isVulnerable = slug in setOf("ryloth", "umbara", "jabiim")
             val economy = LocalEconomy(
-                Population(strategicValue * 240_000L, strategicValue * if (isIndustrial) 50_000L else 8_000L, strategicValue * 2_500L),
-                Resources(0, stock, stock), Resources(0, if (isIndustrial) 18 else 7, 9),
-                Resources(0, if (isVulnerable) 11 else 7, 9), strategicValue, if (isVulnerable) 45 else 75,
+                population = GalaxyDemographics.systemPopulation(id),
+                stock = Resources(0, stock, stock),
+                output = Resources(0, if (isIndustrial) 18 else 7, 9),
+                demand = Resources(0, if (isVulnerable) 11 else 7, 9),
+                infrastructure = strategicValue,
+                security = if (isVulnerable) 45 else 75,
+                demographicsVersion = GalaxyDemographics.CATALOG_VERSION,
             )
             val base = existing[id] ?: fallback[id] ?: StarSystem(
                 id, name, region, factionIds.getValue(ownerKey), factionIds.getValue(controllerKey),
@@ -149,24 +153,52 @@ internal object GalaxyScenario {
                 Route(EntityId("route.${row[0]}.$toSlug"), from, to, hours)
             }
         }).distinctBy { setOf(it.from, it.to) }
+        fun bodyWithMeta(
+            id: String,
+            systemId: EntityId,
+            name: String,
+            kind: BodyKind,
+            parentId: EntityId? = null,
+            reference: String? = null,
+            artwork: AssetId = AssetId(id),
+        ): CelestialBody {
+            val meta = GalaxyDemographics.byBodyId[id]
+            return CelestialBody(
+                id = EntityId(id),
+                systemId = systemId,
+                name = name,
+                kind = kind,
+                parentId = parentId,
+                reference = reference,
+                artwork = artwork,
+                population = if (kind == BodyKind.STAR) 0L else meta?.population,
+                inhabited = kind != BodyKind.STAR && (meta?.inhabited == true),
+                demographicsNote = if (kind == BodyKind.STAR) "Unbewohnter Primärstern" else meta?.note.orEmpty(),
+            )
+        }
         val bodies = systems.flatMap { system ->
             val slug = system.id.value.removePrefix("system.")
             when (slug) {
-                "roche", "polis-massa" -> emptyList()
+                "roche" -> listOf(
+                    bodyWithMeta("body.roche-asteroids", system.id, "Roche-Asteroiden", BodyKind.ASTEROID_BELT, artwork = AssetId("system.roche")),
+                )
+                "polis-massa" -> listOf(
+                    bodyWithMeta("body.polis-massa-station", system.id, "Polis-Massa-Station", BodyKind.STATION, artwork = AssetId("system.polis-massa")),
+                )
                 else -> listOf(
-                    CelestialBody(EntityId("body.$slug.star"), system.id, "Primärstern", BodyKind.STAR),
-                    CelestialBody(
-                        EntityId("body.$slug"), system.id, system.name, BodyKind.PLANET,
+                    bodyWithMeta("body.$slug.star", system.id, "Primärstern", BodyKind.STAR),
+                    bodyWithMeta(
+                        "body.$slug", system.id, system.name, BodyKind.PLANET,
                         EntityId("body.$slug.star"), system.reference,
                     ),
                 )
             }
         } + listOf(
-            CelestialBody(EntityId("body.nar-shaddaa"), EntityId("system.nal-hutta"), "Nar Shaddaa", BodyKind.MOON, EntityId("body.nal-hutta")),
-            CelestialBody(EntityId("body.concordia"), EntityId("system.mandalore"), "Concordia", BodyKind.MOON, EntityId("body.mandalore")),
-            CelestialBody(EntityId("body.rori"), EntityId("system.naboo"), "Rori", BodyKind.MOON, EntityId("body.naboo")),
-            CelestialBody(EntityId("body.yavin-iv"), EntityId("system.yavin"), "Yavin 4", BodyKind.MOON, EntityId("body.yavin")),
-            CelestialBody(EntityId("body.forest-moon"), EntityId("system.endor"), "Waldmond von Endor", BodyKind.MOON, EntityId("body.endor")),
+            bodyWithMeta("body.nar-shaddaa", EntityId("system.nal-hutta"), "Nar Shaddaa", BodyKind.MOON, EntityId("body.nal-hutta")),
+            bodyWithMeta("body.concordia", EntityId("system.mandalore"), "Concordia", BodyKind.MOON, EntityId("body.mandalore")),
+            bodyWithMeta("body.rori", EntityId("system.naboo"), "Rori", BodyKind.MOON, EntityId("body.naboo")),
+            bodyWithMeta("body.yavin-iv", EntityId("system.yavin"), "Yavin 4", BodyKind.MOON, EntityId("body.yavin")),
+            bodyWithMeta("body.forest-moon", EntityId("system.endor"), "Waldmond von Endor", BodyKind.MOON, EntityId("body.endor")),
         )
         return world.copy(systems = systems, routes = routes, sectors = sectors, bodies = bodies)
     }
