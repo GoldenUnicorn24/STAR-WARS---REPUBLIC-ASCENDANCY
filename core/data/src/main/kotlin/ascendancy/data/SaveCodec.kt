@@ -8,9 +8,9 @@ import java.security.MessageDigest
 import java.util.Base64
 
 object SaveCodec {
-    const val VERSION = 5
+    const val VERSION = 6
     const val MAX_BYTES = 16 * 1024 * 1024
-    private val json = Json { encodeDefaults = true }
+    private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
     @Serializable
     internal data class Envelope(val version: Int, val sha256: String, val payload: String)
@@ -39,9 +39,84 @@ object SaveCodec {
             OpeningScenario.migrateLegacy(world)
         } else world
         val roster = PortraitAssignments.initialize(upgraded)
-        val assigned = if (envelope.version < VERSION) NavalCatalog.upgrade(roster) else roster
-        validate(assigned)
-        return Decoded(assigned, envelope.version, envelope.version != VERSION || assigned != original)
+        val naval = if (envelope.version < 5) NavalCatalog.upgrade(roster) else roster
+        val demographic = GalaxyDemographics.normalizeWorld(naval)
+        val sanitized = if (envelope.version < VERSION) sanitizeLegacyOrders(demographic) else demographic
+        validate(sanitized)
+        return Decoded(sanitized, envelope.version, envelope.version != VERSION || sanitized != original)
+    }
+
+    /**
+     * Cleanly cancels & refunds any saved BuildOrder or TrainingOrder from older formats (< 6)
+     * that violates current faction/era/control rules (e.g. a yard captured by an enemy or a
+     * non-creative cross-faction/future-era order), without deleting historical dispatches.
+     */
+    private fun sanitizeLegacyOrders(initial: WorldState): WorldState {
+        var world = initial
+        var changed = false
+
+        fun refundAmount(paid: Resources, status: OrderStatus): Resources =
+            if (status == OrderStatus.QUEUED) paid
+            else Resources((paid.credits * 60L) / 100L, (paid.alloy * 60L) / 100L, (paid.fuel * 60L) / 100L)
+
+        fun creditRefund(factionId: EntityId, refund: Resources, sourceId: EntityId) {
+            if (refund == ZERO) return
+            if (factionId == world.account.factionId) {
+                val seq = world.nextId
+                val entry = LedgerEntry(EntityId("ledger.run.$seq"), world.account.id, world.hour, refund, LedgerReason.REFUND, sourceId)
+                world = world.copy(
+                    nextId = seq + 1,
+                    account = world.account.copy(balance = world.account.balance + refund),
+                    ledger = world.ledger + entry,
+                )
+            } else {
+                val target = world.accountForFaction(factionId) ?: return
+                val updated = target.copy(balance = target.balance + refund)
+                world = world.copy(accounts = world.accounts.map { if (it.id == target.id) updated else it })
+            }
+        }
+
+        val invalidBuildOrders = world.orders.filter { order ->
+            val yard = world.yardsById[order.shipyardId] ?: return@filter true
+            val controlled = world.systemsById[yard.systemId]?.controllerId == yard.factionId
+            if (!controlled) return@filter true
+            if (order.repairOf != null) return@filter false
+            val sqId = order.squadronClassId
+            if (sqId != null) {
+                val spec = SquadronCatalog.specs[sqId] ?: return@filter true
+                !SquadronCatalog.available(world, yard, spec)
+            } else {
+                val hull = world.hullsById[order.hullId] ?: return@filter true
+                !NavalCatalog.permitted(world, yard, hull)
+            }
+        }
+        if (invalidBuildOrders.isNotEmpty()) {
+            changed = true
+            val invalidIds = invalidBuildOrders.map { it.id }.toSet()
+            world = world.copy(orders = world.orders.filterNot { it.id in invalidIds })
+            for (order in invalidBuildOrders) {
+                val yard = world.yardsById[order.shipyardId] ?: continue
+                creditRefund(yard.factionId, refundAmount(order.paid, order.status), order.id)
+            }
+        }
+
+        val invalidTraining = world.trainingOrders.filter { order ->
+            val facility = world.facilitiesById[order.facilityId] ?: return@filter true
+            val controlled = world.systemsById[facility.systemId]?.controllerId == order.factionId
+            if (!controlled) return@filter true
+            val spec = GroundUnitCatalog.specs[order.unitTypeId] ?: return@filter true
+            !GroundUnitCatalog.available(world, facility, spec)
+        }
+        if (invalidTraining.isNotEmpty()) {
+            changed = true
+            val invalidIds = invalidTraining.map { it.id }.toSet()
+            world = world.copy(trainingOrders = world.trainingOrders.filterNot { it.id in invalidIds })
+            for (order in invalidTraining) {
+                creditRefund(order.factionId, refundAmount(order.paid, order.status), order.id)
+            }
+        }
+
+        return if (changed) world else initial
     }
 
     internal fun isInvalid(error: Exception): Boolean =

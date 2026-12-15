@@ -44,7 +44,9 @@ internal fun validateLivingWorld(world: WorldState) {
             listOf(condition.health, condition.morale, condition.stress, condition.satisfaction).all { score -> score in 0..100 } &&
             condition.experience in 0..10_000 && it.goals.all { goal -> goal.weight in 0..100 } &&
             it.memories.size <= 16 && it.memories.all { memory -> memory.hour in 0..now && (memory.otherId == null || memory.otherId in people) } &&
-            (it.lastTrainingHour == null || it.lastTrainingHour in 0..now)
+            (it.lastTrainingHour == null || it.lastTrainingHour in 0..now) &&
+            (it.biologicalAge == null || it.biologicalAge in 0..200) &&
+            it.biography.size <= 32
     }) { "Eine Personalakte enthält ungültige Daten." }
     require(world.ranks.distinctBy { it.track to it.level }.size == world.ranks.size)
     require(world.ranks.all {
@@ -100,7 +102,8 @@ internal fun validateLivingWorld(world: WorldState) {
             (it.economy?.let { economy ->
                 economy.stock.covers(zero) && economy.output.covers(zero) && economy.demand.covers(zero) &&
                     economy.infrastructure in 0..100 && economy.security in 0..100 &&
-                    listOf(economy.population.civilian, economy.population.industrial, economy.population.service).all { count -> count >= 0 }
+                    listOf(economy.population.civilian, economy.population.industrial, economy.population.service).all { count -> count >= 0 } &&
+                    runCatching { economy.population.total }.isSuccess
             } ?: true)
     })
     require(world.bodies.all {

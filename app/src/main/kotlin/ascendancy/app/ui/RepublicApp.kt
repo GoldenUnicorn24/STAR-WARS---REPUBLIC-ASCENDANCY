@@ -75,7 +75,7 @@ internal data class Detail(
 
 private val detailKeysSaver = listSaver<List<String>, String>(save = { it }, restore = { it.toList() })
 
-private enum class Page { MENU, START, CAMPAIGN }
+private enum class Page { MENU, START, ORIGINS, CAMPAIGN }
 private enum class Overlay { SLOTS, SETTINGS, SEARCH, CLOCK }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -144,7 +144,7 @@ fun RepublicApp(model: CampaignViewModel) {
         }
     }
 
-    BackHandler(page != Page.MENU && overlay == null && quickTarget == null && model.pendingCropBitmap == null) {
+    BackHandler(page != Page.MENU && page != Page.ORIGINS && overlay == null && quickTarget == null && model.pendingCropBitmap == null) {
         when {
             detailStack.isNotEmpty() -> closeDetail()
             fullMap -> fullMap = false
@@ -177,12 +177,25 @@ fun RepublicApp(model: CampaignViewModel) {
                             snapshot = snapshot,
                             loading = model.busy,
                             animationsEnabled = model.animationsEnabled,
+                            hasOriginDraft = model.originDraft != null,
                             onNew = { page = Page.START },
+                            onStartOrigins = { page = Page.ORIGINS },
                             onContinue = { enterCampaign(resetTab = false) },
                             onSlots = ::saves,
                             onSettings = { overlay = Overlay.SETTINGS },
                         )
-                        Page.START -> NewCampaign(model, wide, ::returnToMenu) { enterCampaign(resetTab = true) }
+                        Page.START -> NewCampaign(
+                            model = model,
+                            wide = wide,
+                            back = ::returnToMenu,
+                            onStartOrigins = { page = Page.ORIGINS },
+                        ) { enterCampaign(resetTab = true) }
+                        Page.ORIGINS -> OriginsPrologueScreen(
+                            model = model,
+                            wide = wide,
+                            onCancel = ::returnToMenu,
+                            onComplete = { enterCampaign(resetTab = true) },
+                        )
                         Page.CAMPAIGN -> if (snapshot != null) {
                             CampaignFrame(
                                 world = snapshot,

@@ -69,12 +69,17 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
         }
         val origin = world.systemsById[person.origin]?.name
         val faction = world.factions.find { it.id == person.factionId }?.name
+        val bioBase = person.biologicalAge
+        val ageDisplay = if (person.isClone && bioBase != null) {
+            val bioNow = bioBase + ((age - person.age).coerceAtLeast(0) * 2)
+            "$age J. chron. · $bioNow J. biol. (Klon)"
+        } else "$age Jahre"
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FactionEmblem(allegiance, size = 20, showMedallion = false)
-            Text(listOfNotNull(faction, if (person.knownCharacter) "Kanon" else if (isPlayer) "Eigene Akte" else null)
+            Text(listOfNotNull(faction, person.originTrack, if (person.knownCharacter) "Kanon" else if (isPlayer) "Eigene Akte" else null)
                 .joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = Republic.Muted)
         }
-        Caption(listOfNotNull("$age Jahre", person.gender.takeIf { it.isNotBlank() }, person.pronouns.takeIf { it.isNotBlank() },
+        Caption(listOfNotNull(ageDisplay, person.gender.takeIf { it.isNotBlank() }, person.pronouns.takeIf { it.isNotBlank() },
             origin?.let { "Aus $it" }, location?.name?.let { "Standort $it" }).joinToString(" · "))
         if (primaryOrg != null) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -173,6 +178,23 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                         onClick = { open(Detail(DetailKind.PERSON, partner.id)) },
                         trailing = { RowArrow() },
                     )
+                }
+            }
+
+            if (person.biography.isNotEmpty()) {
+                RepublicSectionHeader("Vorgeschichte & Lebenslauf", "${person.biography.size} STATIONEN")
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    person.biography.forEachIndexed { idx, entry ->
+                        TimelineEntryRow(
+                            date = "${entry.yearLabel} · ${entry.ageLabel}",
+                            category = entry.chapter,
+                            categoryColor = accent,
+                            title = entry.title,
+                            subtitle = entry.summary,
+                            isLast = idx == person.biography.lastIndex,
+                            onClick = null,
+                        )
+                    }
                 }
             }
 
@@ -1731,6 +1753,19 @@ internal fun BodyFile(world: WorldState, body: CelestialBody, open: (Detail) -> 
         BodyKind.STAR -> Republic.Amber
         BodyKind.PLANET -> allegianceColor(world.allegiance(system))
         BodyKind.MOON -> Republic.Blue
+        BodyKind.STATION -> Republic.Mint
+        BodyKind.ASTEROID_BELT -> Republic.Subtle
+    }
+    val meta = GalaxyDemographics.forBody(body.id)
+    val popCompact = when {
+        body.kind == BodyKind.STAR -> "Unbewohnt"
+        body.population == null -> "Unbekannt"
+        else -> GalaxyDemographics.formatCompact(body.population, known = true)
+    }
+    val popExact = when {
+        body.kind == BodyKind.STAR -> "0"
+        body.population == null -> "Unbekannt"
+        else -> GalaxyDemographics.formatExact(body.population, known = true)
     }
 
     if (resolvedArt != null) {
@@ -1738,7 +1773,7 @@ internal fun BodyFile(world: WorldState, body: CelestialBody, open: (Detail) -> 
             assetId = resolvedArt.id,
             eyebrow = "${body.kind.label.uppercase()} · ${system.name.uppercase()}",
             title = body.name,
-            subtitle = "Schematischer Himmelskörper im System ${system.name} · ${system.region}",
+            subtitle = body.demographicsNote.ifBlank { "Schematischer Himmelskörper im System ${system.name} · ${system.region}" },
             eyebrowColor = tint,
             badge = { StatusBadge(body.kind.label, tint) },
         )
@@ -1749,7 +1784,37 @@ internal fun BodyFile(world: WorldState, body: CelestialBody, open: (Detail) -> 
                 StatusBadge(system.region, Republic.Muted)
             }
             Text(body.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
-            Caption("Schematischer Himmelskörper innerhalb des Systems ${system.name}. Orbitalpositionen sind spielmechanisch vereinfacht.")
+            Caption(
+                body.demographicsNote.ifBlank {
+                    "Schematischer Himmelskörper innerhalb des Systems ${system.name}. Orbitalpositionen sind spielmechanisch vereinfacht."
+                },
+            )
+        }
+    }
+
+    CompactMetricStrip(
+        listOf(
+            Triple("KLASSE", body.kind.label, tint),
+            Triple("EINWOHNER", popCompact, Republic.Paper),
+            Triple("STATUS", if (body.inhabited) "Bewohnt" else if (body.population == null && body.kind != BodyKind.STAR) "Unbekannt" else "Unbewohnt", if (body.inhabited) Republic.Mint else Republic.Muted),
+        ),
+    )
+
+    RepublicSectionHeader("Demografie & Quellenlage", "22 VSY")
+    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        KeyValueRow("Einwohner (kompakt)", popCompact)
+        KeyValueRow("Einwohner (exakt)", popExact)
+        if (meta != null) {
+            RepublicHairline()
+            KeyValueRow("Geltungsbereich", meta.scope)
+            KeyValueRow("Kontinuität", meta.continuity.label)
+            KeyValueRow("Verlässlichkeit", meta.confidence.label)
+            KeyValueRow("Bezugszeitraum", meta.era)
+            RepublicHairline()
+            Caption("${meta.source} — ${meta.note}")
+        } else if (body.kind == BodyKind.STAR) {
+            RepublicHairline()
+            Caption("Unbewohnter Primärstern des Systems ${system.name} (0 Einwohner).")
         }
     }
 
@@ -1765,9 +1830,10 @@ internal fun BodyFile(world: WorldState, body: CelestialBody, open: (Detail) -> 
         RepublicSectionHeader("Satelliten & Monde", "${children.size}")
         children.forEach { child ->
             val childArt = catalog.resolveBody(child, variant = "thumbnail")
+            val childPop = if (child.kind == BodyKind.STAR) "Unbewohnt" else GalaxyDemographics.formatCompact(child.population, known = child.population != null)
             RepublicRow(
                 title = child.name,
-                subtitle = child.kind.label,
+                subtitle = "${child.kind.label} · $childPop",
                 leading = if (childArt != null) {
                     {
                         Box(

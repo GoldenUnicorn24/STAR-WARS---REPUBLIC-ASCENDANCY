@@ -38,6 +38,15 @@ data class Appointment(
 }
 
 @Serializable
+data class BiographyEntry(
+    val yearLabel: String,
+    val ageLabel: String,
+    val chapter: String,
+    val title: String,
+    val summary: String,
+)
+
+@Serializable
 data class Person(
     val id: EntityId,
     val name: String,
@@ -59,6 +68,10 @@ data class Person(
     val memories: List<CharacterMemory> = emptyList(),
     val accountId: EntityId? = null,
     val lastTrainingHour: Long? = null,
+    val biologicalAge: Int? = null,
+    val isClone: Boolean = false,
+    val originTrack: String? = null,
+    val biography: List<BiographyEntry> = emptyList(),
 )
 
 @Serializable
@@ -315,8 +328,9 @@ data class WorldState(
 
     fun accountForFaction(factionId: EntityId): Account? =
         if (factionId == account.factionId) account
-        else accounts.firstOrNull { it.id.value == "account.org.cis-fleet" && it.factionId == factionId }
-            ?: accounts.firstOrNull { it.factionId == factionId && it.ownerId in organizationsById }
+        else accounts.firstOrNull {
+            (it.id.value == "account.org.cis-fleet" || it.id.value == "account.org.navy") && it.factionId == factionId
+        } ?: accounts.firstOrNull { it.factionId == factionId && it.ownerId in organizationsById }
 
     fun canCommandGround(actorId: EntityId, formation: GroundFormation): Boolean =
         hasAuthority(actorId, formation.organizationId, Permission.ISSUE_FLIGHT_ORDERS) ||
@@ -389,4 +403,5 @@ data class CommanderDraft(
     val role: StartingRole = StartingRole.COMMANDER,
     val rules: RuleProfile = RuleProfile(),
     val gender: String = "",
+    val originOutcome: OriginOutcome? = null,
 )

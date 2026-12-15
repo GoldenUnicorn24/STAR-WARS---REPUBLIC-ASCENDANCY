@@ -81,8 +81,9 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                 Text(player.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
                 val post = activePositions.firstOrNull { it.organizationId == playerOrg?.id }
                 val office = post?.name ?: player.duty
+                val rankPart = playerRank?.name?.takeUnless { office.startsWith(it, ignoreCase = true) }
                 val org = playerOrg?.name?.takeUnless { office.contains(it, ignoreCase = true) }
-                Text(listOfNotNull(playerRank?.name, office, org).distinct().joinToString(" · "),
+                Text(listOfNotNull(rankPart, office, org).distinct().joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
             }
             FactionEmblem(world.allegianceOf(player), size = 24, showMedallion = false)
@@ -117,7 +118,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                 Text(
                     when {
                         phase == CorridorStatus.DISRUPTED -> "Krise · Vulpter"
-                        isStaffOfficer -> "Persönliche Laufbahn"
+                        isStaffOfficer -> player.originTrack?.let { "Laufbahn · $it" } ?: "Persönliche Laufbahn"
                         isHighCommand -> "Sektorlage · Oberkommando"
                         else -> "Korridor Vulpter"
                     },
@@ -126,7 +127,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                 Text(
                     when {
                         phase == CorridorStatus.DISRUPTED -> "Versorgung unterbrochen"
-                        isStaffOfficer -> "Dienstposten & Aufstieg"
+                        isStaffOfficer -> player.duty.ifBlank { "Dienstposten & Aufstieg" }
                         phase == CorridorStatus.SECURED -> "Korridor gesichert"
                         isHighCommand -> "Bereit für den Einsatz"
                         else -> "Bereit für den Einsatz"
@@ -137,7 +138,12 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                 Caption(
                     when {
                         phase == CorridorStatus.DISRUPTED -> "Separatistische Störsignale blockieren Vulpter. Ein Verband vor Ort sichert den Transit."
-                        isStaffOfficer -> "Baue Fähigkeiten aus, pflege Kontakte und bewirb dich auf offene Stellen der Marine."
+                        isStaffOfficer && player.originTrack == OriginTrack.JEDI.label ->
+                            "Trainiere Disziplin und Diplomatie, pflege die Verbindung zu deiner Mentorin und erfülle die Voraussetzungen für den Ritterrang."
+                        isStaffOfficer && player.isClone ->
+                            "Entwickle Taktik, Führung und Kampferfahrung innerhalb der 1. Einsatzlegion und qualifiziere dich für höhere Kommandoposten."
+                        isStaffOfficer ->
+                            "Baue Fähigkeiten aus, pflege Kontakte zu Mentoren und bewirb dich auf offene Stellen deiner Organisation."
                         phase == CorridorStatus.SECURED -> "Der Transit ist wieder offen. Die Orbitalwerft kann den Verband gezielt verstärken."
                         isHighCommand -> "${commandFleets.size} Verbände, ${managedOrgs.size} geführte Organisationen und ${shortageSystems.size} Engpässe im Blick."
                         else -> "Kuat meldet Einsatzbereitschaft. Die zivile Route durch Vulpter steht unter Beobachtung."
@@ -146,11 +152,22 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (isStaffOfficer) {
-                        PrimaryAction(
-                            label = "Personalakte & Training",
-                            onClick = { open(Detail(DetailKind.PERSON, player.id)) },
-                            icon = Glyphs.TrendingUp,
-                        )
+                        val trainSkill = when {
+                            player.originTrack == OriginTrack.JEDI.label -> Skill.DISCIPLINE
+                            player.isClone -> Skill.TACTICS
+                            else -> Skill.LEADERSHIP
+                        }
+                        val trainCooldown = player.lastTrainingHour?.let { world.hour - it < 24 } == true
+                        key(trainCooldown) {
+                            PrimaryAction(
+                                label = if (trainCooldown) "Personalakte öffnen" else "${trainSkill.label} trainieren",
+                                onClick = {
+                                    if (trainCooldown) open(Detail(DetailKind.PERSON, player.id))
+                                    else model.submit { id, actor -> ascendancy.simulation.SocietyOrder.Train(id, actor, trainSkill) }
+                                },
+                                icon = Glyphs.TrendingUp,
+                            )
+                        }
                         SecondaryAction(
                             label = "Offene Stellen",
                             onClick = { open(Detail(DetailKind.ORGANIZATIONS)) },
@@ -1131,8 +1148,13 @@ internal fun Profile(
                         }
                         Caption(world.activePositionsOf(person.id).joinToString(" · ") { it.name }.ifBlank { person.duty })
                         Caption("Herkunft ${world.system(person.origin).name}")
+                        val ageVal = GalacticCalendar.age(person, world.hour)
+                        val bioBase = person.biologicalAge
+                        val ageLabel = if (person.isClone && bioBase != null) {
+                            "$ageVal J. chron. · ${bioBase + ((ageVal - person.age).coerceAtLeast(0) * 2)} J. biol. (Klon)"
+                        } else "$ageVal Jahre"
                         Caption(
-                            listOfNotNull("${GalacticCalendar.age(person, world.hour)} Jahre", person.gender.takeIf { it.isNotBlank() }, person.pronouns.takeIf { it.isNotBlank() }).joinToString(" · "),
+                            listOfNotNull(ageLabel, person.gender.takeIf { it.isNotBlank() }, person.pronouns.takeIf { it.isNotBlank() }).joinToString(" · "),
                             color = Republic.Subtle,
                         )
                     }

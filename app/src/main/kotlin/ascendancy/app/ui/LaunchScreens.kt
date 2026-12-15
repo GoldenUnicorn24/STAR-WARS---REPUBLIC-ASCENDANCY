@@ -77,7 +77,9 @@ internal fun MainMenu(
     snapshot: WorldState?,
     loading: Boolean,
     animationsEnabled: Boolean,
+    hasOriginDraft: Boolean = false,
     onNew: () -> Unit,
+    onStartOrigins: () -> Unit = {},
     onContinue: () -> Unit,
     onSlots: () -> Unit,
     onSettings: () -> Unit,
@@ -326,6 +328,14 @@ internal fun MainMenu(
                             }
                         }
 
+                        PremiumSecondaryButton(
+                            label = if (hasOriginDraft) "Prolog fortsetzen" else "Meine Geschichte beginnen",
+                            onClick = onStartOrigins,
+                            modifier = Modifier.fillMaxWidth().testTag("start_origins"),
+                            icon = Glyphs.Article,
+                            enabled = !loading,
+                        )
+
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             PremiumSecondaryButton(
                                 label = "Neues Spiel",
@@ -355,6 +365,13 @@ internal fun MainMenu(
                             onClick = onNew,
                             modifier = Modifier.fillMaxWidth().testTag("new_campaign"),
                             icon = Icons.AutoMirrored.Outlined.ArrowForward,
+                            enabled = !loading,
+                        )
+                        PremiumSecondaryButton(
+                            label = if (hasOriginDraft) "Prolog fortsetzen" else "Meine Geschichte beginnen",
+                            onClick = onStartOrigins,
+                            modifier = Modifier.fillMaxWidth().testTag("start_origins"),
+                            icon = Glyphs.Article,
                             enabled = !loading,
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -468,7 +485,13 @@ private val WizardStepTitles = listOf("Modus", "Rolle", "Akte", "Porträt", "Sta
  * 1. Spielmodus · 2. Startrolle · 3. Persönliche Stammdaten · 4. Optionales Porträt · 5. Zusammenfassung & Start.
  */
 @Composable
-internal fun NewCampaign(model: CampaignViewModel, wide: Boolean, back: () -> Unit, done: () -> Unit) {
+internal fun NewCampaign(
+    model: CampaignViewModel,
+    wide: Boolean,
+    back: () -> Unit,
+    onStartOrigins: () -> Unit = {},
+    done: () -> Unit,
+) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     var name by rememberSaveable { mutableStateOf("") }
     var age by rememberSaveable { mutableStateOf("34") }
@@ -608,8 +631,29 @@ internal fun NewCampaign(model: CampaignViewModel, wide: Boolean, back: () -> Un
                 ) {
                     when (currentStep) {
                         0 -> {
-                            // Step 1: Spielmodus
-                            Eyebrow("SCHRITT 1 · REGELWERK", Republic.Blue)
+                            // Step 1: Spielmodus (Schnellstart) + optionaler Einstieg in den interaktiven Prolog
+                            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Raised) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Eyebrow("INTERAKTIVER PROLOG · ORIGINS", Republic.Mint)
+                                        Text(
+                                            if (model.originDraft != null) "Vorgeschichte fortsetzen" else "Meine Geschichte beginnen",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = Republic.Paper,
+                                        )
+                                        Caption("4 Kapitel (Kindheit bis 22 VSY) · Miliz, Navy, Klon, Jedi oder CIS/Regional.")
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    TextButton(onClick = onStartOrigins) {
+                                        Text("Starten", color = Republic.Blue)
+                                    }
+                                }
+                            }
+                            Eyebrow("SCHNELLSTART · SCHRITT 1 · REGELWERK", Republic.Blue)
                             Text("Wähle deinen Spielmodus", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
                             Caption("Der gewählte Modus legt fest, wie streng Ressourcen, Beförderungen und Vollmachten geprüft werden.")
                             GameMode.entries.forEach { option ->

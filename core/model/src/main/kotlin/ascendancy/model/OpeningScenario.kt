@@ -78,7 +78,9 @@ object OpeningScenario {
         require(draft.gender.length <= 24 && draft.gender.none(Char::isISOControl))
         val world = createLegacy(draft, seed)
         val prepared = GalaxyScenario.expand(world, originalSystems)
-        return SocietyScenario.populate(prepared, draft.role, draft.rules, draft.gender.trim(), fresh = true).let(PortraitAssignments::initialize).let(NavalCatalog::upgrade)
+        return SocietyScenario.populate(
+            prepared, draft.role, draft.rules, draft.gender.trim(), fresh = true, originOutcome = draft.originOutcome,
+        ).let(PortraitAssignments::initialize).let(NavalCatalog::upgrade)
     }
 
     /** Format 1 and 2 shared the same simulation shape. Runtime entities win over scenario defaults. */
@@ -92,10 +94,16 @@ object OpeningScenario {
     internal fun createLegacy(draft: CommanderDraft, seed: Long = SEED): WorldState {
         val name = draft.name.trim()
         require(name.length in 2..40 && name.none(Char::isISOControl))
-        require(draft.age in 18..100)
+        val isCloneOrigin = draft.originOutcome?.isClone == true
+        require(draft.age in 18..100 || (isCloneOrigin && draft.age in 8..100))
         require(draft.pronouns.length <= 24 && draft.pronouns.none(Char::isISOControl))
-        require((originalSystems.any { it.id == draft.origin && it.ownerId == republic }) ||
-            (draft.origin !in originalSystems.map { it.id } && systems.any { it.id == draft.origin && it.ownerId == republic }))
+        val originOk = if (draft.originOutcome != null) {
+            originalSystems.any { it.id == draft.origin } || systems.any { it.id == draft.origin }
+        } else {
+            (originalSystems.any { it.id == draft.origin && it.ownerId == republic }) ||
+                (draft.origin !in originalSystems.map { it.id } && systems.any { it.id == draft.origin && it.ownerId == republic })
+        }
+        require(originOk)
 
         val kuat = EntityId("system.kuat")
         val corridor = Corridor(

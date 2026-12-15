@@ -63,6 +63,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         private set
     var draftPortrait by mutableStateOf<CommanderPortrait?>(null)
         private set
+    var originDraft by mutableStateOf<ascendancy.model.OriginDraft?>(null)
+        private set
     private var pendingAdvance: Job? = null
     var foreground = false
         set(value) {
@@ -92,6 +94,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                 readDispatches = readKeys("readDispatches").toSet()
                 galaxyFilter = repository.preference("galaxyFilter") ?: "Alle"
                 reportFilter = repository.preference("reportFilter") ?: "Alle"
+                originDraft = repository.loadOriginDraft()
                 if (resume.recovered) notice = "Letzter intakter Autospeicher wiederhergestellt."
                 if (resume.unavailable) notice = "Autospeicher nicht lesbar. In den Speicherständen kann ein anderer Stand geladen werden."
             } catch (error: Exception) {
@@ -161,8 +164,34 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
 
     fun dismissNotice() { notice = null }
 
+    fun saveOriginDraft(draft: ascendancy.model.OriginDraft) {
+        originDraft = draft
+        viewModelScope.launch {
+            try {
+                repository.saveOriginDraft(draft)
+            } catch (error: Exception) {
+                Log.w(TAG, "Prolog-Entwurf konnte nicht gespeichert werden", error)
+            }
+        }
+    }
+
+    fun clearOriginDraft() {
+        originDraft = null
+        viewModelScope.launch {
+            try {
+                repository.clearOriginDraft()
+            } catch (error: Exception) {
+                Log.w(TAG, "Prolog-Entwurf konnte nicht gelöscht werden", error)
+            }
+        }
+    }
+
     fun start(draft: CommanderDraft, done: () -> Unit) = perform("Kampagne konnte nicht erstellt werden.") {
         repository.start(draft)
+        if (draft.originOutcome != null) {
+            originDraft = null
+            repository.clearOriginDraft()
+        }
         speed = 0
         draftPortrait = null
         discardPortraitCrop()

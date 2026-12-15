@@ -38,7 +38,7 @@ data class Organization(
 )
 
 @Serializable
-enum class ServiceTrack { NAVY, ARMY, CIVIL, CORPORATE }
+enum class ServiceTrack { NAVY, ARMY, CIVIL, CORPORATE, JEDI }
 
 @Serializable
 data class Rank(

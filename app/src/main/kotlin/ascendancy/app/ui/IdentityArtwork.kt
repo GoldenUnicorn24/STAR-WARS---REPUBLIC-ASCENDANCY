@@ -197,6 +197,7 @@ internal fun trackAccent(track: ServiceTrack?): Color = when (track) {
     ServiceTrack.ARMY -> Republic.Crimson
     ServiceTrack.CIVIL -> Republic.Mint
     ServiceTrack.CORPORATE -> Republic.Amber
+    ServiceTrack.JEDI -> Color(0xFF7AD7C6)
     null -> Republic.Muted
 }
 
@@ -205,6 +206,7 @@ internal fun trackLabel(track: ServiceTrack): String = when (track) {
     ServiceTrack.ARMY -> "Grand Army"
     ServiceTrack.CIVIL -> "Zivildienst & Senat"
     ServiceTrack.CORPORATE -> "Wirtschaft & Werft"
+    ServiceTrack.JEDI -> "Jedi-Orden"
 }
 
 internal fun eventKindColor(kind: EventKind): Color = when (kind) {

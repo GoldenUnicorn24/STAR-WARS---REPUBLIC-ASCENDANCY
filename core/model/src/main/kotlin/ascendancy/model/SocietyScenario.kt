@@ -33,6 +33,14 @@ internal object SocietyScenario {
         Rank(EntityId("rank.army.officer"), "Lieutenant", ServiceTrack.ARMY, 1),
         Rank(EntityId("rank.civil.officer"), "Referent", ServiceTrack.CIVIL, 1),
         Rank(EntityId("rank.corporate.specialist"), "Fachkraft", ServiceTrack.CORPORATE, 1),
+        Rank(EntityId("rank.army.captain"), "Captain", ServiceTrack.ARMY, 2, 240, 12, 52),
+        Rank(EntityId("rank.army.commander"), "Commander", ServiceTrack.ARMY, 3, 960, 32, 64, 1),
+        Rank(EntityId("rank.jedi.youngling"), "Jüngling", ServiceTrack.JEDI, 1),
+        Rank(EntityId("rank.jedi.padawan"), "Padawan", ServiceTrack.JEDI, 2, 120, 10, 46),
+        Rank(EntityId("rank.jedi.knight"), "Jedi-Ritter", ServiceTrack.JEDI, 3, 720, 28, 60, 1),
+        Rank(EntityId("rank.jedi.master"), "Jedi-Meister", ServiceTrack.JEDI, 4, 4320, 64, 76, 2),
+        Rank(EntityId("rank.civil.envoy"), "Gesandter", ServiceTrack.CIVIL, 2, 240, 12, 54),
+        Rank(EntityId("rank.corporate.lead"), "Bereichsleitung", ServiceTrack.CORPORATE, 2, 360, 16, 56),
     )
 
     private data class Posting(
@@ -59,6 +67,15 @@ internal object SocietyScenario {
         Posting("senate", "Senatorin für Chandrila", republicGovernment, staffRole, PositionKind.STAFF, "mon-mothma", ranks[5]),
         Posting("cis-fleet", "Flottenkommando · Separatisten", org("cis-fleet"), fleetRole, PositionKind.LEAD, "cis-admiral", ranks[3], true),
         Posting("gar-command", "Kommando · Grand Army of the Republic", army, fleetRole, PositionKind.LEAD, "gar-general", ranks[4], true),
+        Posting("militia-lead", "Kommandeur · Planetares Milizkommando", org("militia"), directorRole, PositionKind.LEAD, "militia-lead", ranks[7]),
+        Posting("militia-officer", "Milizoffizier · Planetare Verteidigung", org("militia"), staffRole, PositionKind.STAFF, null, ranks[4]),
+        Posting("gar-officer", "Zugführer · 1. Republikanische Einsatzlegion", army, staffRole, PositionKind.STAFF, null, ranks[4]),
+        Posting("jedi-master", "Ausbildungsleitung · Jedi-Orden", org("jedi"), directorRole, PositionKind.LEAD, "jedi-mentor", ranks[12]),
+        Posting("jedi-padawan", "Padawan · Jedi-Orden", org("jedi"), staffRole, PositionKind.STAFF, null, ranks[10]),
+        Posting("jedi-knight", "Jedi-Ritter · Ordensdienst", org("jedi"), staffRole, PositionKind.DEPUTY, null, ranks[11]),
+        Posting("cis-officer", "Stabsoffizier · Separatistische Sektorflotte", org("cis-fleet"), staffRole, PositionKind.STAFF, null, ranks[0]),
+        Posting("trade-officer", "Korridorreferent · Korridoraufsicht Vulpter", org("trade"), staffRole, PositionKind.STAFF, null, ranks[5]),
+        Posting("kdy-specialist", "Werftkoordinator · Kuat Drive Yards", org("kdy"), staffRole, PositionKind.STAFF, null, ranks[6]),
     )
     private val startKeys = mapOf(
         StartingRole.OFFICER to "watch", StartingRole.COMMANDER to "first",
@@ -73,6 +90,7 @@ internal object SocietyScenario {
         Organization(taskForce, "1. Einsatzverband", "Einsatz- und Sicherungsauftrag im Kuat-Korridor.", republic, sectorCommand, system("kuat")),
         Organization(patrol, "Kernpatrouille", "Eigenständiger Patrouillenverband im corellianischen Raum.", republic, sectorCommand, system("corellia")),
         Organization(army, "Grand Army of the Republic", "Republikanische Landstreitkräfte.", republic, highCommand, system("kamino")),
+        Organization(org("militia"), "Planetares Milizkommando", "Freiwillige planetare Verteidigungseinheiten innerhalb der Republik.", republic, highCommand, system("corellia"), artwork = AssetId("org.gar")),
         Organization(org("jedi"), "Jedi-Orden", "Eigenständiger Orden mit Sitz auf Coruscant.", republic, systemId = system("coruscant")),
         Organization(org("intelligence"), "Republikanischer Nachrichtendienst", "Zivile Informationsauswertung.", republic, republicGovernment, system("coruscant")),
         Organization(org("kamino-training"), "Ausbildungskommando Kamino", "Ausbildung und Einsatzvorbereitung in Tipoca City.", republic, army, system("kamino")),
@@ -85,13 +103,25 @@ internal object SocietyScenario {
         organization.copy(accountId = EntityId("account.${organization.id.value}"))
     }
 
-    fun populate(world: WorldState, role: StartingRole, rules: RuleProfile, gender: String, fresh: Boolean): WorldState {
+    fun populate(
+        world: WorldState,
+        role: StartingRole,
+        rules: RuleProfile,
+        gender: String,
+        fresh: Boolean,
+        originOutcome: OriginOutcome? = null,
+    ): WorldState {
         val organizations = organizations()
-        val primary = postings.first { it.key == startKeys.getValue(role) }
+        val primary = if (originOutcome != null) {
+            postings.first { it.position().id == originOutcome.positionId }
+        } else {
+            postings.first { it.key == startKeys.getValue(role) }
+        }
         val fallbackRank = mapOf(
             taskForce to ranks[0], sectorCommand to ranks[0], patrol to ranks[0], navy to ranks[0],
             org("cis-fleet") to ranks[0],
-            army to ranks[4], org("kamino-training") to ranks[4], org("kdy") to ranks[6], org("techno-union") to ranks[6],
+            army to ranks[4], org("kamino-training") to ranks[4], org("militia") to ranks[4],
+            org("jedi") to ranks[10], org("kdy") to ranks[6], org("techno-union") to ranks[6],
         )
         val additional = listOf(
             Person(person("supreme"), "Selan Voss", system("coruscant"), 55, "they/them", "Oberbefehl", republic),
@@ -101,9 +131,19 @@ internal object SocietyScenario {
                 locationId = system("coruscant"), knownCharacter = true),
             Person(person("cis-admiral"), "Tarek Dron", system("geonosis"), 49, "er/ihm", "Flottenadmiral · Separatisten", cis),
             Person(person("gar-general"), "Kalen Vance", system("kamino"), 38, "er/ihm", "Kommandant · Grand Army", republic),
+            Person(person("jedi-mentor"), "Talia Orin", system("dantooine"), 44, "sie/ihr", "Jedi-Meisterin · Ausbildungsrat", republic,
+                locationId = system("coruscant"), gender = "weiblich"),
+            Person(person("militia-lead"), "Doran Krell", system("corellia"), 46, "er/ihm", "Kommandeur · Planetares Milizkommando", republic,
+                gender = "männlich"),
         )
         val generated = generatedPersonnel(world.seed, organizations)
-        val seeds = world.people + additional.filterNot { it.id in world.peopleById } + generated.map { it.first }
+        val rawSeeds = world.people + additional.filterNot { it.id in world.peopleById } + generated.map { it.first }
+        val seeds = if (originOutcome != null) {
+            rawSeeds.map { p ->
+                if (p.id == world.playerId) p.copy(factionId = originOutcome.factionId, origin = originOutcome.homeworldId, age = originOutcome.chronologicalAge)
+                else p
+            }
+        } else rawSeeds
         val assignments = postings.mapNotNull { posting ->
             val occupant = if (posting == primary) world.playerId else posting.officer?.let(::person)
             occupant?.let { posting to it }
@@ -116,7 +156,10 @@ internal object SocietyScenario {
         }
         val memberships = buildList {
             assignments.forEach { (posting, occupant) ->
-                add(membership(occupant, posting.organization, posting.rank, world.hour, established = true))
+                val rank = if (occupant == world.playerId && originOutcome != null) {
+                    ranks.firstOrNull { it.id == originOutcome.rankId } ?: posting.rank
+                } else posting.rank
+                add(membership(occupant, posting.organization, rank, world.hour, established = occupant != world.playerId || originOutcome == null))
             }
             generated.forEach { (character, organization) ->
                 add(membership(character.id, organization, fallbackRank[organization] ?: ranks[5], world.hour))
@@ -132,7 +175,7 @@ internal object SocietyScenario {
                 }
             }
         }
-        val postingLocation = organizations.first { it.id == primary.organization }.systemId
+        val postingLocation = originOutcome?.startSystemId ?: organizations.first { it.id == primary.organization }.systemId
         val shipStations = world.ships.mapNotNull { ship ->
             ship.commanderId?.let { it to world.fleet(ship.fleetId).systemId }
         }.toMap()
@@ -143,26 +186,53 @@ internal object SocietyScenario {
             val player = individual.id == world.playerId
             val age = individual.age
             val birthdayOffset = if (player) 0L else random.nextLong(GalacticCalendar.YEAR / GalacticCalendar.DAY) * GalacticCalendar.DAY
-            individual.copy(
-                duty = if (player) role.label else individual.duty,
-                locationId = if (fresh && player) postingLocation ?: individual.locationId
-                    else shipStations[individual.id] ?: individual.locationId,
-                gender = if (player) gender else individual.gender.ifBlank {
-                    when (individual.pronouns) { "sie/ihr" -> "weiblich"; "er/ihm" -> "männlich"; else -> "" }
-                },
-                birthHour = world.hour - age * GalacticCalendar.YEAR - birthdayOffset,
-                important = active || individual in world.people || individual.knownCharacter,
-                skills = CharacterSkills(Skill.entries.associateWith { trait() }),
-                personality = CharacterPersonality(trait(), trait(), trait(), trait(), trait(), trait(), trait()),
-                condition = individual.condition.copy(experience = if (active) 70 else random.nextInt(4, 24)),
-                goals = listOf(CharacterGoal(GoalKind.TRAIN, trait()), CharacterGoal(GoalKind.ADVANCE, trait()), CharacterGoal(GoalKind.CONNECTION, trait())),
-                accountId = EntityId("account.${individual.id.value}"),
-            )
+            if (player && originOutcome != null) {
+                individual.copy(
+                    factionId = originOutcome.factionId,
+                    origin = originOutcome.homeworldId,
+                    age = originOutcome.chronologicalAge,
+                    biologicalAge = originOutcome.biologicalAge,
+                    isClone = originOutcome.isClone,
+                    originTrack = originOutcome.track.label,
+                    biography = originOutcome.biography,
+                    duty = originOutcome.dutyLabel,
+                    locationId = originOutcome.startSystemId,
+                    gender = gender,
+                    birthHour = world.hour - originOutcome.chronologicalAge * GalacticCalendar.YEAR,
+                    important = true,
+                    skills = originOutcome.skills,
+                    personality = originOutcome.personality,
+                    condition = originOutcome.condition,
+                    goals = listOf(CharacterGoal(GoalKind.TRAIN, 70), CharacterGoal(GoalKind.ADVANCE, 75), CharacterGoal(GoalKind.CONNECTION, 60)),
+                    accountId = EntityId("account.${individual.id.value}"),
+                )
+            } else {
+                individual.copy(
+                    duty = if (player) role.label else individual.duty,
+                    locationId = if (fresh && player) postingLocation ?: individual.locationId
+                        else shipStations[individual.id] ?: individual.locationId,
+                    gender = if (player) gender else individual.gender.ifBlank {
+                        when (individual.pronouns) { "sie/ihr" -> "weiblich"; "er/ihm" -> "männlich"; else -> "" }
+                    },
+                    birthHour = world.hour - age * GalacticCalendar.YEAR - birthdayOffset,
+                    important = active || individual in world.people || individual.knownCharacter,
+                    skills = CharacterSkills(Skill.entries.associateWith { trait() }),
+                    personality = CharacterPersonality(trait(), trait(), trait(), trait(), trait(), trait(), trait()),
+                    condition = individual.condition.copy(experience = if (active) 70 else random.nextInt(4, 24)),
+                    goals = listOf(CharacterGoal(GoalKind.TRAIN, trait()), CharacterGoal(GoalKind.ADVANCE, trait()), CharacterGoal(GoalKind.CONNECTION, trait())),
+                    accountId = EntityId("account.${individual.id.value}"),
+                )
+            }
         }
         val accounts = people.map {
-            Account(checkNotNull(it.accountId), it.factionId, Resources(if (it.id == world.playerId) 3_500 else 900, 0, 0), it.id)
+            val personalStart = if (it.id == world.playerId) (originOutcome?.personalCredits ?: 3_500L) else 900L
+            Account(checkNotNull(it.accountId), it.factionId, Resources(personalStart, 0, 0), it.id)
         } + organizations.map {
-            val starting = if (it.id == org("cis-fleet")) Resources(22_000, 380, 240) else Resources(1_200, 0, 0)
+            val starting = when {
+                it.id == org("cis-fleet") -> Resources(22_000, 380, 240)
+                it.id == navy && originOutcome != null && originOutcome.factionId != republic -> Resources(14_000, 260, 180)
+                else -> Resources(1_200, 0, 0)
+            }
             Account(checkNotNull(it.accountId), it.factionId, starting, it.id)
         }
         val fleets = world.fleets.map { it.copy(organizationId = taskForce) }.toMutableList()
@@ -264,16 +334,86 @@ internal object SocietyScenario {
             Facility(EntityId("facility.geonosis-foundry"), "Droidengießerei Geonosis", FacilityKind.FOUNDRY, org("techno-union"), system("geonosis"), slots = 2),
             Facility(EntityId("facility.bothawui-relay"), "Relais Bothawui", FacilityKind.RELAY, org("trade"), system("bothawui"), slots = 1),
         )
+        val relationships = buildList {
+            addAll(world.relationships)
+            val mentorId = originOutcome?.mentorId
+            if (fresh && originOutcome != null && mentorId != null && people.any { it.id == mentorId }) {
+                add(
+                    Relationship(
+                        id = EntityId("rel.origin.player-mentor"),
+                        from = world.playerId,
+                        to = mentorId,
+                        trust = originOutcome.mentorTrust,
+                        sympathy = (originOutcome.mentorTrust - 4).coerceIn(10, 80),
+                        respect = originOutcome.mentorRespect,
+                        loyalty = (originOutcome.mentorTrust + 4).coerceIn(15, 85),
+                        types = setOf(RelationshipType.SUPERVISOR, RelationshipType.ACQUAINTANCE),
+                    ),
+                )
+                add(
+                    Relationship(
+                        id = EntityId("rel.origin.mentor-player"),
+                        from = mentorId,
+                        to = world.playerId,
+                        trust = (originOutcome.mentorTrust - 2).coerceIn(10, 80),
+                        sympathy = (originOutcome.mentorRespect - 6).coerceIn(10, 80),
+                        respect = originOutcome.mentorRespect,
+                        loyalty = (originOutcome.mentorTrust - 4).coerceIn(10, 80),
+                        types = setOf(RelationshipType.COLLEAGUE, RelationshipType.ACQUAINTANCE),
+                    ),
+                )
+            }
+        }
+        val chronicle = if (fresh && originOutcome != null) {
+            val playerName = people.first { it.id == world.playerId }.name
+            val ageTag = if (originOutcome.biologicalAge != null) {
+                "${originOutcome.chronologicalAge} J. chron. / ${originOutcome.biologicalAge} J. biol."
+            } else "${originOutcome.chronologicalAge} Jahre"
+            val summary = "Vorgeschichte (${originOutcome.track.label}): $playerName tritt 22 VSY ($ageTag) als ${originOutcome.dutyLabel} an."
+            val event = WorldEvent(
+                id = EntityId("event.origin.start"),
+                hour = world.hour,
+                kind = EventKind.APPOINTMENT,
+                triggerId = null,
+                people = setOfNotNull(world.playerId, originOutcome.mentorId),
+                organizations = setOf(originOutcome.organizationId),
+                systemId = originOutcome.startSystemId,
+                cause = "Vorgeschichte · ${originOutcome.track.label}",
+                effect = summary,
+                featured = true,
+            )
+            world.chronicle.append(event)
+        } else world.chronicle
+
+        val primaryAccount = when (originOutcome?.factionId) {
+            cis -> Account(
+                id = EntityId("account.cis-command"),
+                factionId = cis,
+                balance = if (rules.reserveBudget) Resources(32_000, 500, 320) else Resources(22_000, 380, 240),
+                ownerId = org("cis-fleet"),
+            )
+            neutral -> Account(
+                id = EntityId("account.corridor-command"),
+                factionId = neutral,
+                balance = if (rules.reserveBudget) Resources(18_000, 220, 180) else Resources(8_000, 120, 120),
+                ownerId = org("trade"),
+            )
+            else -> world.account.copy(
+                ownerId = navy,
+                balance = if (rules.reserveBudget) world.account.balance + Resources(10_000, 120, 80) else world.account.balance,
+            )
+        }
+
         return world.copy(
             contentVersion = OpeningScenario.CONTENT_VERSION, rules = rules, organizations = organizations,
             memberships = memberships, positions = postings.map(Posting::position), appointments = appointments,
             roles = listOf(fleetRole, sectorRole, staffRole, directorRole), ranks = ranks, people = people,
+            relationships = relationships,
             accounts = accounts,
-            account = world.account.copy(
-                ownerId = navy,
-                balance = if (rules.reserveBudget) world.account.balance + Resources(10_000, 120, 80) else world.account.balance,
-            ), fleets = fleets, ships = ships,
+            account = primaryAccount,
+            fleets = fleets, ships = ships,
             shipyards = yards, facilities = facilities,
+            chronicle = chronicle,
             squadrons = squadrons, groundFormations = groundFormations,
         )
     }
