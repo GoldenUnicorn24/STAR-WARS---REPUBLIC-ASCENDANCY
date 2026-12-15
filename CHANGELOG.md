@@ -1,0 +1,29 @@
+# Changelog — STAR WARS: REPUBLIC ASCENDANCY
+
+## [0.3.2] — Origins & Military Refinement (`versionCode = 9`, Save-Format `6`)
+
+### Erhalten
+- Codex' Fix-Basis (`codex/fix-shipyard-squadron-preview`, Commit `1b010680`): `ShipyardOrderDisplay.kt` und `ShipyardOrderDisplayTest.kt` vollständig erhalten; `Details.kt` (`ShipyardFile`) vereinheitlicht auf dieselbe Auftragsanzeigelogik.
+- Vollständige V0.3-Militärengine (C1–C4), RepublicOS 5, deterministische Porträtzuordnung, alle 194 verifizierten WebP-Laufzeitgrafiken (`art_lock_v03.json` / `manifest.json`) sowie Save-Migrationen ab Format 1.
+
+### Neu & Verbessert
+- **P0-Bug-Audit & Produktionsregeln (`docs/V0.3.2_BUG_AUDIT.md`)**:
+  - Truppen- & Schwerlastkapazitätsprüfung beim Lösen einzelner Schiffe sowie bei `SPLIT`/`TRANSFER` (`Rejection.TRANSPORT_REQUIRED`).
+  - Feldnachschub, Crew-Ersatz und Staffelauffüllung in feindlich kontrollierten Systemen gesperrt (`Rejection.ORBIT_CONTESTED`).
+  - Sofortige Stornierung und regelkonforme Erstattung (100 % / 60 %) von Werft- und Ausbildungsaufträgen bei System-Kontrollverlust; Sperre von Priorisierung, Stornierung und Fertigstellung unter feindlicher Kontrolle.
+  - Verbandsverlust & Rückzug im Raumgefecht: eingeschiffte Bodenverbände werden sauber abgekoppelt (50 % Verluste bei Trägerverlust, keine verwaisten Referenzen); Bordstaffeln, eingeschiffte Truppen und Schiffskommandanten folgen beim Rückzug ins sichere Nachbarsystem.
+  - No-op-Staffelzuweisung (`INVALID`) und Ausbildung in kampfgebundene Bodenverbände (`IN_BATTLE`) gesperrt; `GameMode.CREATIVE` durchgängig geprüft.
+  - KUS-KI um Crew-Ersatz, Staffelauffüllung und Geonosis-Droidenfertigung innerhalb des unveränderten `8/Tag`-Budgets und eigener Konten erweitert; tägliche Fraktionszuteilung ohne Doppelbuchung bei CIS-/Neutral-Starts.
+- **P0/P1 Galaxisdemografie & Lore (`docs/GALAXY_DEMOGRAPHICS.md`, `app/src/main/assets/data/galaxy_demographics.json`)**:
+  - Pauschale `strategicValue * 240_000L`-Formel durch einzeln recherchierte 22-VSY-Demografiedaten für alle **71 Sternensysteme** und **145 Himmelskörper** ersetzt.
+  - Coruscant = **1 Bio. (`1.000.000.000.000`)** (dokumentierter Legends-Referenzwert); Gasriesen (Yavin, Endor) strikt von bewohnten Monden getrennt; Nal Hutta (`7 Mrd.`) + Nar Shaddaa (`85 Mrd.`) = `92 Mrd.` ohne Doppelzählung; Roche (`ASTEROID_BELT`) und Polis Massa (`STATION`) modelliert; Sterne & unbewohnte Welten = `0 (Unbewohnt)`; Tython = `Unbekannt` (`null`, nie als `0` getarnt).
+  - Durchgängige 64-Bit-`Long`-Arithmetik (`Math.addExact`), deutsche Kompakt- & Exaktanzeige (`Bio./Mrd./Mio./Tsd.`), Kontinuitäts-/Quellenangabe in System- und Himmelskörperakten, entkoppelt von Spielbalance.
+- **P1 Origins — Interaktiver Prolog (`docs/V0.3.2_ORIGINS.md`)**:
+  - **„Meine Geschichte beginnen“** neben dem unveränderten **Schnellstart**: 4 Kapitel (`A Kindheit`, `B Jugend`, `C Berufseinstieg`, `D Dienstantritt 22 VSY`), 8 verzweigte Szenen mit bedingten Reaktionen auf frühere Entscheidungen.
+  - 5 vollständig spielbare Laufbahnen: **Lokale Miliz** (`org.militia`, keine Gratis-Flotte), **Republic Navy** (Leutnant/Wachoffizier, kein Gratis-Admiral), **GAR-Klon** (Kamino, **10 J. chron. / 20 J. biol.**), **Jedi-Orden** (Padawan unter Meisterin Talia Orin, spielbare Ausbildung/Mentor-Interaktionen/Ritter-Aufstieg), **CIS / Regional & Zivil** (KUS-Sektorflotte, neutrale Korridoraufsicht Vulpter oder KDY).
+  - Deterministische Auswertung (`OriginsEngine.evaluate`), begrenzte Deltas, kein Doppel-Delta bei Zurück/Weiter, keine Geschlechts-/Speziesboni, getrennte Entwurfsspeicherung (`origin_draft_v1`), Biografie in Personalakte und Chronik.
+- **Save-Format `6`**:
+  - Idempotente Demografie-Normalisierung und Bereinigung ungültiger Legacy-Bau-/Ausbildungsaufträge (mit Erstattung & automatischem Backup) für alle Spielstände der Formate 1–5.
+
+## [0.3.1] — Military Core C1–C4 & 194/203 Art Lock (`versionCode = 8`, Save-Format `5`)
+- Vollständige Militärengine (10 Großkampfschiffsklassen, Multi-Slot-Werften, 8 Schiffssysteme, 7 Staffelklassen, mehrphasige Raum- & Bodengefechte, GAR/CIS-Ausbildung, KUS-Flotten-KI), RepublicOS 5 und 194/203 verifizierte WebP-Laufzeitgrafiken.

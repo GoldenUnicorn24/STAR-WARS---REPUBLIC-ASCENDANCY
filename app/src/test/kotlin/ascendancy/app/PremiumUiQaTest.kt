@@ -250,7 +250,9 @@ class PremiumUiQaTest {
 
         // HoloNet 4.0 with real portraits
         pressBackButton()
-        tap("HoloNet")
+        waitFor("Übersicht")
+        compose.onAllNodesWithText("HoloNet").filter(hasClickAction()).onLast().performClick()
+        compose.waitForIdle()
         waitFor("Bauauftrag angenommen")
         capture("09-holonet")
 
@@ -630,6 +632,107 @@ class PremiumUiQaTest {
         waitFor("Himmelskörper")
         capture("v031-09-mond-yavin4")
         pressBackButton()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+    fun v032OriginsDemographicsAndRefinementQa() {
+        waitForTag("start_origins")
+        waitForArtLoaded()
+        captureV032("v032-01-hauptmenue")
+
+        // 1. Play full 4-chapter Origins Prologue (Jedi track) -> real playable campaign
+        tag("start_origins").performScrollTo().performClick()
+        waitFor("Eigene Vorgeschichte prägen")
+        tag("origins_name_input").performScrollTo().performTextInput("Lyra Ken")
+        tag("origin_track_jedi").performScrollTo().performClick()
+        captureV032("v032-02-origins-auftakt")
+
+        tag("origins_begin").performClick()
+        waitFor("Frühe Entdeckung der Machtsensitivität")
+        tag("origin_choice_0").performScrollTo().performClick()
+        captureV032("v032-03-origins-kapitel-a")
+
+        for (step in 1..8) {
+            waitFor("($step/8)")
+            if (step > 1) {
+                waitForTag("origin_choice_0")
+                tag("origin_choice_0").performScrollTo().performClick()
+            }
+            waitForTag("origins_next")
+            tag("origins_next").performClick()
+            compose.waitForIdle()
+        }
+
+        // Summary screen before campaign start
+        waitFor("Geprägte Fähigkeiten")
+        captureV032("v032-04-origins-lebenslauf")
+
+        tag("origins_launch_campaign").performClick()
+        waitFor("Laufbahn · Jedi-Orden")
+        captureV032("v032-05-origins-heute")
+
+        // Execute live playable Jedi training action on Today, then open Character File
+        tap("Disziplin trainieren")
+        waitFor("Personalakte öffnen")
+        tap("Personalakte öffnen")
+        waitFor("Vorgeschichte & Lebenslauf")
+        captureV032("v032-06-personalakte-lebenslauf")
+        pressBackButton()
+
+        // 2. Open Coruscant via Universal Search -> verify 1 Bio. & 1.000.000.000.000
+        compose.onNodeWithContentDescription("Suche und Befehle").performClick()
+        waitFor("UNIVERSALE SUCHE")
+        tap("Planeten")
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("Coruscant")
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("Coruscant", substring = true)
+                .filter(hasClickAction() and !hasSetTextAction())
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onAllNodesWithText("Coruscant", substring = true)
+            .filter(hasClickAction() and !hasSetTextAction())
+            .onFirst()
+            .performClick()
+        waitFor("1 Bio.")
+        captureV032("v032-07-coruscant-demografie")
+        tap("Wirtschaft & Orbit")
+        waitFor("1.000.000.000.000")
+        compose.onNodeWithText("1.000.000.000.000", substring = true).performScrollTo()
+        captureV032("v032-08-coruscant-exakt")
+        pressBackButton()
+
+        // 3. Open Manage -> Flotten, Werft, Bodenkräfte
+        tap("Verwalten")
+        waitFor("Flotten, Fertigung und Dienstkonto")
+        scrollListAndTap("Orbitalwerft Kuat")
+        waitFor("Werftplatz frei")
+        captureV032("v032-09-werft-kuat")
+        pressBackButton()
+        scrollListAndTap("1. Einsatzverband")
+        waitFor("Stationiert")
+        captureV032("v032-10-flotte")
+        pressBackButton()
+        tap("Bodenkräfte")
+        waitFor("1. Landungsregiment")
+        captureV032("v032-11-bodenkraefte")
+    }
+
+    private fun captureV032(name: String) {
+        repeat(4) {
+            Thread.sleep(120)
+            compose.waitForIdle()
+        }
+        if (System.getProperty("captureQa") != "true") return
+        val qaDir = File("../docs/qa/v0.3.2").canonicalFile.apply { mkdirs() }
+        val bitmap = compose.runOnIdle {
+            val root = compose.activity.window.decorView.rootView
+            Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
+        }
+        assertTrue("Screenshot $name must have non-zero dimensions", bitmap.width > 0 && bitmap.height > 0)
+        File(qaDir, "$name.png").outputStream().use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
     }
 
     private fun captureSheet(name: String) {
