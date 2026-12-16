@@ -49,6 +49,22 @@ class ImeInputTest {
 
     private var steady = false
 
+    /** Measures whether a wrong letter comes from the app or from a second keyboard that edits the same field. */
+    @Test fun lettersStayInOrderWithoutASecondKeyboard() {
+        steady = true
+        compose.waitUntil(45_000) { compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        tag("new_campaign").performScrollTo().performClick(); tag("own_story").performScrollTo().performClick()
+        fun wrong(rounds: Int) = (1..rounds).count { round -> runCatching { enter(if (round % 2 == 0) NAME else PRONOUNS, "weiblich") }.exceptionOrNull()?.let { android.util.Log.i("RepublicOS", "IME_WRONG ${it.message}") } != null }
+        val served = shell("dumpsys input_method").lines().map(String::trim).filter { line -> listOf("mCurMethodId", "mSelectedMethodId", "mCurId", "mServedInputConnection", "mBoundToMethod").any { it in line } }.distinct()
+        android.util.Log.i("RepublicOS", "IME_STATE enabled=${shell("ime list -s").lines().filter(String::isNotBlank)} default=${shell("settings get secure default_input_method").trim()} $served")
+        val shared = wrong(30)
+        compose.runOnUiThread { compose.activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM) }
+        Thread.sleep(1500); compose.waitForIdle()
+        val alone = wrong(30)
+        android.util.Log.i("RepublicOS", "IME_RESULT shared=$shared alone=$alone of 30")
+        assertEquals(0, alone)
+    }
+
     private fun typeIdentity(vararg path: String) {
         compose.waitUntil(45_000) {
             compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
