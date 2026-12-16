@@ -700,7 +700,8 @@ private fun OriginDraft.recommended() = copy(rules = rules.funded(Funding.BUILDU
 
 @Composable
 internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrigins: () -> Unit) {
-    var templates by remember { mutableStateOf(false) }
+    // Turning the phone must not lead back from the prepared stories to the first page.
+    var templates by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var pending by remember { mutableStateOf<OriginDraft?>(null) }
     // This page stays touchable while the next one fades in. A second tap must not ask to replace the new draft.
     var leaving by remember { mutableStateOf(false) }

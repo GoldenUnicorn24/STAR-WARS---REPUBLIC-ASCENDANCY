@@ -29,6 +29,7 @@ class CampaignFlowTest {
     @Test
     fun campaignActionsSaveAndAdaptiveNavigation() {
         portrait()
+        first = System.identityHashCode(compose.activity)
         compose.waitUntil(45_000) {
             compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
@@ -36,6 +37,8 @@ class CampaignFlowTest {
         tag("new_campaign").performClick()
         waitFor("Vordefinierte Geschichte")
         tag("templates").performScrollTo().performClick()
+        // The recommendation on the first page names the same post, only this title belongs to the page behind it.
+        waitFor("Dienstakten")
         waitFor("Flottenkapitän · 1. Einsatzverband")
         capture("02-neues-spiel")
         tag("v1.COMMANDER").performScrollTo().performClick()
@@ -123,6 +126,8 @@ class CampaignFlowTest {
         waitInList("Korridor wieder offen")
     }
 
+    private var first = 0
+
     private fun portrait() {
         compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
         compose.waitUntil(30_000) {
@@ -138,7 +143,7 @@ class CampaignFlowTest {
     private fun named(what: String, wait: () -> Unit) = try { wait() } catch (error: ComposeTimeoutException) {
         val seen = compose.onAllNodes(SemanticsMatcher("text") { node -> node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text) != null })
             .fetchSemanticsNodes().flatMap { it.config[androidx.compose.ui.semantics.SemanticsProperties.Text] }.joinToString(" | ").take(700)
-        throw AssertionError("Missing '$what'. On screen: $seen", error)
+        throw AssertionError("Missing '$what'. ${if (System.identityHashCode(compose.activity) == first) "Same activity" else "Android restarted the activity"}. On screen: $seen", error)
     }
 
     /** The reports follow the contacts and are composed only when they come near the screen. */

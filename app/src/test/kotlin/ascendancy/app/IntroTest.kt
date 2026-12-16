@@ -64,6 +64,11 @@ class IntroTest {
         compose.onNodeWithTag("new_campaign").performScrollTo().performClick()
         wait("recommended_JEDI_GENERAL")
         capture("71-einstieg")
+        // The prepared stories stay open when Android restarts the page, for example after turning the phone.
+        compose.onNodeWithTag("templates").performScrollTo().performClick(); wait("v1.COMMANDER")
+        compose.activityRule.scenario.recreate()
+        wait("v1.COMMANDER")
+        compose.onNodeWithText("Zurück").performScrollTo().performClick(); wait("recommended_JEDI_GENERAL")
         compose.onNodeWithTag("recommended_JEDI_GENERAL").performScrollTo().performClick()
         wait("origins_name_input")
         compose.onNodeWithTag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")
