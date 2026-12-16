@@ -1,5 +1,7 @@
 package ascendancy.app
 
+import ascendancy.model.EntityId
+import ascendancy.model.damage
 import ascendancy.model.stock
 import android.graphics.Bitmap
 import android.graphics.Canvas
