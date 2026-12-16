@@ -56,7 +56,12 @@ class FirstPlayableTest {
     }
     private fun press(tag: String) = press(hasTestTag(tag), tag)
     private fun text(label: String) = press(hasText(label) and hasClickAction(), label)
-    private fun nav(name: String) = press("nav_$name")
+    /** Files lie over the main areas. The way back leads out of them one by one. */
+    private fun nav(name: String) {
+        var depth = 0
+        while (compose.onAllNodesWithTag("nav_$name").fetchSemanticsNodes().isEmpty()) { check(depth++ < 6) { "no way back: ${seen()}" }; back() }
+        press("nav_$name")
+    }
     private fun back() { compose.onNodeWithContentDescription("Zurück").performClick(); compose.waitForIdle() }
 
     private fun begin(path: String) {
