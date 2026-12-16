@@ -102,6 +102,8 @@ fun RepublicApp(model: CampaignViewModel) {
     var detailStack by rememberSaveable(stateSaver = detailKeysSaver) { mutableStateOf(emptyList()) }
     val snackbar = remember { SnackbarHostState() }
     val stateHolder = rememberSaveableStateHolder()
+    // A file keeps its tab, filter and place while another one is open on top of it.
+    val fileHolder = rememberSaveableStateHolder()
     val haptic = LocalHapticFeedback.current
     val isCampaign = page == Page.CAMPAIGN && world != null
     val detail = detailStack.lastOrNull()?.let(Detail::from)
@@ -117,7 +119,9 @@ fun RepublicApp(model: CampaignViewModel) {
     }
 
     fun closeDetail() {
+        val closed = detailStack.lastOrNull()
         detailStack = detailStack.dropLast(1)
+        if (closed != null && closed !in detailStack) fileHolder.removeState(closed)
     }
 
     fun returnToMenu() {
@@ -237,7 +241,7 @@ fun RepublicApp(model: CampaignViewModel) {
                                 detail = detail,
                                 detailContent = {
                                     if (detail != null) {
-                                        key(detail.key) {
+                                        fileHolder.SaveableStateProvider(detail.key) {
                                             DetailContent(
                                                 world = snapshot,
                                                 detail = detail,
@@ -261,7 +265,7 @@ fun RepublicApp(model: CampaignViewModel) {
                                             openClock = { overlay = Overlay.CLOCK },
                                             closeSelection = { detailStack = emptyList() },
                                         )
-                                        Destination.MANAGE -> Manage(snapshot, wide, ::open)
+                                        Destination.MANAGE -> Manage(snapshot, model, ::open)
                                         Destination.HOLONET -> Contacts(snapshot, model, ::open)
                                         Destination.PROFILE -> Profile(
                                             world = snapshot,

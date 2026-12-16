@@ -1,0 +1,314 @@
+package ascendancy.app.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import ascendancy.app.CampaignViewModel
+import ascendancy.designsystem.*
+import ascendancy.model.*
+import ascendancy.simulation.*
+
+/** Search, filter, order and selection of one register. Kept when the player opens a file and comes back. */
+internal class RegisterState(what: String = "Verbände", query: String = "", filter: String = ALL, sort: String = "Name", chosen: List<String> = emptyList(), choosing: Boolean = false) {
+    var what by mutableStateOf(what)
+    var query by mutableStateOf(query)
+    var filter by mutableStateOf(filter)
+    var sort by mutableStateOf(sort)
+    var chosen by mutableStateOf(chosen)
+    var choosing by mutableStateOf(choosing)
+
+    fun toggle(id: String) { chosen = if (id in chosen) chosen - id else chosen + id }
+    fun stop() { chosen = emptyList(); choosing = false }
+
+    companion object {
+        const val ALL = "Alle"
+        val Saver = listSaver<RegisterState, String>(
+            save = { listOf(it.what, it.query, it.filter, it.sort, it.choosing.toString()) + it.chosen },
+            restore = { RegisterState(it[0], it[1], it[2], it[3], it.drop(5), it[4].toBoolean()) })
+    }
+}
+
+private val shipSorts = listOf("Name", "Klasse", "Zustand", "Vorrat", "Kampfkraft")
+private val shipFilters = listOf(RegisterState.ALL, "Einsatzbereit", "Beschädigt", "Vorrat knapp", "Unterwegs", "In Reparatur")
+
+internal fun WorldState.shipState(ship: Ship): Pair<String, androidx.compose.ui.graphics.Color> {
+    val fleet = fleet(ship.fleetId)
+    return when {
+        inBattle(fleet) -> "Im Gefecht" to Os.danger
+        inRepair(ship) -> "In Reparatur" to Os.action
+        fleet.voyage != null -> "Unterwegs" to Os.action
+        ship.condition < 70 || ship.systems.weapons < 60 || ship.systems.engines < 60 -> "Beschädigt" to Os.condition(minOf(ship.condition, ship.systems.weapons, ship.systems.engines))
+        ship.systems.supply < 40 -> "Vorrat knapp" to Os.warning
+        else -> "Einsatzbereit" to Os.good
+    }
+}
+
+internal fun WorldState.filterShips(ships: List<Ship>, state: RegisterState): List<Ship> {
+    val text = state.query.trim()
+    return ships.filter { ship -> text.isEmpty() || "${ship.name} ${hull(ship.hullId).name} ${fleet(ship.fleetId).name}".contains(text, true) }
+        .filter { ship -> when (state.filter) { RegisterState.ALL -> true; "Vorrat knapp" -> ship.systems.supply < 40; else -> shipState(ship).first == state.filter } }
+        .let { list -> when (state.sort) {
+            "Klasse" -> list.sortedWith(compareByDescending<Ship> { it.profile.strength }.thenBy { it.name })
+            "Zustand" -> list.sortedBy { it.condition }
+            "Vorrat" -> list.sortedBy { it.systems.supply }
+            "Kampfkraft" -> list.sortedByDescending { it.profile.strength * it.condition * it.systems.weapons }
+            else -> list.sortedBy { it.name }
+        } }
+}
+
+/** Tools, rows and the collective orders for a list of ships. Used by the register and by the file of a fleet. */
+internal fun LazyListScope.shipList(world: WorldState, ships: List<Ship>, state: RegisterState, model: CampaignViewModel, open: (Detail) -> Unit) {
+    val shown = world.filterShips(ships, state)
+    item(key = "ship_tools") { ShipTools(state) }
+    item(key = "ship_count") { ShipCount(world, shown, ships, state) }
+    if (state.choosing) item(key = "ship_care") { ShipCare(world, ships, state, model) }
+    if (shown.isEmpty()) item(key = "ship_none") { Caption(if (ships.isEmpty()) "Keine Schiffe verzeichnet." else "Kein Schiff passt zu Suche und Filter.") }
+    items(shown, key = { "ship_${it.id.value}" }) { ship -> ShipRow(world, ship, state, open) }
+}
+
+/** The same tools outside of a lazy list. */
+@Composable
+internal fun ShipTools(world: WorldState, ships: List<Ship>, state: RegisterState, model: CampaignViewModel) {
+    ShipTools(state)
+    ShipCount(world, world.filterShips(ships, state), ships, state)
+    if (state.choosing) ShipCare(world, ships, state, model)
+}
+
+@Composable
+private fun ShipTools(state: RegisterState) = ListTools(state.query, { state.query = it.take(40) }, "Name, Klasse oder Verband", shipFilters, state.filter, { state.filter = it }, shipSorts, state.sort, { state.sort = it })
+
+@Composable
+private fun ShipCount(world: WorldState, shown: List<Ship>, all: List<Ship>, state: RegisterState) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(if (state.choosing) "${state.chosen.size} ausgewählt" else if (shown.size == all.size) "${all.size} Schiffe" else "${shown.size} von ${all.size} Schiffen", Modifier.weight(1f).testTag("ship_count"), style = Os.title, color = Os.text)
+    if (state.choosing) TextButton({ state.chosen = if (state.chosen.size == shown.size) emptyList() else shown.map { it.id.value } }, Modifier.heightIn(min = Os.touch).testTag("ships_all")) { Text(if (state.chosen.size == shown.size) "Keine" else "Alle") }
+    if (all.any { world.canCommand(world.playerId, world.fleet(it.fleetId)) })
+        TextButton({ if (state.choosing) state.stop() else state.choosing = true }, Modifier.heightIn(min = Os.touch).testTag("ships_choose")) { Text(if (state.choosing) "Fertig" else "Auswählen") }
+}
+
+@Composable
+internal fun ShipRow(world: WorldState, ship: Ship, state: RegisterState, open: (Detail) -> Unit) {
+    val (word, tint) = world.shipState(ship)
+    val mine = world.canCommand(world.playerId, world.fleet(ship.fleetId))
+    OsRow(
+        ship.name, "${world.hull(ship.hullId).name} · ${world.fleet(ship.fleetId).name}\nHülle ${ship.condition} · Waffen ${ship.systems.weapons} · Vorrat ${ship.systems.supply}",
+        Modifier.testTag("ship_row_${ship.id.value}"), state = word, tint = tint, chosen = if (state.choosing && mine) ship.id.value in state.chosen else null,
+        onHold = if (mine) ({ state.choosing = true; state.toggle(ship.id.value) }) else null, lead = if (state.choosing) null else ({ ClassThumb(world.hull(ship.hullId).artwork) }),
+    ) { if (state.choosing && mine) state.toggle(ship.id.value) else open(Detail(DetailKind.SHIP, ship.id)) }
+}
+
+/** Collective orders. What cannot take part is named, and left out only after the player has seen it. */
+@Composable
+private fun ShipCare(world: WorldState, ships: List<Ship>, state: RegisterState, model: CampaignViewModel) {
+    var care by remember { mutableStateOf<Care?>(null) }
+    var transfer by remember { mutableStateOf(false) }
+    val chosen = ships.filter { it.id.value in state.chosen }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for ((label, kind) in listOf("Versorgen" to Care.SUPPLY, "Reparieren" to Care.REPAIR, "Besatzung" to Care.CREW))
+            PremiumFilterChip(label, false, { if (chosen.isNotEmpty()) care = kind }, Modifier.testTag("care_${kind.name}"))
+        PremiumFilterChip("Verlegen", false, { if (chosen.isNotEmpty()) transfer = true }, Modifier.testTag("care_MOVE"))
+    }
+    if (chosen.isEmpty()) Caption("Wähle Schiffe aus. Danach gilt ein Befehl für alle zugleich.")
+    care?.let { kind ->
+        fun needs(ship: Ship) = when (kind) { Care.SUPPLY -> ship.systems.supply < 100; Care.REPAIR -> ship.damage > 0; Care.CREW -> ship.missingCrew > 0 }
+        val single = chosen.associateWith { ship -> if (!needs(ship)) null else BulkRules.preview(world, BulkOrder.Maintenance(EntityId("cmd.preview"), world.playerId, setOf(ship.id), kind)) }
+        val fine = single.filterValues { it is Quote.Available }.keys
+        val order = BulkOrder.Maintenance(EntityId("cmd.preview"), world.playerId, fine.map { it.id }.toSet(), kind)
+        val quote = if (fine.isEmpty()) Quote.Blocked(Rejection.INVALID) else BulkRules.preview(world, order)
+        val plan = (quote as? Quote.Available)?.value
+        PremiumDecisionSheet("SAMMELBEFEHL", "${fine.size} ${if (fine.size == 1) "Schiff" else "Schiffe"} ${kind.label.lowercase()}", { care = null }, "Für alle anordnen",
+            { model.submitNaval({ care = null; state.stop() }) { id, actor -> order.copy(id = id, actor = actor) } }, plan != null && !model.busy,
+            (quote as? Quote.Blocked)?.let { if (fine.isEmpty()) "Keines der gewählten Schiffe braucht das oder kann es gerade erhalten." else rejectionText(it.reason) }) {
+            if (plan != null) {
+                Budget(world, plan.cost)
+                if (kind == Care.REPAIR) {
+                    FactLine("Werftplätze", "${plan.started} sofort, ${plan.queued} warten")
+                    plan.finish?.let { FactLine("Alle fertig", timestamp(it)) }
+                }
+            }
+            single.filterValues { it == null }.keys.let { if (it.isNotEmpty()) Caption("Nicht nötig bei: ${it.joinToString { s -> s.name }}") }
+            single.filterValues { it is Quote.Blocked }.forEach { (ship, why) -> Caption("${ship.name}: ${rejectionText((why as Quote.Blocked).reason)}", color = Os.warning) }
+        }
+    }
+    if (transfer) {
+        val source = chosen.map { it.fleetId }.distinct().singleOrNull()?.let(world::fleet)
+        val places = source?.let { from -> world.fleets.filter { it.id != from.id && it.systemId == from.systemId && world.canCommand(world.playerId, it) } }.orEmpty()
+        var target by remember { mutableStateOf(places.firstOrNull()?.id) }
+        val draft = source?.let { Reform(EntityId("cmd.preview"), world.playerId, it.id, ReformKind.TRANSFER, chosen.map { s -> s.id }.toSet(), target) }
+        val error = draft?.let { NavalRules.check(world, it) }
+        PremiumDecisionSheet("SAMMELBEFEHL", "${chosen.size} ${if (chosen.size == 1) "Schiff" else "Schiffe"} verlegen", { transfer = false }, "Verlegung anordnen",
+            { model.submitNaval({ transfer = false; state.stop() }) { id, actor -> draft!!.copy(id = id, actor = actor) } }, draft != null && target != null && error == null && !model.busy,
+            when { source == null -> "Die gewählten Schiffe gehören zu verschiedenen Verbänden. Wähle Schiffe aus einem Verband."; places.isEmpty() -> "Kein zweiter eigener Verband am selben Ort."; else -> error?.let(::rejectionText) }) {
+            places.forEach { fleet -> RepublicRow(fleet.name, "${fleet.tier.label} · ${world.shipsByFleet[fleet.id].orEmpty().size} Schiffe", onClick = { target = fleet.id }, trailing = { RadioButton(target == fleet.id, { target = fleet.id }) }) }
+            if (source != null) Caption("Kostenfrei. Beide Verbände müssen am selben Ort liegen, ${source.name} behält ${world.shipsByFleet[source.id].orEmpty().size - chosen.size} Schiffe.")
+        }
+    }
+}
+
+// ------------------------------------------------------------------ Flotten
+
+internal fun LazyListScope.fleetRegister(world: WorldState, state: RegisterState, model: CampaignViewModel, military: Boolean, open: (Detail) -> Unit) {
+    val all = world.rules.mode == GameMode.CREATIVE
+    val fleets = world.fleets.filter { all || it.factionId == world.player.factionId }.sortedWith(compareByDescending<Fleet> { world.canCommand(world.playerId, it) }.thenBy { it.name })
+    item(key = "fleet_what") {
+        Column(verticalArrangement = Arrangement.spacedBy(Os.s)) {
+            PremiumSegmentedControl(listOf("Verbände", "Schiffe", "Staffeln"), state.what, { it }, { state.what = it; state.query = ""; state.filter = RegisterState.ALL; state.stop() })
+            if (!military) Caption("Du hast keine Befehlsgewalt über diese Einheiten. Akten und offene Stellen kannst du einsehen.")
+        }
+    }
+    when (state.what) {
+        "Schiffe" -> shipList(world, world.ships.filter { ship -> fleets.any { it.id == ship.fleetId } }, state, model, open)
+        "Staffeln" -> {
+            val wings = world.squadrons.filter { all || it.factionId == world.player.factionId }
+            val text = state.query.trim()
+            val shown = wings.filter { text.isEmpty() || "${it.name} ${it.spec.name} ${it.spec.role}".contains(text, true) }
+                .filter { when (state.filter) { "An Bord" -> it.carrierShipId != null; "Basisreserve" -> it.carrierShipId == null; "Unvollständig" -> it.strength < it.maxStrength; else -> true } }.sortedBy { it.name }
+            item(key = "wing_tools") { ListTools(state.query, { state.query = it.take(40) }, "Staffel oder Typ", listOf(RegisterState.ALL, "An Bord", "Basisreserve", "Unvollständig"), state.filter, { state.filter = it }) }
+            item(key = "wing_count") { Text(if (shown.size == wings.size) "${wings.size} Staffeln" else "${shown.size} von ${wings.size} Staffeln", style = Os.title, color = Os.text) }
+            if (wings.isEmpty()) item(key = "wing_none") { Caption("Noch keine Staffeln. Werften fertigen sie im Register Staffeln.") }
+            items(shown, key = { it.id.value }) { wing ->
+                val carrier = wing.carrierShipId?.let { id -> world.ships.find { it.id == id } }
+                OsRow(wing.name, "${wing.spec.name} · ${wing.spec.role}\n${carrier?.let { "An Bord ${it.name}" } ?: "Basisreserve ${world.system(wing.systemId).name}"}", Modifier.testTag("wing_${wing.id.value}"),
+                    value = "${wing.strength}/${wing.maxStrength}", state = "${wing.readiness} % bereit", tint = Os.condition(wing.readiness), lead = { ClassThumb(wing.spec.artwork, craft = true) }) {
+                    if (carrier != null) open(Detail(DetailKind.SHIP, carrier.id)) else open(Detail(DetailKind.SYSTEM, wing.systemId)) }
+            }
+        }
+        else -> {
+            if (fleets.size > 4) item(key = "fleet_tools") { ListTools(state.query, { state.query = it.take(40) }, "Verband oder Ort", emptyList(), "", {}) }
+            val shown = fleets.filter { state.query.isBlank() || "${it.name} ${world.location(it)}".contains(state.query.trim(), true) }
+            if (shown.isEmpty()) item(key = "fleet_none") { Caption(if (fleets.isEmpty()) "Es sind keine Flotten registriert." else "Kein Verband passt zur Suche.") }
+            items(shown, key = { it.id.value }) { fleet -> FleetRow(world, fleet, open) }
+        }
+    }
+}
+
+@Composable
+internal fun FleetRow(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
+    val quick = LocalQuickActionOpener.current
+    val ships = world.shipsByFleet[fleet.id].orEmpty()
+    val hull = world.flagshipHull(fleet)
+    val fighting = world.inBattle(fleet)
+    val mission = world.missions.lastOrNull { it.fleetId == fleet.id && it.status == MissionStatus.ACTIVE }
+    val supply = ships.minOfOrNull { it.systems.supply } ?: 0
+    OsRow(
+        fleet.name, "${ships.size} ${if (ships.size == 1) "Schiff" else "Schiffe"} · ${world.location(fleet)}\n" + (mission?.let { "${it.kind.label} ${world.system(it.targetSystemId).name}" } ?: if (fighting) "Im Gefecht" else "Kein Einsatzbefehl") + if (supply < 40 && ships.isNotEmpty()) " · Vorrat knapp" else "",
+        Modifier.testTag("fleet_card_${fleet.id.value}"), value = if (ships.isEmpty()) "leer" else "${ships.sumOf { it.readiness } / ships.size} %",
+        state = when { fighting -> "Gefecht"; fleet.voyage != null -> "unterwegs"; else -> "bereit" }, tint = if (fighting) Os.danger else if (fleet.voyage != null) Os.action else Os.quiet,
+        onHold = { quick(QuickTarget.FleetTarget(fleet.id)) }, lead = { ClassThumb(hull?.artwork) },
+    ) { open(Detail(DetailKind.FLEET, fleet.id)) }
+}
+
+// ------------------------------------------------------------------ Truppen
+
+internal fun LazyListScope.troopRegister(world: WorldState, state: RegisterState, open: (Detail) -> Unit) {
+    val mine = world.player.factionId
+    val all = world.groundFormations.filter { world.rules.mode == GameMode.CREATIVE || it.factionId == mine }
+    fun work(f: GroundFormation) = when {
+        world.activeGroundOpFor(f.id) != null -> "Einsatz"
+        world.trainingOrders.any { it.targetFormationId == f.id && it.status in setOf(OrderStatus.ACTIVE, OrderStatus.QUEUED) } -> "Ausbildung"
+        f.embarkedFleetId != null -> "Eingeschifft"
+        else -> "Reserve"
+    }
+    val text = state.query.trim()
+    val shown = all.filter { f -> text.isEmpty() || "${f.name} ${f.tier.label} ${world.system(f.systemId).name}".contains(text, true) }
+        .filter { state.filter == RegisterState.ALL || work(it) == state.filter }
+        .sortedWith(compareByDescending<GroundFormation> { world.canCommandGround(world.playerId, it) }.thenBy { it.tier.ordinal }.thenBy { it.name })
+    item(key = "troop_figures") {
+        KeyFigures(listOf(
+            Triple("Soldaten", number(all.sumOf { it.manpower.toLong() }), Os.text),
+            Triple("verwundet", number(all.sumOf { it.wounded.toLong() }), if (all.any { it.wounded > 0 }) Os.warning else Os.text),
+            Triple("in Ausbildung", number(world.trainingOrders.filter { it.factionId == mine && it.status in setOf(OrderStatus.ACTIVE, OrderStatus.QUEUED) }.sumOf { (GroundUnitCatalog.specs[it.unitTypeId]?.manpower ?: 0).toLong() }), Os.text)))
+    }
+    item(key = "troop_tools") { ListTools(state.query, { state.query = it.take(40) }, "Verband oder Ort", listOf(RegisterState.ALL, "Einsatz", "Eingeschifft", "Ausbildung", "Reserve"), state.filter, { state.filter = it }) }
+    if (shown.isEmpty()) item(key = "troop_none") { Caption(if (all.isEmpty()) "Im aktuellen Spielstand sind keine Bodentruppen verzeichnet." else "Kein Verband passt zu Suche und Filter.") }
+    items(shown, key = { it.id.value }) { f ->
+        val task = work(f)
+        val coming = world.trainingOrders.filter { it.targetFormationId == f.id && it.status in setOf(OrderStatus.ACTIVE, OrderStatus.QUEUED) }.sumOf { GroundUnitCatalog.specs[it.unitTypeId]?.manpower ?: 0 }
+        val place = f.embarkedFleetId?.let { world.fleetsById[it]?.name } ?: world.system(f.systemId).name
+        OsRow(f.name, "${f.tier.label} · $place · ${f.commanderId?.let { world.peopleById[it]?.name } ?: "Kommando frei"}\nMoral ${f.morale} · Vorrat ${f.supply}" + (if (f.wounded > 0) " · ${number(f.wounded.toLong())} verwundet" else "") + if (coming > 0) " · +${number(coming.toLong())} Zugang" else "",
+            Modifier.testTag("formation_${f.id.value}"), value = "${number((f.manpower - f.wounded).coerceAtLeast(0).toLong())} von ${number(f.manpower.toLong())}", state = "$task · ${f.readiness} %", tint = Os.condition(f.readiness),
+            lead = { f.leadUnitArtwork?.let { UnitThumb(it, f.name) } ?: FactionEmblem(world.factions.first { x -> x.id == f.factionId }.allegiance, size = 38) }) { open(Detail(DetailKind.FORMATION, f.id)) }
+    }
+    val schools = world.facilities.filter { it.kind in setOf(FacilityKind.ACADEMY, FacilityKind.FOUNDRY) && (world.rules.mode == GameMode.CREATIVE || world.organizationsById[it.organizationId]?.factionId == mine) }
+    if (schools.isNotEmpty()) {
+        item(key = "school_head") { OsSection("Ausbildung") }
+        items(schools, key = { it.id.value }) { SchoolRow(world, it, open) }
+    }
+}
+
+@Composable
+private fun UnitThumb(art: AssetId, name: String) {
+    val found = ascendancy.app.art.currentArtCatalog().resolveUnit(art, variant = "thumbnail")
+    if (found == null) ClassThumb(null) else androidx.compose.foundation.layout.Box(Modifier.size(64.dp, 42.dp)) { ascendancy.app.art.Artwork(found.id, Modifier.fillMaxSize(), variant = found.variant, description = name) }
+}
+
+@Composable
+private fun SchoolRow(world: WorldState, facility: Facility, open: (Detail) -> Unit) {
+    val jobs = world.trainingOrders.filter { it.facilityId == facility.id }
+    val busy = jobs.count { it.status == OrderStatus.ACTIVE }
+    val free = (facility.slots - busy).coerceAtLeast(0)
+    OsRow(facility.name, "${facility.kind.label} · ${world.system(facility.systemId).name}\n" + (jobs.filter { it.status == OrderStatus.ACTIVE }.minByOrNull { it.readyHour }?.let { "Nächster Abschluss ${timestamp(it.readyHour)}" } ?: "Keine Ausbildung im Gang"),
+        Modifier.testTag("school_${facility.id.value}"), value = "$free frei", state = "${jobs.count { it.status == OrderStatus.QUEUED }} warten", tint = Os.quiet,
+        lead = world.organizationsById[facility.organizationId]?.let { { OrganizationEmblem(it, world, size = 40) } }) { open(Detail(DetailKind.TRAINING, facility.id)) }
+}
+
+// ------------------------------------------------------------------ Produktion
+
+internal fun LazyListScope.productionRegister(world: WorldState, open: (Detail) -> Unit) {
+    val all = world.rules.mode == GameMode.CREATIVE
+    val yards = world.shipyards.filter { all || it.factionId == world.player.factionId }.sortedByDescending { world.canCommission(world.playerId, it) }
+    val active = yards.flatMap { world.activeOrdersAt(it.id) }
+    val queued = yards.flatMap { world.queuedOrdersAt(it.id) }
+    item(key = "yard_total") {
+        KeyFigures(listOf(
+            Triple("Werftplätze frei", "${yards.sumOf { (it.slots - world.activeOrdersAt(it.id).size).coerceAtLeast(0) }} von ${yards.sumOf { it.slots }}", Os.text),
+            Triple("in Arbeit", "${active.size}", Os.text), Triple("wartend", "${queued.size}", Os.text)))
+    }
+    if (yards.none { world.canCommission(world.playerId, it) }) item(key = "yard_no") { Caption("Bauaufträge darf nur ein Amt mit Werftfreigabe erteilen. Die Akten kannst du einsehen.") }
+    item(key = "yard_head") { OsSection("Werften") }
+    if (yards.isEmpty()) item(key = "yard_none") { Caption("Es sind keine Werften registriert.") }
+    items(yards, key = { it.id.value }) { yard ->
+        val jobs = world.activeOrdersAt(yard.id)
+        val next = jobs.minByOrNull { it.readyHour }
+        OsRow(yard.name, world.system(yard.systemId).name + "\n" + (next?.let { "${shipyardOrderDisplay(world, it).name} bis ${timestamp(it.readyHour)}" } ?: "Kein Auftrag in Arbeit"), Modifier.testTag("yard_${yard.id.value}"),
+            value = "${(yard.slots - jobs.size).coerceAtLeast(0)} frei", state = "${world.queuedOrdersAt(yard.id).size} warten", lead = { ClassThumb(next?.let { shipyardOrderDisplay(world, it).artwork }, craft = next?.squadronClassId != null) }) { open(Detail(DetailKind.YARD, yard.id)) }
+    }
+    val schools = world.facilities.filter { it.kind in setOf(FacilityKind.ACADEMY, FacilityKind.FOUNDRY) && (all || world.organizationsById[it.organizationId]?.factionId == world.player.factionId) }
+    if (schools.isNotEmpty()) {
+        item(key = "school_head") { OsSection("Ausbildungsanlagen") }
+        items(schools, key = { it.id.value }) { SchoolRow(world, it, open) }
+    }
+    item(key = "yard_account") { BalanceStrip(world.account.balance, showDailyAllocation = true) { open(Detail(DetailKind.LEDGER)) } }
+}
+
+// ------------------------------------------------------------------ Operationen
+
+internal fun LazyListScope.operationsRegister(world: WorldState, open: (Detail) -> Unit) {
+    val missions = world.missions.filter { it.status == MissionStatus.ACTIVE && world.fleetsById[it.fleetId]?.factionId == world.player.factionId }
+    if (world.battles.isNotEmpty() || world.groundOperations.isNotEmpty() || missions.isNotEmpty()) {
+        item(key = "op_head") { OsSection("Laufend") }
+        items(world.battles, key = { it.id.value }) { battle ->
+            OsRow("Raumgefecht über ${world.system(battle.systemId).name}", "${battle.phase.label} · nächste Phase in ${duration(battle.nextPhaseHour - world.hour)}", Modifier.testTag("battle_${battle.id.value}"),
+                state = if (world.tactical?.battleId == battle.id) "von dir geführt" else "Stab führt", tint = Os.danger, lead = { Icon(Glyphs.Crosshair, null, tint = Os.danger) }) { open(Detail(DetailKind.BATTLE, battle.id)) } }
+        items(world.groundOperations, key = { it.id.value }) { op ->
+            OsRow("Bodenoperation auf ${world.system(op.systemId).name}", "${op.phase.label} · nächste Phase in ${duration(op.nextPhaseHour - world.hour)}", lead = { Icon(Glyphs.Flag, null, tint = Os.warning) }) { open(Detail(DetailKind.GROUND_OP, op.id)) } }
+        items(missions, key = { it.id.value }) { mission ->
+            val fleet = world.fleet(mission.fleetId)
+            OsRow("${mission.kind.label} · ${world.system(mission.targetSystemId).name}", fleet.name + (fleet.voyage?.let { " · Ankunft ${timestamp(it.arrivalHour)}" } ?: " · vor Ort"), lead = { Icon(Glyphs.AltRoute, null, tint = Os.action) }) { open(Detail(DetailKind.FLEET, fleet.id)) } }
+    }
+    val reports = world.battleReports.map { Triple(it.endHour, it.id, it) } .sortedByDescending { it.first }
+    item(key = "report_head") { OsSection("Berichte", note = "${world.battleReports.size + world.groundReports.size}") }
+    if (reports.isEmpty() && world.groundReports.isEmpty()) item(key = "report_none") { Caption("Noch keine Gefechte. Sobald Flotten angreifen oder Truppen landen, stehen die Berichte hier dauerhaft.") }
+    items(reports, key = { it.second.value }) { (hour, id, report) ->
+        val won = report.victorFactionId == world.player.factionId
+        OsRow("Raumschlacht über ${world.system(report.systemId).name}", "${galacticDate(hour)} · ${report.attackerShipsBefore + report.defenderShipsBefore} Schiffe", Modifier.testTag("report_${id.value}"),
+            state = if (won) "Sieg" else if (report.victorFactionId == null) "Offen" else "Verloren", tint = if (won) Os.good else Os.warning, lead = { Icon(Glyphs.Shield, null, tint = Os.quiet) }) { open(Detail(DetailKind.BATTLE, id)) } }
+    items(world.groundReports.asReversed(), key = { it.id.value }) { report ->
+        OsRow("Bodenoperation auf ${world.system(report.systemId).name}", report.summary, lead = { Icon(Glyphs.Flag, null, tint = Os.quiet) }) { open(Detail(DetailKind.GROUND_OP, report.id)) } }
+}

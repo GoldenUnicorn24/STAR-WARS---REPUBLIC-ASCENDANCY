@@ -645,34 +645,18 @@ internal fun TrainingFacilityFile(
 
     val spec = chosenUnit
     if (spec != null) {
-        var targetId by remember(spec.id) { mutableStateOf(factionFormations.firstOrNull()?.id) }
-        val quote = targetId?.let { MilitaryRules.trainGroundUnit(world, world.playerId, facility.id, spec.id, it) }
-            ?: Quote.Blocked(Rejection.INVALID)
-        PremiumDecisionSheet(
-            eyebrow = facility.name.uppercase(),
-            title = "${spec.name} ausbilden",
-            onDismiss = { chosenUnit = null },
-            confirmLabel = "Auftrag erteilen",
-            confirmIcon = Glyphs.Shield,
-            confirmEnabled = quote is Quote.Available && !model.busy,
-            confirmDisabledReason = (quote as? Quote.Blocked)?.let { rejectionText(it.reason) },
-            onConfirm = {
-                val tid = targetId ?: return@PremiumDecisionSheet
-                model.submitNaval({ chosenUnit = null }) { id, actor ->
-                    MilitaryOrder.TrainGroundUnit(id, actor, facility.id, spec.id, tid)
-                }
-            },
-        ) {
-            Caption("${spec.role} · Personal +${spec.manpower} · Dauer ${duration(spec.trainingHours.toLong())}")
-            Caption("Kosten: ${spec.cost.label()} · Epoche: ${spec.eraLabel}")
+        // The own unit first. Others are possible targets as well, if the mandate covers them.
+        val choices = factionFormations.sortedByDescending { world.canCommandGround(world.playerId, it) }
+        var targetId by remember(spec.id) { mutableStateOf(choices.firstOrNull()?.id) }
+        val target = targetId
+        if (target == null) { Caption("Es gibt keinen Verband, der die Einheit aufnehmen kann.", color = Republic.Amber); return }
+        SeriesSheet(world, model, facility.name.uppercase(), "${spec.name} ausbilden", "Auftrag erteilen", spec.cost, { chosenUnit = null },
+            { id, actor, count -> BulkOrder.Troops(id, actor, facility.id, spec.id, target, count) }) {
+            Caption("${spec.role} · ${number(spec.manpower.toLong())} Personal je Einheit · Ausbildung ${duration(spec.trainingHours.toLong())} · ${spec.eraLabel}")
             Eyebrow("ZIELVERBAND", Republic.Muted)
-            factionFormations.forEach { f ->
-                RepublicRow(
-                    title = f.name,
-                    subtitle = "${f.tier.label} · ${world.system(f.systemId).name}",
-                    onClick = { targetId = f.id },
-                    trailing = { RadioButton(selected = targetId == f.id, onClick = { targetId = f.id }) },
-                )
+            choices.forEach { f ->
+                RepublicRow(f.name, "${f.tier.label} · ${f.embarkedFleetId?.let { world.fleetsById[it]?.name } ?: world.system(f.systemId).name} · ${number(f.manpower.toLong())} Personal",
+                    onClick = { targetId = f.id }, trailing = { RadioButton(selected = targetId == f.id, onClick = { targetId = f.id }) })
             }
         }
     }

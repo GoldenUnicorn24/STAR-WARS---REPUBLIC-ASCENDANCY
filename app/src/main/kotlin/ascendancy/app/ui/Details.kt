@@ -294,7 +294,7 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
     }
     StrategicMissionControl(world, fleet, model)
     if (canMove && transit == null && activeBattle == null) FormationActions(world, fleet, model, close)
-    SegmentedTabs(listOf("Übersicht", "Schiffe", "Verlauf"), tab, onSelect = { tab = it })
+    SubNavigation(listOf("Übersicht", "Schiffe", "Verlauf"), tab, { tab = it })
 
     when (tab) {
         "Verlauf" -> {
@@ -324,67 +324,37 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
                     )
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ships.forEach { ship ->
-                    RepublicHairline()
-                    val hull = world.hull(ship.hullId)
-                    val officer = world.people.find { it.id == ship.commanderId }
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth().testTag("fleet_ship_${ship.id.value}")
-                            .clip(Republic.Corner)
-                            .combinedClickable(
-                                onClick = { open(Detail(DetailKind.SHIP, ship.id)) },
-                                onLongClick = { openQuick(QuickTarget.ShipTarget(ship.id)) },
-                            ),
-                        shape = Republic.Corner,
-                        color = Color.Transparent,
-                    ) {
-                        Row(
-                            Modifier.padding(vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (hasArtwork(hull.artwork, variant = "thumbnail")) {
-                                Box(
-                                    Modifier
-                                        .size(96.dp, 54.dp)
-                                        .clip(Republic.SmallCorner),
-                                ) {
-                                    Artwork(hull.artwork, Modifier.fillMaxSize(), variant = "thumbnail")
-                                }
-                            } else {
-                                Box(
-                                    Modifier.size(54.dp).clip(Republic.SmallCorner).background(Republic.Raised),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(Glyphs.Ship, null, Modifier.size(22.dp), tint = Republic.Blue)
-                                }
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(ship.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-                                Text(
-                                    "${hull.name} · ${officer?.name ?: "Kein Kommandant"}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Republic.Muted,
-                                )
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    RepublicProgressBar(
-                                        ship.condition / 100f,
-                                        modifier = Modifier.weight(1f),
-                                        color = conditionColor(ship.condition),
-                                        height = 5.dp,
-                                    )
-                                    Text("${ship.condition} %", style = MaterialTheme.typography.labelSmall, color = conditionColor(ship.condition))
-                                }
-                            }
-                            RowArrow()
-                        }
-                    }
-                }
-            }
+            if (tab == "Übersicht") Column {
+                // The whole list with search and collective orders is one tab further.
+                ships.sortedByDescending { it.profile.strength }.take(6).forEach { ship -> FleetShip(world, ship, null, open) }
+                if (ships.size > 6) TextButton({ tab = "Schiffe" }, Modifier.heightIn(min = Os.touch)) { Text("Alle ${ships.size} Schiffe") }
+            } else FleetShips(world, ships, model, open)
         }
     }
+}
+
+@Composable
+private fun FleetShip(world: WorldState, ship: Ship, state: RegisterState?, open: (Detail) -> Unit) {
+    val quick = LocalQuickActionOpener.current
+    val (word, tint) = world.shipState(ship)
+    val officer = world.peopleById[ship.commanderId]
+    OsRow(ship.name, "${world.hull(ship.hullId).name} · ${officer?.name ?: "Kein Kommandant"}\nHülle ${ship.condition} · Waffen ${ship.systems.weapons} · Vorrat ${ship.systems.supply}",
+        Modifier.testTag("fleet_ship_${ship.id.value}"), state = word, tint = tint, chosen = if (state?.choosing == true) ship.id.value in state.chosen else null,
+        onHold = { if (state != null) { state.choosing = true; state.toggle(ship.id.value) } else quick(QuickTarget.ShipTarget(ship.id)) },
+        lead = if (state?.choosing == true) null else ({ ClassThumb(world.hull(ship.hullId).artwork) })) {
+        if (state?.choosing == true) state.toggle(ship.id.value) else open(Detail(DetailKind.SHIP, ship.id)) }
+}
+
+/** All ships of the fleet. Built in steps, so that a hundred ships do not slow down the file. */
+@Composable
+private fun FleetShips(world: WorldState, ships: List<Ship>, model: CampaignViewModel, open: (Detail) -> Unit) {
+    val state = rememberSaveable(saver = RegisterState.Saver) { RegisterState(sort = "Klasse") }
+    var limit by rememberSaveable { mutableIntStateOf(30) }
+    ShipTools(world, ships, state, model)
+    val shown = world.filterShips(ships, state)
+    if (shown.isEmpty()) Caption(if (ships.isEmpty()) "Dieser Verband hat keine Schiffe." else "Kein Schiff passt zu Suche und Filter.")
+    Column { shown.take(limit).forEach { FleetShip(world, it, state, open) } }
+    if (shown.size > limit) TextButton({ limit += 30 }, Modifier.heightIn(min = Os.touch).testTag("ships_more")) { Text("Weitere ${minOf(30, shown.size - limit)} von ${shown.size - limit} anzeigen") }
 }
 
 @Composable
@@ -419,21 +389,16 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit, mode
         DetailHeading("${hull.name.uppercase()}-KLASSE", ship.name, hull.specification)
     }
 
-    // Core simulated ship metrics
-    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow("RUMPFINTEGRITÄT", conditionColor(ship.condition))
-            Text(
-                "${ship.condition} %",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = conditionColor(ship.condition),
-            )
-        }
-        RepublicProgressBar(ship.condition / 100f, color = conditionColor(ship.condition), height = 8.dp)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ResourceMetric(world.location(fleet), "Standort", Modifier.weight(1.1f), Glyphs.Public, Republic.Blue)
-            ResourceMetric("Tag ${ship.commissionedHour / 24 + 1}", "In Dienst seit", Modifier.weight(0.95f), Glyphs.Clock, Republic.Muted)
-        }
+    KeyFigures(listOf(
+        Triple("Hülle", "${ship.condition} %", Os.condition(ship.condition)),
+        Triple("Schilde", "${ship.systems.shields} %", Os.condition(ship.systems.shields)),
+        Triple("Waffen", "${ship.systems.weapons} %", Os.condition(ship.systems.weapons)),
+        Triple("Vorrat", "${ship.systems.supply} %", Os.condition(ship.systems.supply)),
+    ), Modifier.testTag("ship_figures"))
+    Column {
+        FactLine("Standort", world.location(fleet))
+        FactLine("Auftrag", world.missions.lastOrNull { it.fleetId == fleet.id && it.status == MissionStatus.ACTIVE }?.let { "${it.kind.label} ${world.system(it.targetSystemId).name}" } ?: "kein Einsatzbefehl")
+        FactLine("Besatzung", "${number(ship.systems.crew.toLong())} von ${number(ship.profile.crew.toLong())}", tint = if (ship.missingCrew > 0) Os.warning else Os.text)
     }
 
     PremiumPrimaryButton(
@@ -450,9 +415,10 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit, mode
     )
 
     ShipMaintenance(world, ship, model)
-    SegmentedTabs(listOf("Übersicht", "Details", "Verlauf"), tab, onSelect = { tab = it })
+    SubNavigation(listOf("Übersicht", "Bewaffnung", "Details", "Verlauf"), tab, { tab = it })
 
     when (tab) {
+        "Bewaffnung" -> ShipArmament(world, ship)
         "Übersicht" -> {
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
                 RepublicRow(
@@ -484,45 +450,6 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit, mode
             }
 
             SquadronRosterSection(world, ship, model)
-
-            // Orthographic tactical blueprint preview when tactical sprite exists
-            if (hasArtwork(hull.artwork, variant = "tactical")) {
-                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Eyebrow("TAKTISCHE DRAUFSICHT", Republic.Blue)
-                        Text("2D-Schlacht-Asset", style = MaterialTheme.typography.labelSmall, color = Republic.Subtle)
-                    }
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(176.dp)
-                            .clip(Republic.SmallCorner)
-                            .background(Republic.Oled)
-                            .border(0.75.dp, Republic.Hairline, Republic.SmallCorner),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Canvas(Modifier.matchParentSize()) {
-                            val step = 28.dp.toPx()
-                            var x = step
-                            while (x < size.width) {
-                                drawLine(Republic.Hairline.copy(alpha = 0.45f), Offset(x, 0f), Offset(x, size.height), 0.75f)
-                                x += step
-                            }
-                            var y = step
-                            while (y < size.height) {
-                                drawLine(Republic.Hairline.copy(alpha = 0.45f), Offset(0f, y), Offset(size.width, y), 0.75f)
-                                y += step
-                            }
-                        }
-                        Artwork(
-                            id = hull.artwork,
-                            modifier = Modifier.fillMaxHeight().padding(14.dp),
-                            variant = "tactical",
-                            contentScale = ContentScale.Fit,
-                        )
-                    }
-                }
-            }
         }
 
         "Details" -> {
@@ -925,335 +852,6 @@ private fun SystemFile(world: WorldState, system: StarSystem, model: CampaignVie
             }
         }
     }
-}
-
-@Composable
-private fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignViewModel, open: (Detail) -> Unit) {
-    val activeOrders = world.activeOrdersAt(yard.id)
-    val queuedOrders = world.queuedOrdersAt(yard.id)
-    val totalOrders = activeOrders.size + queuedOrders.size
-    val supervisor = world.people.first { it.id == yard.supervisorId }
-    val yardArt = AssetId(yard.systemId.value)
-    val catalog = ascendancy.app.art.currentArtCatalog()
-    var quickOrderHull by remember { mutableStateOf<Hull?>(null) }
-    var quickOrderCraft by remember { mutableStateOf<SquadronSpec?>(null) }
-    var cancelTarget by remember { mutableStateOf<BuildOrder?>(null) }
-    var catalogTab by rememberSaveable(yard.id.value) { mutableStateOf("Schiffe") }
-    var filterQuery by rememberSaveable(yard.id.value) { mutableStateOf("") }
-
-    val badgeText = when {
-        totalOrders == 0 -> "Werftplatz frei"
-        activeOrders.any { it.repairOf != null } -> "Reparatur läuft"
-        else -> "Fertigung läuft · ${activeOrders.size}/${yard.slots}"
-    }
-    val badgeColor = if (activeOrders.size < yard.slots) Republic.Mint else Republic.Blue
-
-    if (hasArtwork(yardArt)) {
-        HeroArtworkBanner(
-            assetId = yardArt,
-            eyebrow = "ORBITALE FERTIGUNG · ${yard.slots} PLÄTZE",
-            title = yard.name,
-            subtitle = "Werftleitung · ${supervisor.name}",
-            badge = { StatusBadge(text = badgeText, color = badgeColor) },
-        )
-    } else {
-        DetailHeading("FERTIGUNG", yard.name, "Werftleitung · ${supervisor.name}")
-        StatusBadge(badgeText, badgeColor)
-    }
-
-    BalanceStrip(world.account.balance) { open(Detail(DetailKind.LEDGER)) }
-
-    if (activeOrders.isNotEmpty() || queuedOrders.isNotEmpty()) {
-        RepublicSectionHeader("Werftbelegung & Warteschlange", "${activeOrders.size}/${yard.slots} AKTIV · ${queuedOrders.size} WARTEND")
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            (activeOrders + queuedOrders).forEach { order ->
-                val craftSpec = order.squadronClassId?.let { SquadronCatalog.specs[it] }
-                val display = shipyardOrderDisplay(world, order)
-                val title = if (craftSpec != null) display.name else "${display.name}-Klasse"
-                val artId = display.artwork ?: world.hull(order.hullId).artwork
-                val isActive = order.status == OrderStatus.ACTIVE
-                val progress = if (isActive) {
-                    ((world.hour - order.startHour).toFloat() / (order.readyHour - order.startHour).coerceAtLeast(1L)).coerceIn(0f, 1f)
-                } else 0f
-                RepublicPanel(Modifier.fillMaxWidth(), color = if (isActive) Republic.Raised else Republic.Base) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Eyebrow(
-                            when {
-                                !isActive -> "WARTESCHLANGE · PRIO ${order.priority}"
-                                order.repairOf != null -> "REPARATUR"
-                                craftSpec != null -> "STAFFELFERTIGUNG"
-                                else -> "AKTIVER BAUAUFTRAG"
-                            },
-                            if (isActive) Republic.Blue else Republic.Muted,
-                        )
-                        Text(
-                            if (isActive) "${(progress * 100).toInt()} %" else duration(order.totalHours.toLong()),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = if (isActive) Republic.Blue else Republic.Muted,
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (hasArtwork(artId, variant = "thumbnail")) {
-                            Box(Modifier.size(86.dp, 48.dp).clip(Republic.SmallCorner)) {
-                                Artwork(artId, Modifier.fillMaxSize(), variant = "thumbnail")
-                            }
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(title, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-                            Caption(
-                                if (isActive) "Fertig in ${duration(order.readyHour - world.hour)} (${timestamp(order.readyHour)})"
-                                else "Wartet auf freien Werftplatz · ${order.paid.label()}",
-                            )
-                        }
-                    }
-                    if (isActive) RepublicProgressBar(progress, color = Republic.Blue, height = 6.dp)
-                    if (world.canCommission(world.playerId, yard)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (!isActive) {
-                                PremiumTertiaryButton(
-                                    label = "Priorität +10",
-                                    onClick = {
-                                        model.submitNaval({}) { id, actor ->
-                                            Order.PrioritizeBuild(id, actor, order.id, (order.priority + 10).coerceAtMost(100))
-                                        }
-                                    },
-                                    color = Republic.Blue,
-                                )
-                            }
-                            PremiumTertiaryButton(
-                                label = "Stornieren",
-                                onClick = { cancelTarget = order },
-                                color = Republic.Amber,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    SegmentedTabs(listOf("Schiffe", "Staffeln"), catalogTab, onSelect = { catalogTab = it })
-
-    if (catalogTab == "Schiffe") {
-        PremiumTextField(
-            value = filterQuery,
-            onValueChange = { filterQuery = it.take(40) },
-            placeholder = "Schiffsklasse oder Rolle filtern",
-            leadingIcon = Glyphs.Search,
-        )
-        val hulls = NavalCatalog.filter(world, yard, query = filterQuery, onlyPermitted = true)
-        RepublicSectionHeader("Schiffskatalog", "${hulls.size} FREIGEGEBENE BAUPLÄNE")
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (hull in hulls) {
-                val quote = Rules.commission(world, world.playerId, yard.id, hull.id)
-                val affordable = world.account.balance.covers(hull.cost)
-                Surface(
-                    onClick = { open(Detail(DetailKind.BUILD, yard.id, hull.id)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = Republic.Corner,
-                    color = Republic.Base,
-                    border = BorderStroke(0.75.dp, if (quote is Quote.Available) Republic.Line else Republic.Hairline),
-                ) {
-                    Column {
-                        if (hasArtwork(hull.artwork, variant = "hero")) {
-                            Box(Modifier.fillMaxWidth().height(138.dp).background(Republic.Oled)) {
-                                Artwork(hull.artwork, Modifier.fillMaxSize())
-                                Box(
-                                    Modifier.matchParentSize().background(
-                                        Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color.Transparent, 1f to Republic.Base),
-                                    ),
-                                )
-                                Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) {
-                                    StatusBadge(
-                                        text = when {
-                                            totalOrders >= yard.maxQueue -> "Warteschlange voll"
-                                            quote is Quote.Available && quote.value.queued -> "Warteschlange"
-                                            affordable -> "Verfügbar"
-                                            else -> "Budget fehlt"
-                                        },
-                                        color = when {
-                                            totalOrders >= yard.maxQueue -> Republic.Muted
-                                            quote is Quote.Available && quote.value.queued -> Republic.Blue
-                                            affordable -> Republic.Mint
-                                            else -> Republic.Amber
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(hull.name, style = MaterialTheme.typography.headlineSmall, color = Republic.Paper)
-                                    Caption(hull.specification)
-                                }
-                                PremiumActionButton(
-                                    label = "Bestellen",
-                                    icon = Glyphs.Construction,
-                                    accent = if (quote is Quote.Available) Republic.Mint else Republic.Muted,
-                                    onClick = { quickOrderHull = hull },
-                                    modifier = Modifier.testTag("quick_order_${hull.id.value}"),
-                                )
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                CostPill("${number(hull.cost.credits)} Cr", world.account.balance.credits >= hull.cost.credits)
-                                CostPill("${number(hull.cost.alloy)} Leg.", world.account.balance.alloy >= hull.cost.alloy)
-                                CostPill(duration(hull.buildHours.toLong()), true)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    } else {
-        val yardAllegiance = world.factions.firstOrNull { it.id == yard.factionId }?.allegiance
-        val crafts = SquadronCatalog.specs.values.filter {
-            world.rules.mode == GameMode.CREATIVE || it.allegiance == yardAllegiance
-        }
-        RepublicSectionHeader("Jäger & Transporter", "${crafts.size} STAFFELKLASSEN")
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            crafts.forEach { spec ->
-                val quote = ascendancy.simulation.MilitaryRules.buildSquadron(world, world.playerId, yard.id, spec.id)
-                val art = catalog.resolveCraft(spec.artwork, variant = "hero")
-                Surface(
-                    onClick = { quickOrderCraft = spec },
-                    modifier = Modifier.fillMaxWidth().testTag("quick_craft_${spec.id.value}"),
-                    shape = Republic.Corner,
-                    color = Republic.Base,
-                    border = BorderStroke(0.75.dp, if (quote is Quote.Available) Republic.Line else Republic.Hairline),
-                ) {
-                    Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (art != null) {
-                            Box(Modifier.size(86.dp, 54.dp).clip(Republic.SmallCorner).background(Republic.Oled)) {
-                                Artwork(art.id, Modifier.fillMaxSize(), variant = art.variant, description = spec.name)
-                            }
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(spec.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-                            Caption("${spec.role} · ${spec.maxStrength} Maschinen · ${spec.hangarSlots} Hangarplatz")
-                            Caption("${spec.cost.label()} · ${duration(spec.buildHours.toLong())} · ${spec.eraLabel}")
-                        }
-                        StatusBadge(
-                            text = if (quote is Quote.Available) "Fertigen" else spec.eraLabel,
-                            color = if (quote is Quote.Available) Republic.Mint else Republic.Amber,
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
-        RepublicRow(
-            title = "Werftleitung · ${supervisor.name}",
-            subtitle = supervisor.duty,
-            leading = { PersonPortrait(world, supervisor.id, 42) },
-            onClick = { open(Detail(DetailKind.PERSON, supervisor.id)) },
-            trailing = { RowArrow() },
-        )
-    }
-    Caption("Fertige Schiffe gehen an einen stationierten Verband vor Ort. Staffeln belegen freie Hangarplätze oder die lokale Basisreserve.")
-
-    // Cancel & Refund Confirmation Sheet
-    val toCancel = cancelTarget
-    if (toCancel != null) {
-        val refundQuote = ascendancy.simulation.NavalRules.cancelRefund(world, world.playerId, toCancel.id)
-        val label = toCancel.squadronClassId?.let { SquadronCatalog.specs[it]?.name } ?: world.hull(toCancel.hullId).name
-        PremiumDecisionSheet(
-            eyebrow = "STORNIERUNG · ${yard.name.uppercase()}",
-            title = "$label stornieren",
-            onDismiss = { cancelTarget = null },
-            confirmLabel = "Auftrag stornieren",
-            confirmIcon = Glyphs.Close,
-            confirmEnabled = refundQuote is Quote.Available && !model.busy,
-            confirmDisabledReason = (refundQuote as? Quote.Blocked)?.let { rejectionText(it.reason) },
-            onConfirm = {
-                model.submitNaval({ cancelTarget = null }) { id, actor -> Order.CancelBuild(id, actor, toCancel.id) }
-            },
-        ) {
-            Caption(
-                if (toCancel.status == OrderStatus.QUEUED) "Auftrag in Warteschlange: 100 % Erstattung der reservierten Mittel."
-                else "Laufender Auftrag: 60 % Erstattung des noch nicht verbauten Zeitanteils.",
-            )
-            if (refundQuote is Quote.Available) {
-                Text("Erstattung: ${refundQuote.value.label().ifBlank { "0 Credits" }}", style = MaterialTheme.typography.titleMedium, color = Republic.Mint)
-            }
-        }
-    }
-
-    // Squadron Commission Decision Sheet
-    val chosenCraft = quickOrderCraft
-    if (chosenCraft != null) {
-        val quote = ascendancy.simulation.MilitaryRules.buildSquadron(world, world.playerId, yard.id, chosenCraft.id)
-        PremiumDecisionSheet(
-            eyebrow = "STAFFELFERTIGUNG · ${yard.name.uppercase()}",
-            title = "${chosenCraft.name} bestellen",
-            onDismiss = { quickOrderCraft = null },
-            confirmLabel = "Staffelauftrag erteilen",
-            confirmIcon = Glyphs.Construction,
-            confirmEnabled = quote is Quote.Available && !model.busy,
-            confirmDisabledReason = (quote as? Quote.Blocked)?.let { rejectionText(it.reason) },
-            onConfirm = {
-                model.submitNaval({ quickOrderCraft = null }) { id, actor ->
-                    ascendancy.simulation.MilitaryOrder.BuildSquadron(id, actor, yard.id, chosenCraft.id)
-                }
-            },
-        ) {
-            Caption("${chosenCraft.role} · ${chosenCraft.maxStrength} Maschinen · ${chosenCraft.hangarSlots} Hangarplatz")
-            Caption("Bauzeit ${duration(chosenCraft.buildHours.toLong())} · Epoche ${chosenCraft.eraLabel}")
-            Caption("Kosten: ${chosenCraft.cost.label()}")
-        }
-    }
-
-    // RepublicOS 5 Premium Decision Sheet: Schiff bestellen
-    val chosenHull = quickOrderHull
-    if (chosenHull != null) {
-        val quote = Rules.commission(world, world.playerId, yard.id, chosenHull.id)
-        val balance = world.account.balance
-        val cost = if (quote is Quote.Available) quote.value.cost else chosenHull.cost
-        val creditsAfter = balance.credits - cost.credits
-        val alloyAfter = balance.alloy - cost.alloy
-
-        PremiumDecisionSheet(
-            eyebrow = "ENTSCHEIDUNG · ${yard.name.uppercase()}",
-            title = "${chosenHull.name}-Klasse bestellen",
-            onDismiss = { quickOrderHull = null },
-            confirmLabel = "Bauauftrag verbindlich erteilen",
-            confirmIcon = Glyphs.Construction,
-            confirmEnabled = quote is Quote.Available && !model.busy,
-            confirmDisabledReason = (quote as? Quote.Blocked)?.let { rejectionText(it.reason) },
-            onConfirm = {
-                model.commission(yard.id, chosenHull.id) { quickOrderHull = null }
-            },
-        ) {
-            if (hasArtwork(chosenHull.artwork, variant = "cutout")) {
-                Artwork(chosenHull.artwork, Modifier.fillMaxWidth().height(104.dp), variant = "cutout")
-            }
-            Caption(chosenHull.specification)
-            Text("Bauzeit ${duration(chosenHull.buildHours.toLong())} · Fertig ${timestamp(world.hour + chosenHull.buildHours)}",
-                style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
-            RepublicHairline()
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                BudgetComparisonRow("Credits", balance.credits, cost.credits, creditsAfter)
-                RepublicHairline()
-                BudgetComparisonRow("Legierung", balance.alloy, cost.alloy, alloyAfter)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CostPill(text: String, covered: Boolean) {
-    val tint = if (covered) Republic.Paper else Republic.Amber
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = tint,
-        modifier = Modifier
-            .clip(Republic.Pill)
-            .background(if (covered) Republic.Raised else Republic.AmberDim)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-    )
 }
 
 @Composable

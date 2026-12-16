@@ -10,7 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,309 +43,84 @@ import ascendancy.simulation.DutyAction
 import ascendancy.simulation.SocietyOrder
 import ascendancy.simulation.CommandDesk
 
-private val commandTabs = listOf("Übersicht", "Flotten", "Bodenkräfte", "Staffeln", "Schiffbau", "Gefechte")
+private val commandTabs = listOf("Übersicht", "Flotten", "Truppen", "Produktion", "Operationen")
 
-/** Dienst for everyone, Kommando for those with a mandate. The first page shows what the player answers for, the others are registers. */
+/** Dienst for everyone, Kommando for those with a mandate. One row of registers, and each of them keeps its search, its filter and its place. */
 @Composable
-internal fun Manage(world: WorldState, wide: Boolean, open: (Detail) -> Unit) {
+internal fun Manage(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
     var manageTab by rememberSaveable { mutableStateOf("Übersicht") }
-    val catalog = ascendancy.app.art.currentArtCatalog()
     val duties = remember(world) { world.responsibilities(world.playerId) }
     val military = duties.any { it.military }
+    val fleetState = rememberSaveable(saver = RegisterState.Saver) { RegisterState() }
+    val troopState = rememberSaveable(saver = RegisterState.Saver) { RegisterState() }
+    val places = rememberSaveableStateHolder()
 
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().background(Republic.Oled).padding(horizontal = Republic.Inset, vertical = 4.dp)) {
-            ScrollableTabs(options = commandTabs, selected = manageTab, onSelect = { manageTab = it })
+        Box(Modifier.fillMaxWidth().background(Republic.Oled).padding(horizontal = Republic.Inset, vertical = 2.dp)) {
+            SubNavigation(commandTabs, manageTab, { manageTab = it })
         }
         RepublicHairline()
-        // A new list for every register: nobody lands in the middle of the next one.
-        key(manageTab) { CampaignList(Modifier.weight(1f)) {
+        places.SaveableStateProvider(manageTab) { CampaignList(Modifier.weight(1f)) {
             when (manageTab) {
-                "Bodenkräfte" -> {
-                    val trainers = world.facilities.filter { it.kind in setOf(FacilityKind.ACADEMY, FacilityKind.FOUNDRY) }
-                if (trainers.isNotEmpty()) {
-                    item { RepublicSectionHeader("Ausbildung & Droidenfertigung", "${trainers.size} ANLAGEN") }
-                    items(trainers, key = { it.id.value }) { facility ->
-                        val org = world.organizationsById[facility.organizationId]
-                        val active = world.trainingOrders.count { it.facilityId == facility.id && it.status == OrderStatus.ACTIVE }
-                        RepublicRow(
-                            title = facility.name,
-                            subtitle = "${facility.kind.label} · ${world.system(facility.systemId).name} · $active/${facility.slots} Plätze",
-                            leading = org?.let { { OrganizationEmblem(it, world, size = 40) } },
-                            icon = Glyphs.Shield,
-                            onClick = { open(Detail(DetailKind.TRAINING, facility.id)) },
-                            trailing = { RowArrow() },
-                        )
-                        RepublicHairline()
-                    }
-                }
-                item {
-                    RepublicSectionHeader(
-                        "GAR & Separatisten-Verbände",
-                        "${world.groundFormations.size} VERBÄNDE",
-                    )
-                }
-                if (world.groundFormations.isEmpty()) {
-                    item { EmptyStatePanel(Glyphs.Flag, "Keine Bodenverbände", "Im aktuellen Spielstand sind keine Bodentruppen verzeichnet.") }
-                } else {
-                    items(
-                        world.groundFormations.sortedByDescending { it.factionId == world.player.factionId },
-                        key = { it.id.value },
-                    ) { formation ->
-                        val faction = world.factions.first { it.id == formation.factionId }
-                        val unitArt = formation.leadUnitArtwork?.let { catalog.resolveUnit(it, variant = "thumbnail") }
-                        val embarked = formation.embarkedFleetId?.let { world.fleetsById[it] }
-                        RepublicRow(
-                            title = formation.name,
-                            subtitle = "${formation.tier.label} · ${number(formation.manpower.toLong())} Personal · " +
-                                (embarked?.let { "Auf ${it.name}" } ?: world.system(formation.systemId).name),
-                            leading = if (unitArt != null) {
-                                {
-                                    Box(
-                                        Modifier
-                                            .size(54.dp, 40.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(Republic.Oled)
-                                            .border(0.75.dp, allegianceColor(faction.allegiance).copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
-                                    ) {
-                                        Artwork(unitArt.id, Modifier.fillMaxSize(), variant = unitArt.variant, description = formation.name)
-                                    }
-                                }
-                            } else {
-                                { FactionEmblem(faction.allegiance, size = 38) }
-                            },
-                            onClick = { open(Detail(DetailKind.FORMATION, formation.id)) },
-                            trailing = { RowArrow() },
-                        )
-                        RepublicHairline()
-                    }
-                }
+                "Flotten" -> fleetRegister(world, fleetState, model, military, open)
+                "Truppen" -> troopRegister(world, troopState, open)
+                "Produktion" -> productionRegister(world, open)
+                "Operationen" -> operationsRegister(world, open)
+                else -> overview(world, duties, military, open) { tab, what -> if (what != null) fleetState.what = what; manageTab = tab }
             }
-
-            "Staffeln" -> {
-                item { RepublicSectionHeader("Jäger- & Transporterstaffeln", "${world.squadrons.size} LUFTGRUPPEN") }
-                if (world.squadrons.isEmpty()) {
-                    item { EmptyStatePanel(Glyphs.Bolt, "Keine Staffeln", "Neue Staffeln können an einer Orbitalwerft im Reiter „Staffeln“ gefertigt werden.") }
-                } else {
-                    items(world.squadrons.sortedByDescending { it.factionId == world.player.factionId }, key = { it.id.value }) { sq ->
-                        val spec = sq.spec
-                        val carrier = sq.carrierShipId?.let { cid -> world.ships.find { it.id == cid } }
-                        val art = catalog.resolveCraft(spec.artwork, variant = "cutout")
-                        RepublicRow(
-                            title = sq.name,
-                            subtitle = "${spec.role} · ${sq.strength}/${sq.maxStrength} · " +
-                                (carrier?.let { "An Bord ${it.name}" } ?: "Basis ${world.system(sq.systemId).name}"),
-                            leading = if (art != null) {
-                                {
-                                    Box(
-                                        Modifier
-                                            .size(56.dp, 40.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(Republic.Oled)
-                                            .border(0.75.dp, Republic.Hairline, RoundedCornerShape(8.dp))
-                                            .padding(3.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Artwork(art.id, Modifier.fillMaxSize(), variant = art.variant, description = spec.name, contentScale = ContentScale.Fit)
-                                    }
-                                }
-                            } else null,
-                            icon = if (art == null) Glyphs.Bolt else null,
-                            onClick = {
-                                if (carrier != null) open(Detail(DetailKind.SHIP, carrier.id))
-                                else open(Detail(DetailKind.SYSTEM, sq.systemId))
-                            },
-                            trailing = { RowArrow() },
-                        )
-                        RepublicHairline()
-                    }
-                }
-            }
-
-            "Gefechte" -> {
-                if (world.battles.isNotEmpty() || world.groundOperations.isNotEmpty()) {
-                    item { RepublicSectionHeader("Laufende Kampfhandlungen", "AKTIVE EINSÄTZE") }
-                    items(world.battles, key = { it.id.value }) { battle ->
-                        FileLink(
-                            "Raumgefecht · ${world.system(battle.systemId).name}",
-                            "${battle.phase.label} · Nächste Phase ${duration(battle.nextPhaseHour - world.hour)}",
-                            Glyphs.Shield,
-                            Republic.Red,
-                        ) { open(Detail(DetailKind.BATTLE, battle.id)) }
-                    }
-                    items(world.groundOperations, key = { it.id.value }) { op ->
-                        FileLink(
-                            "Bodenoperation · ${world.system(op.systemId).name}",
-                            "${op.phase.label} · Nächste Phase ${duration(op.nextPhaseHour - world.hour)}",
-                            Glyphs.Flag,
-                            Republic.Crimson,
-                        ) { open(Detail(DetailKind.GROUND_OP, op.id)) }
-                    }
-                }
-                item {
-                    RepublicSectionHeader(
-                        "Gefechts- & Operationsberichte",
-                        "${world.battleReports.size + world.groundReports.size} ARCHIVIERT",
-                    )
-                }
-                if (world.battleReports.isEmpty() && world.groundReports.isEmpty() && world.battles.isEmpty() && world.groundOperations.isEmpty()) {
-                    item {
-                        EmptyStatePanel(
-                            Glyphs.Shield,
-                            "Keine Gefechte verzeichnet",
-                            "Sobald Flotten einen Angriffsbefehl ausführen oder Bodentruppen landen, erscheinen hier Live-Lage und Gefechtsberichte.",
-                        )
-                    }
-                } else {
-                    items(world.battleReports.asReversed(), key = { it.id.value }) { report ->
-                        FileLink(
-                            "Raumschlacht · ${world.system(report.systemId).name}",
-                            report.summary,
-                            Glyphs.Shield,
-                            Republic.Blue,
-                        ) { open(Detail(DetailKind.BATTLE, report.id)) }
-                    }
-                    items(world.groundReports.asReversed(), key = { it.id.value }) { report ->
-                        FileLink(
-                            "Bodenoperation · ${world.system(report.systemId).name}",
-                            report.summary,
-                            Glyphs.Flag,
-                            Republic.Crimson,
-                        ) { open(Detail(DetailKind.GROUND_OP, report.id)) }
-                    }
-                }
-            }
-
-            "Flotten" -> {
-                val fleets = world.fleets.filter { world.rules.mode == GameMode.CREATIVE || it.factionId == world.player.factionId }
-                    .sortedByDescending { world.canCommand(world.playerId, it) }
-                val ownShips = world.ships.filter { ship -> fleets.any { it.id == ship.fleetId } }
-                item { RepublicSectionHeader("Verbände", "${fleets.size} IM DIENST") }
-                if (!military) item { NoCommand() }
-                if (fleets.isEmpty()) item { Caption("Es sind keine Flotten registriert.") }
-                items(fleets, key = { it.id.value }) { fleet -> FleetCommandCard(world, fleet, open) }
-                item { RepublicSectionHeader("Schiffsregister", "${ownShips.size} SCHIFFE") }
-                item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(ownShips, key = { it.id.value }) { ship ->
-                            val hull = world.hull(ship.hullId)
-                            val fleet = world.fleet(ship.fleetId)
-                            Surface(
-                                onClick = { open(Detail(DetailKind.SHIP, ship.id)) },
-                                modifier = Modifier.width(214.dp),
-                                shape = Republic.Corner,
-                                color = Republic.Base,
-                                border = BorderStroke(0.75.dp, Republic.Hairline),
-                            ) {
-                                Column {
-                                    Box(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .height(106.dp)
-                                            .background(Republic.Oled),
-                                    ) {
-                                        if (hasArtwork(hull.artwork, variant = "thumbnail")) {
-                                            Artwork(hull.artwork, Modifier.fillMaxSize(), variant = "thumbnail")
-                                        }
-                                        Box(
-                                            Modifier.matchParentSize().background(
-                                                Brush.verticalGradient(0f to Color.Transparent, 1f to Republic.Base.copy(alpha = 0.88f)),
-                                            ),
-                                        )
-                                        Text(
-                                            hull.name.uppercase(),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Republic.Blue,
-                                            modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 6.dp),
-                                        )
-                                    }
-                                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Text(ship.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Caption(fleet.name, maxLines = 1)
-                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                            RepublicProgressBar(
-                                                ship.condition / 100f,
-                                                modifier = Modifier.weight(1f),
-                                                color = conditionColor(ship.condition),
-                                                height = 5.dp,
-                                            )
-                                            Spacer(Modifier.width(8.dp))
-                                            Text("${ship.condition} %", style = MaterialTheme.typography.labelSmall, color = conditionColor(ship.condition))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-            }
-
-            "Schiffbau" -> {
-                val yards = world.shipyards.filter { world.rules.mode == GameMode.CREATIVE || it.factionId == world.player.factionId }
-                    .sortedByDescending { world.canCommission(world.playerId, it) }
-                item { RepublicSectionHeader("Werften", "${yards.size} ANLAGEN") }
-                if (yards.none { world.canCommission(world.playerId, it) }) item { Caption("Bauaufträge darf nur ein Amt mit Werftfreigabe erteilen. Die Akten kannst du einsehen.") }
-                if (yards.isEmpty()) item { Caption("Es sind keine Werften registriert.") }
-                items(yards, key = { it.id.value }) { yard -> ShipyardSummaryCard(world, yard, world.activeOrdersAt(yard.id).firstOrNull(), open) }
-            }
-
-            else -> {
-                item {
-                    ViewHeading(if (military) "Kommando" else "Dienst", if (military) "Flotten, Fertigung und Dienstkonto" else "Dein Posten, offene Stellen und öffentliche Register")
-                }
-                if (!military) item { Caption("Du hast keine Befehlsgewalt. Flotten, Truppen und Werften kannst du in den Registern einsehen.") }
-                item { Offices(world, duties, open) }
-                if (military || world.membershipsByPerson[world.playerId].orEmpty().any { it.organizationId == JointCommand.jediOrder })
-                    item { Areas(world, open) { manageTab = it } }
-                item {
-                    val openVacancies = world.positions.count { it.id !in world.appointmentsByPosition }
-                    Surface(
-                        onClick = { open(Detail(DetailKind.ORGANIZATIONS)) },
-                        modifier = Modifier.fillMaxWidth().testTag("manage_organizations"),
-                        shape = Republic.Corner,
-                        color = Republic.Base,
-                        border = BorderStroke(0.75.dp, Republic.Hairline),
-                    ) {
-                        Row(
-                            Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Box(
-                                Modifier.size(44.dp).clip(Republic.SmallCorner).background(Republic.BlueDim),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(Glyphs.AccountTree, null, Modifier.size(22.dp), tint = Republic.Blue)
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("Organisationen", style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-                                Caption("${world.organizations.size} Organisationen · $openVacancies offene Dienstposten")
-                            }
-                            RowArrow()
-                        }
-                    }
-                }
-                if (!military) item { Vacancies(world, open) }
-                if (military) item { BalanceStrip(world.account.balance, showDailyAllocation = true) { open(Detail(DetailKind.LEDGER)) } }
-                val fleets = world.fleets.filter { world.canCommand(world.playerId, it) }
-                if (fleets.isNotEmpty()) {
-                    item { RepublicSectionHeader("Raumflotte", trailing = { TextButton({ manageTab = "Flotten" }) { Text("Register") } }) }
-                    items(fleets, key = { it.id.value }) { fleet -> FleetCommandCard(world, fleet, open) }
-                }
-                val yards = world.shipyards.filter { world.canCommission(world.playerId, it) }
-                if (yards.isNotEmpty()) {
-                    item { RepublicSectionHeader("Fertigung", trailing = { TextButton({ manageTab = "Schiffbau" }) { Text("Werften") } }) }
-                    items(yards, key = { it.id.value }) { yard -> ShipyardSummaryCard(world, yard, world.activeOrdersAt(yard.id).firstOrNull(), open) }
-                }
-            }
-        }
         } }
     }
 }
 
-@Composable
-private fun NoCommand() = Caption("Du hast keine Befehlsgewalt über diese Einheiten. Akten und offene Stellen kannst du einsehen.")
+/** What the player answers for, what needs attention, and the shortest way to it. */
+private fun LazyListScope.overview(world: WorldState, duties: List<Responsibility>, military: Boolean, open: (Detail) -> Unit, show: (String, String?) -> Unit) {
+    val fleets = world.fleets.filter { world.canCommand(world.playerId, it) }
+    val ships = fleets.flatMap { world.shipsByFleet[it.id].orEmpty() }
+    item(key = "head") {
+        Column(verticalArrangement = Arrangement.spacedBy(Os.m)) {
+            Text(if (military) "Kommando" else "Dienst", style = MaterialTheme.typography.displayMedium, color = Os.text)
+            if (!military) Caption("Du hast keine Befehlsgewalt. Flotten, Truppen und Werften kannst du in den Registern einsehen.")
+            if (ships.isNotEmpty()) KeyFigures(listOf(
+                Triple("Bereitschaft", "${ships.sumOf { it.readiness } / ships.size} %", Os.condition(ships.sumOf { it.readiness } / ships.size)),
+                Triple(if (ships.size == 1) "Schiff" else "Schiffe", "${ships.size}", Os.text),
+                Triple("Credits", number(world.account.balance.credits), Os.text)), Modifier.testTag("command_figures"))
+        }
+    }
+    val alerts = if (military) world.alerts(fleets, ships) else emptyList()
+    if (alerts.isNotEmpty()) item(key = "alerts") {
+        Column { alerts.forEach { alert -> OsRow(alert.title, alert.note, state = alert.word, tint = alert.tint, lead = { Icon(alert.icon, null, Modifier.size(20.dp), tint = alert.tint) }) { open(alert.file) } } }
+    }
+    if (fleets.isNotEmpty()) {
+        item(key = "fleets") { OsSection("Deine Verbände", action = "Alle Flotten") { show("Flotten", "Verbände") } }
+        items(fleets, key = { it.id.value }) { fleet -> FleetRow(world, fleet, open) }
+    }
+    if (military || world.membershipsByPerson[world.playerId].orEmpty().any { it.organizationId == JointCommand.jediOrder })
+        item(key = "areas") { Areas(world, open, show) }
+    val yards = world.shipyards.filter { world.canCommission(world.playerId, it) }
+    if (yards.isNotEmpty()) {
+        item(key = "yards") { OsSection("Deine Werften", action = "Produktion") { show("Produktion", null) } }
+        items(yards, key = { it.id.value }) { yard -> ShipyardSummaryCard(world, yard, world.activeOrdersAt(yard.id).firstOrNull(), open) }
+    }
+    item(key = "offices") { Column { OsSection(if (duties.size > 1) "Deine Ämter" else "Dein Amt"); Offices(world, duties, open) } }
+    item(key = "organizations") {
+        OsRow("Organisationen", "${world.organizations.size} Organisationen · ${world.positions.count { it.id !in world.appointmentsByPosition }} offene Dienstposten",
+            Modifier.testTag("manage_organizations"), lead = { Icon(Glyphs.AccountTree, null, Modifier.size(22.dp), tint = Os.action) }) { open(Detail(DetailKind.ORGANIZATIONS)) }
+    }
+    if (!military) item(key = "vacancies") { Vacancies(world, open) }
+    if (military) item(key = "account") { BalanceStrip(world.account.balance, showDailyAllocation = true) { open(Detail(DetailKind.LEDGER)) } }
+}
+
+private class Alert(val title: String, val note: String, val word: String, val tint: Color, val icon: ImageVector, val file: Detail)
+
+/** Only what somebody has to decide. At most four, the most urgent first. */
+private fun WorldState.alerts(fleets: List<Fleet>, ships: List<Ship>): List<Alert> = buildList {
+    battles.filter { b -> fleets.any { activeBattleForFleet(it.id)?.id == b.id } }.forEach { add(Alert("Gefecht über ${system(it.systemId).name}", "Phase ${it.phase.label}. Du kannst selbst führen oder den Stab entscheiden lassen.", "Jetzt", Os.danger, Glyphs.Crosshair, Detail(DetailKind.BATTLE, it.id))) }
+    ships.filter { it.condition < 60 || it.systems.weapons < 50 || it.systems.engines < 50 }.let { hurt -> if (hurt.isNotEmpty()) add(Alert(if (hurt.size == 1) "${hurt[0].name} beschädigt" else "${hurt.size} Schiffe beschädigt",
+        hurt.minBy { it.condition }.let { "Am schwersten: ${it.name}, Hülle ${it.condition} %" }, "Reparatur", Os.warning, Glyphs.Construction, if (hurt.size == 1) Detail(DetailKind.SHIP, hurt[0].id) else Detail(DetailKind.FLEET, hurt.minBy { it.condition }.fleetId))) }
+    ships.filter { it.systems.supply < 40 }.let { low -> if (low.isNotEmpty()) add(Alert("Vorrat knapp", "${low.size} ${if (low.size == 1) "Schiff" else "Schiffe"} unter 40 %", "Versorgen", Os.warning, Glyphs.Fuel, Detail(DetailKind.FLEET, low[0].fleetId))) }
+    val posts = applications.filter { a -> positionsById[a.positionId]?.let { hasAuthority(playerId, it.organizationId, Permission.APPOINT) } == true }
+    if (posts.isNotEmpty()) add(Alert("${posts.size} ${if (posts.size == 1) "Bewerbung" else "Bewerbungen"}", "Du entscheidest über die Besetzung.", "Offen", Os.action, Glyphs.Badge, Detail(DetailKind.POSITION, posts[0].positionId)))
+}.take(4)
 
 /** One line per office, so that rank and limits of two services stay apart. */
 @Composable
@@ -398,27 +174,27 @@ private fun icon(area: CommandDesk.Area): ImageVector = when (area) {
 
 /** Quick way into every area the player may direct. Areas without a mandate are named with the reason, not offered as a button. */
 @Composable
-private fun Areas(world: WorldState, open: (Detail) -> Unit, show: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun Areas(world: WorldState, open: (Detail) -> Unit, show: (String, String?) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val entries = remember(world) { CommandDesk.entries(world) }
-    RepublicSectionHeader("Zuständigkeiten")
+    OsSection("Zuständigkeiten")
     entries.filter { it.missing == null }.chunked(2).forEach { pair ->
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             pair.forEach { entry ->
-                fun file(kind: DetailKind, register: String) = entry.subject?.let { open(Detail(kind, it)) } ?: show(register)
+                fun file(kind: DetailKind, register: String) = entry.subject?.let { open(Detail(kind, it)) } ?: show(register, if (register == "Flotten") "Verbände" else null)
                 Surface({
                     when (entry.area) {
                         CommandDesk.Area.ORDER -> file(DetailKind.ORGANIZATION, "Übersicht")
                         CommandDesk.Area.FLEETS -> file(DetailKind.FLEET, "Flotten")
-                        CommandDesk.Area.GROUND -> file(DetailKind.FORMATION, "Bodenkräfte")
-                        CommandDesk.Area.YARDS -> file(DetailKind.YARD, "Schiffbau")
-                        CommandDesk.Area.SQUADRONS -> show("Staffeln")
-                        CommandDesk.Area.TRAINING -> file(DetailKind.TRAINING, "Bodenkräfte")
+                        CommandDesk.Area.GROUND -> file(DetailKind.FORMATION, "Truppen")
+                        CommandDesk.Area.YARDS -> file(DetailKind.YARD, "Produktion")
+                        CommandDesk.Area.SQUADRONS -> show("Flotten", "Staffeln")
+                        CommandDesk.Area.TRAINING -> file(DetailKind.TRAINING, "Truppen")
                         CommandDesk.Area.PERSONNEL -> open(Detail(DetailKind.ORGANIZATIONS))
                         CommandDesk.Area.BUDGET -> open(Detail(DetailKind.LEDGER))
-                        CommandDesk.Area.BATTLES -> show("Gefechte")
+                        CommandDesk.Area.BATTLES -> show("Operationen", null)
                         // Supplies and missions are handled in the file of the fleet.
                         CommandDesk.Area.SUPPLY, CommandDesk.Area.OPERATIONS ->
-                            entries.first { it.area == CommandDesk.Area.FLEETS }.subject?.let { open(Detail(DetailKind.FLEET, it)) } ?: show("Flotten")
+                            entries.first { it.area == CommandDesk.Area.FLEETS }.subject?.let { open(Detail(DetailKind.FLEET, it)) } ?: show("Flotten", "Verbände")
                     }
                 }, Modifier.weight(1f).fillMaxHeight().heightIn(min = 60.dp).testTag("area_${entry.area.name}"), shape = Republic.SmallCorner, color = Republic.Base) {
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
