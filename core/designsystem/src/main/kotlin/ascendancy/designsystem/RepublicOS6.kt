@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 
 /**
@@ -87,6 +88,20 @@ object Os {
 fun SubNavigation(options: List<String>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) =
     ScrollableTabs(options, selected, onSelect, modifier)
 
+/**
+ * Bars with a fixed number of places. Their labels grow with the type size up to a quarter, like the bars of Android itself.
+ * Beyond that five words no longer fit side by side and would break in the middle. The pages below grow without a limit.
+ */
+@Composable
+fun BarType(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.25f)), content = content)
+}
+
+/** With very large type, things that usually stand side by side are placed below each other. */
+@Composable
+fun largeType() = LocalDensity.current.fontScale > 1.45f
+
 /** Heading of a section, with at most one action on the right. */
 @Composable
 fun OsSection(title: String, modifier: Modifier = Modifier, note: String? = null, action: String? = null, onAction: () -> Unit = {}) = Row(
@@ -101,7 +116,7 @@ fun OsSection(title: String, modifier: Modifier = Modifier, note: String? = null
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KeyFigures(figures: List<Triple<String, String, Color>>, modifier: Modifier = Modifier) {
-    val columns = if (LocalDensity.current.fontScale > 1.45f) 2 else figures.size.coerceIn(1, 4)
+    val columns = if (largeType()) 2 else figures.size.coerceIn(1, 4)
     FlowRow(modifier.fillMaxWidth(), maxItemsInEachRow = columns, horizontalArrangement = Arrangement.spacedBy(Os.m), verticalArrangement = Arrangement.spacedBy(Os.s)) {
         figures.forEach { (label, value, tint) ->
             Column(Modifier.weight(1f)) {
@@ -122,6 +137,7 @@ fun OsRow(
     title: String, note: String, modifier: Modifier = Modifier, value: String? = null, state: String? = null, tint: Color = Os.quiet,
     chosen: Boolean? = null, onHold: (() -> Unit)? = null, lead: @Composable (() -> Unit)? = null, onClick: () -> Unit,
 ) {
+    val large = largeType()
     Row(
         modifier.fillMaxWidth().background(if (chosen == true) Republic.BlueDim else Color.Transparent)
             .combinedClickable(role = if (chosen == null) Role.Button else Role.Checkbox, onLongClick = onHold, onClick = onClick)
@@ -132,10 +148,12 @@ fun OsRow(
         if (chosen != null) Icon(if (chosen) Glyphs.Check else Glyphs.Add, null, Modifier.size(20.dp), tint = if (chosen) Os.action else Os.faint)
         lead?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = Os.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(note, style = Os.note, color = Os.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = Os.text, maxLines = if (large) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+            Text(note, style = Os.note, color = Os.quiet, maxLines = if (large) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+            if (large && value != null) Text(value, style = MaterialTheme.typography.titleSmall, color = Os.text)
+            if (large && state != null) Text(state, style = Os.note, color = tint)
         }
-        if (value != null || state != null) Column(Modifier.widthIn(max = 132.dp), horizontalAlignment = Alignment.End) {
+        if (!large && (value != null || state != null)) Column(Modifier.widthIn(max = 132.dp), horizontalAlignment = Alignment.End) {
             if (value != null) Text(value, style = MaterialTheme.typography.titleSmall, color = Os.text, textAlign = TextAlign.End)
             if (state != null) Text(state, style = Os.note, color = tint, textAlign = TextAlign.End)
         }

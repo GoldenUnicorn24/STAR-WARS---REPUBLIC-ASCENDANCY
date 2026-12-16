@@ -48,7 +48,7 @@ internal fun Contacts(world: WorldState, model: CampaignViewModel, open: (Detail
     var page by rememberSaveable { mutableStateOf("Menschen") }
     val unread = world.dispatches.count { it.id.value !in model.readDispatches }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().background(Republic.Oled).padding(horizontal = Republic.Inset, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        BarType { Row(Modifier.fillMaxWidth().background(Republic.Oled).padding(horizontal = Republic.Inset, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf("Menschen", "HoloNet").forEach { name ->
                 val active = page == name
                 Surface({ page = name }, Modifier.weight(1f).heightIn(min = 48.dp).testTag("contacts_$name"), shape = Republic.SmallCorner, color = if (active) Republic.BlueDim else Color.Transparent) {
@@ -57,7 +57,7 @@ internal fun Contacts(world: WorldState, model: CampaignViewModel, open: (Detail
                     }
                 }
             }
-        }
+        } }
         RepublicHairline()
         Box(Modifier.weight(1f)) { if (page == "Menschen") People(world, open) else HoloNet(world, model, open) }
     }

@@ -67,7 +67,8 @@ internal fun LeadAction(leads: Boolean, label: String, onClick: () -> Unit, modi
 @Composable
 private fun MatterPanel(leads: Boolean, place: EntityId?, eyebrow: String, title: String, tint: Color = Republic.Blue, modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit) {
-    val art = place?.let { AssetId(it.value) }?.takeIf { leads && hasArtwork(it) }
+    val large = largeType()
+    val art = place?.let { AssetId(it.value) }?.takeIf { leads && !large && hasArtwork(it) }
     Box(modifier.fillMaxWidth().clip(Republic.Corner).background(Republic.Base)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(Os.s)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Os.m), verticalAlignment = Alignment.Top) {

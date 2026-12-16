@@ -52,7 +52,7 @@ internal fun DetailContent(
 
     Column(Modifier.fillMaxSize().background(if (embedded) Republic.Base else Republic.Oled)) {
         // Dedicated crisp Detail AppBar
-        Row(
+        BarType { Row(
             Modifier
                 .fillMaxWidth()
                 .padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
@@ -99,7 +99,7 @@ internal fun DetailContent(
             if (!embedded) {
                 ClockPill(model.speed, clock)
             }
-        }
+        } }
         RepublicHairline()
 
         Column(
@@ -208,7 +208,7 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
 
     val commander = world.fleetCommander(fleet)
     Row(horizontalArrangement = Arrangement.spacedBy(Os.m), verticalAlignment = Alignment.CenterVertically) {
-        if (flagship != null && hasArtwork(flagship.artwork, variant = "cutout"))
+        if (flagship != null && !largeType() && hasArtwork(flagship.artwork, variant = "cutout"))
             Artwork(flagship.artwork, Modifier.size(112.dp, 72.dp), variant = "cutout", contentScale = ContentScale.Fit)
         Column(Modifier.weight(1f)) {
             Text(fleet.name, style = MaterialTheme.typography.headlineSmall, color = Os.text)

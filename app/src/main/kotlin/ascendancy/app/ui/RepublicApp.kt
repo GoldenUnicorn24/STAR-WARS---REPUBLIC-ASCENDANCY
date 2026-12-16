@@ -453,7 +453,7 @@ private fun CampaignFrame(
                 if (!wide && !fullMap) {
                     // Custom RepublicOS 4.0 Obsidian Navigation Dock
                     RepublicHairline()
-                    Row(
+                    BarType { Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(Republic.Base)
@@ -471,7 +471,7 @@ private fun CampaignFrame(
                                 modifier = Modifier.weight(if (destination == Destination.MANAGE && command) 1.25f else 1f).testTag("nav_${destination.name}"),
                             )
                         }
-                    }
+                    } }
                 }
             }
         }
@@ -487,7 +487,7 @@ private fun CampaignBar(
     clock: () -> Unit,
     onSpeed: (Int) -> Unit,
 ) {
-    Row(
+    BarType { Row(
         Modifier
             .fillMaxWidth()
             .background(Republic.Oled)
@@ -560,7 +560,7 @@ private fun CampaignBar(
             onClick = search,
             size = 40.dp,
         )
-    }
+    } }
 }
 
 @Composable

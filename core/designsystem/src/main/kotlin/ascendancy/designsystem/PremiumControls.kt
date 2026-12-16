@@ -548,7 +548,7 @@ fun <T> PremiumSegmentedControl(
     modifier: Modifier = Modifier,
     accent: Color = Republic.Blue,
 ) {
-    Row(
+    BarType { Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(Republic.SmallCorner)
@@ -596,7 +596,7 @@ fun <T> PremiumSegmentedControl(
                 )
             }
         }
-    }
+    } }
 }
 
 /**
