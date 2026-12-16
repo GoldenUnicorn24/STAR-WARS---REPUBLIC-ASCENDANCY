@@ -8,7 +8,7 @@ import java.security.MessageDigest
 import java.util.Base64
 
 object SaveCodec {
-    const val VERSION = 11
+    const val VERSION = 12
     const val MAX_BYTES = 16 * 1024 * 1024
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
@@ -50,7 +50,9 @@ object SaveCodec {
         val demographic = GalaxyDemographics.normalizeWorld(joint)
         val sanitized = if (envelope.version < 6) sanitizeLegacyOrders(demographic) else demographic
         // Format 11 adds the funding rule, one-time grants, the help and the number of the last paid assignment. Accounts stay as they are.
-        val hardpoints = HardpointMigration.apply(sanitized)
+        val armed = HardpointMigration.apply(sanitized)
+        // Format 12: supply ships get their store, ships their file, munition and fuel are counted on their own. Nothing is repaired, refilled or announced.
+        val hardpoints = if (envelope.version < 12) LogisticsSetup.migrate(armed) else armed
         validate(hardpoints)
         return Decoded(hardpoints, envelope.version, envelope.version != VERSION || hardpoints != original)
     }
@@ -151,7 +153,9 @@ object SaveCodec {
         require(world.hulls.associateBy { it.id } == NavalCatalog.profiles.mapValues { it.value.hull })
         require(world.ships.all { ship ->
             with(ship.systems) {
-                listOfNotNull(engines, hyperdrive, shields, weapons, sensors, hangar, supply).all { it in 0..100 } &&
+                listOfNotNull(engines, hyperdrive, shields, weapons, sensors, hangar, supply, ammo, fuel, ship.wear).all { it in 0..100 } &&
+                    ship.history.size <= Logistics.HISTORY && ship.history.all { entry -> entry.hour in 0..world.hour && entry.loss.values.all { it >= 0 } } &&
+                    (ship.stores == null || ship.tender && ship.stores!!.valid && ship.stores!!.within(Logistics.CAPACITY)) &&
                     (hangar != null) == (ship.profile.hangar > 0) && crew in 0..ship.profile.crew
             }
         })
@@ -267,12 +271,15 @@ object SaveCodec {
             val ship = order.repairOf?.let { target -> world.ships.singleOrNull { it.id == target } ?: return@all false }
             if (ship != null) {
                 val fleet = fleets.getValue(ship.fleetId)
-                if (ship.damage == 0 || ship.hullId != hull.id || fleet.voyage != null ||
+                if (ship.hullId != hull.id || fleet.voyage != null ||
                     fleet.systemId != yard.systemId || fleet.factionId != yard.factionId
                 ) return@all false
             }
-            val expectedCost = squadronSpec?.cost ?: ship?.repairCost ?: hull.cost
-            val expectedHours = (squadronSpec?.buildHours ?: ship?.repairHours ?: hull.buildHours).toLong()
+            if (order.spares < 0 || order.spares > 0 && (squadronSpec == null || order.spares > squadronSpec.maxStrength)) return@all false
+            if (order.repairOf != null && (order.paid.credits < 0 || order.paid.alloy < 0 || order.totalHours !in 1..400)) return@all false
+            // Before format 12 the price of a repair included the shields, so an order that was running then keeps its own price.
+            val expectedCost = if (order.spares > 0) ascendancy.simulation.MilitaryRules.spareCost(squadronSpec!!, order.spares) else squadronSpec?.cost ?: if (ship != null) order.paid else hull.cost
+            val expectedHours = (if (order.spares > 0) ascendancy.simulation.MilitaryRules.spareHours(squadronSpec!!, order.spares) else squadronSpec?.buildHours ?: if (ship != null) order.totalHours else hull.buildHours).toLong()
             val timingOk = if (order.status == OrderStatus.ACTIVE) {
                 order.startHour in 0..world.hour && order.readyHour > world.hour &&
                     order.readyHour - order.startHour == expectedHours

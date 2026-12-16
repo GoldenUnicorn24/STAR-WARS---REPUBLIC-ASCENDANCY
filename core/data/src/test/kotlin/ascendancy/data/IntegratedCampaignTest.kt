@@ -149,6 +149,9 @@ class IntegratedCampaignTest {
 
     @Test fun routineJobUsesTheDeputysMandateAndStopsAtTheLimit() {
         var w = start(LifePath.JEDI_GENERAL)
+        // The routine is for a fleet whose automatic supply is switched off.
+        w = w.run(Order.SetSupply(id(), w.playerId, first, false))
+        assertEquals(Rejection.INVALID, w.refuses(Order.SetSupply(id(), w.playerId, first, false)))
         w = w.copy(ships = w.ships.map { if (it.fleetId == first) it.copy(systems = it.systems.copy(supply = 40)) else it })
         val deputy = EntityId("person.reserve")
         fun assign(limit: Resources, who: EntityId = deputy) = SocietyOrder.Assign(id(), w.playerId, who, first, RoutineKind.SUPPLY, limit, 5)

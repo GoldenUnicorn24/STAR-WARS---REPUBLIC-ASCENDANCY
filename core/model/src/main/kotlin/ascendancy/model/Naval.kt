@@ -77,7 +77,11 @@ enum class FormationTier(val label: String) {
 data class ShipSystems(
     val engines: Int = 100, val hyperdrive: Int = 100, val shields: Int = 100,
     val weapons: Int = 100, val sensors: Int = 100, val hangar: Int? = null,
-    val crew: Int, val supply: Int = 100,
+    val crew: Int,
+    /** Provisions and spare parts in percent. */
+    val supply: Int = 100,
+    val ammo: Int = 100,
+    val fuel: Int = 100,
 ) {
     companion object {
         fun initial(hullId: EntityId, condition: Int): ShipSystems {
@@ -92,13 +96,14 @@ data class ShipSystems(
 
 val Ship.profile get() = NavalCatalog.profiles.getValue(hullId)
 val Ship.readiness: Int get() = with(systems) {
-    listOfNotNull(condition, engines, hyperdrive, shields, weapons, sensors, hangar, 100 * crew / profile.crew.coerceAtLeast(1), supply)
+    listOfNotNull(condition, engines, hyperdrive, shields, weapons, sensors, hangar, 100 * crew / profile.crew.coerceAtLeast(1), minOf(supply, ammo, fuel))
         .average().toInt()
 }
-val Ship.rangeInLegs get() = systems.supply / profile.supplyPerLeg
-val Ship.fuelPerLeg get() = 4L + (100 - readiness) / 20
+val Ship.rangeInLegs get() = systems.fuel / profile.supplyPerLeg
+val Ship.fuelPerLeg get() = 4L + (100 - readiness) / 20 + if (wear >= 80) 2 else if (wear >= 50) 1 else 0
+/** What only a yard can repair. Shields are not part of it, they come back by themselves. */
 val Ship.damage get() = with(systems) {
-    listOfNotNull(condition, engines, hyperdrive, shields, weapons, sensors, hangar).sumOf { 100 - it }
+    listOfNotNull(condition, engines, hyperdrive, weapons, sensors, hangar).sumOf { 100 - it }
 }
 val Ship.repairHours get() = 2 + (damage + 3) / 4
 val Ship.repairCost get() = Resources(20L * damage, (damage + 3L) / 4L, 0)

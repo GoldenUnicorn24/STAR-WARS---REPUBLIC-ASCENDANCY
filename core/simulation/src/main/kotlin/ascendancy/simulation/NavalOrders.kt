@@ -76,7 +76,7 @@ object NavalRules {
         if (fleet.voyage != null) return Quote.Blocked(Rejection.IN_TRANSIT)
         if (world.inRepair(ship)) return Quote.Blocked(Rejection.YARD_OCCUPIED)
         val plan = if (order.yard == null) {
-            val missing = 100L - ship.systems.supply
+            val missing = with(ship.systems) { 300L - supply - ammo - fuel }
             if (missing == 0L) return Quote.Blocked(Rejection.INVALID)
             val systemController = world.system(fleet.systemId).controllerId
             if (MilitaryRules.isHostileFaction(world, fleet.factionId, systemController)) {
@@ -158,10 +158,6 @@ object NavalRules {
     }
 }
 
-internal fun Ship.departing(legs: Int): Ship {
-    fun wear(value: Int) = (value - legs).coerceAtLeast(0)
-    return copy(condition = wear(condition), systems = systems.copy(
-        engines = wear(systems.engines), hyperdrive = wear(systems.hyperdrive),
-        supply = (systems.supply - legs * profile.supplyPerLeg).coerceAtLeast(0),
-    ))
-}
+/** A jump burns fuel and brings the next inspection closer. It does not damage the ship. */
+internal fun Ship.departing(legs: Int): Ship = copy(wear = (wear + legs).coerceAtMost(100),
+    systems = systems.copy(fuel = (systems.fuel - legs * profile.supplyPerLeg).coerceAtLeast(0)))

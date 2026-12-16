@@ -107,7 +107,8 @@ class LivingGalaxyTest {
         assertEquals(fast.appointments.size, fast.appointments.map { it.positionId }.distinct().size)
         val repFaction = world.player.factionId
         assertEquals(
-            world.ships.filter { world.fleet(it.fleetId).factionId == repFaction },
+            // Only the shields have charged in the meantime.
+            world.ships.filter { world.fleet(it.fleetId).factionId == repFaction }.map { it.copy(systems = it.systems.copy(shields = 100)) },
             fast.ships.filter { fast.fleet(it.fleetId).factionId == repFaction },
         )
     }

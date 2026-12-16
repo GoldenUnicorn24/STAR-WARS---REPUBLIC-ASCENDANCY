@@ -44,7 +44,8 @@ class TacticalBattleTest {
         val battle = w.battles.single()
         assertSame(w, Simulation.advance(w, 24).world)
         val open = checkNotNull(w.tactical)
-        assertTrue(open.units.any { it.squadron } && open.units.filter { !it.squadron }.map { it.classId }.distinct().size >= 4)
+        assertTrue(open.units.any { it.squadron } && open.units.filter { !it.squadron }.map { it.classId }.distinct().size >= 3)
+        assertTrue("the Pelta waits behind the line", open.units.none { it.classId == Logistics.TENDER } && w.tenders(first).size == 1)
         assertTrue(Simulation.dispatch(w, TacticalOrder.Conclude(id(), w.playerId, battle.id)) is OrderResult.Refused)
         val finished = w.copy(tactical = attack(w, open))
         SaveCodec.validate(finished)
@@ -127,12 +128,14 @@ class TacticalBattleTest {
         }
         val after = open.copy(tactical = s).run(TacticalOrder.Conclude(id(), open.playerId, s.battleId))
         println(after.battleReports.single().summary)
-        assertTrue(after.shipsByFleet[first].isNullOrEmpty())
+        assertTrue(after.warships(first).isEmpty())
+        val tender = after.tenders(first).singleOrNull()
+        assertTrue("the fate of the supply ship is in the report", after.battleReports.single().rear.single().let { if (tender == null) "aufgebracht" in it else "abgesetzt" in it })
         assertTrue(after.squadrons.none { it.factionId == after.player.factionId })
         val regiment = after.formationsById.getValue(EntityId("gar.expedition-1"))
         assertNull(regiment.embarkedFleetId)
         assertTrue(regiment.totalElements < loaded.formationsById.getValue(regiment.id).totalElements)
-        assertNull(after.player.aboard)
+        assertEquals("survivors of the staff are on the supply ship, if there still is one", first.takeIf { tender != null }, after.player.aboard)
         Simulation.advance(after, 100, false).world.let(SaveCodec::validate)
     }
 

@@ -35,6 +35,10 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         var escaped = unit.escaped; var docked = unit.docked; var jump = unit.jump
         var ion = unit.ion; var disrupted = unit.disrupted; var weaponLoss = unit.weaponLoss; var engineLoss = unit.engineLoss
         var shieldHit = 0; var moved = false
+        var fuel = unit.fuel; var service = unit.service; var resume = unit.resume; var sorties = unit.sorties
+        var magazine = unit.magazine; var berths = unit.berths; var home = unit.carrierId
+        /** Sent out again by the player although it had already broken off. */
+        val forced get() = unit.sorties > 0 && unit.commanded && unit.order != TacticalOrderKind.RECALL && sorties > 1 && service == 0 && resume == null
         val active get() = hull > 0 && !escaped
         /** Can be seen and hit. */
         val present get() = active && !docked
@@ -47,6 +51,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         fun store(): TacticalUnit = unit.copy(
             x = x, y = y, heading = heading, headingX = Trig.cos(degrees) * 100 / Trig.ONE, headingY = Trig.sin(degrees) * 100 / Trig.ONE,
             hull = hull, shields = shields, order = order, goalX = goalX, goalY = goalY, target = target, stance = stance, escaped = escaped, docked = docked,
+            fuel = fuel, service = service, resume = resume, sorties = sorties, magazine = magazine, berths = berths, carrierId = home,
             jump = jump, ion = ion, disrupted = disrupted, weaponLoss = weaponLoss, engineLoss = engineLoss,
             weapons = guns.map { BatteryState(it.hardpoint.id, it.cooldown, it.ammo, it.out, 0, it.target) },
         )
@@ -238,16 +243,69 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         craft.moved = true
     }
 
+    private val hangars = session.rules >= TacticalSession.HANGARS
+
+    /** Looks for another deck when the own carrier is gone. */
+    private fun rehome(craft: Craft) {
+        val slots = SquadronCatalog.specs.getValue(craft.unit.classId).hangarSlots
+        val next = friends(craft).filter { !it.squadron && it.active && it.berths >= slots }.minWithOrNull(compareBy<Craft> { distance(craft, it) }.thenBy { it.index }) ?: return
+        next.berths -= slots
+        craft.home = next.unit.id
+        line("${craft.unit.name} wechselt zu ${next.unit.name}")
+    }
+
+    /** Fuel, torpedoes, deck crew. Returns true while the squadron is busy with it. */
+    private fun operate(craft: Craft, carrier: Craft?): Boolean {
+        if (craft.docked) {
+            if (craft.service == 0) return false
+            craft.service--
+            if (craft.service > 0) return true
+            craft.fuel = craft.unit.fuelMax
+            val load = craft.hull * 100L / craft.unit.hullMax.coerceAtLeast(1)
+            if (craft.guns.any { it.hardpoint.ammo > 0 && it.ammo < it.hardpoint.ammo * load / 100 } && carrier != null && carrier.magazine > 0) {
+                carrier.magazine--
+                craft.guns.forEach { if (it.hardpoint.ammo > 0) it.ammo = maxOf(it.ammo, (it.hardpoint.ammo * load / 100).toInt()) }
+            }
+            line("${craft.unit.name} versorgt und startklar")
+            // A squadron that lost most of its craft stays aboard until somebody sends it out again.
+            if (craft.hullPct >= SPENT) craft.resume?.let { craft.order = it }
+            craft.resume = null
+            return false
+        }
+        if (craft.fuel > 0) craft.fuel--
+        if (carrier == null) {
+            // Nobody left to land on: the tanks decide.
+            if (craft.fuel == 0) { line("${craft.unit.name} ohne Treibstoff aufgegeben"); craft.hull = 0; return true }
+            return false
+        }
+        if (craft.order == TacticalOrderKind.RECALL) return false
+        val bomber = craft.profile.role == CombatRole.BOMBER || craft.profile.role == CombatRole.STRIKE
+        val empty = bomber && carrier.magazine > 0 && craft.guns.any { it.hardpoint.weaponType == WeaponType.TORPEDO } &&
+            craft.guns.none { it.hardpoint.weaponType == WeaponType.TORPEDO && it.ammo >= it.hardpoint.barrels } && craft.order != TacticalOrderKind.ESCORT && craft.order != TacticalOrderKind.INTERCEPT
+        // Enough for the way home, plus a reserve.
+        val way = distance(craft, carrier) / craft.unit.speed.coerceAtLeast(1) * 13 / 10 + 60
+        val broken = craft.hullPct < SPENT && craft.sorties > 0 && craft.unit.hull >= craft.hull && !craft.forced
+        if (craft.fuel <= way || empty || broken) {
+            craft.resume = if (craft.order == TacticalOrderKind.IDLE || craft.order == TacticalOrderKind.HOLD || craft.order == TacticalOrderKind.MOVE) TacticalOrderKind.FREE else craft.order
+            craft.order = TacticalOrderKind.RECALL
+            line("${craft.unit.name} kehrt zurück: ${if (broken) "schwere Verluste" else if (empty) "Torpedos verschossen" else "Treibstoff niedrig"}")
+        }
+        return false
+    }
+
     private fun fly(craft: Craft) {
-        val carrier = craft.unit.carrierId?.let(byId::get)?.takeIf { it.active }
+        if (hangars && !craft.docked && craft.home?.let(byId::get)?.active != true) rehome(craft)
+        val carrier = craft.home?.let(byId::get)?.takeIf { it.active }
+        if (hangars && operate(craft, carrier)) { if (carrier != null && craft.docked) { craft.x = carrier.x; craft.y = carrier.y; craft.heading = carrier.heading }; return }
         if (craft.docked) {
             if (carrier == null) return
             craft.x = carrier.x; craft.y = carrier.y; craft.heading = carrier.heading
             val near = enemies(craft).any { distance(carrier, it) < SCRAMBLE }
-            if (craft.order == TacticalOrderKind.FREE || craft.order != TacticalOrderKind.RECALL && near) {
+            if (craft.order == TacticalOrderKind.FREE || craft.order == TacticalOrderKind.INTERCEPT || craft.order == TacticalOrderKind.ESCORT || craft.order != TacticalOrderKind.RECALL && near) {
                 // One group after the other leaves the hangar.
                 if (Math.floorMod(now + craft.index * 7, 14) == 0) {
                     craft.docked = false
+                    craft.sorties++
                     if (craft.order == TacticalOrderKind.IDLE) craft.order = TacticalOrderKind.FREE
                     line("${craft.unit.name} gestartet")
                 }
@@ -255,14 +313,28 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
             return
         }
         if (craft.order == TacticalOrderKind.RECALL || carrier?.order == TacticalOrderKind.RETREAT) {
-            if (carrier == null) { craft.order = TacticalOrderKind.FREE; return }
-            if (distance(craft, carrier) < 420) { craft.docked = true; craft.order = TacticalOrderKind.RECALL; line("${craft.unit.name} an Bord") }
+            if (carrier == null) { craft.order = TacticalOrderKind.FREE; craft.resume = null; return }
+            if (distance(craft, carrier) < 420) {
+                craft.docked = true; craft.order = TacticalOrderKind.RECALL; line("${craft.unit.name} an Bord")
+                if (hangars) craft.service = DECK + craft.unit.hullMax / craft.hull.coerceAtLeast(1) * 10
+            }
             else advance(craft, Trig.bearing(carrier.px - craft.x, carrier.py - craft.y), 100)
             return
         }
         if (craft.order == TacticalOrderKind.MOVE) {
             if (Trig.distance(craft.goalX - craft.x, craft.goalY - craft.y) < 300) craft.order = TacticalOrderKind.HOLD
             else return advance(craft, Trig.bearing(craft.goalX - craft.x, craft.goalY - craft.y), 100)
+        }
+        if (craft.order == TacticalOrderKind.ESCORT) {
+            val ward = craft.target?.let(byId::get)?.takeIf { it.active }
+            if (ward == null) { craft.order = TacticalOrderKind.FREE; craft.target = null } else {
+                val threat = enemies(craft).filter { it.squadron && distance(ward, it) < COVER }.minWithOrNull(compareBy<Craft> { distance(craft, it) }.thenBy { it.index })
+                if (threat != null) { run(craft, threat); return }
+                // A loose circle around the ward. Beside a docked squadron it waits above the carrier.
+                val turn = now * 2 + Math.floorMod(craft.salt, 360)
+                val gx = ward.px + Trig.cos(turn) * (ward.length / 2 + 450) / Trig.ONE; val gy = ward.py + Trig.sin(turn) * (ward.length / 2 + 450) / Trig.ONE
+                return advance(craft, Trig.bearing(gx - craft.x, gy - craft.y), if (Trig.distance(gx - craft.x, gy - craft.y) > 600) 100 else 70)
+            }
         }
         val ordered = if (craft.order == TacticalOrderKind.ATTACK) craft.target?.let(byId::get)?.takeIf { it.present } else null
         if (craft.order == TacticalOrderKind.ATTACK && ordered == null) craft.order = TacticalOrderKind.FREE
@@ -273,8 +345,12 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
             val home = carrier ?: return
             return advance(craft, Trig.bearing(home.px - craft.x, home.py - craft.y) + if (distance(craft, home) < 900) 80 else 0, 70)
         }
+        run(craft, prey)
+    }
+
+    /** Attack run: straight in, through, and around again. */
+    private fun run(craft: Craft, prey: Craft) {
         val gap = distance(craft, prey)
-        // Attack run: straight in, through, and around again.
         if (gap > prey.length / 2 + 160) advance(craft, Trig.bearing(prey.px - craft.x, prey.py - craft.y), 100) else advance(craft, craft.degrees, 100)
         craft.x = craft.x.coerceIn(0, width); craft.y = craft.y.coerceIn(0, height)
     }
@@ -282,8 +358,11 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
     private fun prey(craft: Craft, carrier: Craft?): Craft? {
         val heavy = craft.profile.role == CombatRole.BOMBER || craft.profile.role == CombatRole.STRIKE && craft.guns.any { it.hardpoint.weaponType == WeaponType.TORPEDO && it.ammo > 0 }
         val home = carrier ?: craft
-        return enemies(craft).filter { craft.order == TacticalOrderKind.FREE && carrier != null || distance(home, it) < LEASH }.minWithOrNull(compareBy<Craft> { other ->
-            distance(craft, other) + when {
+        val hunt = craft.order == TacticalOrderKind.INTERCEPT
+        val wards = if (hangars && !heavy) friends(craft).filter { it.squadron && it.profile.role == CombatRole.BOMBER } else emptyList()
+        return enemies(craft).filter { (craft.order == TacticalOrderKind.FREE || hunt) && carrier != null || distance(home, it) < LEASH }.filter { !hunt || it.squadron }.minWithOrNull(compareBy<Craft> { other ->
+            // Fighters keep attackers off their own bombers first.
+            (if (other.squadron && wards.any { distance(it, other) < COVER }) -2_500 else 0) + distance(craft, other) + when {
                 heavy -> if (other.squadron) 8_000 else other.hullPct * 10
                 // Interceptors take bombers first, then other fighters, and ships only when nothing flies any more.
                 other.squadron -> if (other.profile.role == CombatRole.BOMBER || other.profile.role == CombatRole.STRIKE) -1_500 else 0
@@ -435,7 +514,8 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
     }
 
     private fun strike(salvo: Salvo, source: Craft, target: Craft) {
-        val raw = salvo.damage * salvo.hits
+        // Since squadrons fight in several sorties, a hit takes out craft, not half a squadron.
+        val raw = if (hangars && target.squadron) (salvo.damage * salvo.hits * SQUADRON_HIT / 100).coerceAtLeast(1) else salvo.damage * salvo.hits
         val before = target.shields
         val onShield = (raw.toLong() * salvo.type.shield / 100).toInt()
         var rest = raw
@@ -493,6 +573,13 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         /** Distance to the carrier at which fighters scramble on their own. */
         const val SCRAMBLE = 7_500
         const val LEASH = 5_500
+        /** Radius around a ward in which an escort attacks. */
+        const val COVER = 2_600
+        /** Ticks on deck for fuel and torpedoes: twelve seconds. */
+        const val DECK = 120
+        /** Below this strength in percent a squadron breaks off. */
+        const val SPENT = 40
+        const val SQUADRON_HIT = 45
         private val BREAKS = listOf(75, 50, 25)
 
         fun run(session: TacticalSession, ticks: Int) = BatteryEngine(session).run(ticks)

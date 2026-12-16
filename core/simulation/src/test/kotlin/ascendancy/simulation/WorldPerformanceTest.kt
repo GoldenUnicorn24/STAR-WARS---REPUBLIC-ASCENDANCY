@@ -53,7 +53,7 @@ class WorldPerformanceTest {
         assertEquals(GalacticCalendar.YEAR, world.hour)
         val playerFaction = large.player.factionId
         assertEquals(
-            large.ships.filter { large.fleet(it.fleetId).factionId == playerFaction },
+            large.ships.filter { large.fleet(it.fleetId).factionId == playerFaction }.map { it.copy(systems = it.systems.copy(shields = 100)) },
             world.ships.filter { world.fleet(it.fleetId).factionId == playerFaction },
         )
         assertTrue(world.ships.all { it.fleetId in world.fleetsById })

@@ -9,7 +9,7 @@ enum class Rejection {
     COOLDOWN, NOT_PRESENT, RELATIONSHIP_REQUIRED, ALREADY_EXISTS,
     IN_BATTLE, SYSTEM_DAMAGED, CREW_SHORTAGE, HANGAR_FULL, ERA_LOCKED,
     TRANSPORT_REQUIRED, ORBIT_CONTESTED, QUEUE_FULL, FACILITY_OCCUPIED,
-    MANDATE_LIMIT, COMMITTED, NOT_ADULT,
+    MANDATE_LIMIT, COMMITTED, NOT_ADULT, SUPPORT_ONLY,
 }
 
 data class FlightPlan(val legs: List<EntityId>, val hours: Int, val fuel: Long)
@@ -55,6 +55,9 @@ sealed interface Order {
 
     /** Changes the campaign to the build-up rules, see [BuildupRules]. */
     data class AdoptBuildup(override val id: EntityId, override val actor: EntityId) : Order
+
+    /** Switches the automatic supply of a fleet. */
+    data class SetSupply(override val id: EntityId, override val actor: EntityId, val fleet: EntityId, val automatic: Boolean) : Order
 
     data class ReplenishCrew(
         override val id: EntityId,
@@ -110,7 +113,10 @@ object Rules {
         val path = shortestPath(world, fleet.factionId, fleet.systemId, destination, allowHostileDestination)
             ?: return Quote.Blocked(Rejection.NO_ROUTE)
         val legs = path.legs.size - 1
-        val fuel = moving.sumOf { it.fuelPerLeg * legs + 2L * (legs - it.rangeInLegs).coerceAtLeast(0) }
+        // Beyond their own tanks ships live from the supply ships that travel with them. Emergency fuel costs extra.
+        val beyond = moving.sumOf { (legs - it.rangeInLegs).coerceAtLeast(0) * it.weight * it.weight }
+        val carried = moving.filter { it.tender }.sumOf { it.hold.fuel }
+        val fuel = moving.sumOf { it.fuelPerLeg * legs } + if (beyond <= carried) 0 else moving.sumOf { 2L * (legs - it.rangeInLegs).coerceAtLeast(0) }
         val free = world.rules.unlimitedResources && fleet.factionId == world.account.factionId
         if (!free && account.balance.fuel < fuel) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
         return Quote.Available(FlightPlan(path.legs, path.hours, if (free) 0 else fuel))

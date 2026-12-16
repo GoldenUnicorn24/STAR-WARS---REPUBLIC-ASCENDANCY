@@ -130,8 +130,10 @@ internal fun validateLivingWorld(world: WorldState) {
     require(world.squadrons.all { sq ->
         sq.craftId in SquadronCatalog.specs && sq.factionId in factions && sq.systemId in systems &&
             sq.strength in 0..sq.maxStrength && sq.maxStrength > 0 && sq.readiness in 0..100 &&
+            sq.damaged >= 0 && sq.strength + sq.damaged <= sq.maxStrength && sq.pilots in 0..sq.maxStrength && sq.fuel in 0..100 && sq.ammo in 0..100 && sq.lost >= 0 &&
             (sq.carrierShipId == null || sq.carrierShipId in shipIds)
     }) { "Ungültige Staffeldaten." }
+    require(world.shipyards.all { yard -> yard.spares.all { (craft, count) -> craft in SquadronCatalog.specs && count > 0 } }) { "Ungültiges Depot." }
     for (ship in world.ships) {
         require(world.usedHangarSlots(ship.id) <= ship.profile.hangar) { "Hangarkapazität überschritten." }
     }
@@ -187,14 +189,14 @@ internal fun validateLivingWorld(world: WorldState) {
             it.fleetId in fleets && it.hull in 0..it.hullMax && it.shields in 0..it.shieldsMax && it.hullMax > 0 &&
                 (if (it.squadron) it.id in world.squadronsById else it.id in shipIds)
         }) { "Ungültige Gefechtsteilnehmer." }
-        require(session.rules in 1..TacticalSession.BATTERIES && session.width in 8_000..200_000 && session.height in 8_000..200_000) { "Unbekannte Gefechtsregeln." }
+        require(session.rules in 1..TacticalSession.HANGARS && session.width in 8_000..200_000 && session.height in 8_000..200_000) { "Unbekannte Gefechtsregeln." }
         val present = session.units.map { it.id }.toSet()
         require(session.units.all { unit ->
             val profile = WeaponCatalog.of(unit.classId)
             unit.weapons.distinctBy { it.id }.size == unit.weapons.size && unit.weapons.all { gun ->
                 val hardpoint = profile.byId[gun.id]
                 hardpoint != null && gun.ammo in 0..hardpoint.ammo && gun.cooldown in 0..hardpoint.cooldown && gun.step == 0
-            } && unit.weaponLoss in 0..100 && unit.engineLoss in 0..100 && unit.jump in 0..TacticalSession.JUMP_TICKS && unit.disrupted >= 0
+            } && unit.weaponLoss in 0..100 && unit.engineLoss in 0..100 && unit.jump in 0..TacticalSession.JUMP_TICKS && unit.disrupted >= 0 && unit.fuel in 0..unit.fuelMax && unit.service >= 0 && unit.magazine >= 0
         }) { "Ungültiger Waffenzustand." }
         require(session.salvos.distinctBy { it.id }.size == session.salvos.size && session.salvos.all {
             it.from in present && it.to in present && it.launched <= session.tick && it.arrival > session.tick && it.hits in 0..it.bolts && it.damage >= 0 && it.id <= session.serial

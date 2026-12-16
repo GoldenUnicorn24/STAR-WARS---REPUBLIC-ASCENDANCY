@@ -50,6 +50,7 @@ class WeaponRulesTest {
         var checked = 0
         val seen = mutableSetOf<WeaponType>()
         while (!s.finished && s.tick < 3_000) {
+            val before = s
             s = TacticalEngine.advance(s, 1)
             for (salvo in s.salvos.filter { it.launched == s.tick }) {
                 val from = s.unitsById.getValue(salvo.from)
@@ -64,14 +65,19 @@ class WeaponRulesTest {
                     TargetType.MIXED -> !to.squadron || hp.weaponType.versusCraft >= 8
                 })
                 assertNotEquals(from.attacker, to.attacker)
-                assertFalse(from.weapons.single { it.id == hp.id }.out)
+                // It may be silenced by a hit of the same step, after its own shot.
+                assertFalse(before.unitsById.getValue(salvo.from).weapons.single { it.id == hp.id }.out)
                 assertTrue("muzzle on the hull", distance(from, salvo.x, salvo.y) <= WeaponCatalog.of(from.classId).length * 3 / 4)
                 seen += hp.weaponType
                 checked++
             }
         }
         assertTrue("$checked salvos", checked > 500)
-        assertEquals("every kind of weapon is used", emptySet<WeaponType>(), WeaponType.entries.toSet() - seen)
+        // Weapons that only exist on supply ships and transports never appear in the line of battle.
+        val rear = setOf("hull.pelta", "craft.laat-i", "craft.laat-c")
+        val carried = (WeaponCatalog.ships + WeaponCatalog.crafts).filterKeys { it.value !in rear }.values.flatMap { p -> p.hardpoints.map { it.weaponType } }.toSet()
+        assertEquals("every kind of weapon is used", emptySet<WeaponType>(), carried - seen)
+        assertTrue(s.units.none { it.classId == Logistics.TENDER })
     }
 
     @Test fun damageIsBookedOnceAndOnlyOnArrival() {
@@ -247,7 +253,7 @@ class WeaponRulesTest {
             assertEquals(ship?.condition ?: 0, entry.after)
             assertTrue(entry.after <= entry.before && entry.crewLost >= 0 && entry.supplySpent >= 0)
         }
-        assertEquals(report.squadronLosses, record.units.filter { it.carrier != null }.sumOf { it.before - it.after })
+        assertEquals(report.squadronLosses, record.units.filter { it.carrier != null }.sumOf { it.before - it.after - it.damaged })
         assertEquals(report.destroyedShips.size, record.units.count { it.carrier == null && it.lost })
         assertEquals(w.player.condition.experience + record.experience, after.player.condition.experience)
     }

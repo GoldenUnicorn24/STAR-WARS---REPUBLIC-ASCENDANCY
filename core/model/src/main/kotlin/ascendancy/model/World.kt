@@ -169,6 +169,11 @@ data class Ship(
     val condition: Int,
     val commissionedHour: Long,
     val systems: ShipSystems = ShipSystems.initial(hullId, condition),
+    /** Goods for the fleet. Only supply ships have a store. */
+    val stores: Stores? = null,
+    /** Routine maintenance that has come up, 0 to 100. No damage: it costs some fuel and is worked off at a base or by a supply ship. */
+    val wear: Int = 0,
+    val history: List<DamageEntry> = emptyList(),
 )
 
 @Serializable
@@ -188,6 +193,8 @@ data class Fleet(
     val voyage: Voyage? = null,
     val organizationId: EntityId? = null,
     val tier: FormationTier = FormationTier.TASK_FORCE,
+    val autoSupply: Boolean = true,
+    val supply: SupplyNote? = null,
 )
 
 @Serializable
@@ -200,6 +207,8 @@ data class Shipyard(
     val organizationId: EntityId? = null,
     val slots: Int = 1,
     val maxQueue: Int = slots + 3,
+    /** Finished craft in the depot, by type. The only source for machines that a squadron has lost. */
+    val spares: Map<EntityId, Int> = emptyMap(),
 )
 
 @Serializable
@@ -216,6 +225,8 @@ data class BuildOrder(
     val totalHours: Int = (readyHour - startHour).toInt().coerceAtLeast(1),
     val squadronClassId: EntityId? = null,
     val accountId: EntityId? = null,
+    /** Single craft for the depot instead of a new squadron. */
+    val spares: Int = 0,
 )
 
 @Serializable

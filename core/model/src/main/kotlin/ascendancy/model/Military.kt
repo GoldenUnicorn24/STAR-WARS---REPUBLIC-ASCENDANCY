@@ -39,13 +39,25 @@ data class SquadronSpec(
     val defense: Int,
     val unlockYear: Long, // 0 = 22 VSY, 1 = 21 VSY, 2 = 20 VSY
     val artwork: AssetId,
+    val duty: SquadronRole = SquadronRole.SUPERIORITY,
 ) {
+    /** Droids fly themselves. */
+    val piloted get() = allegiance != Allegiance.SEPARATIST
     val eraLabel: String
         get() = when (unlockYear) {
             0L -> "22 VSY (Start)"
             1L -> "Ab 21 VSY"
             else -> "Ab ${22 - unlockYear} VSY"
         }
+}
+
+@Serializable
+enum class SquadronRole(val label: String, val note: String) {
+    SUPERIORITY("Raumüberlegenheit", "Sucht gegnerische Jäger und hält den Raum um die eigenen Schiffe frei."),
+    INTERCEPTOR("Abfangjäger", "Schnell. Nimmt zuerst Bomber und Torpedoträger an."),
+    ESCORT("Begleitjäger", "Große Reichweite. Deckt Bomber und greift mit Torpedos an."),
+    BOMBER("Bomber", "Greift Großkampfschiffe an und kehrt zum Aufmunitionieren zurück."),
+    TRANSPORT("Transport und Landung", "Bringt Truppen und Fahrzeuge zum Boden. Nimmt nicht am Raumgefecht teil."),
 }
 
 object SquadronCatalog {
@@ -65,6 +77,7 @@ object SquadronCatalog {
             defense = 14,
             unlockYear = 0,
             artwork = AssetId("ship.v-19"),
+            duty = SquadronRole.SUPERIORITY,
         ),
         SquadronSpec(
             id = EntityId("craft.laat-i"),
@@ -81,6 +94,7 @@ object SquadronCatalog {
             defense = 18,
             unlockYear = 0,
             artwork = AssetId("ship.laat-i"),
+            duty = SquadronRole.TRANSPORT,
         ),
         SquadronSpec(
             id = EntityId("craft.laat-c"),
@@ -97,6 +111,7 @@ object SquadronCatalog {
             defense = 16,
             unlockYear = 0,
             artwork = AssetId("ship.laat-c"),
+            duty = SquadronRole.TRANSPORT,
         ),
         SquadronSpec(
             id = EntityId("craft.arc-170"),
@@ -113,6 +128,7 @@ object SquadronCatalog {
             defense = 22,
             unlockYear = 1,
             artwork = AssetId("ship.arc-170"),
+            duty = SquadronRole.ESCORT,
         ),
         SquadronSpec(
             id = EntityId("craft.v-wing"),
@@ -129,6 +145,7 @@ object SquadronCatalog {
             defense = 18,
             unlockYear = 2,
             artwork = AssetId("ship.v-wing"),
+            duty = SquadronRole.INTERCEPTOR,
         ),
         SquadronSpec(
             id = EntityId("craft.vulture"),
@@ -145,6 +162,7 @@ object SquadronCatalog {
             defense = 10,
             unlockYear = 0,
             artwork = AssetId("ship.vulture"),
+            duty = SquadronRole.SUPERIORITY,
         ),
         SquadronSpec(
             id = EntityId("craft.hyena"),
@@ -161,6 +179,7 @@ object SquadronCatalog {
             defense = 12,
             unlockYear = 0,
             artwork = AssetId("ship.hyena"),
+            duty = SquadronRole.BOMBER,
         ),
     ).associateBy { it.id }
 
@@ -185,8 +204,20 @@ data class AirGroup(
     val maxStrength: Int,
     val readiness: Int = 100,
     val experience: Int = 10,
+    /** Landed with damage. Not ready to fly until the hangar has repaired them. */
+    val damaged: Int = 0,
+    val pilots: Int = maxStrength,
+    val fuel: Int = 100,
+    val ammo: Int = 100,
+    /** Craft destroyed since the squadron was raised. */
+    val lost: Int = 0,
 ) {
     val spec get() = SquadronCatalog.specs.getValue(craftId)
+    /** Places that are empty because the craft were destroyed. */
+    val missing get() = (maxStrength - strength - damaged).coerceAtLeast(0)
+    /** Craft that can start now: intact and with a pilot. */
+    val flyable get() = if (spec.piloted) minOf(strength, pilots) else strength
+    val canSortie get() = flyable > 0 && spec.duty != SquadronRole.TRANSPORT && fuel >= 20 && readiness >= 25
 }
 
 fun WorldState.squadronsOn(shipId: EntityId): List<AirGroup> =
@@ -295,6 +326,8 @@ data class SpaceBattle(
     val initialAttackerShips: Int,
     val initialDefenderShips: Int,
     val roundLog: List<String> = emptyList(),
+    /** Ships and squadrons as they entered the battle, so that the report can show what each of them lost. */
+    val roster: List<UnitRecord> = emptyList(),
 )
 
 @Serializable
@@ -324,6 +357,10 @@ data class BattleReport(
     val defenderFleetIds: Set<EntityId> = emptySet(),
     /** Measured values of a battle that was led in person since 0.3.5. The staff resolution has none, and invents none. */
     val record: BattleRecord? = null,
+    /** State of every unit before and after a battle the staff resolved. */
+    val staff: List<UnitRecord> = emptyList(),
+    /** What became of the supply ships behind the line. */
+    val rear: List<String> = emptyList(),
 )
 
 /** One ship or squadron before and after. Values are percent, for squadrons [before] and [after] are craft. */
@@ -332,6 +369,8 @@ data class UnitRecord(
     val id: EntityId, val classId: EntityId, val name: String, val attacker: Boolean, val carrier: EntityId? = null,
     val before: Int, val after: Int, val shields: Int = 0, val silenced: Int = 0, val weaponsLost: Int = 0, val enginesLost: Int = 0,
     val crewLost: Int = 0, val supplySpent: Int = 0, val escaped: Boolean = false,
+    /** Squadrons: craft that came back damaged. They are part of the difference between [before] and [after], but not destroyed. */
+    val damaged: Int = 0, val sorties: Int = 0,
 ) {
     val lost get() = after <= 0
 }

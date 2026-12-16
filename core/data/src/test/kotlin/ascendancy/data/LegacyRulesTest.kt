@@ -45,8 +45,12 @@ internal object LegacyBattle {
         val fleet = EntityId("fleet.first")
         run(SocietyOrder.Board(id(), w.playerId, fleet))
         run(MilitaryOrder.IssueMission(id(), w.playerId, fleet, MissionKind.ATTACK, EntityId("system.umbara")))
+        val fresh = w.ships.associate { it.id to it.condition }
+        val legs = w.fleet(fleet).voyage!!.legs.size - 1
         while (w.battles.isEmpty()) w = Simulation.advance(w, 100).world
-        return w
+        // Arrival as it was before 0.3.6, when every jump cost the drives and the hull a point and shields did not charge.
+        return w.copy(ships = w.ships.map { ship -> val old = fresh.getValue(ship.id); val worn = old - if (ship.fleetId == fleet) legs else 0
+            ship.copy(condition = worn, systems = ShipSystems.initial(ship.hullId, old).copy(engines = worn, hyperdrive = worn, crew = ship.systems.crew)) })
     }
 
     /** Everything a 0.3.4.1 battle consisted of. */

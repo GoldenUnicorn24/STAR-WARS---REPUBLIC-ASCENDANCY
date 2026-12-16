@@ -51,8 +51,8 @@ object GuideDesk {
             Step.REINFORCE -> own.any { it.tier != FormationTier.RESERVE && w.shipsByFleet[it.id].orEmpty().any { s -> fresh(s.id) } } || ships.map { it.id }.toSet().let { c -> w.squadrons.any { fresh(it.id) && it.carrierShipId in c } }
             Step.ASSIGNMENT, Step.DUTY -> w.service.active != null || w.service.last.isNotBlank()
             Step.BATTLE -> reports.isNotEmpty()
-            Step.REPAIR -> reports.isNotEmpty() && (ships.isNotEmpty() && ships.all { it.damage == 0 && it.systems.supply >= 90 } ||
-                reports.maxOf { it.endHour }.let { end -> w.ledger.any { it.hour >= end && it.reason in setOf(LedgerReason.REPAIR, LedgerReason.RESUPPLY, LedgerReason.CREW_REPLACEMENT) } })
+            Step.REPAIR -> reports.isNotEmpty() && (ships.isNotEmpty() && ships.none { it.damage >= 10 } ||
+                reports.maxOf { it.endHour }.let { end -> w.ledger.any { it.hour >= end && it.reason in setOf(LedgerReason.REPAIR, LedgerReason.CREW_REPLACEMENT) } })
             Step.TIME -> w.hour >= GalacticCalendar.DAY
             Step.REPORT -> w.service.last.isNotBlank() || w.service.active?.phase?.terminal == true
             Step.PRACTICE -> w.player.lastTrainingHour != null

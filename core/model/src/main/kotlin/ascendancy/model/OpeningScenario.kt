@@ -85,6 +85,7 @@ object OpeningScenario {
             .let { JointCommand.simpleLife(it, draft.originOutcome?.story) }
             .let { Encounters.prepare(it, draft) }
             .let(PortraitAssignments::initialize).let(NavalCatalog::upgrade)
+            .let { LogisticsSetup.open(it, "Gebrauchszustand zu Beginn der Kampagne") }
             // The help is offered once per campaign and never starts by itself.
             .let { it.copy(service = it.service.copy(guide = GuideRecord(GuideMode.OFFERED))) }
     }

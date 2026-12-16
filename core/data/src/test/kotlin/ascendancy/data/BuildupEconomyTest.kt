@@ -243,7 +243,14 @@ class BuildupEconomyTest {
         assertEquals(GuideDesk.Step.BATTLE, GuideDesk.next(p.w)!!.step)
         p.playAccepted()
         val fleet = p.w.fleet(EntityId("fleet.first"))
-        p.w.shipsByFleet.getValue(fleet.id).filter { it.systems.supply < 90 }.forEach { p.order(Maintain(p.id(), p.w.playerId, it.id)) }
+        // Supply runs by itself. Damage needs a yard.
+        if (GuideDesk.next(p.w) != null) {
+            while (p.w.fleet(fleet.id).voyage != null) p.advance(12)
+            if (p.w.fleet(fleet.id).systemId.value != "system.kuat") p.must(Order.Move(p.id(), p.w.playerId, fleet.id, EntityId("system.kuat")))
+            while (p.w.fleet(fleet.id).voyage != null) p.advance(12)
+            val hurt = BulkRules.fitting(p.w, p.w.shipsByFleet.getValue(fleet.id).filter { it.damage > 0 }, Care.REPAIR)
+            p.must(BulkOrder.Maintenance(p.id(), p.w.playerId, hurt.map { it.id }.toSet(), Care.REPAIR))
+        }
         assertNull("${GuideDesk.entries(p.w)}", GuideDesk.next(p.w))
         // A step that was reached stays reached, and a person without a command gets own steps.
         assertEquals(7, p.w.copy(squadrons = start.squadrons, ledger = emptyList()).service.guide.done.size)

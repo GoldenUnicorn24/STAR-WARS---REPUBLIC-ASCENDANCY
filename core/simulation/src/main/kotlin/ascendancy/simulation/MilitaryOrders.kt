@@ -157,10 +157,17 @@ object MilitaryRules {
         return null
     }
 
-    fun replenishSquadron(world: WorldState, actor: EntityId, squadronId: EntityId): Quote<Resources> {
+    /** The yard whose depot serves the squadron where it stands now. */
+    fun depot(world: WorldState, squadron: AirGroup): Shipyard? =
+        world.shipyards.firstOrNull { it.systemId == squadron.systemId && it.factionId == squadron.factionId && world.system(it.systemId).controllerId == it.factionId }
+
+    /** Craft that neither stand in the depot nor are already on order there. */
+    internal fun wanting(world: WorldState, squadron: AirGroup, yard: Shipyard) = (squadron.missing - (yard.spares[squadron.craftId] ?: 0)).coerceAtLeast(0)
+
+    /** Destroyed craft are taken from the depot of a yard or built there. Until then their places stay empty. */
+    fun replenishSquadron(world: WorldState, actor: EntityId, squadronId: EntityId): Quote<BuildPlan> {
         val squadron = world.squadronsById[squadronId] ?: return Quote.Blocked(Rejection.INVALID)
-        val missing = squadron.maxStrength - squadron.strength
-        if (missing <= 0) return Quote.Blocked(Rejection.INVALID)
+        if (squadron.missing <= 0) return Quote.Blocked(Rejection.INVALID)
         val carrier = squadron.carrierShipId?.let { cid -> world.ships.singleOrNull { it.id == cid } }
         val fleet = carrier?.let { world.fleet(it.fleetId) }
         if (fleet != null) {
@@ -178,15 +185,26 @@ object MilitaryRules {
         if (isHostileFaction(world, squadron.factionId, sysController)) {
             return Quote.Blocked(Rejection.ORBIT_CONTESTED)
         }
+        val yard = depot(world, squadron) ?: return Quote.Blocked(Rejection.NOT_PRESENT)
+        val missing = wanting(world, squadron, yard)
+        if (missing == 0) return Quote.Available(BuildPlan(Resources(0, 0, 0), 0))
+        // Replacements already on order serve everybody at this yard.
+        val ordered = world.ordersListByYard[yard.id].orEmpty().filter { it.squadronClassId == squadron.craftId }.sumOf { it.spares }
+        val wanted = world.squadrons.filter { it.craftId == squadron.craftId && it.systemId == squadron.systemId && it.factionId == squadron.factionId }.sumOf { it.missing }
+        if (ordered >= wanted) return Quote.Blocked(Rejection.COMMITTED)
+        val orders = world.ordersListByYard[yard.id].orEmpty()
+        if (orders.size >= yard.maxQueue) return Quote.Blocked(Rejection.YARD_OCCUPIED)
         val account = world.accountForFaction(squadron.factionId) ?: return Quote.Blocked(Rejection.AUTHORITY)
         val spec = squadron.spec
-        val credits = (spec.cost.credits * missing + spec.maxStrength - 1) / spec.maxStrength
-        val alloy = (spec.cost.alloy * missing + spec.maxStrength - 1) / spec.maxStrength
         val free = world.rules.unlimitedResources && squadron.factionId == world.account.factionId
-        val cost = if (free) Resources(0, 0, 0) else Resources(credits, alloy, 0)
+        val cost = if (free) Resources(0, 0, 0) else spareCost(spec, missing)
         if (!free && !account.balance.covers(cost)) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
-        return Quote.Available(cost)
+        return Quote.Available(BuildPlan(cost, spareHours(spec, missing), orders.count { it.status == OrderStatus.ACTIVE } >= yard.slots))
     }
+
+    /** Cost and time of single craft are their share of a whole squadron. */
+    fun spareCost(spec: SquadronSpec, count: Int) = Resources((spec.cost.credits * count + spec.maxStrength - 1) / spec.maxStrength, (spec.cost.alloy * count + spec.maxStrength - 1) / spec.maxStrength, 0)
+    fun spareHours(spec: SquadronSpec, count: Int) = ((spec.buildHours * count + spec.maxStrength - 1) / spec.maxStrength).coerceAtLeast(1)
 
     fun issueMission(
         world: WorldState,
@@ -198,6 +216,7 @@ object MilitaryRules {
         val fleet = world.fleetsById[fleetId] ?: return Quote.Blocked(Rejection.INVALID)
         val ships = world.shipsByFleet[fleetId].orEmpty()
         if (ships.isEmpty()) return Quote.Blocked(Rejection.INVALID)
+        if (kind !in setOf(MissionKind.RETREAT, MissionKind.TRANSPORT, MissionKind.RESUPPLY) && ships.none { it.combatant }) return Quote.Blocked(Rejection.SUPPORT_ONLY)
         if (targetSystemId !in world.systemsById) return Quote.Blocked(Rejection.INVALID)
         if (!world.canCommand(actor, fleet)) return Quote.Blocked(Rejection.AUTHORITY)
         if (world.inBattle(fleet)) return Quote.Blocked(Rejection.IN_BATTLE)
@@ -350,18 +369,18 @@ object CombatEngine {
         var total = 0
         for (fleetId in fleetIds) {
             val fleet = world.fleetsById[fleetId] ?: continue
-            val ships = world.shipsByFleet[fleetId].orEmpty()
+            val ships = world.warships(fleetId)
             val cmdBonus = commandBonus(world, fleet)
             for (ship in ships) {
                 val p = ship.profile
-                val sysFactor = (ship.condition + ship.systems.weapons + ship.systems.shields + ship.systems.supply) / 4
+                val sysFactor = (ship.condition + ship.systems.weapons + ship.systems.shields + minOf(ship.systems.ammo, 100)) / 4
                 val crewFactor = (100 * ship.systems.crew / p.crew.coerceAtLeast(1)).coerceIn(25, 100)
                 val shipStrength = (p.strength * sysFactor * crewFactor) / 10_000
                 total += (shipStrength * cmdBonus) / 100
             }
             for (sq in world.fleetSquadrons(fleetId)) {
-                if (sq.strength <= 0) continue
-                val ratio = (100 * sq.strength) / sq.maxStrength.coerceAtLeast(1)
+                if (!sq.canSortie) continue
+                val ratio = (100 * sq.flyable) / sq.maxStrength.coerceAtLeast(1)
                 total += ((sq.spec.attack + sq.spec.defense) * ratio * sq.readiness) / 20_000
             }
         }
@@ -382,8 +401,8 @@ object CombatEngine {
         val minPct = (center - spread).coerceIn(5, 85)
         val maxPct = (center + spread).coerceIn(15, 95)
         val factors = buildList {
-            val atkSq = attackerFleetIds.sumOf { world.fleetSquadrons(it).sumOf { sq -> sq.strength } }
-            val defSq = defenderFleetIds.sumOf { world.fleetSquadrons(it).sumOf { sq -> sq.strength } }
+            val atkSq = attackerFleetIds.sumOf { world.fleetSquadrons(it).filter { sq -> sq.canSortie }.sumOf { sq -> sq.flyable } }
+            val defSq = defenderFleetIds.sumOf { world.fleetSquadrons(it).filter { sq -> sq.canSortie }.sumOf { sq -> sq.flyable } }
             add("Kampfkraft ${atk} vs. ${def}")
             if (atkSq > 0 || defSq > 0) add("Staffeln $atkSq vs. $defSq Maschinen")
             val sys = world.systemsById[systemId]
@@ -393,8 +412,8 @@ object CombatEngine {
     }
 
     fun stepBattle(world: WorldState, battle: SpaceBattle, nextId: (String) -> EntityId): Triple<WorldState, BattleReport?, List<String>> {
-        val atkShips = world.ships.filter { it.fleetId in battle.attackerFleetIds }
-        val defShips = world.ships.filter { it.fleetId in battle.defenderFleetIds }
+        val atkShips = world.ships.filter { it.fleetId in battle.attackerFleetIds && it.combatant }
+        val defShips = world.ships.filter { it.fleetId in battle.defenderFleetIds && it.combatant }
         val rng = Random(world.seed xor battle.id.value.hashCode().toLong() xor (battle.phase.ordinal * 7919L) xor battle.nextPhaseHour)
 
         val atkPower = fleetPower(world, battle.attackerFleetIds)
@@ -447,9 +466,9 @@ object CombatEngine {
                             sensors = (ship.systems.sensors - bleed / 3).coerceAtLeast(15),
                             hangar = ship.systems.hangar?.let { (it - bleed / 3).coerceAtLeast(10) },
                             crew = (ship.systems.crew - crewLoss).coerceAtLeast(1),
-                            supply = (ship.systems.supply - 4).coerceAtLeast(0),
+                            ammo = (ship.systems.ammo - 4).coerceAtLeast(0),
                         ),
-                    )
+                    ).logged(ship, world.hour, DamageCause.BATTLE, "Gefecht über ${world.system(battle.systemId).name}, vom Stab geführt", battle.systemId, battle.id)
                 }
             }
         }
@@ -468,20 +487,23 @@ object CombatEngine {
 
         val engagedFleetIds = battle.attackerFleetIds + battle.defenderFleetIds
         val engagedShipIds = (atkShips + defShips).map { it.id }.toSet()
+        val attackingShips = atkShips.map { it.id }.toSet()
+        // Craft fight craft and guns. Their losses follow the fire the other side can bring against them, not a flat rate.
+        fun wings(ids: Set<EntityId>) = world.squadrons.filter { it.carrierShipId in ids && it.canSortie }.sumOf { it.flyable * it.spec.attack * it.readiness / 100 }
+        val atkWings = wings(attackingShips); val defWings = wings(defShips.map { it.id }.toSet())
         val updatedSquadrons = world.squadrons.mapNotNull { sq ->
             when {
                 sq.carrierShipId in destroyedIds -> {
                     sqLosses += sq.strength
                     null
                 }
-                sq.carrierShipId in engagedShipIds && sq.strength > 0 -> {
-                    val lost = rng.nextInt(0, maxOf(2, sq.maxStrength / 4)).coerceAtMost(sq.strength)
-                    sqLosses += lost
-                    sq.copy(
-                        strength = (sq.strength - lost).coerceAtLeast(0),
-                        readiness = (sq.readiness - 8).coerceAtLeast(30),
-                        experience = (sq.experience + 6).coerceAtMost(100),
-                    )
+                sq.carrierShipId in engagedShipIds && sq.canSortie -> {
+                    val own = if (sq.carrierShipId in attackingShips) atkWings else defWings
+                    val foe = (if (sq.carrierShipId in attackingShips) defWings else atkWings) + (if (sq.carrierShipId in attackingShips) defShips else atkShips).size * 40
+                    val pressure = (foe * 22 / (own + foe).coerceAtLeast(1)).coerceIn(1, 20)
+                    val shot = ((sq.flyable * pressure + rng.nextInt(100)) / 100).coerceAtMost(sq.flyable)
+                    sqLosses += shot - shot / 3
+                    flown(sq, shot, fuelUsed = 35, ammoUsed = 40)
                 }
                 else -> sq
             }
@@ -535,9 +557,44 @@ object CombatEngine {
         return Triple(settled, report, nextLog)
     }
 
+    /** A squadron after a sortie in which [shot] of its craft were hit. A third of them limps home, some pilots are picked up. */
+    internal fun flown(group: AirGroup, shot: Int, fuelUsed: Int, ammoUsed: Int): AirGroup {
+        val damaged = shot / 3
+        val destroyed = shot - damaged
+        return group.copy(
+            strength = group.strength - shot, damaged = group.damaged + damaged, lost = group.lost + destroyed,
+            pilots = if (group.spec.piloted) (group.pilots - (destroyed - destroyed / 3)).coerceAtLeast(0) else group.pilots,
+            fuel = (group.fuel - fuelUsed).coerceAtLeast(0), ammo = (group.ammo - ammoUsed).coerceAtLeast(0),
+            readiness = (group.readiness - 8).coerceAtLeast(minOf(group.readiness, 30)), experience = (group.experience + 6).coerceAtMost(100))
+    }
+
+    /** Everything that takes part, as it is now. Supply ships stay out of it. */
+    internal fun roster(world: WorldState, fleet: EntityId, attacker: Boolean): List<UnitRecord> = world.warships(fleet).flatMap { ship ->
+        listOf(UnitRecord(ship.id, ship.hullId, ship.name, attacker, null, ship.condition, ship.condition, ship.systems.shields)) +
+            world.squadronsOn(ship.id).filter { it.canSortie }.map { UnitRecord(it.id, it.craftId, it.name, attacker, ship.id, it.strength, it.strength) }
+    }
+
+    private fun outcome(world: WorldState, battle: SpaceBattle): List<UnitRecord> {
+        val ships = world.ships.associateBy { it.id }
+        return battle.roster.map { old ->
+            if (old.carrier != null) world.squadronsById[old.id].let { old.copy(after = it?.strength ?: 0, damaged = it?.damaged ?: 0, sorties = 1) }
+            else ships[old.id].let { ship -> old.copy(after = ship?.condition ?: 0, shields = ship?.systems?.shields ?: 0,
+                weaponsLost = ship?.history?.lastOrNull { it.sourceId == battle.id }?.loss?.get(ShipPart.WEAPONS) ?: 0,
+                enginesLost = ship?.history?.lastOrNull { it.sourceId == battle.id }?.loss?.get(ShipPart.ENGINES) ?: 0) }
+        }
+    }
+
+    /** Where a fleet falls back to: a friendly neighbour, else one that is at least not hostile. */
+    internal fun refuge(world: WorldState, fleet: Fleet): EntityId? {
+        val neighbors = world.routesBySystem[fleet.systemId].orEmpty().map { if (it.from == fleet.systemId) it.to else it.from }
+        return neighbors.firstOrNull { world.system(it).controllerId == fleet.factionId }
+            ?: neighbors.firstOrNull { !MilitaryRules.isHostileFaction(world, fleet.factionId, world.system(it).controllerId) }
+    }
+
     /** Troops on a fleet that lost every ship: half the elements are saved, scattered and without transport. */
     internal fun stranded(world: WorldState, ships: List<Ship>, engaged: Set<EntityId>): List<GroundFormation> {
-        val left = ships.map { it.fleetId }.toSet()
+        // Troops travel on the warships. A supply ship that got away does not save them.
+        val left = ships.filter { it.combatant }.map { it.fleetId }.toSet()
         return world.groundFormations.map { formation ->
             val carrier = formation.embarkedFleetId
             if (carrier == null || carrier !in engaged || carrier in left) formation else formation.copy(
@@ -557,13 +614,19 @@ object CombatEngine {
     ): Pair<WorldState, BattleReport> {
         var nextWorld = initial
         val engagedFleetIds = battle.attackerFleetIds + battle.defenderFleetIds
+        val staff = outcome(initial, battle)
+        // The rear of a beaten fleet: an orderly retreat covers the supply ships, a destroyed fleet does not.
+        val (orderly, broken) = defeatedFleets.partition { nextWorld.warships(it).isNotEmpty() }
+        val (first, linesA) = LogisticsDesk.pursuit(nextWorld, orderly.toSet(), battle.id, battle.systemId, 8)
+        nextWorld = nextWorld.copy(ships = first)
+        val (second, linesB) = LogisticsDesk.pursuit(nextWorld, broken.toSet(), battle.id, battle.systemId, 35)
+        nextWorld = nextWorld.copy(ships = second)
+        val rear = linesA + linesB
         // Retreating or defeated surviving fleets fall back to nearest friendly system together with onboard squadrons, troops, and commanders
         val retreatDestinationByFleet = mutableMapOf<EntityId, EntityId>()
         val retreatFleets = nextWorld.fleets.map { fleet ->
             if (fleet.id in defeatedFleets && nextWorld.ships.any { it.fleetId == fleet.id }) {
-                val neighbors = nextWorld.routesBySystem[fleet.systemId].orEmpty().map { if (it.from == fleet.systemId) it.to else it.from }
-                val safeNeighbor = neighbors.firstOrNull { sysId -> nextWorld.system(sysId).controllerId == fleet.factionId }
-                    ?: neighbors.firstOrNull { !MilitaryRules.isHostileFaction(nextWorld, fleet.factionId, nextWorld.system(it).controllerId) }
+                val safeNeighbor = refuge(nextWorld, fleet)
                 if (safeNeighbor != null) {
                     retreatDestinationByFleet[fleet.id] = safeNeighbor
                     fleet.copy(systemId = safeNeighbor, voyage = null)
@@ -633,6 +696,8 @@ object CombatEngine {
             roundLog = nextLog,
             attackerFleetIds = battle.attackerFleetIds,
             defenderFleetIds = battle.defenderFleetIds,
+            staff = staff,
+            rear = rear,
         )
 
         nextWorld = nextWorld.copy(

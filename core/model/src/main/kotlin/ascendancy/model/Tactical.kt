@@ -14,6 +14,10 @@ enum class TacticalOrderKind {
     FREE,
     /** A squadron returns to its carrier and stays there. */
     RECALL,
+    /** Squadrons only: hunt craft and leave ships alone. */
+    INTERCEPT,
+    /** Squadrons only: stay with a friendly unit, see [TacticalUnit.target], and cover it. */
+    ESCORT,
 }
 
 /** How a ship keeps its distance when it follows a target or decides for itself. */
@@ -88,6 +92,19 @@ data class TacticalUnit(
     val weaponLoss: Int = 0,
     val engineLoss: Int = 0,
     val ammoAtStart: Int = 0,
+    // Hangar operations, rules of 0.3.6.
+    /** Ticks a squadron can still stay out. */
+    val fuel: Int = 0,
+    val fuelMax: Int = 0,
+    /** Ticks until the deck crew has finished. */
+    val service: Int = 0,
+    /** What the squadron goes back to after it has returned on its own for fuel or torpedoes. */
+    val resume: TacticalOrderKind? = null,
+    val sorties: Int = 0,
+    /** Ship: loads left to rearm squadrons. */
+    val magazine: Int = 0,
+    /** Ship: free hangar slots for squadrons that lost their carrier. */
+    val berths: Int = 0,
 ) {
     val squadron get() = carrierId != null
     val destroyed get() = hull <= 0
@@ -158,6 +175,8 @@ data class TacticalSession(
         const val TICKS_PER_HOUR = 300
         const val MAX_TICKS = 6_000
         const val BATTERIES = 2
+        /** Batteries plus fuel, rearming and relaunch of squadrons. */
+        const val HANGARS = 3
         /** Countdown to hyperspace. Fifteen seconds in which a retreating ship can still be hit. */
         const val JUMP_TICKS = 150
     }
