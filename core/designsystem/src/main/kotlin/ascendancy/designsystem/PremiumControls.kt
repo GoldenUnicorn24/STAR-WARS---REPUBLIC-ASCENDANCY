@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -791,7 +792,8 @@ fun PremiumTextField(
                 singleLine = singleLine,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = Republic.Paper),
                 cursorBrush = SolidColor(Republic.Blue),
-                modifier = Modifier.fillMaxWidth(),
+                // The visible hint is not part of the field. Without a name a screen reader would only say "text field".
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = placeholder },
             )
         }
         if (value.isNotEmpty()) {

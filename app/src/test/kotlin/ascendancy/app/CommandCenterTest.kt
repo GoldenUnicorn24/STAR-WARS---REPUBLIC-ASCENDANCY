@@ -50,7 +50,8 @@ class CommandCenterTest {
         wait(hasTestTag("campaign_list") or matcher)
         if (compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) { compose.onNodeWithTag("campaign_list").performScrollToNode(matcher); scrolls++ }
         val node = compose.onAllNodes(matcher).onFirst()
-        if (!visible(node)) { node.performScrollTo(); scrolls++ }
+        val whole = node.fetchSemanticsNode().let { it.boundsInRoot.width >= it.size.width - 1 && it.boundsInRoot.height >= it.size.height / 2 }
+        if (!visible(node) || !whole) { node.performScrollTo(); scrolls++ }
         node.performClick()
         taps++
         compose.waitForIdle()
