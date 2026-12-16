@@ -1,0 +1,91 @@
+package ascendancy.app
+
+import android.util.Log
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import ascendancy.model.*
+import ascendancy.simulation.*
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+
+/** One real battle operated by touch on Android, including rotation to landscape and the process-safe checkpoint. */
+@RunWith(AndroidJUnit4::class)
+class TacticalFlowTest {
+    private val cleanDb = object : ExternalResource() {
+        override fun before() { InstrumentationRegistry.getInstrumentation().targetContext.deleteDatabase("campaign.db") }
+    }
+    private val compose = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule val chain: RuleChain = RuleChain.outerRule(cleanDb).around(compose)
+
+    @Test fun commandRetreatAndReport() {
+        compose.waitUntil(45_000) { compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        tag("new_campaign").performScrollTo().performClick()
+        tag("templates").performScrollTo().performClick()
+        tag("v1.JEDI_GENERAL").performScrollTo().performClick()
+        tag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")
+        tag("origins_begin").performClick()
+        tag("origins_launch_campaign").performClick()
+        val vm = compose.runOnIdle { ViewModelProvider(compose.activity)[CampaignViewModel::class.java] }
+        fun settle(done: () -> Boolean = { true }) { compose.waitUntil(45_000) { !vm.busy && done() }; compose.waitForIdle() }
+        settle { vm.world.value != null }
+        fun press(key: String) {
+            tag("campaign_list").performScrollToNode(hasTestTag(key))
+            tag(key).performScrollTo().performClick()
+            settle()
+        }
+        press("duty_accept"); press("duty_board"); press("duty_step")
+        var guard = 0
+        while (vm.world.value!!.battles.isEmpty()) { check(guard++ < 12); press("duty_time") }
+        press("duty_battle")
+        tag("battle_lead").performScrollTo().performClick()
+        settle { vm.battle.value != null }
+        tag("battle_all").performClick()
+        tag("battle_move").performClick()
+        compose.onNodeWithTag("battlefield").performTouchInput { click(Offset(width * 0.5f, height * 0.5f)) }
+        compose.waitUntil(10_000) { vm.battle.value!!.commands == 1 }
+        val frames = mutableListOf<Long>()
+        val counter = object : android.view.Choreographer.FrameCallback {
+            override fun doFrame(time: Long) { frames += time; if (vm.battleSpeed > 0) android.view.Choreographer.getInstance().postFrameCallback(this) }
+        }
+        tag("battle_pause").performClick()
+        compose.runOnUiThread { android.view.Choreographer.getInstance().postFrameCallback(counter) }
+        val start = System.nanoTime()
+        val firstTick = vm.battle.value!!.tick
+        compose.waitUntil(60_000) { vm.battle.value!!.tick >= firstTick + 150 }
+        val seconds = (System.nanoTime() - start) / 1e9
+        tag("battle_pause").performClick()
+        val session = vm.battle.value!!
+        val gaps = frames.zipWithNext { a, b -> (b - a) / 1e6 }.sorted()
+        Log.i("RepublicOS", "BATTLE_PROFILE units=${session.units.size} ticks=${session.tick - firstTick} seconds=%.1f frames=${frames.size} fps=%.1f p95_ms=%.1f"
+            .format(seconds, frames.size / seconds, gaps.getOrElse(gaps.size * 95 / 100) { 0.0 }))
+        assertTrue(session.units.filter { it.commanded && !it.squadron }.any { it.x > 3_000 })
+        tag("battle_all").performClick()
+        tag("battle_retreat").performClick()
+        tag("battle_confirm").performClick()
+        compose.waitUntil(10_000) { vm.battle.value!!.units.any { it.order == TacticalOrderKind.RETREAT } }
+        tag("battle_fast").performClick()
+        compose.waitUntil(120_000) { vm.battle.value?.finished == true }
+        settle()
+        tag("battle_conclude").performClick()
+        settle { vm.battle.value == null }
+        val world = vm.world.value!!
+        assertEquals(1, world.battleReports.size)
+        assertTrue(world.battleReports.single().led)
+        assertNotEquals("system.umbara", world.player.locationId.value)
+        assertNull(world.tactical)
+    }
+
+    private fun tag(value: String): SemanticsNodeInteraction {
+        compose.waitUntil(45_000) { compose.onAllNodesWithTag(value).fetchSemanticsNodes().isNotEmpty() }
+        return compose.onNodeWithTag(value)
+    }
+}

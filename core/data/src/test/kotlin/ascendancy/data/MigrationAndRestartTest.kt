@@ -1,0 +1,122 @@
+package ascendancy.data
+
+import androidx.test.core.app.ApplicationProvider
+import ascendancy.model.*
+import ascendancy.simulation.*
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.JsonObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.util.UUID
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class MigrationAndRestartTest {
+    private val json = Json { encodeDefaults = true }
+    private var counter = 0
+    private fun id() = EntityId("cmd.restart-${++counter}")
+
+    /** The shape 0.3.3 wrote: no joint command, no explicit ground rights, none of the new keys. */
+    private fun format7(world: WorldState): ByteArray {
+        val added = setOf("org.joint", "org.harbor")
+        val old = world.copy(
+            organizations = world.organizations.filterNot { it.id.value in added }.map {
+                if (it.id.value == "org.first") it.copy(parentId = EntityId("org.sector-command")) else it },
+            positions = world.positions.filterNot { it.organizationId.value in added || it.id.value in setOf("position.gar-trooper", "position.gar-sergeant") },
+            ranks = world.ranks.filterNot { it in JointCommand.ranks },
+            roles = world.roles.filterNot { it.id.value in setOf("role.joint-command", "role.field-command") }
+                .map { it.copy(permissions = it.permissions - Permission.COMMAND_GROUND - Permission.TRAIN_TROOPS) },
+            people = world.people.filterNot { it.id == JointCommand.harborMaster },
+            memberships = world.memberships.filterNot { it.organizationId.value in added },
+            appointments = world.appointments.filterNot { it.personId == JointCommand.harborMaster },
+            accounts = world.accounts.filterNot { it.ownerId?.value in added || it.ownerId == JointCommand.harborMaster },
+            encounters = emptyList(),
+        )
+        val fresh = setOf("circle", "encounters", "journeys", "portraits", "standingOrders", "tactical")
+        val payload = JsonObject(json.parseToJsonElement(json.encodeToString(WorldState.serializer(), old)).jsonObject.filterKeys { it !in fresh }).toString()
+        return json.encodeToString(SaveCodec.Envelope.serializer(), SaveCodec.Envelope(7, SaveCodec.digest(payload), payload)).encodeToByteArray()
+    }
+
+    @Test fun format7KeepsTheCampaignAndGainsOnlyTheVacantCommand() {
+        for (path in listOf(LifePath.COMMANDER, LifePath.PADAWAN, LifePath.GAR, LifePath.CIS)) {
+            var start = OpeningScenario.create(path.draft().copy(name = "Ari Sol").commander())
+            val duty = checkNotNull(DutyDesk.current(start))
+            start = (Simulation.dispatch(start, SocietyOrder.Service(id(), start.playerId, duty.serial, DutyAction.ACCEPT)) as OrderResult.Applied).world
+            val decoded = SaveCodec.decode(format7(start))
+            val world = decoded.world
+            assertTrue(decoded.needsBackup)
+            assertEquals(start.player, world.player)
+            assertEquals(start.service, world.service)
+            assertEquals(start.ships, world.ships)
+            assertEquals(start.groundFormations, world.groundFormations)
+            assertEquals(start.account, world.account)
+            assertEquals(start.appointments.filter { it.personId == start.playerId }, world.appointments.filter { it.personId == world.playerId })
+            assertTrue(world.encounters.isEmpty())
+            assertTrue(world.positionsById.containsKey(JointCommand.general) && JointCommand.general !in world.appointmentsByPosition)
+            for (fleet in world.fleets) assertEquals(start.canCommand(start.playerId, fleet), world.canCommand(world.playerId, fleet))
+            for (unit in world.groundFormations) assertEquals(start.canCommandGround(start.playerId, unit), world.canCommandGround(world.playerId, unit))
+            val again = SaveCodec.decode(SaveCodec.encode(world))
+            assertFalse(again.needsBackup)
+            assertEquals(world, again.world)
+        }
+    }
+
+    @Test fun battleSurvivesProcessEndAndIsBookedOnce() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val name = "battle-${UUID.randomUUID()}.db"
+        val first = CampaignRepository(context, name)
+        first.start(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander())
+        val player = first.world.value!!.playerId
+        val fleet = EntityId("fleet.first")
+        assertTrue(first.order(SocietyOrder.Board(id(), player, fleet)) is OrderResult.Applied)
+        assertTrue(first.order(MilitaryOrder.IssueMission(id(), player, fleet, MissionKind.ATTACK, EntityId("system.umbara"))) is OrderResult.Applied)
+        while (first.world.value!!.battles.isEmpty()) first.advance(100, true)
+        val battle = first.world.value!!.battles.single().id
+        assertTrue(first.order(TacticalOrder.Begin(id(), player, battle)) is OrderResult.Applied)
+        first.fight(90)
+        val hour = first.world.value!!.hour
+        first.advance(24, true)
+        assertEquals("campaign time waits for the battle", hour, first.world.value!!.hour)
+        val paused = first.battle.value
+        first.checkpoint()
+        // The process ends here: no close, no goodbye.
+        val second = CampaignRepository(context, name)
+        second.resumeLatest()
+        assertEquals(paused, second.battle.value)
+        second.delegateBattle()
+        assertTrue(second.battle.value!!.finished)
+        val conclude = TacticalOrder.Conclude(id(), player, battle)
+        assertTrue(second.order(conclude) is OrderResult.Applied)
+        assertEquals(OrderResult.AlreadyApplied, second.order(conclude))
+        val booked = second.world.value
+        second.close()
+        val third = CampaignRepository(context, name)
+        third.resumeLatest()
+        assertEquals(booked, third.world.value)
+        assertNull(third.battle.value)
+        assertTrue(third.order(conclude.copy(id = id())) is OrderResult.Refused)
+        assertEquals(1, third.world.value!!.battleReports.size)
+        first.close(); third.close()
+        context.deleteDatabase(name)
+        Unit
+    }
+
+    @Test fun sharedTimeMovesTheCampaignClock() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val name = "time-${UUID.randomUUID()}.db"
+        val repository = CampaignRepository(context, name)
+        repository.start(LifePath.CITIZEN.draft().copy(name = "Ari Sol").commander())
+        val world = repository.world.value!!
+        val result = repository.order(SocietyOrder.Interact(id(), world.playerId, JointCommand.harborMaster, Interaction.TALK))
+        assertTrue("$result", result is OrderResult.Applied)
+        assertEquals(world.hour + Interaction.TALK.hours, repository.world.value!!.hour)
+        repository.close()
+        context.deleteDatabase(name)
+        Unit
+    }
+}

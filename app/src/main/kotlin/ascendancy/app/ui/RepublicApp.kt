@@ -30,6 +30,7 @@ import ascendancy.designsystem.*
 import ascendancy.model.Allegiance
 import ascendancy.model.EntityId
 import ascendancy.model.WorldState
+import ascendancy.model.responsibilities
 
 internal enum class Destination(val title: String, val icon: ImageVector) {
     TODAY("Heute", Glyphs.SpaceDashboard),
