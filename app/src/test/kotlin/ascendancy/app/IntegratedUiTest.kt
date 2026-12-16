@@ -10,12 +10,10 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.ViewModelProvider
-import androidx.test.core.app.ApplicationProvider
 import ascendancy.model.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,11 +28,7 @@ import java.util.concurrent.TimeUnit
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class IntegratedUiTest {
-    private val cleanDb = object : ExternalResource() {
-        override fun before() {
-            ApplicationProvider.getApplicationContext<android.content.Context>().deleteDatabase("campaign.db")
-        }
-    }
+    private val cleanDb = FreshAppRule()
     private val compose = createAndroidComposeRule<MainActivity>()
 
     @get:Rule

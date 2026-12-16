@@ -4,11 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,12 +19,7 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PremiumUiQaTest {
-    private val cleanDbRule = object : ExternalResource() {
-        override fun before() {
-            val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
-            ctx.deleteDatabase("campaign.db")
-        }
-    }
+    private val cleanDbRule = FreshAppRule()
     private val compose = createAndroidComposeRule<MainActivity>()
 
     @get:Rule

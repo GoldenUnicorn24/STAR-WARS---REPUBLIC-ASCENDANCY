@@ -65,22 +65,31 @@ class ImeInputTest {
             it.commitText("", 1)
         }
         for (end in 1..text.length) type(text.take(end - 1)) { it.setComposingText(text.take(end), 1) }
-        compose.waitUntil(10_000) { value(label) == text }
+        compose.waitForIdle()
+        assertEquals(text, value(label))
     }
 
     /**
      * Android hands the keyboard a new connection shortly after the focus moved. Until then the old field
      * still answers, so wait for the connection that holds the expected content.
      */
-    private fun type(content: String, action: (InputConnection) -> Unit) = compose.waitUntil(10_000) {
-        var done = false
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val view = compose.activity.window.decorView.findFocus() ?: return@runOnMainSync
-            val ic = view.onCreateInputConnection(EditorInfo()) ?: return@runOnMainSync
-            val held = ic.getTextBeforeCursor(200, 0).toString() + (ic.getSelectedText(0) ?: "") + ic.getTextAfterCursor(200, 0)
-            if (held == content) { action(ic); done = true }
+    private fun type(content: String, action: (InputConnection) -> Unit) {
+        var held = "no connection"
+        val end = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < end) {
+            var done = false
+            compose.waitForIdle()
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                val view = compose.activity.window.decorView.findFocus()
+                val ic = view?.onCreateInputConnection(EditorInfo())
+                held = if (ic == null) "no connection at $view" else
+                    ic.getTextBeforeCursor(200, 0).toString() + (ic.getSelectedText(0) ?: "") + ic.getTextAfterCursor(200, 0)
+                if (ic != null && held == content) { action(ic); done = true }
+            }
+            if (done) return
+            Thread.sleep(50)
         }
-        done
+        throw AssertionError("The keyboard should see '$content' but sees '$held'")
     }
 
     private fun field(label: String): SemanticsNodeInteraction {
