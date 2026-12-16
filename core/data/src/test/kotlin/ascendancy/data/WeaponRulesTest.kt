@@ -22,11 +22,14 @@ class WeaponRulesTest {
         assertEquals(NavalCatalog.profiles.keys, WeaponCatalog.ships.keys)
         assertEquals(SquadronCatalog.specs.keys, WeaponCatalog.crafts.keys)
         for (profile in WeaponCatalog.ships.values + WeaponCatalog.crafts.values) {
-            assertTrue(profile.classId.value, profile.batteries.isNotEmpty() && profile.batteries.distinctBy { it.id }.size == profile.batteries.size)
-            for (b in profile.batteries) {
-                assertTrue("${profile.classId.value}/${b.id}", b.damage > 0 && b.barrels in 1..8 && b.reload > 0 && b.represents > 0 && b.range in 500..9_500 && b.width in 30..360 && b.ammo >= 0)
-                assertTrue(b.mounts.isNotEmpty() && b.mounts.all { abs(it.along) <= 100 && abs(it.across) <= 100 })
-                assertEquals("only guided weapons run dry", b.type.guided, b.ammo > 0)
+            assertTrue(profile.classId.value, profile.hardpoints.isNotEmpty() && profile.hardpoints.distinctBy { it.id }.size == profile.hardpoints.size)
+            assertTrue("${profile.classId.value} aspect=${profile.aspect}", profile.aspect in 0.15f..1.6f)
+            for (hp in profile.hardpoints) {
+                assertTrue("${profile.classId.value}/${hp.id}",
+                    hp.damage > 0 && hp.barrels in 1..8 && hp.cooldown > 0 && hp.represents > 0 &&
+                        hp.range in 500..9_500 && hp.arcEndDeg > hp.arcStartDeg && hp.arcSpanDeg in 30..360 && hp.ammo >= 0)
+                assertTrue("${profile.classId.value}/${hp.id} pos", hp.normalizedX in 0f..1f && hp.normalizedY in 0f..1f)
+                assertEquals("only guided weapons run dry", hp.weaponType.guided, hp.ammo > 0)
             }
         }
         // Port and starboard are mirrored, so no ship has a better side.
@@ -35,10 +38,10 @@ class WeaponRulesTest {
         for (profile in WeaponCatalog.ships.values) {
             val expected = NavalCatalog.profiles.getValue(profile.classId).strength * WeaponCatalog.OUTPUT
             // Lasers count for a third, because they only reach ships that come very close.
-            val held = profile.batteries.filter { it.type.antiShip && it.bears(profile.bestBearing) }.sumOf { it.damage * it.rate() / if (it.type == WeaponType.HEAVY_LASER) 3 else 1 }
+            val held = profile.hardpoints.filter { it.isAntiShip && it.bears(profile.bestBearing) }.sumOf { it.damage * it.rate() / if (it.weaponType == WeaponType.HEAVY_LASER) 3 else 1 }
             assertEquals(profile.classId.value, expected.toDouble(), held.toDouble(), expected * .1)
         }
-        assertEquals("no two classes fight alike", 10, WeaponCatalog.ships.values.map { p -> p.batteries.map { listOf(it.id, it.type, it.range, it.damage) } }.distinct().size)
+        assertEquals("no two classes fight alike", 10, WeaponCatalog.ships.values.map { p -> p.hardpoints.map { listOf(it.id, it.weaponType, it.range, it.damage) } }.distinct().size)
         assertTrue(WeaponCatalog.ships.values.map { it.mainRange }.distinct().size >= 6)
     }
 
@@ -51,15 +54,19 @@ class WeaponRulesTest {
             for (salvo in s.salvos.filter { it.launched == s.tick }) {
                 val from = s.unitsById.getValue(salvo.from)
                 val to = s.unitsById.getValue(salvo.to)
-                val b = battery(from, salvo.battery)
-                assertTrue("${from.name} ${b.id}: ${distance(from, to.x, to.y)} > ${b.range}", distance(from, to.x, to.y) <= b.range + 1)
+                val hp = battery(from, salvo.battery)
+                assertTrue("${from.name} ${hp.id}: ${distance(from, to.x, to.y)} > ${hp.range}", distance(from, to.x, to.y) <= hp.range + 1)
                 val bearing = StrictMath.toDegrees(StrictMath.atan2((to.y - from.y).toDouble(), (to.x - from.x).toDouble())) - from.heading / 10.0
-                assertTrue("${from.name} ${b.id} at $bearing", (-2..2).any { b.bears(bearing.toInt() + it) })
-                assertTrue("a torpedo is no flak", !to.squadron || b.type.versusCraft >= 8)
+                assertTrue("${from.name} ${hp.id} at $bearing", (-2..2).any { hp.bears(bearing.toInt() + it) })
+                assertTrue("target doctrine enforced", when (hp.targetTypes) {
+                    TargetType.CAPITAL -> !to.squadron
+                    TargetType.FIGHTER -> to.squadron
+                    TargetType.MIXED -> !to.squadron || hp.weaponType.versusCraft >= 8
+                })
                 assertNotEquals(from.attacker, to.attacker)
-                assertFalse(from.weapons.single { it.id == b.id }.out)
+                assertFalse(from.weapons.single { it.id == hp.id }.out)
                 assertTrue("muzzle on the hull", distance(from, salvo.x, salvo.y) <= WeaponCatalog.of(from.classId).length * 3 / 4)
-                seen += b.type
+                seen += hp.weaponType
                 checked++
             }
         }

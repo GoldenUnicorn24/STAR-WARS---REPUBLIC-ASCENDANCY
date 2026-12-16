@@ -14,7 +14,7 @@ internal object TestFleet {
         val profile = WeaponCatalog.of(classId)
         return TacticalUnit(EntityId(id), EntityId(if (attacker) "fleet.first" else "fleet.cis-umbara"), classId, kind, attacker, attacker, carrier?.let(::EntityId), x, y, hull, hull,
             if (carrier == null) shields else 0, if (carrier == null) shields else 0, 0, profile.mainRange, profile.speed, 0, true, heading = heading, turn = profile.turn,
-            headingX = if (attacker) 100 else -100, weapons = profile.batteries.map { BatteryState(it.id, ammo = it.ammo) }, ammoAtStart = profile.batteries.sumOf { it.ammo })
+            headingX = if (attacker) 100 else -100, weapons = profile.hardpoints.map { BatteryState(it.id, ammo = it.ammo) }, ammoAtStart = profile.hardpoints.sumOf { it.ammo })
     }
 
     fun session(vararg units: TacticalUnit, seed: Long = 77) = TacticalEngine.delegate(TacticalSession(EntityId("battle.t"), EntityId("system.umbara"), true, seed, units = units.toList(), rules = TacticalSession.BATTERIES))

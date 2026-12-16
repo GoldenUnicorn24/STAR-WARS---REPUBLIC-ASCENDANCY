@@ -19,11 +19,11 @@ internal object Trig {
  * so ten steps at once and ten single steps are the same battle.
  */
 internal class BatteryEngine private constructor(private val session: TacticalSession) {
-    private class Gun(val battery: Battery, var cooldown: Int, var ammo: Int, var out: Boolean, var step: Int, var target: EntityId?)
+    private class Gun(val hardpoint: Hardpoint, var cooldown: Int, var ammo: Int, var out: Boolean, var target: EntityId?)
 
     private class Craft(val unit: TacticalUnit, val index: Int) {
         val profile = WeaponCatalog.of(unit.classId)
-        val guns = unit.weapons.mapNotNull { state -> profile.byId[state.id]?.let { Gun(it, state.cooldown, state.ammo, state.out, state.step, state.target) } }
+        val guns = unit.weapons.mapNotNull { state -> profile.byId[state.id]?.let { Gun(it, state.cooldown, state.ammo, state.out, state.target) } }
         val salt = unit.id.value.hashCode()
         val squadron = unit.squadron
         var x = unit.x; var y = unit.y; var heading = unit.heading
@@ -42,12 +42,13 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         val hullPct get() = (100L * hull / unit.hullMax.coerceAtLeast(1)).toInt()
         val health get() = hull + shields
         val length get() = profile.length
+        val width get() = profile.width
 
         fun store(): TacticalUnit = unit.copy(
             x = x, y = y, heading = heading, headingX = Trig.cos(degrees) * 100 / Trig.ONE, headingY = Trig.sin(degrees) * 100 / Trig.ONE,
             hull = hull, shields = shields, order = order, goalX = goalX, goalY = goalY, target = target, stance = stance, escaped = escaped, docked = docked,
             jump = jump, ion = ion, disrupted = disrupted, weaponLoss = weaponLoss, engineLoss = engineLoss,
-            weapons = guns.map { BatteryState(it.battery.id, it.cooldown, it.ammo, it.out, it.step, it.target) },
+            weapons = guns.map { BatteryState(it.hardpoint.id, it.cooldown, it.ammo, it.out, 0, it.target) },
         )
     }
 
@@ -112,7 +113,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         settle()
         attackers = attackers.filter { it.present }
         defenders = defenders.filter { it.present }
-        for (craft in crafts) if (craft.present) craft.guns.forEach { if (!it.out && (it.battery.type == WeaponType.POINT_DEFENSE || it.battery.type == WeaponType.ION)) intercept(craft, it) }
+        for (craft in crafts) if (craft.present) craft.guns.forEach { if (!it.out && it.hardpoint.isDefensive) intercept(craft, it) }
         for (craft in crafts) if (craft.present) for (gun in craft.guns) fire(craft, gun)
         arrive()
     }
@@ -216,7 +217,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         val best = craft.profile.bestBearing
         val a = to - best
         val b = to + best
-        advance(craft, if (abs(Battery.angle(a - craft.degrees)) <= abs(Battery.angle(b - craft.degrees))) a else b, thrust)
+        advance(craft, if (abs(Hardpoint.angle(a - craft.degrees)) <= abs(Hardpoint.angle(b - craft.degrees))) a else b, thrust)
     }
 
     /** Turns within the limits of the class, then moves along the bow. Nothing slides sideways. */
@@ -279,7 +280,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
     }
 
     private fun prey(craft: Craft, carrier: Craft?): Craft? {
-        val heavy = craft.profile.role == CombatRole.BOMBER || craft.profile.role == CombatRole.STRIKE && craft.guns.any { it.battery.type == WeaponType.TORPEDO && it.ammo > 0 }
+        val heavy = craft.profile.role == CombatRole.BOMBER || craft.profile.role == CombatRole.STRIKE && craft.guns.any { it.hardpoint.weaponType == WeaponType.TORPEDO && it.ammo > 0 }
         val home = carrier ?: craft
         return enemies(craft).filter { craft.order == TacticalOrderKind.FREE && carrier != null || distance(home, it) < LEASH }.minWithOrNull(compareBy<Craft> { other ->
             distance(craft, other) + when {
@@ -316,32 +317,38 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
     private fun bears(craft: Craft, gun: Gun, other: Craft): Boolean {
         val dx = other.x - craft.x
         val dy = other.y - craft.y
-        val range = gun.battery.range
+        val range = gun.hardpoint.range
         if (abs(dx) > range || abs(dy) > range || Trig.distance(dx, dy) > range) return false
-        return gun.battery.bears(Trig.bearing(dx, dy) - craft.degrees)
+        return gun.hardpoint.bears(Trig.bearing(dx, dy) - craft.degrees)
     }
 
     private fun allowed(gun: Gun, other: Craft): Boolean {
-        val type = gun.battery.type
-        return if (other.squadron) type.versusCraft >= 8 else type.versusShip > 0
+        val hp = gun.hardpoint
+        val type = hp.weaponType
+        return when (hp.targetTypes) {
+            TargetType.CAPITAL -> !other.squadron && type.versusShip > 0
+            TargetType.FIGHTER -> other.squadron && type.versusCraft > 0
+            TargetType.MIXED -> if (other.squadron) type.versusCraft >= 8 else type.versusShip > 0
+        }
     }
 
     private fun choose(craft: Craft, gun: Gun): Craft? {
-        val type = gun.battery.type
-        val close = type == WeaponType.POINT_DEFENSE || type == WeaponType.ION
+        val hp = gun.hardpoint
+        val type = hp.weaponType
+        val defensive = hp.isDefensive
         val main = craft.target?.let(byId::get)
         fun valid(other: Craft) = other.present && allowed(gun, other) && bears(craft, gun, other)
-        // A torpedo is spent on a ship whose shields are giving way, or on the ordered target.
+        // Torpedoes are fired deliberately when shields are weakened, on an explicit ATTACK order, or by strike/bomber craft.
         fun spend(other: Craft) = type != WeaponType.TORPEDO || craft.squadron || other.shields * 10 < other.unit.shieldsMax * 6 || craft.order == TacticalOrderKind.ATTACK && other === main
-        if (main != null && main.unit.attacker != craft.unit.attacker && (!close || main.squadron) && valid(main) && spend(main)) return main
+        if (main != null && main.unit.attacker != craft.unit.attacker && (!defensive || main.squadron) && valid(main) && spend(main)) return main
         var best: Craft? = null
         var value = Int.MAX_VALUE
         for (other in enemies(craft)) {
             if (!valid(other) || !spend(other)) continue
             val rating = distance(craft, other) + when {
-                close -> if (other.squadron) 0 else 6_000
+                defensive -> if (other.squadron && (other.profile.role == CombatRole.BOMBER || other.profile.role == CombatRole.STRIKE)) -900 else if (other.squadron) 0 else 6_000
                 other.squadron -> 5_000
-                type == WeaponType.HEAVY_TURBOLASER || type == WeaponType.HEAVY_ION -> -other.length * 2
+                hp.category == HardpointCategory.HEAVY_TURBOLASER || type == WeaponType.HEAVY_ION -> -other.length * 2
                 else -> 0
             }
             if (rating < value) { value = rating; best = other }
@@ -350,10 +357,11 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
     }
 
     private fun chance(craft: Craft, gun: Gun, other: Craft): Int {
-        val type = gun.battery.type
-        val reach = distance(craft, other) * 100 / gun.battery.range.coerceAtLeast(1)
+        val hp = gun.hardpoint
+        val type = hp.weaponType
+        val reach = distance(craft, other) * 100 / hp.range.coerceAtLeast(1)
         val base = if (other.squadron) type.versusCraft else type.versusShip
-        // Large guns follow small, quick ships badly.
+        // Heavy capital batteries struggle to track agile corvettes and frigates.
         val small = if (other.squadron || other.length >= 900) 0 else when (type) {
             WeaponType.HEAVY_TURBOLASER, WeaponType.HEAVY_ION -> if (other.length < 700) 30 else 18
             WeaponType.TURBOLASER, WeaponType.TORPEDO -> if (other.length < 700) 16 else 8
@@ -365,49 +373,48 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
     private fun fire(craft: Craft, gun: Gun) {
         if (gun.out) return
         if (gun.cooldown > 0) { if (craft.disrupted == 0 || now % 2 == 0) gun.cooldown--; return }
-        val battery = gun.battery
-        if (battery.ammo > 0 && gun.ammo < battery.barrels) return
-        val target = (if (gun.step > 0) gun.target?.let(byId::get)?.takeIf { it.present && bears(craft, gun, it) } else choose(craft, gun))
-        if (target == null) { if (gun.step > 0) { gun.step = 0; gun.cooldown = battery.reload }; return }
-        val mount = battery.mounts[gun.step]
-        val half = craft.length / 2
-        val along = mount.along * half / 100
-        val across = mount.across * half / 100
+        val hp = gun.hardpoint
+        if (hp.ammo > 0 && gun.ammo < hp.barrels) return
+        val target = choose(craft, gun)
+        if (target == null) { gun.target = null; return }
+        // Exact muzzle coordinates derived from the hardpoint's (normalizedX, normalizedY) on the trimmed hull sprite.
+        val along = ((0.5f - hp.normalizedY) * craft.length).toInt()
+        val across = ((hp.normalizedX - 0.5f) * craft.width).toInt()
         val sin = Trig.sin(craft.degrees)
         val cos = Trig.cos(craft.degrees)
         val x = craft.x + (along * cos - across * sin) / Trig.ONE
         val y = craft.y + (along * sin + across * cos) / Trig.ONE
         val number = ++serial
         val chance = chance(craft, gun, target)
-        val hits = (0 until battery.barrels).count { roll(number, craft.salt, it) < chance }
-        val flight = (Trig.distance(target.x - x, target.y - y) / battery.type.velocity).coerceAtLeast(1)
+        val hits = (0 until hp.barrels).count { roll(number, craft.salt, it) < chance }
+        val flight = (Trig.distance(target.x - x, target.y - y) / hp.weaponType.velocity).coerceAtLeast(1)
         val strength = if (craft.squadron) (craft.hull * 100L / craft.unit.hullMax).toInt().coerceAtLeast(8) else 100 - craft.weaponLoss / 2
-        salvos += Salvo(number, battery.id, battery.type, craft.unit.id, target.unit.id, now, now + flight, battery.barrels, hits,
-            (battery.damage.toLong() * craft.unit.power * strength / 10_000).toInt().coerceAtLeast(1), x, y, craft.aim)
-        if (battery.ammo > 0) gun.ammo -= battery.barrels
-        tally(craft, battery.type) { it.copy(bolts = it.bolts + battery.barrels, hits = it.hits + hits) }
+        salvos += Salvo(number, hp.id, hp.weaponType, craft.unit.id, target.unit.id, now, now + flight, hp.barrels, hits,
+            (hp.damage.toLong() * craft.unit.power * strength / 10_000).toInt().coerceAtLeast(1), x, y, craft.aim)
+        if (hp.ammo > 0) gun.ammo -= hp.barrels
+        tally(craft, hp.weaponType) { it.copy(bolts = it.bolts + hp.barrels, hits = it.hits + hits) }
         gun.target = target.unit.id
-        gun.step++
-        if (gun.step >= battery.mounts.size) { gun.step = 0; gun.cooldown = battery.reload } else gun.cooldown = Battery.STAGGER - 1
+        gun.cooldown = hp.cooldown
     }
 
-    /** Close defense shoots at torpedoes on their last stretch before it turns to fighters. */
+    /** Defensive point-defense and light ion hardpoints intercept incoming guided ordnance inside their firing sector. */
     private fun intercept(craft: Craft, gun: Gun) {
-        if (gun.cooldown > 0 || gun.step > 0) return
+        if (gun.cooldown > 0) return
+        val hp = gun.hardpoint
         val index = salvos.indexOfFirst { salvo ->
             if (!salvo.type.guided || salvo.arrival - now > 12 || salvo.arrival <= now) return@indexOfFirst false
             val goal = byId.getValue(salvo.to)
-            goal.unit.attacker == craft.unit.attacker && goal.present && distance(craft, goal) < gun.battery.range &&
-                gun.battery.bears(Trig.bearing(salvo.x - craft.x, salvo.y - craft.y) - craft.degrees)
+            goal.unit.attacker == craft.unit.attacker && goal.present && distance(craft, goal) < hp.range &&
+                hp.bears(Trig.bearing(salvo.x - craft.x, salvo.y - craft.y) - craft.degrees)
         }
         if (index < 0) return
         val salvo = salvos[index]
-        gun.cooldown = gun.battery.reload
-        tally(craft, gun.battery.type) { it.copy(bolts = it.bolts + gun.battery.barrels) }
-        if (roll(salvo.id, craft.salt, gun.battery.id.hashCode()) < 34) {
+        gun.cooldown = hp.cooldown
+        tally(craft, hp.weaponType) { it.copy(bolts = it.bolts + hp.barrels) }
+        if (roll(salvo.id, craft.salt, hp.id.hashCode()) < 34) {
             salvos.removeAt(index)
             impacts += Impact(now, salvo, ImpactKind.INTERCEPTED)
-            tally(craft, gun.battery.type) { it.copy(hits = it.hits + 1, intercepted = it.intercepted + salvo.bolts) }
+            tally(craft, hp.weaponType) { it.copy(hits = it.hits + 1, intercepted = it.intercepted + salvo.bolts) }
         }
     }
 
@@ -473,13 +480,13 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         else if (!target.squadron) for (mark in BREAKS) if (pctBefore >= mark && target.hullPct < mark) silence(target)
     }
 
-    /** Heavy damage puts one battery out of action for the rest of the battle. */
+    /** Heavy damage puts one hardpoint out of action for the rest of the battle. */
     private fun silence(target: Craft) {
         val working = target.guns.filter { !it.out }
         if (working.size < 2) return
         val gun = working[roll(serial, target.salt, target.hull) * working.size / 100]
         gun.out = true
-        line("${target.unit.name}: ${gun.battery.name} ausgefallen")
+        line("${target.unit.name}: ${gun.hardpoint.name} ausgefallen")
     }
 
     companion object {

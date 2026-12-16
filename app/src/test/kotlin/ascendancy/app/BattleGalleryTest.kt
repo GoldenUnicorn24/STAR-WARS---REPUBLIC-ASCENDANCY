@@ -49,7 +49,7 @@ class BattleGalleryTest {
             repeat((skip * 10).toInt()) { if (it % 10 == 0) { session = TacticalEngine.advance(session, 1); timeline.push(session) }; timeline.advance(0.1f) }
             val view = BattleView()
             compose.runOnUiThread { compose.activity.setContent { RepublicTheme { ProvideArt(catalog) {
-                Battlefield(world, session, timeline, view, selected, 0, true, 0f, 0f, Modifier.fillMaxSize(), {}, layers, {}, { _, _, _ -> })
+                Battlefield(world, session, timeline, view, selected, 0, true, 0f, 0f, Modifier.fillMaxSize(), {}, layers, {}, onTap = { _, _, _ -> })
             } } } }
             repeat(12) { Thread.sleep(60); compose.waitForIdle() }
             if (focus.isNotEmpty()) { compose.runOnUiThread { view.focus(timeline, focus, 1_100f) }; compose.waitForIdle() }

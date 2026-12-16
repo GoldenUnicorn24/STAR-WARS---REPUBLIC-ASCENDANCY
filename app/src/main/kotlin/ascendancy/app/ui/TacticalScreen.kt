@@ -7,7 +7,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -22,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -48,7 +51,7 @@ private enum class Aim(val hint: String) {
 }
 
 /** What lies over the lower part of the battle. Only one at a time, and nothing of it stays open by itself. */
-private enum class Drawer { NONE, SHIPS, ORDERS, LAYERS }
+private enum class Drawer { NONE, SHIPS, ORDERS, LAYERS, WEAPONS }
 
 /**
  * Draws the session and sends commands. It holds no hull points, no damage and no rule of its own.
@@ -66,6 +69,8 @@ internal fun TacticalScreen(
     var formation by rememberSaveable(key) { mutableStateOf(Formation.LINE) }
     var drawer by rememberSaveable(key) { mutableStateOf(Drawer.NONE) }
     var ranges by rememberSaveable(key) { mutableStateOf(false) }
+    var hardpointsLayer by rememberSaveable(key) { mutableStateOf(true) }
+    var inspectedHardpoint by rememberSaveable(key) { mutableStateOf<String?>(null) }
     var targets by rememberSaveable(key) { mutableStateOf(false) }
     var map by rememberSaveable { mutableStateOf(true) }
     var meter by rememberSaveable { mutableStateOf(false) }
@@ -77,9 +82,21 @@ internal fun TacticalScreen(
     val chosen = selected.map(::EntityId).filter { id -> session.unitsById[id]?.active == true }.toSet()
     val group = session.units.filter { it.id in chosen }
     val ships = group.filter { !it.squadron }.map { it.id }.toSet()
+    val singleShip = chosen.singleOrNull()?.let { shown.unitsById[it] }?.takeIf { it.active && !it.squadron }
+    val singleProfile = singleShip?.let { WeaponCatalog.of(it.classId) }
+    val activeHardpoint = if (singleProfile != null && inspectedHardpoint != null) singleProfile.byId[inspectedHardpoint] else null
     val modern = session.rules >= TacticalSession.BATTERIES
     // The result waits until the last bolt has landed and the last explosion has faded.
     val over = session.finished && shown.finished && !view.busy
+
+    LaunchedEffect(singleShip?.id) {
+        if (singleShip == null) {
+            inspectedHardpoint = null
+            if (drawer == Drawer.WEAPONS) drawer = Drawer.NONE
+        } else if (inspectedHardpoint != null && WeaponCatalog.of(singleShip.classId).byId[inspectedHardpoint] == null) {
+            inspectedHardpoint = null
+        }
+    }
 
     fun order(kind: TacticalOrderKind?, x: Int = 0, y: Int = 0, target: EntityId? = null, units: Set<EntityId> = chosen, stance: Stance? = null, point: AimPoint? = null) {
         if (units.isNotEmpty()) model.commandBattle(units, kind, x, y, target, formation, stance, point)
@@ -89,6 +106,7 @@ internal fun TacticalScreen(
         if (!unit.commanded || !unit.active) return
         val id = unit.id.value
         selected = if (id in selected) selected - id else selected + id
+        inspectedHardpoint = null
     }
     fun touch(unit: TacticalUnit) {
         when {
@@ -96,10 +114,17 @@ internal fun TacticalScreen(
             unit.commanded && unit.active -> {
                 val id = unit.id.value
                 selected = if (chosen == setOf(unit.id)) emptyList() else if (aim == Aim.NONE) listOf(id) else (selected + id).distinct()
+                inspectedHardpoint = null
             }
         }
     }
-    BackHandler(!over && (drawer != Drawer.NONE || aim != Aim.NONE)) { if (drawer != Drawer.NONE) drawer = Drawer.NONE else aim = Aim.NONE }
+    BackHandler(!over && (drawer != Drawer.NONE || inspectedHardpoint != null || aim != Aim.NONE)) {
+        when {
+            drawer != Drawer.NONE -> drawer = Drawer.NONE
+            inspectedHardpoint != null -> inspectedHardpoint = null
+            else -> aim = Aim.NONE
+        }
+    }
 
     val density = LocalDensity.current
     var header by remember { mutableIntStateOf(0) }
@@ -109,11 +134,30 @@ internal fun TacticalScreen(
 
     Box(Modifier.fillMaxSize().background(Republic.Oled).testTag("tactical_screen")) {
         Backdrop(session.systemId)
-        Battlefield(world, session, timeline, view, chosen, model.battleSpeed, model.animationsEnabled, header.toFloat(), console + keys,
-            Modifier.fillMaxSize(), { shown = it }, Layers(ranges || aim == Aim.ATTACK && chosen.size == 1, targets, meter), ::toggle) { x, y, unit ->
+        Battlefield(
+            world = world,
+            session = session,
+            timeline = timeline,
+            view = view,
+            selected = chosen,
+            speed = model.battleSpeed,
+            effects = model.animationsEnabled,
+            top = header.toFloat(),
+            bottom = console + keys,
+            modifier = Modifier.fillMaxSize(),
+            shown = { shown = it },
+            layers = Layers(ranges || aim == Aim.ATTACK && chosen.size == 1, targets, meter, hardpointsLayer),
+            onHold = ::toggle,
+            inspectedHardpoint = activeHardpoint?.id,
+            allowHardpointTap = aim == Aim.NONE,
+            onHardpointTap = { _, hp ->
+                inspectedHardpoint = if (inspectedHardpoint == hp.id) null else hp.id
+            },
+        ) { x, y, unit ->
             when {
                 unit != null -> touch(unit)
                 aim == Aim.MOVE -> order(TacticalOrderKind.MOVE, x, y)
+                inspectedHardpoint != null -> inspectedHardpoint = null
                 drawer != Drawer.NONE -> drawer = Drawer.NONE
                 else -> Unit
             }
@@ -140,7 +184,31 @@ internal fun TacticalScreen(
         if (map && view.moved && !over) MiniMap(session, timeline, view, header.toFloat(), console + keys,
             Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = with(density) { header.toDp() } + 10.dp).size(64.dp, 106.dp))
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            AnimatedVisibility(!over && activeHardpoint != null && singleShip != null && drawer == Drawer.NONE,
+                enter = expandVertically(republicMotion(160)) + fadeIn(republicMotion(130)),
+                exit = shrinkVertically(republicMotion(140)) + fadeOut(republicMotion(110)),
+            ) {
+                val hp = activeHardpoint
+                val shipUnit = singleShip
+                if (hp != null && shipUnit != null) {
+                    val liveState = shipUnit.weapons.firstOrNull { it.id == hp.id }
+                    val targetName = liveState?.target?.let { shown.unitsById[it]?.name }
+                    Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                        HardpointInspectorCard(
+                            hardpoint = hp,
+                            liveState = liveState,
+                            targetName = targetName,
+                            onClose = { inspectedHardpoint = null },
+                        )
+                    }
+                }
+            }
             if (!over) Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)) {
+                if (modern && singleShip != null) {
+                    RoundKey(Glyphs.Adjust, "Hardpoints & Bewaffnung", "battle_hardpoints", drawer == Drawer.WEAPONS || activeHardpoint != null) {
+                        drawer = if (drawer == Drawer.WEAPONS) Drawer.NONE else Drawer.WEAPONS
+                    }
+                }
                 if (chosen.isNotEmpty()) RoundKey(Glyphs.Crosshair, "Auf Auswahl zentrieren", "battle_focus") { view.focus(timeline, chosen, with(density) { 120.dp.toPx() }) }
                 RoundKey(Glyphs.Fullscreen, "Gesamtübersicht", "battle_overview") { view.reset() }
                 RoundKey(Glyphs.Layers, "Anzeige", "battle_layers", drawer == Drawer.LAYERS) { drawer = if (drawer == Drawer.LAYERS) Drawer.NONE else Drawer.LAYERS }
@@ -155,7 +223,20 @@ internal fun TacticalScreen(
                                 { kind -> order(kind, units = when (kind) { TacticalOrderKind.RECALL -> chosen - ships; else -> chosen }); drawer = Drawer.NONE },
                                 { order(null, stance = it) }, { order(null, point = it) },
                                 { model.playBattle(0); confirm = "delegate" })
+                            Drawer.WEAPONS -> singleShip?.let { unit ->
+                                HardpointDrawerList(
+                                    unit = unit,
+                                    shown = shown,
+                                    selectedId = inspectedHardpoint,
+                                    onPick = { hp ->
+                                        inspectedHardpoint = if (inspectedHardpoint == hp.id) null else hp.id
+                                        drawer = Drawer.NONE
+                                        view.focus(timeline, setOf(unit.id), with(density) { 140.dp.toPx() })
+                                    },
+                                )
+                            }
                             Drawer.LAYERS -> Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                PremiumSwitchRow("Hardpoints der Auswahl", "Zeigt Geschützstände direkt auf dem Rumpf. Antippen öffnet Feuersektor und Status.", hardpointsLayer, { hardpointsLayer = it; if (!it) inspectedHardpoint = null }, Modifier.testTag("layer_hardpoints"))
                                 PremiumSwitchRow("Reichweiten der Auswahl", "Gelb: Sektoren der schwersten Batterien. Grün gestrichelt: Nahabwehr.", ranges, { ranges = it }, Modifier.testTag("layer_ranges"))
                                 PremiumSwitchRow("Ziellinien aller Schiffe", "Wer gerade auf wen feuert oder zufliegt.", targets, { targets = it }, Modifier.testTag("layer_targets"))
                                 PremiumSwitchRow("Übersichtskarte", "Erscheint, sobald du die Ansicht verschiebst.", map, { map = it }, Modifier.testTag("layer_map"))
@@ -173,8 +254,8 @@ internal fun TacticalScreen(
                     else {
                         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(Modifier.weight(1f)) { Selection(shown, shown.units.filter { it.id in chosen }, if (aim == Aim.NONE) null else aim.hint) }
-                            if (chosen.isNotEmpty()) Key("Abwählen", "battle_none", modifier = Modifier.widthIn(min = 76.dp)) { selected = emptyList(); aim = Aim.NONE }
-                            else Key("Alle", "battle_all", modifier = Modifier.widthIn(min = 64.dp), enabled = !session.finished) { selected = own.filter { it.active }.map { it.id.value } }
+                            if (chosen.isNotEmpty()) Key("Abwählen", "battle_none", modifier = Modifier.widthIn(min = 76.dp)) { selected = emptyList(); inspectedHardpoint = null; aim = Aim.NONE }
+                            else Key("Alle", "battle_all", modifier = Modifier.widthIn(min = 64.dp), enabled = !session.finished) { selected = own.filter { it.active }.map { it.id.value }; inspectedHardpoint = null }
                         }
                         val ready = chosen.isNotEmpty() && !session.finished
                         // With very large type the keys keep their full words and scroll instead.
@@ -412,5 +493,92 @@ private fun Outcome(session: TacticalSession, model: CampaignViewModel, conclude
             Caption("${TacticalEngine.hours(session)} Stunden Einsatzzeit. Mit dem Bericht werden Schäden und Verluste in die Bestände übernommen.")
         }
         PrimaryAction("Bericht übernehmen", conclude, Modifier.fillMaxWidth().testTag("battle_conclude"), Glyphs.Check, !model.busy)
+    }
+}
+
+/** Scrollable live hardpoint status list for the currently selected ship in the 2D tactical screen. */
+@Composable
+private fun HardpointDrawerList(
+    unit: TacticalUnit,
+    shown: TacticalSession,
+    selectedId: String?,
+    onPick: (Hardpoint) -> Unit,
+) {
+    val profile = WeaponCatalog.of(unit.classId)
+    val stateById = unit.weapons.associateBy { it.id }
+    LazyColumn(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("battle_hardpoints_list"),
+        contentPadding = PaddingValues(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Eyebrow("HARDPOINTS · ${unit.name.uppercase()}", Republic.Blue)
+                Text(
+                    "${unit.weapons.count { !it.out }} / ${profile.hardpoints.size} aktiv",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Republic.Muted,
+                )
+            }
+        }
+        items(profile.hardpoints, key = { it.id }) { hp ->
+            val state = stateById[hp.id]
+            val tint = hardpointColor(hp.category)
+            val isPicked = hp.id == selectedId
+            val statusText = when {
+                state == null -> "Bereit"
+                state.out -> "Ausgefallen"
+                hp.ammo > 0 && state.ammo < hp.barrels -> "Leer"
+                state.cooldown > 0 -> "Lädt ${"%.1f".format(java.util.Locale.GERMANY, state.cooldown / 10f)} s"
+                else -> "Bereit"
+            }
+            val statusTint = when {
+                state?.out == true -> Republic.Red
+                hp.ammo > 0 && (state?.ammo ?: 0) < hp.barrels -> Republic.Amber
+                (state?.cooldown ?: 0) > 0 -> Republic.Amber
+                else -> Republic.Mint
+            }
+            val targetName = state?.target?.let { shown.unitsById[it]?.name }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(Republic.SmallCorner)
+                    .background(if (isPicked) tint.copy(alpha = 0.16f) else Republic.Raised.copy(alpha = if (state?.out == true) 0.45f else 0.9f))
+                    .clickable { onPick(hp) }
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .testTag("battle_hp_${hp.id}"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Canvas(Modifier.size(14.dp)) {
+                    drawHardpointMarker(
+                        at = Offset(size.width / 2f, size.height / 2f),
+                        hardpoint = hp,
+                        px = 1.dp.toPx(),
+                        scale = 0.95f,
+                        out = state?.out == true,
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(hp.name, style = MaterialTheme.typography.labelLarge, color = if (state?.out == true) Republic.Subtle else Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "${hp.weaponType.short} · ${hp.mountPosition.label} · ${hp.sectorLabel()} · ${hp.targetTypes.label}" +
+                            (targetName?.let { " · → $it" }.orEmpty()),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Republic.Muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(statusText, style = MaterialTheme.typography.labelSmall, color = statusTint, maxLines = 1)
+                    if (hp.ammo > 0) {
+                        Text("${state?.ammo ?: 0}/${hp.ammo}", style = MaterialTheme.typography.labelSmall, color = Republic.Subtle, maxLines = 1)
+                    } else {
+                        Text(number(hp.range.toLong()), style = MaterialTheme.typography.labelSmall, color = Republic.Subtle, maxLines = 1)
+                    }
+                }
+            }
+        }
     }
 }

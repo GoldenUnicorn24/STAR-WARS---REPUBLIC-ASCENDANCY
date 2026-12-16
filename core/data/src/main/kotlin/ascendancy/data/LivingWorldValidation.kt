@@ -192,8 +192,8 @@ internal fun validateLivingWorld(world: WorldState) {
         require(session.units.all { unit ->
             val profile = WeaponCatalog.of(unit.classId)
             unit.weapons.distinctBy { it.id }.size == unit.weapons.size && unit.weapons.all { gun ->
-                val battery = profile.byId[gun.id]
-                battery != null && gun.ammo in 0..battery.ammo && gun.cooldown in 0..battery.reload && gun.step in 0 until battery.mounts.size
+                val hardpoint = profile.byId[gun.id]
+                hardpoint != null && gun.ammo in 0..hardpoint.ammo && gun.cooldown in 0..hardpoint.cooldown && gun.step == 0
             } && unit.weaponLoss in 0..100 && unit.engineLoss in 0..100 && unit.jump in 0..TacticalSession.JUMP_TICKS && unit.disrupted >= 0
         }) { "Ungültiger Waffenzustand." }
         require(session.salvos.distinctBy { it.id }.size == session.salvos.size && session.salvos.all {

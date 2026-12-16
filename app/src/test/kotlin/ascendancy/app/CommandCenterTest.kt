@@ -116,10 +116,14 @@ class CommandCenterTest {
         capture("43-verband")
         back()
         task("Waffen eines Schiffs ansehen") { tap("fleet_card_fleet.first"); tap(hasText("RS Vigilanz")); tab("Bewaffnung") }
-        val batteries = WeaponCatalog.ships.getValue(EntityId("hull.venator")).batteries
-        assertEquals("exactly the batteries that fire in battle", batteries.map { "battery_${it.id}" }.toSet(), compose.onAllNodes(SemanticsMatcher("battery") {
+        val hardpoints = WeaponCatalog.ships.getValue(EntityId("hull.venator")).hardpoints
+        assertEquals("exactly the hardpoints that fire in battle", hardpoints.map { "battery_${it.id}" }.toSet(), compose.onAllNodes(SemanticsMatcher("battery") {
             it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("battery_") == true }).fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }.toSet())
-        compose.onNodeWithTag("battery_heavy.port").performScrollTo().performClick()
+        val firstHardpoint = compose.onNodeWithTag("battery_heavy.1.port")
+        reach(firstHardpoint)
+        firstHardpoint.performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("hardpoint_inspector").assertExists()
         capture("44-bewaffnung")
         compose.onNodeWithTag("armament_compare").performScrollTo().performClick()
         compose.onNodeWithTag("compare_hull.providence").performScrollTo().performClick()
@@ -325,8 +329,8 @@ class CommandCenterTest {
         settle(model) { model.world.value!!.service.active != null }
         tap("fleet_card_fleet.first")
         tap(hasText("RS Vigilanz")); tab("Bewaffnung")
-        assertTrue(texts(), compose.onAllNodesWithTag("battery_heavy.port").fetchSemanticsNodes().isNotEmpty())
-        val battery = compose.onNodeWithTag("battery_heavy.port")
+        assertTrue(texts(), compose.onAllNodesWithTag("battery_heavy.1.port").fetchSemanticsNodes().isNotEmpty())
+        val battery = compose.onNodeWithTag("battery_heavy.1.port")
         reach(battery)
         battery.assertIsDisplayed()
         capture("64-schrift200-bewaffnung")

@@ -90,8 +90,8 @@ object TacticalEngine {
                     reload = 0, canJump = ship.canJump, headingX = if (attacker) 100 else -100, heading = heading,
                     turn = (weapons.turn * ship.systems.engines.coerceAtLeast(40) / 100).coerceAtLeast(2),
                     power = (ship.systems.weapons * crew * lead / 10_000 * form / 100).coerceAtLeast(5),
-                    weapons = weapons.batteries.map { BatteryState(it.id, ammo = it.ammo * ship.systems.supply / 100) },
-                    ammoAtStart = weapons.batteries.sumOf { it.ammo * ship.systems.supply / 100 },
+                    weapons = weapons.hardpoints.map { BatteryState(it.id, ammo = it.ammo * ship.systems.supply / 100) },
+                    ammoAtStart = weapons.hardpoints.sumOf { it.ammo * ship.systems.supply / 100 },
                 ))
                 if (ship.canOperateHangar) world.squadronsOn(ship.id).filter { it.strength > 0 && it.spec.troopCapacity == 0 }.forEach { group ->
                     val craft = WeaponCatalog.of(group.craftId)
@@ -102,7 +102,7 @@ object TacticalEngine {
                         damage = 0, range = craft.mainRange, speed = craft.speed, reload = 0, canJump = true,
                         headingX = if (attacker) 100 else -100, heading = heading, turn = craft.turn,
                         power = (40 + group.readiness * 6 / 10).coerceAtMost(100) * lead / 100, docked = true,
-                        weapons = craft.batteries.map { BatteryState(it.id, ammo = it.ammo * group.strength / group.maxStrength.coerceAtLeast(1) * ship.systems.supply / 100) },
+                        weapons = craft.hardpoints.map { BatteryState(it.id, ammo = it.ammo * group.strength / group.maxStrength.coerceAtLeast(1) * ship.systems.supply / 100) },
                     ))
                 }
             }
@@ -227,7 +227,7 @@ object TacticalEngine {
     /** Supply points for torpedoes that were fired. A full load is worth twelve. */
     private fun spent(unit: TacticalUnit): Int {
         val profile = WeaponCatalog.of(unit.classId)
-        val load = profile.batteries.sumOf { it.ammo }
+        val load = profile.hardpoints.sumOf { it.ammo }
         if (load == 0 || unit.weapons.isEmpty()) return 0
         val fired = (unit.ammoAtStart - unit.weapons.sumOf { it.ammo }).coerceAtLeast(0)
         return (fired * 12 + load - 1) / load

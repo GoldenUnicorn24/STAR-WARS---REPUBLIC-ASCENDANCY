@@ -75,8 +75,13 @@ internal class BattleView {
     companion object { const val MARGIN = 1_500f }
 }
 
-/** What the player chose to see on top of the battle. Everything is off until it is needed. */
-internal data class Layers(val ranges: Boolean = false, val targets: Boolean = false, val meter: Boolean = false)
+/** What the player chose to see on top of the battle. */
+internal data class Layers(
+    val ranges: Boolean = false,
+    val targets: Boolean = false,
+    val meter: Boolean = false,
+    val hardpoints: Boolean = true,
+)
 
 private class Star(val x: Float, val y: Float, val light: Float, val depth: Float)
 
@@ -88,14 +93,32 @@ private val Fire = Color(0xFFFFA24A)
 
 @Composable
 internal fun Battlefield(
-    world: WorldState, session: TacticalSession, timeline: BattleTimeline, view: BattleView, selected: Set<EntityId>, speed: Int, effects: Boolean,
-    top: Float, bottom: Float, modifier: Modifier, shown: (TacticalSession) -> Unit, layers: Layers = Layers(),
-    onHold: (TacticalUnit) -> Unit = {}, onTap: (Int, Int, TacticalUnit?) -> Unit,
+    world: WorldState,
+    session: TacticalSession,
+    timeline: BattleTimeline,
+    view: BattleView,
+    selected: Set<EntityId>,
+    speed: Int,
+    effects: Boolean,
+    top: Float,
+    bottom: Float,
+    modifier: Modifier,
+    shown: (TacticalSession) -> Unit,
+    layers: Layers = Layers(),
+    onHold: (TacticalUnit) -> Unit = {},
+    inspectedHardpoint: String? = null,
+    allowHardpointTap: Boolean = true,
+    onHardpointTap: (TacticalUnit, Hardpoint) -> Unit = { _, _ -> },
+    onTap: (Int, Int, TacticalUnit?) -> Unit,
 ) {
     val tap by rememberUpdatedState(onTap)
     val hold by rememberUpdatedState(onHold)
+    val hpTap by rememberUpdatedState(onHardpointTap)
     val show by rememberUpdatedState(shown)
     val state by rememberUpdatedState(session)
+    val currentSelected by rememberUpdatedState(selected)
+    val currentLayers by rememberUpdatedState(layers)
+    val currentAllowHpTap by rememberUpdatedState(allowHardpointTap)
     val bars by rememberUpdatedState(top to bottom)
     val measure by rememberUpdatedState(layers.meter)
     // Read only while drawing. A moving bolt redraws the canvas and recomposes nothing.
@@ -122,6 +145,7 @@ internal fun Battlefield(
         view.busy = false
     }
     val sprites = rememberTacticalSprites(remember(session.battleId) { session.units.map { it.classId }.toSet() })
+    val currentSprites by rememberUpdatedState(sprites)
     val sides = remember(session.battleId) { session.units.associate { it.fleetId to world.fleetsById[it.fleetId]?.factionId?.value } }
     val text = rememberTextMeasurer(cacheSize = 32)
     val stars = remember { kotlin.random.Random(22).let { r -> List(190) { Star(r.nextFloat(), r.nextFloat(), r.nextFloat(), 0.04f + r.nextFloat() * 0.16f) } } }
@@ -150,7 +174,28 @@ internal fun Battlefield(
                 }
                 detectTapGestures(onLongPress = { touch -> under(touch)?.let(hold) }) { touch ->
                     if (view.area == Size.Zero) return@detectTapGestures
-                    val (x, y) = view.current(state, bars.first, bars.second).world(touch.x, touch.y)
+                    val camera = view.current(state, bars.first, bars.second)
+                    val px = 1.dp.toPx()
+                    // Direct tap on a hardpoint of the single selected capital ship opens its firing arc & telemetry.
+                    val singleId = currentSelected.singleOrNull()
+                    if (singleId != null && currentAllowHpTap && currentLayers.hardpoints) {
+                        val pose = timeline.poses().firstOrNull { it.unit.id == singleId && it.unit.active && !it.unit.squadron }
+                        if (pose != null) {
+                            val length = shipLength(pose.unit, camera.scale, px)
+                            if (length >= 34 * px) {
+                                val profile = WeaponCatalog.of(pose.unit.classId)
+                                val aspect = currentSprites[pose.unit.classId]?.aspect ?: profile.aspect
+                                val center = Offset(camera.screenX(pose.x, pose.y), camera.screenY(pose.x, pose.y))
+                                val turn = camera.rotation(pose.headingX, pose.headingY)
+                                val hit = hitTestHardpoint(touch, center, turn, length, aspect, profile.hardpoints, maxOf(14 * px, length * 0.14f))
+                                if (hit != null) {
+                                    hpTap(pose.unit, hit)
+                                    return@detectTapGestures
+                                }
+                            }
+                        }
+                    }
+                    val (x, y) = camera.world(touch.x, touch.y)
                     tap(x.toInt(), y.toInt(), under(touch))
                 }
             },
@@ -175,11 +220,22 @@ internal fun Battlefield(
             else -> if (attacker == session.playerAttacks) RepublicBolt else OtherBolt
         }
         clipRect {
-            // Orders: the newest state, so a command is confirmed at once.
+            // Orders & firing-sector arcs: rendered beneath ships so hulls stay crisp.
             session.units.filter { it.id in selected && it.active }.forEach { unit ->
                 val pose = places[unit.id] ?: return@forEach
                 val at = place(pose.x, pose.y)
-                if (layers.ranges) reach(unit, at, camera.rotation(pose.headingX, pose.headingY), camera.scale, px)
+                val turn = camera.rotation(pose.headingX, pose.headingY)
+                val singleShip = selected.size == 1 && !unit.squadron
+                val profile = WeaponCatalog.of(unit.classId)
+                val activeHp = if (singleShip && inspectedHardpoint != null) profile.byId[inspectedHardpoint] else null
+                if (activeHp != null) {
+                    val length = shipLength(unit, camera.scale, px)
+                    val aspect = sprites[unit.classId]?.aspect ?: profile.aspect
+                    val origin = hardpointOffset(at, turn, length, aspect, activeHp)
+                    drawHardpointSector(origin, turn, activeHp.range * camera.scale, activeHp, px)
+                } else if (layers.ranges) {
+                    reach(unit, at, turn, camera.scale, px)
+                }
                 val goal = when (unit.order) {
                     TacticalOrderKind.MOVE -> place(unit.goalX.toFloat(), unit.goalY.toFloat()) to Republic.Mint
                     TacticalOrderKind.ATTACK -> places[unit.target]?.let { place(it.x, it.y) to Republic.Red }
@@ -212,8 +268,7 @@ internal fun Battlefield(
                 if (unit.squadron) {
                     squadron(unit, at, turn, tint, picture, loading, camera.scale, px, effects && pose.speed > 1f)
                     if (unit.id in selected) drawCircle(Republic.Paper.copy(alpha = 0.8f), 17 * px, at, style = Stroke(1.25f * px))
-                }
-                else {
+                } else {
                     val length = shipLength(unit, camera.scale, px)
                     if (effects && pose.speed > 0.5f) trail(at, turn, length, (pose.speed / unit.speed.coerceAtLeast(1)).coerceAtMost(1f), clock, px)
                     if (loading) drawArc(tint.copy(alpha = 0.7f), clock * 20f, 260f, false, at - Offset(9 * px, 9 * px), Size(18 * px, 18 * px), style = Stroke(1.5f * px))
@@ -224,6 +279,34 @@ internal fun Battlefield(
                     if (unit.order == TacticalOrderKind.RETREAT && unit.jump > 0) drawArc(Republic.Amber, -90f, 360f * unit.jump / TacticalSession.JUMP_TICKS, false,
                         at - Offset(length * 0.7f, length * 0.7f), Size(length * 1.4f, length * 1.4f), style = Stroke(2 * px, cap = StrokeCap.Round))
                     if (unit.id in selected) chosenMark(at, length * 0.58f, px)
+
+                    // Precision hull hardpoint markers on the single selected ship (or whenever zoomed in close).
+                    val isSingleSelected = selected.size == 1 && unit.id in selected
+                    if (isSingleSelected && layers.hardpoints && unit.weapons.isNotEmpty() && length >= 34 * px) {
+                        val profile = WeaponCatalog.of(unit.classId)
+                        val aspect = picture?.aspect ?: profile.aspect
+                        val stateById = unit.weapons.associateBy { it.id }
+                        val markerScale = (length / (96f * px)).coerceIn(0.56f, 0.96f)
+                        val ordered = profile.hardpoints.sortedBy { it.id == inspectedHardpoint }
+                        for (hp in ordered) {
+                            val gun = stateById[hp.id]
+                            val hpAt = hardpointOffset(at, turn, length, aspect, hp)
+                            val isPicked = hp.id == inspectedHardpoint
+                            val cdFrac = if (gun != null && gun.cooldown > 0) gun.cooldown.toFloat() / hp.cooldown.coerceAtLeast(1) else 0f
+                            drawHardpointMarker(
+                                at = hpAt,
+                                hardpoint = hp,
+                                px = px,
+                                scale = markerScale,
+                                selected = isPicked,
+                                dimmed = inspectedHardpoint != null && !isPicked,
+                                out = gun?.out == true,
+                                ammoEmpty = hp.ammo > 0 && (gun?.ammo ?: 0) < hp.barrels,
+                                cooldownFraction = cdFrac,
+                            )
+                        }
+                    }
+
                     val bar = maxOf(length * 0.8f, 30 * px)
                     val low = at.y + length * 0.62f + 5 * px
                     if (unit.id in selected || unit.shieldPct < 100 || unit.hullPct < 100) {
@@ -401,20 +484,34 @@ private fun DrawScope.side(at: Offset, foe: Boolean, tint: Color, px: Float) {
     drawLine(tint, at + Offset(0f, r), at + Offset(-r, 0f), 1.4f * px); drawLine(tint, at + Offset(-r, 0f), at + Offset(0f, -r), 1.4f * px)
 }
 
-/** Sectors of the heavy guns and the ring of the close defense, taken from the same profile the rules use. */
+/** Sectors of the primary anti-ship hardpoints and the defensive perimeter ring, read directly from the Hardpoint profile. */
 private fun DrawScope.reach(unit: TacticalUnit, at: Offset, turn: Float, scale: Float, px: Float) {
     val profile = WeaponCatalog.of(unit.classId)
-    if (unit.weapons.isEmpty()) { drawCircle(Republic.Blue.copy(alpha = 0.2f), unit.range * scale, at, style = Stroke(px)); return }
-    val heavy = profile.batteries.filter { battery -> battery.type.antiShip && !battery.type.guided && battery.range == profile.mainRange && unit.weapons.none { it.id == battery.id && it.out } }
+    if (unit.weapons.isEmpty()) {
+        drawCircle(Republic.Blue.copy(alpha = 0.2f), unit.range * scale, at, style = Stroke(px))
+        return
+    }
+    val outIds = unit.weapons.filter { it.out }.map { it.id }.toSet()
+    val heavy = profile.hardpoints.filter { hp ->
+        hp.isAntiShip && !hp.weaponType.guided && hp.range >= profile.mainRange * 9 / 10 && hp.id !in outIds
+    }
     val radius = profile.mainRange * scale
     val box = Size(radius * 2, radius * 2)
-    for (battery in heavy) {
-        val start = turn - 90f + battery.arc - battery.width / 2f
-        val sweep = battery.width.coerceAtMost(360).toFloat()
-        drawArc(Republic.Amber.copy(alpha = 0.05f), start, sweep, true, at - Offset(radius, radius), box)
-        drawArc(Republic.Amber.copy(alpha = 0.5f), start, sweep, false, at - Offset(radius, radius), box, style = Stroke(px))
+    // Deduplicate identical firing arcs so multi-turret broadsides stay clean instead of over-stacking alpha.
+    for ((startDeg, spanDeg) in heavy.map { it.arcStartDeg to it.arcSpanDeg }.distinct()) {
+        val start = turn - 90f + startDeg
+        val sweep = spanDeg.coerceAtMost(360).toFloat()
+        drawArc(Republic.Amber.copy(alpha = 0.045f), start, sweep, sweep < 360f, at - Offset(radius, radius), box)
+        drawArc(Republic.Amber.copy(alpha = 0.45f), start, sweep, false, at - Offset(radius, radius), box, style = Stroke(px))
     }
-    if (profile.closeRange > 0) drawCircle(Republic.Mint.copy(alpha = 0.55f), profile.closeRange * scale, at, style = Stroke(px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * px, 4 * px))))
+    if (profile.closeRange > 0) {
+        drawCircle(
+            Republic.Mint.copy(alpha = 0.50f),
+            profile.closeRange * scale,
+            at,
+            style = Stroke(px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * px, 4 * px))),
+        )
+    }
 }
 
 private fun DrawScope.crippled(at: Offset, length: Float, seed: Int, clock: Float, px: Float) = repeat(4) { i ->
@@ -427,18 +524,36 @@ private val IonBolt = Color(0xFFB7B0FF)
 private val TorpedoGlow = Color(0xFFFFD9A8)
 
 /**
- * The bolts of one mount. Color follows the side, as everywhere in the game: Republic blue, Separatists red, ion fire pale violet, torpedoes warm white.
- * That is a convention of this game and is documented as one.
+ * Crisp Star-Wars-style short laser salvos fired directly from each hardpoint's hull muzzle.
+ * Heavy batteries fire slower, thicker, punchy bolts; point defense fires rapid micro-bolts;
+ * ion cannons pulse pale violet; torpedoes fly deliberate curved glowing arcs.
  */
 private fun DrawScope.volley(flight: Flight, part: Float, from: Offset, to: Offset, size: Float, side: Color, clock: Float, px: Float, glow: Boolean, rich: Boolean, zoom: Float) {
     val type = flight.salvo.type
     val color = if (type.ion) IonBolt else if (type.guided) TorpedoGlow else side
     val length = when (type) {
-        WeaponType.HEAVY_TURBOLASER -> 15f; WeaponType.HEAVY_ION -> 10f; WeaponType.TURBOLASER -> 12f; WeaponType.LIGHT_TURBOLASER -> 9f
-        WeaponType.TORPEDO -> 4f; WeaponType.MISSILE -> 3f; WeaponType.HEAVY_LASER -> 7f; else -> 4.5f } * px * zoom
+        WeaponType.HEAVY_TURBOLASER -> 11.5f
+        WeaponType.TURBOLASER -> 9.2f
+        WeaponType.HEAVY_ION -> 8.2f
+        WeaponType.LIGHT_TURBOLASER -> 7.2f
+        WeaponType.HEAVY_LASER -> 6.2f
+        WeaponType.ION -> 5.4f
+        WeaponType.FIGHTER_LASER -> 4.6f
+        WeaponType.POINT_DEFENSE -> 4.0f
+        WeaponType.TORPEDO -> 4.2f
+        WeaponType.MISSILE -> 3.2f
+    } * px * zoom
     val width = when (type) {
-        WeaponType.HEAVY_TURBOLASER -> 2.5f; WeaponType.HEAVY_ION -> 3.2f; WeaponType.TURBOLASER -> 2f; WeaponType.LIGHT_TURBOLASER -> 1.5f
-        WeaponType.TORPEDO -> 2.4f; WeaponType.MISSILE -> 1.7f; WeaponType.HEAVY_LASER -> 1.2f; else -> 0.9f } * px * zoom * if (flight.barrels > 2) 0.72f else 1f
+        WeaponType.HEAVY_TURBOLASER -> 2.65f
+        WeaponType.HEAVY_ION -> 3.0f
+        WeaponType.TURBOLASER -> 1.95f
+        WeaponType.LIGHT_TURBOLASER -> 1.45f
+        WeaponType.TORPEDO -> 2.4f
+        WeaponType.MISSILE -> 1.65f
+        WeaponType.HEAVY_LASER -> 1.2f
+        WeaponType.ION -> 1.15f
+        else -> 0.85f
+    } * px * zoom * if (flight.barrels > 2) 0.76f else 1f
     val delta = to - from
     val distance = delta.getDistance().coerceAtLeast(1f)
     val direction = delta / distance
@@ -447,27 +562,32 @@ private fun DrawScope.volley(flight: Flight, part: Float, from: Offset, to: Offs
     for (barrel in 0 until flight.barrels) {
         val hit = barrel < flight.hits
         if (hit && part > 1f) continue
-        val lane = (barrel - (flight.barrels - 1) / 2f) * maxOf(width * 1.9f, 1.5f * px)
-        // A miss drifts past the target, a torpedo flies a slight curve. Both are fixed for the salvo.
+        val lane = (barrel - (flight.barrels - 1) / 2f) * maxOf(width * 1.95f, 1.4f * px)
+        // A miss drifts past the target; a torpedo follows a deliberate slight curve.
         val drift = if (hit) 0f else (size * 0.6f + 9 * px) * flight.side * part
-        val curve = if (type.guided) sin(part.coerceAtMost(1f) * Math.PI.toFloat()) * minOf(distance * 0.07f, 22 * px) * flight.side else 0f
+        val curve = if (type.guided) sin(part.coerceAtMost(1f) * Math.PI.toFloat()) * minOf(distance * 0.075f, 24 * px) * flight.side else 0f
         val head = from + direction * (distance * part) + normal * (lane + drift + curve)
         if (type.guided) {
-            val back = (distance * part).coerceAtMost(26 * px)
+            val back = (distance * part).coerceAtMost(24 * px)
             val tail = head - direction * back
             if (rich) drawLine(Brush.linearGradient(listOf(Color.Transparent, side.copy(alpha = 0.55f * fade)), tail, head), tail, head, width * 0.7f, StrokeCap.Round)
-            if (glow) drawCircle(color.copy(alpha = 0.3f * fade), width * 1.9f, head)
-            drawCircle(color.copy(alpha = fade), width * 0.8f, head)
+            if (glow) drawCircle(color.copy(alpha = 0.32f * fade), width * 2.0f, head)
+            drawCircle(color.copy(alpha = fade), width * 0.85f, head)
+            drawCircle(Color.White.copy(alpha = 0.9f * fade), width * 0.35f, head)
             continue
         }
-        val tail = head - direction * minOf(length, distance * 0.4f, distance * part)
-        if (glow) drawLine(color.copy(alpha = 0.26f * fade), tail, head, width * 3f, StrokeCap.Round)
-        drawLine(color.copy(alpha = 0.95f * fade), tail, head, width, StrokeCap.Round)
-        if (width > 1.4f * px) drawLine(Color.White.copy(alpha = 0.85f * fade), tail + direction * (width * 0.6f), head, width * 0.42f, StrokeCap.Round)
+        // Short, crisp Star Wars blaster/turbolaser bolt — never a continuous arcade beam.
+        val tail = head - direction * minOf(length, distance * 0.24f, distance * part)
+        if (glow) drawLine(color.copy(alpha = 0.28f * fade), tail, head, width * 2.8f, StrokeCap.Round)
+        drawLine(color.copy(alpha = 0.96f * fade), tail, head, width, StrokeCap.Round)
+        if (width > 1.25f * px) drawLine(Color.White.copy(alpha = 0.88f * fade), tail + direction * (width * 0.45f), head, width * 0.44f, StrokeCap.Round)
     }
-    // Muzzle flash for a moment and a half after the shot.
+    // Crisp muzzle flash right on the hardpoint when firing.
     val since = clock - flight.salvo.launched
-    if (rich && since < 1.5f && type.antiShip) drawCircle(color.copy(alpha = 0.55f * (1f - since / 1.5f)), width * 2.4f, from)
+    if (rich && since < 1.6f) {
+        val flashRadius = if (type.antiShip) width * 2.4f else width * 1.6f
+        drawCircle(color.copy(alpha = 0.55f * (1f - since / 1.6f)), flashRadius, from)
+    }
 }
 
 /** The whole field in the corner. Shown when the view was moved, a touch leads there. */
