@@ -653,8 +653,8 @@ class PremiumUiQaTest {
         tag("origin_choice_0").performScrollTo().performClick()
         captureV032("v032-03-origins-kapitel-a")
 
-        for (step in 1..8) {
-            waitFor("($step/8)")
+        for (step in 1..20) {
+            waitFor("($step/20)")
             if (step > 1) {
                 waitForTag("origin_choice_0")
                 tag("origin_choice_0").performScrollTo().performClick()

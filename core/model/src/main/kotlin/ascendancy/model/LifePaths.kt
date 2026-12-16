@@ -69,3 +69,90 @@ fun OriginDraft.commander() = startFile().let {
         portrait = portrait, gender = gender.trim(), rules = rules,
         role = LifePath.entries.find { p -> p.key == template }?.role ?: StartingRole.OFFICER, originOutcome = it)
 }
+
+internal fun OriginDraft.directions() = listOf(track) + OriginTrack.entries.filter {
+    !track.isClone && it != track && it != OriginTrack.JEDI && homeworldId in it.allowedHomeworlds
+}
+
+internal fun OriginDraft.destination() = directions().find { it.name == choices["v2.direction"] } ?: track
+
+internal fun OriginDraft.extendedScenes(): List<OriginScene> {
+    val early = OriginsEngine.scenesFor(copy(catalog = 1))
+    val target = destination()
+    val later = OriginsEngine.scenesFor(copy(catalog = 1, track = target))
+    val clone = track.isClone
+    val age = later.last().chronologicalAge
+    val workshop = choices["v2.circle"] != "listen"
+    val trial = when (target) {
+        OriginTrack.JEDI -> "Im Tempel unterbricht ein Jüngling die Meditation. Er hat Angst vor der Prüfung."
+        OriginTrack.CLONE -> "Im Kamino-Simulator verliert ein Bruder den Anschluss. Eure Wertung läuft weiter."
+        OriginTrack.MILITIA -> "Die Schutzübung am Raumhafen stockt. Zwei Viertel beanspruchen denselben Sammelplatz."
+        OriginTrack.NAVY -> "Im Brückensimulator meldet die Navigation eine Abweichung. Der Schichtleiter will den Plan halten."
+        OriginTrack.CIS_CIVIL -> "Die Transitstelle erhält zwei widersprüchliche Frachtlisten. Der Rat drängt zur Freigabe."
+    }
+    fun node(key: String, anchor: OriginScene, chapter: OriginChapter, title: String, text: String,
+             first: String, second: String, skill: Skill, other: Skill): OriginScene {
+        fun answer(id: String, label: String, focus: Skill, trust: Int) = OriginChoice(
+            id, label, focus.label, "$title · $label", mapOf(focus to 2),
+            mentorTrustDelta = trust, setFlag = "$key.$id",
+        )
+        return anchor.copy(id = "v2.$key", chapter = chapter, title = title, narrative = text, reactiveNote = null,
+            choices = listOf(answer("act", first, skill, 0), answer("listen", second, other, 1)))
+    }
+    val direction = node("direction", early[3], OriginChapter.DIRECTION, "Dein Weg",
+        if (clone) "Die Ausbilder teilen die nächste Gruppe ein. Welche Aufgabe übernimmst du?"
+        else "Welche Ausbildung beantragst du? Der Orden setzt frühe Entdeckung voraus. Lokale Stellen hängen von der Heimat ab.",
+        "Lernteam anleiten", "Übungsprotokoll führen", Skill.LEADERSHIP, Skill.DISCIPLINE)
+    val choices = directions()
+    val failed = choicesOfTrialFailed()
+    return listOf(
+        early[0],
+        node("circle", early[0], OriginChapter.CHILDHOOD, "Freie Stunden",
+            "In der Unterkunft wird ein altes Funkgerät herumgereicht. Ein anderes Kind sitzt allein am Fenster.",
+            "Gemeinsam den Empfang verbessern", "Nach der Geschichte des Kindes fragen", Skill.INTELLIGENCE, Skill.DIPLOMACY),
+        early[1],
+        if (workshop) node("radio", early[1], OriginChapter.CHILDHOOD, "Eine Stimme im Rauschen",
+            "Euer Funkgerät empfängt einen vermissten Frachter. Die Erwachsenen brauchen Hinweise.",
+            "Die Zeiten aufzeichnen", "Die Aufsicht sofort holen", Skill.ADMINISTRATION, Skill.DISCIPLINE)
+        else node("friend", early[1], OriginChapter.CHILDHOOD, "Ein gebrochenes Versprechen",
+            "Dein neuer Freund hat eine Prüfung versäumt. Die Gruppe will ihn ausschließen.",
+            "Für eine zweite Chance sprechen", "Mit ihm nachlernen", Skill.DIPLOMACY, Skill.LEADERSHIP),
+        early[2],
+        node("school", early[2], OriginChapter.YOUTH, "Die gemeinsame Arbeit",
+            "Zwei Gruppen reichen denselben Entwurf ein. Deine Unterschrift steht auf beiden.",
+            "Die Entstehung rekonstruieren", "Eine gemeinsame Abgabe aushandeln", Skill.INTELLIGENCE, Skill.DIPLOMACY),
+        early[3],
+        if (choices.size == 1) direction else direction.copy(choices = choices.map {
+            OriginChoice(it.name, it.label, it.subtitle, "Bewerbung · ${it.label}", ambitionDelta = 2)
+        }),
+        node("sponsor", later[4], OriginChapter.DIRECTION, "Das Stipendium",
+            "Für die Ausbildung fehlt ein Platz im Wohnheim. Deine Vertrauensperson bietet Hilfe an.",
+            "Einen Platz durch Archivdienst verdienen", "Um eine Empfehlung bitten", Skill.ADMINISTRATION, Skill.DIPLOMACY),
+        later[4],
+        node("trial.$target", later[4], OriginChapter.ENTRY, "Unter Zeitdruck", trial,
+            "Die Prüfung für eine Klärung unterbrechen", "Im Team eine Lösung suchen", Skill.DISCIPLINE, Skill.LEADERSHIP),
+        node(if (failed) "retry" else "coach", later[4], OriginChapter.ENTRY,
+            if (failed) "Zeitlimit überschritten" else "Nachhilfe",
+            if (failed) "Die Prüfung wurde abgebrochen. Du darfst nacharbeiten." else "Ein Mitglied der Gruppe braucht deine Hilfe.",
+            "Eine zusätzliche Übung ansetzen", "Den Ablauf mit dem Mentor prüfen", Skill.STRATEGY, Skill.DISCIPLINE),
+        later[5].copy(chapter = OriginChapter.RESPONSIBILITY),
+        node("shift", later[5], OriginChapter.RESPONSIBILITY, "Doppelte Schicht",
+            "Die Ablösung fehlt. Der nächste Dienst beginnt in wenigen Stunden.",
+            "Den Plan neu aufteilen", "Selbst einspringen", Skill.LEADERSHIP, Skill.DISCIPLINE),
+        node("report", later[5], OriginChapter.RESPONSIBILITY, "Eine Lücke im Bericht",
+            "Ein Fehler deiner Gruppe ist unbemerkt geblieben. Eine Korrektur kostet Zeit.",
+            "Die Akte neu erstellen", "Die Leitung persönlich informieren", Skill.ADMINISTRATION, Skill.DIPLOMACY),
+        node("appeal", later[5], OriginChapter.TURN, "Einspruch",
+            "Dein Bericht löst eine Anhörung aus. Ein Kollege macht dich verantwortlich.",
+            "Die Daten vorlegen", "Um Vermittlung bitten", Skill.INTELLIGENCE, Skill.DIPLOMACY),
+        node("offer", later[5], OriginChapter.TURN, "Das Angebot",
+            "Während der Prüfung kannst du eine Aufgabe außerhalb der Gruppe übernehmen.",
+            "Im Lagezentrum aushelfen", "Mit der Gruppe die Übergabe üben", Skill.STRATEGY, Skill.LEADERSHIP),
+        node("promise", later[5], OriginChapter.TURN, "Vor dem Abschied",
+            "Deine Vertrauensperson bittet um eine Zusage für die erste Dienstwoche.",
+            "Ein Prüfprotokoll senden", "Ein Gespräch organisieren", Skill.DISCIPLINE, Skill.DIPLOMACY),
+        later[6], later[7],
+    ).map { it.copy(yearBby = 22 + age - it.chronologicalAge) }
+}
+
+private fun OriginDraft.choicesOfTrialFailed() = choices["v2.trial.${destination()}"] == "act"

@@ -17,10 +17,13 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 enum class OriginChapter(val code: String, val label: String, val ageRange: String) {
-    CHILDHOOD("A", "Kindheit", "ca. 5–10 Jahre"),
-    YOUTH("B", "Jugend", "ca. 11–17 Jahre"),
-    ENTRY("C", "Berufseinstieg", "ca. 18–21 Jahre"),
-    COMMISSION("D", "Dienstantritt", "22 VSY"),
+    CHILDHOOD("I", "Kindheit", "ca. 5–10 Jahre"),
+    YOUTH("II", "Jugend", "ca. 11–17 Jahre"),
+    DIRECTION("III", "Richtungswahl", "16–20"),
+    ENTRY("IV", "Ausbildung", "18–21"),
+    RESPONSIBILITY("V", "Verantwortung", "19–22"),
+    TURN("VI", "Bewährung", "19–22"),
+    COMMISSION("VII", "Dienstantritt", "22 VSY"),
 }
 
 @Serializable
@@ -176,6 +179,7 @@ object OriginsEngine {
 
     /** Builds the 8 interactive scenes for the current draft, reflecting earlier flags in later chapters. */
     fun scenesFor(draft: OriginDraft): List<OriginScene> {
+        if (draft.catalog == 2) return draft.extendedScenes()
         val homeId = effectiveHomeworld(draft)
         val homeSlug = homeId.value.removePrefix("system.")
         val homeName = systemLabel(homeId)
@@ -210,8 +214,9 @@ object OriginsEngine {
      * NEVER inspects gender or pronouns for stat computation (zero gender/species bonuses).
      * Calling evaluate() repeatedly after Back/Forward produces identical, bounded results.
      */
-    fun evaluate(draft: OriginDraft): OriginOutcome {
-        val scenes = scenesFor(draft)
+    fun evaluate(source: OriginDraft): OriginOutcome {
+        val draft = if (source.catalog == 2) source.copy(track = source.destination()) else source
+        val scenes = scenesFor(source)
         val homeId = effectiveHomeworld(draft)
         val warning = compatibilityWarning(draft.track, draft.homeworldId)?.first
 

@@ -148,14 +148,8 @@ internal fun OriginsPrologueScreen(
                             .clip(Republic.Pill)
                             .background(barColor),
                     )
-                    val shortLabel = when (chapter) {
-                        OriginChapter.CHILDHOOD -> "Kindheit"
-                        OriginChapter.YOUTH -> "Jugend"
-                        OriginChapter.ENTRY -> "Einstieg"
-                        OriginChapter.COMMISSION -> "Antritt"
-                    }
                     Text(
-                        "${chapter.code} · $shortLabel",
+                        chapter.code,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (activeChapter) Republic.Paper else Republic.Subtle,
                         maxLines = 1,
@@ -198,7 +192,7 @@ internal fun OriginsPrologueScreen(
                         selectedChoiceId = selectedChoiceId,
                         onSelect = { choiceId ->
                             updateDraft {
-                                it.copy(choices = it.choices + (currentScene.id to choiceId))
+                                it.copy(choices = it.choices.filterKeys { id -> scenes.take(draft.stepIndex).any { s -> s.id == id } } + (currentScene.id to choiceId))
                             }
                         },
                     )
@@ -304,7 +298,7 @@ private fun OriginsSetupStep(
             ) {
                 Column(Modifier.weight(1f)) {
                     Eyebrow("GESPEICHERTER ENTWURF", Republic.Mint)
-                    Caption("${draft.choices.size} von ${OriginsEngine.TOTAL_SCENES} Kapitelszenen bereits beantwortet.")
+                    Caption("${draft.choices.size} von ${OriginsEngine.scenesFor(draft).size} Kapitelszenen bereits beantwortet.")
                 }
                 TextButton(onClick = onResetDraft, modifier = Modifier.testTag("origins_reset_draft")) {
                     Text("Neu starten", color = Republic.Amber)
