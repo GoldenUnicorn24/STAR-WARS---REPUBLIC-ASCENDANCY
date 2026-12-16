@@ -57,22 +57,30 @@ class ImeInputTest {
 
     /** Replaces the content like a keyboard: select all, grow a composing region, then leave without committing. */
     private fun enter(label: String, text: String) {
+        val before = value(label)
         field(label).performClick()
-        compose.waitForIdle()
-        onConnection {
-            it.performContextMenuAction(android.R.id.selectAll)
+        field(label).assertIsFocused()
+        type(before) {
+            it.setSelection(0, before.length)
             it.commitText("", 1)
         }
-        for (end in 1..text.length) onConnection { it.setComposingText(text.take(end), 1) }
-        compose.waitForIdle()
+        for (end in 1..text.length) type(text.take(end - 1)) { it.setComposingText(text.take(end), 1) }
+        compose.waitUntil(10_000) { value(label) == text }
     }
 
-    private fun onConnection(action: (InputConnection) -> Unit) {
+    /**
+     * Android hands the keyboard a new connection shortly after the focus moved. Until then the old field
+     * still answers, so wait for the connection that holds the expected content.
+     */
+    private fun type(content: String, action: (InputConnection) -> Unit) = compose.waitUntil(10_000) {
+        var done = false
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val view = checkNotNull(compose.activity.window.decorView.findFocus()) { "No focused view" }
-            val ic = checkNotNull(view.onCreateInputConnection(EditorInfo())) { "No input connection" }
-            action(ic)
+            val view = compose.activity.window.decorView.findFocus() ?: return@runOnMainSync
+            val ic = view.onCreateInputConnection(EditorInfo()) ?: return@runOnMainSync
+            val held = ic.getTextBeforeCursor(200, 0).toString() + (ic.getSelectedText(0) ?: "") + ic.getTextAfterCursor(200, 0)
+            if (held == content) { action(ic); done = true }
         }
+        done
     }
 
     private fun field(label: String): SemanticsNodeInteraction {
