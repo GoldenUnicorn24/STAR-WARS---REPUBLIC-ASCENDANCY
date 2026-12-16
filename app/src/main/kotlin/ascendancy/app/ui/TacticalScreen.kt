@@ -98,30 +98,49 @@ internal fun TacticalScreen(
             }
             Spacer(Modifier.weight(1f))
             if (session.finished) Outcome(world, session, model) { model.concludeBattle(session.battleId) { concluded(session.battleId) } }
-            else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.width(170.dp).heightIn(max = 190.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    own.forEach { UnitChip(it, it.id in chosen, Republic.Blue) { touch(it) } }
-                }
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Plate {
-                        val target = chosen.singleOrNull()?.let { session.unitsById[it]?.target }?.let { session.unitsById[it] }
-                        Text(if (chosen.isEmpty()) Aim.NONE.hint else if (aim != Aim.NONE) aim.hint else
-                            "${chosen.size} ausgewählt" + (target?.let { " · Ziel ${it.name} · Hülle ${it.hullPct} %" } ?: ""),
-                            style = MaterialTheme.typography.labelMedium, color = Republic.Paper)
-                        session.log.lastOrNull()?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Republic.Muted) }
-                    }
-                    @OptIn(ExperimentalLayoutApi::class)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Command("Alle", "battle_all") { selected = own.filter { it.active }.map { it.id }.toSet() }
-                        Command("Bewegen", "battle_move", aim == Aim.MOVE, chosen.isNotEmpty()) { aim = if (aim == Aim.MOVE) Aim.NONE else Aim.MOVE }
-                        Command("Angriff", "battle_attack", aim == Aim.ATTACK, chosen.isNotEmpty()) { aim = if (aim == Aim.ATTACK) Aim.NONE else Aim.ATTACK }
-                        Command("Halten", "battle_hold", false, chosen.isNotEmpty()) { order(TacticalOrderKind.HOLD) }
-                        Command("Rückzug", "battle_retreat", false, chosen.isNotEmpty(), Republic.Amber) { confirm = "retreat" }
-                        Command("Übergeben", "battle_delegate") { model.playBattle(0); confirm = "delegate" }
+            else BoxWithConstraints {
+                // Large and foldable screens may ignore the requested orientation.
+                val narrow = maxWidth < 600.dp
+                val ownChips: @Composable (Modifier) -> Unit = { modifier ->
+                    Column(modifier.heightIn(max = 190.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        own.forEach { UnitChip(it, it.id in chosen, Republic.Blue) { touch(it) } }
                     }
                 }
-                Column(Modifier.width(170.dp).heightIn(max = 190.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    enemies.forEach { UnitChip(it, chosen.any { id -> session.unitsById[id]?.target == it.id }, Republic.Red) { touch(it) } }
+                val enemyChips: @Composable (Modifier) -> Unit = { modifier ->
+                    Column(modifier.heightIn(max = 190.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        enemies.forEach { UnitChip(it, chosen.any { id -> session.unitsById[id]?.target == it.id }, Republic.Red) { touch(it) } }
+                    }
+                }
+                val orders: @Composable (Modifier) -> Unit = { modifier ->
+                    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Plate {
+                            val target = chosen.singleOrNull()?.let { session.unitsById[it]?.target }?.let { session.unitsById[it] }
+                            Text(if (chosen.isEmpty()) Aim.NONE.hint else if (aim != Aim.NONE) aim.hint else
+                                "${chosen.size} ausgewählt" + (target?.let { " · Ziel ${it.name} · Hülle ${it.hullPct} %" } ?: ""),
+                                style = MaterialTheme.typography.labelMedium, color = Republic.Paper)
+                            session.log.lastOrNull()?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Republic.Muted) }
+                        }
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Command("Alle", "battle_all") { selected = own.filter { it.active }.map { it.id }.toSet() }
+                            Command("Bewegen", "battle_move", aim == Aim.MOVE, chosen.isNotEmpty()) { aim = if (aim == Aim.MOVE) Aim.NONE else Aim.MOVE }
+                            Command("Angriff", "battle_attack", aim == Aim.ATTACK, chosen.isNotEmpty()) { aim = if (aim == Aim.ATTACK) Aim.NONE else Aim.ATTACK }
+                            Command("Halten", "battle_hold", false, chosen.isNotEmpty()) { order(TacticalOrderKind.HOLD) }
+                            Command("Rückzug", "battle_retreat", false, chosen.isNotEmpty(), Republic.Amber) { confirm = "retreat" }
+                            Command("Übergeben", "battle_delegate") { model.playBattle(0); confirm = "delegate" }
+                        }
+                    }
+                }
+                if (narrow) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    orders(Modifier.fillMaxWidth())
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+                        ownChips(Modifier.weight(1f))
+                        enemyChips(Modifier.weight(1f))
+                    }
+                } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+                    ownChips(Modifier.width(170.dp))
+                    orders(Modifier.weight(1f))
+                    enemyChips(Modifier.width(170.dp))
                 }
             }
         }

@@ -61,6 +61,8 @@ class ImeInputTest {
         field(label).performClick()
         field(label).assertIsFocused()
         type(before) {
+            // The system keyboard marks the word under the cursor as composing. Replacing must not stop at that word.
+            it.finishComposingText()
             it.setSelection(0, before.length)
             it.commitText("", 1)
         }

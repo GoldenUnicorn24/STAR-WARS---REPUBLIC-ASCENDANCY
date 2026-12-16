@@ -212,7 +212,7 @@ class PremiumUiQaTest {
         waitFor("Stationiert")
         capture("05-flotte")
 
-        tap("RS Vigilanz")
+        scrollDetailAndTap("RS Vigilanz")
         waitFor("Schiff verlegen")
         capture("06-schiff-venator")
         tap("Details")
@@ -299,7 +299,7 @@ class PremiumUiQaTest {
         waitFor("Bereit für den Einsatz")
         capture("31-s26-ultra-heute")
         nav("HOLONET")
-        waitFor("Einsatzverband bereit")
+        scrollListTo("Einsatzverband bereit")
         capture("32-s26-ultra-holonet")
     }
 
@@ -332,7 +332,7 @@ class PremiumUiQaTest {
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
         nav("HOLONET")
-        waitFor("Einsatzverband bereit")
+        scrollListTo("Einsatzverband bereit")
     }
 
     @Test
@@ -584,6 +584,14 @@ class PremiumUiQaTest {
         compose.waitForIdle()
     }
 
+    /** Lists compose only what is near the screen. */
+    private fun scrollListTo(text: String) {
+        compose.waitUntil(15_000) {
+            runCatching { compose.onNodeWithTag("campaign_list").performScrollToNode(hasText(text, substring = true)) }.isSuccess
+        }
+        waitFor(text)
+    }
+
     private fun scrollListAndTap(text: String) {
         val listNodes = compose.onAllNodesWithTag("campaign_list").fetchSemanticsNodes()
         if (listNodes.isNotEmpty()) {
@@ -596,6 +604,8 @@ class PremiumUiQaTest {
         waitFor(text)
         val node = compose.onAllNodesWithText(text, substring = true).filter(hasClickAction()).onFirst()
         runCatching { node.performScrollTo() }
+        // Scrolling stops at the lower edge, where a notice can still cover the row for a few seconds.
+        compose.mainClock.advanceTimeBy(5_000)
         node.performClick()
         compose.waitForIdle()
     }
@@ -663,11 +673,11 @@ class PremiumUiQaTest {
         compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("Yavin 4")
         compose.waitUntil(15_000) {
             compose.onAllNodesWithText("Yavin 4", substring = true)
-                .filter(hasClickAction() and !hasSetTextAction())
+                .filter(hasClickAction() and !hasSetTextAction() and hasAnyAncestor(isDialog()))
                 .fetchSemanticsNodes().isNotEmpty()
         }
         compose.onAllNodesWithText("Yavin 4", substring = true)
-            .filter(hasClickAction() and !hasSetTextAction())
+            .filter(hasClickAction() and !hasSetTextAction() and hasAnyAncestor(isDialog()))
             .onFirst()
             .performClick()
         compose.waitForIdle()
@@ -733,11 +743,11 @@ class PremiumUiQaTest {
         compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("Coruscant")
         compose.waitUntil(15_000) {
             compose.onAllNodesWithText("Coruscant", substring = true)
-                .filter(hasClickAction() and !hasSetTextAction())
+                .filter(hasClickAction() and !hasSetTextAction() and hasAnyAncestor(isDialog()))
                 .fetchSemanticsNodes().isNotEmpty()
         }
         compose.onAllNodesWithText("Coruscant", substring = true)
-            .filter(hasClickAction() and !hasSetTextAction())
+            .filter(hasClickAction() and !hasSetTextAction() and hasAnyAncestor(isDialog()))
             .onFirst()
             .performClick()
         waitFor("1 Bio.")

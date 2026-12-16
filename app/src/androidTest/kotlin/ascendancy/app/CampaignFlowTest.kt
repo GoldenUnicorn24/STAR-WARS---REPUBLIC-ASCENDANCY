@@ -76,12 +76,12 @@ class CampaignFlowTest {
         back()
 
         nav("HOLONET")
-        waitFor("Bauauftrag angenommen")
+        waitInList("Bauauftrag angenommen")
         capture("08-holonet")
         tag("clock").performClick()
         tag("speed_100").performClick()
-        waitFor("Schiff in Dienst gestellt", timeout = 45_000)
-        waitFor("Korridor wieder offen", timeout = 45_000)
+        waitInList("Schiff in Dienst gestellt", timeout = 45_000)
+        waitInList("Korridor wieder offen", timeout = 45_000)
         tag("clock").performClick()
         tag("speed_0").performClick()
         nav("PROFILE")
@@ -113,7 +113,7 @@ class CampaignFlowTest {
         waitFor("Stationiert")
         back()
         nav("HOLONET")
-        waitFor("Korridor wieder offen")
+        waitInList("Korridor wieder offen")
     }
 
     private fun portrait() {
@@ -125,6 +125,11 @@ class CampaignFlowTest {
 
     private fun waitFor(text: String, timeout: Long = 30_000) {
         compose.waitUntil(timeout) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** The reports follow the contacts and are composed only when they come near the screen. */
+    private fun waitInList(text: String, timeout: Long = 30_000) = compose.waitUntil(timeout) {
+        runCatching { compose.onNodeWithTag("campaign_list").performScrollToNode(hasText(text, substring = true)) }.isSuccess
     }
 
     private fun nav(destination: String) {

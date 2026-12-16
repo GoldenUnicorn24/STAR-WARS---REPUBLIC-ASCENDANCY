@@ -99,6 +99,8 @@ class TacticalBattleTest {
         assertTrue(Simulation.dispatch(remote, TacticalOrder.Begin(id(), remote.playerId, battle.id)) is OrderResult.Refused)
         val resolved = Simulation.advance(remote, 24).world
         assertFalse(resolved.battleReports.single().led)
+        // Until 0.3.4 the strategic resolver let one frigate destroy a task force three times its strength.
+        assertEquals(3, resolved.shipsByFleet.getValue(first).size)
         val w = begin(contact())
         val s = w.tactical!!
         val enemy = s.units.first { !it.attacker && !it.squadron }
