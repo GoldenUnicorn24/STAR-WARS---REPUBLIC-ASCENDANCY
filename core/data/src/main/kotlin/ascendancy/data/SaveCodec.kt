@@ -8,7 +8,7 @@ import java.security.MessageDigest
 import java.util.Base64
 
 object SaveCodec {
-    const val VERSION = 6
+    const val VERSION = 7
     const val MAX_BYTES = 16 * 1024 * 1024
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
@@ -41,7 +41,7 @@ object SaveCodec {
         val roster = PortraitAssignments.initialize(upgraded)
         val naval = if (envelope.version < 5) NavalCatalog.upgrade(roster) else roster
         val demographic = GalaxyDemographics.normalizeWorld(naval)
-        val sanitized = if (envelope.version < VERSION) sanitizeLegacyOrders(demographic) else demographic
+        val sanitized = if (envelope.version < 6) sanitizeLegacyOrders(demographic) else demographic
         validate(sanitized)
         return Decoded(sanitized, envelope.version, envelope.version != VERSION || sanitized != original)
     }
@@ -126,6 +126,14 @@ object SaveCodec {
         .digest(payload.encodeToByteArray()).joinToString("") { "%02x".format(it) }
 
     fun validate(world: WorldState) {
+        val service = world.service
+        require(service.serial > 0 && service.successes in 0 until service.serial + 1 && service.available >= 0)
+        service.active?.let { job ->
+            require(job.serial == service.serial && job.system in world.systemsById && job.issuer in world.peopleById)
+            require(job.organization in world.organizationsById && job.title.length <= 160)
+            require(job.phase != DutyPhase.OFFER && (job.phase.terminal || job.deadline != null))
+            if (job.phase == DutyPhase.WAIT || job.phase == DutyPhase.WORK) require(job.ready != null)
+        }
         require(world.contentVersion == OpeningScenario.CONTENT_VERSION) { "Unbekannte Szenarioversion." }
         validateCore(world)
         validateLivingWorld(world)

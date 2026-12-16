@@ -204,6 +204,11 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         done()
     }
 
+    fun nextDuty(hours: Int) = perform("Zeit konnte nicht fortgesetzt werden.") {
+        speed = 0
+        repository.advance(hours.coerceIn(1, 100), pauseAtCrisis = true)
+    }
+
     fun move(fleet: EntityId, destination: EntityId, ship: EntityId?, plan: FlightPlan, done: () -> Unit) =
         order(done) { actor -> Order.Move(commandId(), actor, fleet, destination, ship, plan) }
 

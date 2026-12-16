@@ -37,6 +37,9 @@ import ascendancy.app.art.Artwork
 import ascendancy.app.art.hasArtwork
 import ascendancy.designsystem.*
 import ascendancy.model.*
+import ascendancy.simulation.DutyDesk
+import ascendancy.simulation.DutyAction
+import ascendancy.simulation.SocietyOrder
 
 @Composable
 internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, open: (Detail) -> Unit) {
@@ -311,6 +314,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
         ) {
             item { commanderHeader() }
             item { briefingHero() }
+            item { DutyPanel(world, model, open) }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1.1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -328,6 +332,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
         CampaignList {
             item { commanderHeader() }
             item { briefingHero() }
+            item { DutyPanel(world, model, open) }
             item { BalanceStrip(world.account.balance, showDailyAllocation = true) { open(Detail(DetailKind.LEDGER)) } }
             if (isHighCommand || pendingApplications.isNotEmpty() || isStaffOfficer) {
                 item { rolePrioritySection() }
@@ -1399,4 +1404,61 @@ internal fun ResourceMetric(
 @Composable
 internal fun RowArrow() {
     Icon(Glyphs.ChevronRight, null, Modifier.size(18.dp), tint = Republic.Subtle)
+}
+
+@Composable
+private fun DutyPanel(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
+    val service = world.service
+    val job = remember(world) { DutyDesk.current(world) }
+    val modifier = Modifier.fillMaxWidth()
+    RepublicPanel(modifier, color = Republic.Base) {
+        Eyebrow("DIENSTJOURNAL · ${job?.phase?.label ?: "Pause"}", Republic.Blue)
+        if (job == null) {
+            if (service.available > world.hour) SecondaryAction("Bis zum nächsten Angebot", {
+                model.nextDuty((service.available - world.hour).toInt())
+            }, modifier)
+            else Caption("Kein aktiver Dienstposten. Im Profil findest du offene Stellen.")
+            return@RepublicPanel
+        }
+        Text(job.title, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+        Caption("${world.system(job.system).name} · ${job.skill.label} ${world.player.skills[job.skill]} / ${DutyDesk.difficulty(world, job)}")
+        fun act(action: DutyAction) = model.submit { id, actor -> SocietyOrder.Service(id, actor, job.serial, action) }
+        when (job.phase) {
+            DutyPhase.OFFER -> {
+                Caption("Freiwillig · 120 h ab Annahme · Erfolg +3 Ruf, Teilerfolg +1, Scheitern −2")
+                PrimaryAction("Annehmen", { act(DutyAction.ACCEPT) }, modifier.testTag("duty_accept"))
+                TextButton({ act(DutyAction.DECLINE) }) { Text("Ablehnen · 24 h Pause") }
+            }
+            DutyPhase.ASSIGNED -> {
+                Caption("Noch ${(job.deadline ?: world.hour) - world.hour} h · ${if (job.fleet != null) "zzgl. Flugzeit" else "inkl. Auswertung"}")
+                val direct = when (job.kind) {
+                    DutyKind.TRAINING -> "Prüfung antreten"
+                    DutyKind.MEDIATION -> "Direkt vermitteln"
+                    DutyKind.AUDIT -> "Stichprobe prüfen"
+                    DutyKind.REUNION -> "Direkt antworten"
+                    DutyKind.PATROL -> "Patrouille starten"
+                }
+                SecondaryAction("$direct · ${DutyDesk.hours(job, false)} h", { act(DutyAction.DIRECT) }, modifier)
+                PrimaryAction("Mit Vorbereitung · ${DutyDesk.hours(job, true)} h (+22)", { act(DutyAction.CAREFUL) },
+                    modifier.testTag("duty_careful"))
+                if (service.instructor) SecondaryAction("Team anleiten · +22 ohne Zusatzzeit", { act(DutyAction.TEACH) }, modifier)
+            }
+            DutyPhase.WORK, DutyPhase.WAIT -> {
+                val left = ((job.ready ?: world.hour) - world.hour).coerceIn(1,100).toInt()
+                PrimaryAction("Vorspulen · bis zu $left h", { model.nextDuty(left) }, modifier.testTag("duty_time"))
+            }
+            else -> PrimaryAction("Bericht abgeben", { act(DutyAction.FILE) }, modifier.testTag("duty_file"))
+        }
+        if (!job.phase.terminal && job.phase != DutyPhase.OFFER)
+            TextButton({ act(DutyAction.ABORT) }) { Text("Abbrechen · −1 Ruf") }
+        Caption(when {
+            service.instructor -> "Ausbilderqualifikation · Team anleiten verfügbar"
+            service.qualified -> "Fachprüfung bestanden (+5) · Ausbilder ab 8 Erfolgen und Rücksprache"
+            else -> "Fachprüfung · ${service.passed.size}/3 verschiedene Aufgaben erfolgreich"
+        })
+        Caption("${service.successes} Erfolge · ${service.last}")
+        TextButton({ open(Detail(DetailKind.PERSON, job.issuer)) }) {
+            Text("Kontakt · ${world.peopleById[job.issuer]?.name}")
+        }
+    }
 }

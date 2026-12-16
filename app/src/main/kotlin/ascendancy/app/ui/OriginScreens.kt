@@ -554,6 +554,7 @@ private fun OriginsSummaryStep(
         KeyValueRow("Fraktion", preview.playerFaction.name)
         KeyValueRow("Organisation", preview.organizationsById.getValue(outcome.organizationId).name)
         KeyValueRow("Rang", preview.ranksById.getValue(outcome.rankId).name)
+        ascendancy.simulation.DutyDesk.current(preview)?.let { KeyValueRow("Erster Auftrag", it.title) }
         KeyValueRow("Mentor", preview.peopleById[outcome.mentorId]?.name ?: "–")
         KeyValueRow("Vertrauen / Respekt", "${outcome.mentorTrust} / ${outcome.mentorRespect}")
         KeyValueRow("Laufbahn", outcome.track.label)

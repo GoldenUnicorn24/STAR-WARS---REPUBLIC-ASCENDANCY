@@ -603,6 +603,10 @@ object Simulation {
         fun step(end: Long): Boolean {
             val nextDay = (world.hour / GalacticCalendar.DAY + 1) * GalacticCalendar.DAY
             var next = minOf(end, nextDay)
+            world.service.active?.takeUnless { it.phase.terminal }?.let { duty ->
+                duty.ready?.takeIf { it > world.hour }?.let { next = minOf(next, it) }
+                duty.deadline?.takeIf { it >= world.hour }?.let { next = minOf(next, it + 1) }
+            }
             if (world.corridor.status == CorridorStatus.WATCH) next = minOf(next, world.corridor.disruptionHour)
             world.fleets.forEach { fleet -> fleet.voyage?.let { next = minOf(next, it.arrivalHour) } }
             world.orders.filter { it.status == OrderStatus.ACTIVE }.forEach { next = minOf(next, it.readyHour) }
@@ -711,6 +715,9 @@ object Simulation {
             if (hour % GalacticCalendar.DAY == 0L) {
                 world = WorldScheduler.day(world.copy(dailyNpcCommands = emptySet()))
             }
+            val beforeDuty = world
+            world = DutyDesk.tick(world)
+            if (world !== beforeDuty) return true
             return (crisis && world.corridor.status == CorridorStatus.DISRUPTED) || battleStarted
         }
 

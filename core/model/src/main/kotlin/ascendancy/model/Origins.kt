@@ -144,6 +144,7 @@ data class OriginOutcome(
     val flags: Set<String>,
     val biography: List<BiographyEntry>,
     val compatibilityNote: String?,
+    val story: String? = null,
 )
 
 object OriginsEngine {

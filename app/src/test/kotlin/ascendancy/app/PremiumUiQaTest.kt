@@ -468,14 +468,61 @@ class PremiumUiQaTest {
         assertTrue(saved == world())
     }
 
-    private fun completeNewCampaignWizard(name: String, portrait: () -> Unit = {}) {
+    private fun playDuty(path: String) {
+        completeNewCampaignWizard("Ari Sol", path)
+        val vm = compose.runOnIdle { androidx.lifecycle.ViewModelProvider(compose.activity)[CampaignViewModel::class.java] }
+        fun settle() {
+            compose.waitUntil(20_000) {
+                ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS)
+                !vm.busy && vm.world.value != null
+            }
+            compose.waitForIdle()
+        }
+        fun press(key: String) {
+            tag("campaign_list").performScrollToNode(hasTestTag(key))
+            tag(key).performScrollTo().performClick()
+            settle()
+        }
+        settle()
+        repeat(3) {
+            press("duty_accept")
+            press("duty_careful")
+            repeat(3) {
+                if (vm.world.value!!.service.active?.phase?.terminal == false) press("duty_time")
+            }
+            press("duty_file")
+        }
+        assertTrue(vm.world.value!!.service.qualified)
+        tag("campaign_list").performScrollToNode(hasTestTag("duty_accept"))
+        captureV032("dienst-$path")
+    }
+
+    @Test @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+    fun dutyCOMMANDER() = playDuty("COMMANDER")
+
+    @Test @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+    fun dutyGAR() = playDuty("GAR")
+
+    @Test @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+    fun dutyPADAWAN() = playDuty("PADAWAN")
+
+    @Test @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+    fun dutyCIS() = playDuty("CIS")
+
+    @Test @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+    fun dutyYARD() = playDuty("YARD")
+
+    @Test @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+    fun dutyTRANSIT() = playDuty("TRANSIT")
+
+    private fun completeNewCampaignWizard(name: String, path: String = "COMMANDER", portrait: () -> Unit = {}) {
         waitForTag("new_campaign")
         waitForArtLoaded()
         tag("new_campaign").performScrollTo().performClick()
         waitFor("Vordefinierte Geschichte")
         tag("templates").performScrollTo().performClick()
         waitFor("Flottenkapitän · 1. Einsatzverband")
-        tag("v1.COMMANDER").performScrollTo().performClick()
+        tag("v1.$path").performScrollTo().performClick()
         waitFor("Identität")
         tag("origins_name_input").performScrollTo().performTextInput(name)
         portrait()
@@ -724,7 +771,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.2").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.3").canonicalFile.apply { mkdirs() }
         val bitmap = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
@@ -741,7 +788,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.1").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.3").canonicalFile.apply { mkdirs() }
         lateinit var drawn: Bitmap
         compose.activityRule.scenario.onActivity { activity ->
             val root = activity.window.decorView.rootView
@@ -772,7 +819,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.1").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.3").canonicalFile.apply { mkdirs() }
         val bitmap = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }

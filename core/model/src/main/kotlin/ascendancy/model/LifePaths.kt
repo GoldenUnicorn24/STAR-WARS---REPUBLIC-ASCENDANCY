@@ -67,7 +67,7 @@ fun OriginDraft.startFile(): OriginOutcome {
 fun OriginDraft.commander() = startFile().let {
     CommanderDraft(name.trim(), it.homeworldId, it.chronologicalAge, pronouns.trim(),
         portrait = portrait, gender = gender.trim(), rules = rules,
-        role = LifePath.entries.find { p -> p.key == template }?.role ?: StartingRole.OFFICER, originOutcome = it)
+        role = LifePath.entries.find { p -> p.key == template }?.role ?: StartingRole.OFFICER, originOutcome = it.copy(story = template))
 }
 
 internal fun OriginDraft.directions() = listOf(track) + OriginTrack.entries.filter {

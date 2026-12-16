@@ -406,6 +406,7 @@ internal object SocietyScenario {
 
         return world.copy(
             contentVersion = OpeningScenario.CONTENT_VERSION, rules = rules, organizations = organizations,
+            service = ServiceRecord(story = originOutcome?.story, promise = originOutcome?.flags?.find { it.startsWith("promise.") }),
             memberships = memberships, positions = postings.map(Posting::position), appointments = appointments,
             roles = listOf(fleetRole, sectorRole, staffRole, directorRole), ranks = ranks, people = people,
             relationships = relationships,

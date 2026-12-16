@@ -254,6 +254,7 @@ data class WorldState(
     val nextId: Long,
     val playerId: EntityId,
     val portrait: CommanderPortrait? = null,
+    val service: ServiceRecord = ServiceRecord(),
     val factions: List<Faction>,
     val roles: List<Role>,
     val people: List<Person>,
