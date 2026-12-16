@@ -231,7 +231,7 @@ class PremiumUiQaTest {
         // Shipyard 4.0 + Premium Decision Sheet ("Schiff bestellen")
         pressBackButton()
         nav("MANAGE")
-        waitFor("Flotten, Fertigung und Dienstkonto")
+        scrollListTo("Flotten, Fertigung und Dienstkonto")
         scrollListAndTap("Orbitalwerft Kuat")
         waitFor("Werftplatz frei")
         capture("07-werft-kuat")
@@ -323,7 +323,7 @@ class PremiumUiQaTest {
         tag("exit_full_map").performClick()
 
         nav("MANAGE")
-        waitFor("Flotten, Fertigung und Dienstkonto")
+        scrollListTo("Flotten, Fertigung und Dienstkonto")
         scrollListAndTap("1. Einsatzverband")
         waitFor("Verbandsakte")
         waitFor("Stationiert")
@@ -396,7 +396,7 @@ class PremiumUiQaTest {
         val target = world().fleets.single { it.name == "Aurora" }.id
         pressBackButton()
         nav("MANAGE")
-        waitFor("Flotten, Fertigung und Dienstkonto")
+        scrollListTo("Flotten, Fertigung und Dienstkonto")
         scrollListAndTap("Orbitalwerft Kuat")
         waitFor("Werftplatz frei")
         clickTag("quick_order_hull.consular")

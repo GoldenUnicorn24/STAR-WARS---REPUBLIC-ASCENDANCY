@@ -277,7 +277,8 @@ class IntegratedUiTest {
             ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS)
             model.battle.value!!.let { it.tick >= goal || it.finished }
         }
-        compose.runOnIdle { model.playBattle(0) }
+        // A running battle draws every frame, so there is no idle moment to wait for.
+        compose.runOnUiThread { model.playBattle(0) }
         settle()
     }
 

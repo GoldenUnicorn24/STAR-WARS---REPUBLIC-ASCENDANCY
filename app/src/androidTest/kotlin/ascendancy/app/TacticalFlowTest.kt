@@ -71,7 +71,8 @@ class TacticalFlowTest {
         val firstTick = vm.battle.value!!.tick
         compose.waitUntil(60_000) { vm.battle.value!!.tick >= firstTick + 150 }
         val seconds = (System.nanoTime() - start) / 1e9
-        tag("battle_pause").performClick()
+        // A running battle draws every frame, so there is no idle moment to wait for.
+        compose.runOnUiThread { vm.playBattle(0) }
         val session = vm.battle.value!!
         val gaps = frames.zipWithNext { a, b -> (b - a) / 1e6 }.sorted()
         Log.i("RepublicOS", "BATTLE_PROFILE units=${session.units.size} ticks=${session.tick - firstTick} seconds=%.1f frames=${frames.size} fps=%.1f p95_ms=%.1f"

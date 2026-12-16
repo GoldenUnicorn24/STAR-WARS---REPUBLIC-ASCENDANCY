@@ -148,6 +148,11 @@ private fun PlayerHeader(world: WorldState, open: (Detail) -> Unit) {
             }
             Text(if (world.travelling(player.id)) "Auf Reisen" else listOfNotNull(world.system(player.locationId).name,
                 player.aboard?.let { "an Bord · ${world.fleetsById[it]?.name}" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Republic.Subtle)
+            if (world.fleets.any { world.canCommand(player.id, it) }) when {
+                world.tactical != null || world.fleets.any { world.canCommand(player.id, it) && world.activeBattleForFleet(it.id) != null } -> StatusText("Im Gefecht", Republic.Red)
+                world.corridor.status == CorridorStatus.DISRUPTED -> StatusText("Versorgung nach Vulpter unterbrochen", Republic.Amber)
+                else -> StatusText("Bereit für den Einsatz", Republic.Mint)
+            }
         }
         FactionEmblem(world.allegianceOf(player), size = 24, showMedallion = false)
         RowArrow()
@@ -173,7 +178,7 @@ private fun Situation(world: WorldState, leads: Boolean, model: CampaignViewMode
     MatterPanel(leads, place,
         when { crisis -> "KRISE · VULPTER"; staff -> player.originTrack?.let { "Laufbahn · $it" } ?: "Persönliche Laufbahn"; else -> "LAGE" },
         when { crisis -> "Versorgung unterbrochen"; staff -> player.duty.ifBlank { "Dienstposten und Aufstieg" }
-            corridor.status == CorridorStatus.SECURED -> "Korridor gesichert"; else -> "Bereit für den Einsatz" },
+            corridor.status == CorridorStatus.SECURED -> "Korridor gesichert"; else -> flagship?.name ?: "Deine Werften" },
         if (crisis) Republic.Amber else if (corridor.status == CorridorStatus.SECURED && !staff) Republic.Mint else Republic.Blue) {
         Caption(when {
             crisis -> "Separatistische Störsignale blockieren Vulpter. Ein Verband vor Ort sichert den Transit."

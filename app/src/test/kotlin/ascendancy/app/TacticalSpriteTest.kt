@@ -75,15 +75,18 @@ class TacticalSpriteTest {
 
     @Test fun theNarrowBowPointsWhereTheShipFlies() = runBlocking {
         val catalog = ArtCatalog.load(context)
-        val venator = checkNotNull(SpriteLoader.load(context, SpriteCatalog.path(catalog, EntityId("hull.venator"))!!))
+        // Both have a slim bow and a wide stern: the Consular very clearly, the Venator by half.
+        val ships = listOf("hull.consular" to 2f, "hull.venator" to 1.5f).map { (id, factor) -> checkNotNull(SpriteLoader.load(context, SpriteCatalog.path(catalog, EntityId(id))!!)) to factor }
         val camera = BattleCamera.fit(1000f, 2000f, 0f, 0f, true, listOf(0f to 0f, 16_000f to 9_000f), 0f, 1f)
         fun mass(image: Bitmap, dx: Int, dy: Int): Int { var n = 0
             for (y in 0 until 400) for (x in 0 until 400) if (image.solid(x, y) && ((x - 200) * dx + (y - 200) * dy) > 90) n++
             return n }
         // Heading on the field, and the direction it has on an upright screen.
         for ((heading, screen) in listOf((1f to 0f) to (0 to -1), (0f to 1f) to (1 to 0), (-1f to 0f) to (0 to 1), (0f to -1f) to (-1 to 0))) {
-            val image = draw(venator, camera.rotation(heading.first, heading.second))
-            assertTrue("$heading", mass(image, screen.first, screen.second) * 2 < mass(image, -screen.first, -screen.second))
+            for ((ship, factor) in ships) {
+                val image = draw(ship, camera.rotation(heading.first, heading.second))
+                assertTrue("$heading", mass(image, screen.first, screen.second) * factor < mass(image, -screen.first, -screen.second))
+            }
         }
     }
 
