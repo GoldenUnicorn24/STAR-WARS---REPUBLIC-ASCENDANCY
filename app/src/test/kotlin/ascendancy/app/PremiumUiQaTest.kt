@@ -528,6 +528,7 @@ class PremiumUiQaTest {
     private fun advanceSimulationUntil(expectedText: String) {
         var found = false
         for (step in 0 until 20) {
+            runCatching { compose.onNodeWithTag("campaign_list").performScrollToNode(hasText(expectedText, substring = true)) }
             if (compose.onAllNodesWithText(expectedText, substring = true).fetchSemanticsNodes().isNotEmpty()) {
                 found = true
                 break

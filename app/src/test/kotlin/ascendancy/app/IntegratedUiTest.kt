@@ -186,7 +186,13 @@ class IntegratedUiTest {
 
     private fun settle(done: () -> Boolean = { true }) {
         val model = vm
-        compose.waitUntil(30_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); !model.busy && done() }
+        try {
+            compose.waitUntil(30_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); !model.busy && done() }
+        } catch (error: ComposeTimeoutException) {
+            val state = model.battle.value?.let { "tick=${it.tick} commands=${it.commands} speed=${model.battleSpeed} ${it.log}" }
+            throw AssertionError("busy=${model.busy} notice=${model.notice} battle=$state\n" +
+                compose.onAllNodes(isRoot()).onLast().printToString(3), error)
+        }
         compose.waitForIdle()
     }
 

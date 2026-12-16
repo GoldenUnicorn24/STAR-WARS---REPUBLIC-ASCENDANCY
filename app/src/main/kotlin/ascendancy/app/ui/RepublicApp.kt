@@ -143,7 +143,9 @@ fun RepublicApp(model: CampaignViewModel) {
     }
 
     LaunchedEffect(isCampaign) { model.inCampaign = isCampaign }
-    val inOverlay = overlay != null || quickTarget != null
+    // The battle shows its own notices at the top. A snackbar would cover the ships and the order buttons.
+    val inBattle = isCampaign && battle != null && showBattle
+    val inOverlay = overlay != null || quickTarget != null || inBattle
     LaunchedEffect(model.notice, inOverlay) {
         model.notice?.takeUnless { inOverlay }?.let {
             snackbar.showSnackbar(it, withDismissAction = true, duration = SnackbarDuration.Short)

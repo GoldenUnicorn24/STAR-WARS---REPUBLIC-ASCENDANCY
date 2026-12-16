@@ -69,6 +69,44 @@ class RepositoryAndPortraitTest {
     }
 
     @Test
+    fun companionPictureStaysWithItsPersonAndCampaign() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val name = "companion-${UUID.randomUUID()}.db"
+        val repository = CampaignRepository(context, name)
+        try {
+            val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+            val (mine, theirs, replaced) = listOf(Color.BLUE, Color.GREEN, Color.RED).map { bitmap.eraseColor(it); PortraitImporter.encodeCrop(bitmap) }
+            val companion = ascendancy.model.CompanionDraft(name = "Mira Vale", portrait = theirs)
+            val draft = ascendancy.model.LifePath.CITIZEN.draft().copy(name = "Ari Sol", portrait = mine,
+                circle = ascendancy.model.CircleMode.PARTNER, companion = companion)
+            val person = ascendancy.model.Encounters.companion
+            repository.saveOriginDraft(draft)
+            assertEquals(draft, repository.loadOriginDraft())
+            repository.start(draft.commander())
+            val first = repository.save("Mit Mira")
+            repository.updatePortrait(person, replaced)
+            assertEquals(mine, repository.world.value?.portrait)
+            assertEquals(replaced, repository.world.value?.portraits?.get(person))
+            repository.updatePortrait(person, null)
+            assertEquals(mine, repository.world.value?.portrait)
+            assertNull(repository.world.value?.portraits?.get(person))
+            repository.start(ascendancy.model.LifePath.CITIZEN.draft().copy(name = "Ina Sol").commander())
+            assertTrue(repository.world.value!!.portraits.isEmpty())
+            assertFalse(person in repository.world.value!!.peopleById)
+            val exported = java.io.File(context.cacheDir, "$name.json")
+            repository.export(first.id, android.net.Uri.fromFile(exported))
+            val imported = repository.import(android.net.Uri.fromFile(exported))
+            exported.delete()
+            repository.restore(imported.id)
+            assertEquals(mine, repository.world.value?.portrait)
+            assertEquals(theirs, repository.world.value?.portraits?.get(person))
+        } finally {
+            repository.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
     fun migratingAnAutoSlotKeepsItsOriginalBytesAndLoadsTheNewFormat() = runBlocking {
         migrate(legacyFixture())
         migrate(formatThreeFixture())
