@@ -555,20 +555,21 @@ private fun OriginsSummaryStep(
     } else {
         "${outcome.chronologicalAge} Jahre (Geboren ${22 + outcome.chronologicalAge} VSY)"
     }
+    // The dossier stays readable while the companion's details still contradict each other.
+    val preview = remember(draft) {
+        val safe = if (Encounters.problems(draft).isEmpty()) draft else draft.copy(circle = CircleMode.DYNAMIC)
+        OpeningScenario.create(safe.commander())
+    }
+    val career = preview.player.originTrack ?: outcome.track.label
     HeroArtworkBanner(
         assetId = if (hasArtwork(startArt)) startArt else ArtCatalog.Opening,
-        eyebrow = "DIENSTANTRITT 22 VSY · ${outcome.track.label.uppercase()}",
+        eyebrow = "DIENSTANTRITT 22 VSY · ${career.uppercase()}",
         title = draft.name.trim(),
         subtitle = outcome.dutyLabel,
         eyebrowColor = Republic.Mint,
         badge = { StatusBadge(draft.mode.label, Republic.Blue) },
     )
 
-    // The dossier stays readable while the companion's details still contradict each other.
-    val preview = remember(draft) {
-        val safe = if (Encounters.problems(draft).isEmpty()) draft else draft.copy(circle = CircleMode.DYNAMIC)
-        OpeningScenario.create(safe.commander())
-    }
     Portrait(draft.portrait, draft.name, 80, Republic.Blue)
     RepublicSectionHeader("Startakte & Einsatzort", "22 VSY")
     RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
@@ -592,7 +593,7 @@ private fun OriginsSummaryStep(
                 preview.peopleById.getValue(it.to).name)
         }
         KeyValueRow("Vertrauen / Respekt", "${outcome.mentorTrust} / ${outcome.mentorRespect}")
-        KeyValueRow("Laufbahn", outcome.track.label)
+        KeyValueRow("Laufbahn", career)
         KeyValueRow("Alter", ageText)
         KeyValueRow("Heimatwelt", allSystemsById[outcome.homeworldId.value]?.name ?: outcome.homeworldId.value)
         KeyValueRow("Startsystem", allSystemsById[outcome.startSystemId.value]?.name ?: outcome.startSystemId.value)

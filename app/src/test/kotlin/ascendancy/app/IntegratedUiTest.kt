@@ -17,6 +17,7 @@ import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
@@ -124,6 +125,9 @@ class IntegratedUiTest {
         settle { model.battle.value != null }
         val hour = world().hour
         wait("Gefecht über Umbara")
+        capture("13b-gefecht-hochformat")
+        turn("w915dp-h412dp-land-xxhdpi")
+        wait("Gefecht über Umbara")
         tag("battle_all").performClick()
         capture("14-auswahl")
         tag("battle_move").performClick()
@@ -143,6 +147,7 @@ class IntegratedUiTest {
         val reopened = vm
         assertEquals(hour, reopened.world.value!!.hour)
         tag("battle_leave").performClick()
+        turn("w412dp-h915dp-xxhdpi")
         // Leaving returns to the file the battle was opened from.
         tag("battle_resume").assertExists()
         compose.onNodeWithContentDescription("Zurück").performClick()
@@ -150,6 +155,7 @@ class IntegratedUiTest {
         tag("campaign_list").performScrollToNode(hasText("Angehalten", substring = true))
         click("Gefecht über Umbara")
         tag("battle_resume").performScrollTo().performClick()
+        turn("w915dp-h412dp-land-xxhdpi")
         tag("battle_fast").performClick()
         compose.waitUntil(120_000) { ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS); reopened.battle.value?.finished == true }
         settle()
@@ -157,6 +163,7 @@ class IntegratedUiTest {
         capture("17-ergebnis")
         tag("battle_conclude").performClick()
         settle { reopened.battle.value == null }
+        turn("w412dp-h915dp-xxhdpi")
         val after = reopened.world.value!!
         assertEquals(1, after.battleReports.size)
         assertTrue(after.battleReports.single().led)
@@ -164,6 +171,12 @@ class IntegratedUiTest {
         assertNotEquals(before.ships, after.ships)
         wait("GEFECHTSBERICHT")
         capture("18-bericht")
+    }
+
+    private fun turn(qualifiers: String) {
+        RuntimeEnvironment.setQualifiers(qualifiers)
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
     }
 
     private fun run(model: CampaignViewModel, seconds: Int) {

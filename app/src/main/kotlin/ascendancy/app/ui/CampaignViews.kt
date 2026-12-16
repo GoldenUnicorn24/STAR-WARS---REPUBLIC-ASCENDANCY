@@ -159,7 +159,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                         isStaffOfficer ->
                             "Baue Fähigkeiten aus, pflege Kontakte zu Mentoren und bewirb dich auf offene Stellen deiner Organisation."
                         phase == CorridorStatus.SECURED -> "Der Transit ist wieder offen. Die Orbitalwerft kann den Verband gezielt verstärken."
-                        isHighCommand -> "${commandFleets.size} Verbände, ${managedOrgs.size} geführte Organisationen und ${shortageSystems.size} Engpässe im Blick."
+                        isHighCommand -> "Geführte Verbände: ${commandFleets.size} · Organisationen: ${managedOrgs.size} · Engpässe: ${shortageSystems.size}"
                         else -> "Kuat meldet Einsatzbereitschaft. Die zivile Route durch Vulpter steht unter Beobachtung."
                     },
                     color = Republic.Paper.copy(alpha = 0.85f),

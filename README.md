@@ -1,12 +1,12 @@
-# Republic Ascendancy · 0.3.3
+# Republic Ascendancy · 0.3.4
 
-**Spielbare Alpha in Entwicklung** · versionCode 10 · Save-Format 7
+**Spielbare Alpha in Entwicklung** · versionCode 11 · Save-Format 8 · vollständig offline
 
-Unter **Neues Spiel** beginnt eine eigene Geschichte mit sieben Kapiteln oder eine von zehn vorbereiteten Biografien. Das Dienstjournal unter **Heute** führt durch Aufträge, Zeitfortschritt und Qualifikationen.
+Unter **Neues Spiel** beginnt eine eigene Geschichte mit sieben Kapiteln oder eine von dreizehn vorbereiteten Biografien. Du kannst als Jedi-General Flotte und Landungstruppen führen, als Padawan anfangen oder als Klonsoldat und Bürger ganz ohne Kommando spielen. Fünf Bereiche führen durch das Spiel: Heute, Person, Galaxis, Dienst oder Kommando, Kontakte. Ein Raumgefecht lässt sich selbst führen, wenn du an Bord oder im System bist.
 
-[Implementierungsstand](docs/V0.3.3_IMPLEMENTATION_STATUS.md) · [Spielbericht und Grenzen](docs/V0.3.3_PLAYABILITY_REPORT.md) · [Testbericht](docs/V0.3.3_TEST_REPORT.md)
+[Stand](docs/V0.3.4_IMPLEMENTATION_STATUS.md) · [Testbericht](docs/V0.3.4_TEST_REPORT.md) · [Fehlerprüfung](docs/V0.3.4_BUG_AUDIT.md) · [Ämter und Kommando](docs/V0.3.4_AUTHORITY_AND_COMMAND.md) · [Aufträge](docs/V0.3.4_MISSIONS_AND_PLAYABILITY.md) · [Begegnungen](docs/V0.3.4_RELATIONSHIPS_AND_ENCOUNTERS.md) · [Raumgefecht](docs/V0.3.4_BATTLE_ARCHITECTURE.md) · [Fahrplan](docs/MASTER_ROADMAP.md)
 
-Das Debug-Artefakt heißt `republic-ascendancy-v0.3.3-debug`. Vor einem Wechsel des Signaturschlüssels Spielstände außerhalb der App sichern.
+Das Debug-Artefakt heißt `republic-ascendancy-v0.3.4-debug`. Vor jedem Wechsel der App-Datei den Spielstand extern sichern: Passt die Signatur nicht, lässt sich die neue APK nicht über die alte installieren. Eine ältere App liest Format 8 nicht.
 
 ## Bisheriger Stand 0.3.2
 

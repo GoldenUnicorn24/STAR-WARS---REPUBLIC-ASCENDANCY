@@ -269,7 +269,7 @@ internal fun DutyChainView(world: WorldState, job: Duty, model: CampaignViewMode
     job.steps.forEachIndexed { index, step ->
         val done = index < job.done
         val current = index == job.done && !job.phase.terminal && job.phase != DutyPhase.OFFER
-        Text((if (done) "✓ " else "${index + 1}. ") + step.title, style = MaterialTheme.typography.bodyMedium,
+        Text((if (done) "✓ " else "${index + 1} · ") + step.title, style = MaterialTheme.typography.bodyMedium,
             color = if (done) Republic.Mint else if (current) Republic.Paper else Republic.Subtle)
     }
     job.fleet?.let { id -> TextButton({ open(Detail(DetailKind.FLEET, id)) }) { Text("Verband öffnen") } }

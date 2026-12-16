@@ -1,8 +1,8 @@
 package ascendancy.app.ui
 
-import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -167,7 +166,7 @@ internal fun TacticalScreen(
 /** The battle is wide. The rest of the app returns to whatever orientation the player prefers. */
 @Composable
 private fun Landscape() {
-    val activity = LocalContext.current as? Activity ?: return
+    val activity = LocalActivity.current ?: return
     val wide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     DisposableEffect(activity) {
         if (!wide) activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -372,6 +371,8 @@ private fun Battlefield(
                         drawRect(Republic.Oled.copy(alpha = 0.7f), Offset(at.x - width / 2, y), Size(width, 3.dp.toPx()))
                         drawRect(value.second, Offset(at.x - width / 2, y), Size(width * value.first / 100f, 3.dp.toPx()))
                     }
+                    // Too tight for names: the list below carries them.
+                    if (1_450 * s < 40.dp.toPx()) return@forEach
                     val name = text.measure(unit.name, TextStyle(color = Republic.Paper.copy(alpha = 0.85f), fontSize = 11.sp), maxLines = 1)
                     drawText(name, topLeft = Offset(at.x - name.size.width / 2, top + 11.dp.toPx()))
                 }

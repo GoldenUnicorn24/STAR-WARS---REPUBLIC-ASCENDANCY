@@ -98,11 +98,12 @@ object TacticalEngine {
         }
         val goalX = order.x.coerceIn(200, TacticalSession.WIDTH - 200)
         val goalY = order.y.coerceIn(200, TacticalSession.HEIGHT - 200)
-        val rank = order.units.sortedBy { it.value }
+        // In the order they already have, so their courses do not cross.
+        val rank = session.units.filter { it.id in order.units }.sortedWith(compareBy<TacticalUnit> { it.y }.thenBy { it.id.value }).map { it.id }
         return Quote.Available(session.copy(commands = session.commands + 1, autopilot = false, units = session.units.map { unit ->
             if (unit.id !in order.units) unit else {
                 // A group keeps some room between its ships instead of stacking on one point.
-                val offset = rank.indexOf(unit.id).let { (it + 1) / 2 * if (it % 2 == 0) 700 else -700 }
+                val offset = (rank.indexOf(unit.id) * 2 - rank.lastIndex) * 350
                 unit.copy(order = order.kind, target = order.target.takeIf { order.kind == TacticalOrderKind.ATTACK },
                     goalX = goalX, goalY = (goalY + offset).coerceIn(200, TacticalSession.HEIGHT - 200))
             }

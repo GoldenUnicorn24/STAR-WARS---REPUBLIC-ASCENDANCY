@@ -1,5 +1,24 @@
 # Changelog — STAR WARS: REPUBLIC ASCENDANCY
 
+## [0.3.4] — Integrated Foundations (`versionCode = 11`, Save-Format `8`)
+
+### Behoben
+- Eingaben der Charaktererstellung gehen beim Feldwechsel nicht mehr verloren ([Ursache und Nachweis](docs/V0.3.4_BUG_AUDIT.md)).
+- Strategische Raumgefechte enden nicht mehr fast immer mit gegenseitiger Vernichtung.
+- „Team anleiten“ kostet Zeit und braucht ein anwesendes Team.
+
+### Neu
+- Gemeinsames Rechtesystem, mehrere Ämter, Generalsposten mit Flotte, Truppen, Werft und Ausbildung.
+- Vorlagen Jedi-General, Klonsoldat und Bürger. Eigene Jedi können Ritter und General werden oder ablehnen.
+- Mehrstufige Aufträge, persönliche Reisen, zwei übertragbare Routinen.
+- Persönliches Umfeld mit eigener Figur, Begegnungen aus der laufenden Welt.
+- Selbst geführtes 2D-Raumgefecht mit Speicherung und einmaliger Verbuchung.
+- Navigation mit Heute, Person, Galaxis, Dienst oder Kommando, Kontakte.
+
+### Geändert
+- Einschiffen braucht Flotten- und Bodenmandat, Landungen brauchen das Bodenmandat.
+- Reserve-Staffeln nur noch mit Zuständigkeit am Standort.
+
 ## [0.3.2] — Origins & Military Refinement (`versionCode = 9`, Save-Format `6`)
 
 ### Erhalten
