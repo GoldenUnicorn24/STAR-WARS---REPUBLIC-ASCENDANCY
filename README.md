@@ -1,14 +1,18 @@
-# Republic Ascendancy · 0.3.5
+# Republic Ascendancy · 0.3.5.1 Friends Playtest
 
-**Spielbare Alpha in Entwicklung** · versionCode 13 · Save-Format 10 · vollständig offline
+**Spielbare Alpha in Entwicklung** · versionCode 14 · Save-Format 11 · vollständig offline
 
-Unter **Neues Spiel** beginnt eine eigene Geschichte mit sieben Kapiteln oder eine von dreizehn vorbereiteten Biografien. Fünf Bereiche führen durch das Spiel: Heute, Person, Galaxis, Dienst oder Kommando, Kontakte. Wer ein Mandat hat, führt Flotten, Truppen, Werften und Ausbildung in kompakten Listen und mit Sammelbefehlen. Raumgefechte laufen im Hochformat: Jede Klasse hat eigene Batterien mit Reichweite, Feuersektor und Flugzeit, und jeder sichtbare Bolzen stammt aus der Simulation.
+**Zum Ausprobieren:** [Erste Schritte, bekannte Probleme und Rückmeldung](docs/ANLEITUNG_FRIENDS_PLAYTEST.md)
 
-![Gefecht der Kampagne, nacheinander](docs/qa/v0.3.5/sequenz-01-gefecht-der-kampagne.webp)
+Du spielst eine Person in der Galaxis von 22 VSY. Empfohlen ist der Einstieg als Jedi-General oder Flottenkapitän: Schiffe bauen, Truppen ausbilden, Aufträge annehmen, zum Einsatz fliegen, das Gefecht im Hochformat selbst führen, reparieren und weiterziehen. Daneben gibt es eine eigene Geschichte mit sieben Kapiteln und weitere vorbereitete Biografien bis zum Bürger ohne Befehlsgewalt.
 
-[Stand](docs/V0.3.5_IMPLEMENTATION_STATUS.md) · [Testbericht](docs/V0.3.5_TEST_REPORT.md) · [Fehlerprüfung](docs/V0.3.5_BUG_AUDIT.md) · [Bedienung](docs/V0.3.5_UX_AUDIT.md) · [Designsystem](docs/REPUBLICOS_6_DESIGN_SYSTEM.md) · [Waffenkatalog](docs/V0.3.5_WEAPON_CATALOG.md) · [Gefechtsarchitektur](docs/V0.3.5_BATTLE_ARCHITECTURE.md) · [Balance und Leistung](docs/V0.3.5_BALANCE_AND_PERFORMANCE.md) · [Grafikprüfung](docs/V0.3.5_ASSET_AUDIT.md) · [Ämter und Kommando](docs/V0.3.4_AUTHORITY_AND_COMMAND.md) · [Aufträge](docs/V0.3.4_MISSIONS_AND_PLAYABILITY.md) · [Begegnungen](docs/V0.3.4_RELATIONSHIPS_AND_ENCOUNTERS.md) · [Fahrplan](docs/MASTER_ROADMAP.md)
+| Heute nach dem ersten Bau | Werft mit Warteschlange | Gefechtsbericht |
+| --- | --- | --- |
+| ![Heute](docs/qa/v0.3.5.1/84-heute-nach-bau.webp) | ![Werft](docs/qa/v0.3.5.1/83-werft-warteschlange.webp) | ![Bericht](docs/qa/v0.3.5.1/86-bericht.webp) |
 
-Das Debug-Artefakt heißt `republic-ascendancy-v0.3.5-debug`. Vor jedem Wechsel der App-Datei den Spielstand extern sichern: Passt die Signatur nicht, lässt sich die neue APK nicht über die alte installieren. Eine ältere App liest Format 10 nicht.
+[Stand](docs/V0.3.5.1_IMPLEMENTATION_STATUS.md) · [Testbericht](docs/V0.3.5.1_TEST_REPORT.md) · [Wirtschaft](docs/V0.3.5.1_ECONOMY.md) · [Hardpoints](docs/TACTICAL_HARDPOINTS.md) · [Waffenkatalog](docs/V0.3.5_WEAPON_CATALOG.md) · [Designsystem](docs/REPUBLICOS_6_DESIGN_SYSTEM.md) · [Gefechtsarchitektur](docs/V0.3.5_BATTLE_ARCHITECTURE.md) · [Grafikprüfung](docs/V0.3.5_ASSET_AUDIT.md) · [Ämter und Kommando](docs/V0.3.4_AUTHORITY_AND_COMMAND.md) · [Begegnungen](docs/V0.3.4_RELATIONSHIPS_AND_ENCOUNTERS.md) · [Fahrplan](docs/MASTER_ROADMAP.md)
+
+Das Debug-Artefakt heißt `republic-ascendancy-v0.3.5.1-debug`. Vor jedem Wechsel der App-Datei den Spielstand extern sichern: Passt die Signatur nicht, lässt sich die neue APK nicht über die alte installieren. Eine ältere App liest Format 11 nicht.
 
 ## Bisheriger Stand 0.3.2
 

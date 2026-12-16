@@ -1,5 +1,28 @@
 # Changelog — STAR WARS: REPUBLIC ASCENDANCY
 
+## [0.3.5.1] — First Playable / Friends Playtest (`versionCode = 14`, Save-Format `11`)
+
+### Neu
+- Kurze Einführung vor dem Hauptmenü, überspringbar und unter Einstellungen, Hilfe wieder aufrufbar.
+- Empfohlener Einstieg als Jedi-General oder Flottenkapitän mit Aufbau-Regeln ([Werte](docs/V0.3.5.1_ECONOMY.md)).
+- Auswahl aus mehreren Aufträgen mit Anflug, Gegner, Risiko und Zuweisung. Einmalige Zuweisungen mit Buchung.
+- Freiwillige Starthilfe, die ihre Schritte am echten Spielstand erkennt.
+- Zeitsprünge bis Ankunft, Fertigstellung und nächstes Ereignis.
+- Waffenpositionen für zehn Großkampfschiffe und sieben Staffeln aus dem Stand von Antigravity ([Hardpoints](docs/TACTICAL_HARDPOINTS.md)).
+- [Anleitung für Erstspieler](docs/ANLEITUNG_FRIENDS_PLAYTEST.md) mit Rückmeldevorlage.
+
+### Geändert
+- Dienstkonto zeigt Tagesrate, nächste Zuteilung, gebundene Mittel, Grenze je Auftrag und den Weg aus einem Engpass.
+- Sammelreparatur nimmt so viele Schiffe, wie die Werft fasst.
+- Wer kein Kommando hat, sieht in der Kopfzeile sein eigenes Geld.
+- Alte Spielstände können einmalig und mit Sicherung in die Aufbau-Regeln wechseln. Von selbst ändert sich nichts.
+
+### Behoben
+- Laufende Gefechte aus Format 10 behalten Nachladezeit, Ausfälle, Vorrat und fliegende Salven.
+
+### Offen
+- Kein Gerätetest, wechselnde Debug-Signatur, sechs Draufsichten, kein Ton ([Stand](docs/V0.3.5.1_IMPLEMENTATION_STATUS.md)).
+
 ## [0.3.5] — RepublicOS 6 & Naval Warfare (`versionCode = 13`, Save-Format `10`)
 
 ### Neu

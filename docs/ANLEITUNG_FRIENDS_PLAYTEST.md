@@ -1,6 +1,6 @@
 # Erste Schritte · Friends Playtest 0.3.5.1
 
-1. **Starten.** Hauptmenü, **Neues Spiel**, dann unter „Empfohlen“ **Jedi-General** (Flotte, Truppen, Werft) oder **Flottenkapitän**. Namen eintragen, **Zur Startakte**, bestätigen. Alter, Bild und Umfeld sind freiwillig.
+1. **Starten.** Hauptmenü, **Neues Spiel**, dann unter „Empfohlen für den Einstieg“ **Jedi-General** (Flotte, Truppen, Werft) oder **Flottenkapitän**. Namen eintragen, **Zur Startakte**, bestätigen. Alter, Bild und Umfeld sind freiwillig.
 2. **Ressourcen.** Auf **Heute** steht das **Dienstkonto** mit der nächsten Zuteilung. Antippen zeigt Tagesrate, Grenze je Auftrag und alle Buchungen. Dienstgeld ist nicht dein privates Geld.
 3. **Bauen.** Auf **Heute** die **Orbitalwerft Kuat** öffnen, Klasse antippen, Anzahl wählen, bestätigen. Staffeln haben dort ein eigenes Register. Truppen: **Kommando › Produktion › Ausbildungszentrum**.
 4. **Zeit.** Das Spiel steht, bis du es laufen lässt. **Bis Fertigstellung** und **Bis zur Ankunft** springen direkt dorthin. Oben rechts gibt es Pause und Tempo.

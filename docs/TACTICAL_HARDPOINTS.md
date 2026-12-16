@@ -96,3 +96,9 @@ Zum Hinzufügen einer neuen Schiffsklasse genügt ein Eintrag in `WeaponCatalog.
 1. `aspect`-Wert der beschnittenen `*-tactical.webp`-Draufsicht eintragen.
 2. Hardpoints per `pair(...)` (symmetrische Flanken) und `hp(...)` (Bug/Heck/Dorsal) mit normierten Koordinaten `(0..1, 0..1)` und Feuersektoren `[arcStartDeg, arcEndDeg]` definieren.
 3. `HardpointSystemTest.everyShipHardpointLandsOnOpaqueHullPixels` und `WeaponRulesTest.everyClassHasAValidProfileOfItsOwn` prüfen automatisch Alpha-Maske, Symmetrie, Balance-Kalibrierung und Zielregeln.
+
+---
+
+## 6. Laufende Gefechte aus älteren Ständen (seit 0.3.5.1)
+
+Format 10 gab es mit Batterien und mit Hardpoints. `HardpointMigration.kt` führt Gefechte mit alten Batterie-IDs weiter: Nachladezeiten laufen weiter, ausgefallene Waffen bleiben ausgefallen, verschossene Torpedos fehlen weiter, und fliegende Salven treffen genau einmal. Gefechte mit Hardpoints bleiben unverändert. Geprüft in `HardpointMigrationTest` und `MigrationAndRestartTest`.
