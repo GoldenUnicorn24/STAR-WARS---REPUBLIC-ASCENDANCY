@@ -14,6 +14,9 @@ import ascendancy.app.ui.rejectionText
 import ascendancy.data.CampaignRepository
 import ascendancy.data.PortraitImporter
 import ascendancy.data.SaveSlot
+import ascendancy.model.AimPoint
+import ascendancy.model.Formation
+import ascendancy.model.Stance
 import ascendancy.model.CommanderDraft
 import ascendancy.model.CommanderPortrait
 import ascendancy.model.EntityId
