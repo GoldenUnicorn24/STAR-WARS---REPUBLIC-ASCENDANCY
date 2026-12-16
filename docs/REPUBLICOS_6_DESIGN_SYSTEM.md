@@ -39,6 +39,7 @@ Bewegung läuft über `republicMotion`. Die Einstellung im Spiel und die des Sys
 | `ListTools` | Suche, Filter und Sortierung in einem Block | Flotten, Truppen, Kontakte |
 | `FactLine` | Bezeichnung links, Wert rechts | Standort, Besatzung |
 | `StateMark` | Zustand mit Symbol und Wort | „Werftplatz frei“ |
+| `BarType` | feste Leisten wachsen bis 1,25-fache Schrift, Inhalte ohne Grenze | Hauptnavigation, Kopfzeile |
 | `SeriesSheet` | Mengenbestellung mit echter Vorschau | Schiffe, Staffeln, Ausbildung |
 
 Die Farbwerte selbst stehen weiter in `Republic`. Ältere Bausteine (`Premium…`, `Republic…`) bleiben gültig, neue Ansichten nutzen die Liste oben.

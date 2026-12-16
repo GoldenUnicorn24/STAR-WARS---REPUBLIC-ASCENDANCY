@@ -1,5 +1,24 @@
 # Changelog — STAR WARS: REPUBLIC ASCENDANCY
 
+## [0.3.5] — RepublicOS 6 & Naval Warfare (`versionCode = 13`, Save-Format `10`)
+
+### Neu
+- Waffenprofile für alle 17 Klassen: Turbolaser, Ionenkanonen, Torpedos mit Vorrat, Nahabwehr und Jägerwaffen mit Reichweite, Sektor und Flugzeit ([Katalog](docs/V0.3.5_WEAPON_CATALOG.md)).
+- Formationen, Verhalten, Staffeln starten und zurückrufen, gezieltes Feuer auf Waffen oder Antrieb.
+- Register Bewaffnung in der Schiffsakte und Vergleich zweier Klassen.
+- Sammelbefehle für Reparatur, Versorgung, Besatzung und Auffrischung. Mengenbestellung für Schiffe, Staffeln und Ausbildung mit Vorschau.
+- Dauerhafter Gefechtsbericht mit Wirkung je Waffenart und Einheit.
+- Messanzeige für Bildzeiten im Gefecht.
+
+### Geändert
+- Schaden wird bei der Ankunft einer Salve verbucht, nicht beim Abfeuern. Gefechte aus älteren Spielständen enden nach den alten Regeln.
+- Heute, Person, Kontakte, Galaxis, Kommando, Flotten, Truppen und Werften sind kompakter. Suche, Filter, Sortierung und Stelle bleiben erhalten.
+- Bei mehreren Ämtern lässt sich das Kommando nach Amt ansehen.
+- Große Schrift schneidet keine Zeilen mehr ab.
+
+### Offen
+- Sechs Draufsichten, neun Planetenmotive, kein Ton, Bildrate am Gerät nicht gemessen ([Stand](docs/V0.3.5_IMPLEMENTATION_STATUS.md)).
+
 ## [0.3.4.1] — Authentic Warfare & RepublicOS (`versionCode = 12`, Save-Format `9`)
 
 ### Neu
