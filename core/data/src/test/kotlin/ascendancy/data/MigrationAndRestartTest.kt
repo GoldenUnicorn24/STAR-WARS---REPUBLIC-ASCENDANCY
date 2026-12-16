@@ -66,6 +66,41 @@ class MigrationAndRestartTest {
         }
     }
 
+    /** 0.3.4 wrote format 8: the same world without a wish. A battle in progress and a partner come along unchanged. */
+    @Test fun format8KeepsPartnerAndRunningBattle() {
+        val partner = CompanionDraft(name = "Mira Vale", age = 27)
+        var start = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol", circle = CircleMode.PARTNER, companion = partner).commander())
+        fun run(order: Order) { start = (Simulation.dispatch(start, order) as OrderResult.Applied).world }
+        val fleet = EntityId("fleet.first")
+        run(SocietyOrder.Board(id(), start.playerId, fleet))
+        run(MilitaryOrder.IssueMission(id(), start.playerId, fleet, MissionKind.ATTACK, EntityId("system.umbara")))
+        while (start.battles.isEmpty()) start = Simulation.advance(start, 100, true).world
+        run(TacticalOrder.Begin(id(), start.playerId, start.battles.single().id))
+        start = start.copy(tactical = TacticalEngine.advance(start.tactical!!, 120))
+        val payload = JsonObject(json.parseToJsonElement(json.encodeToString(WorldState.serializer(), start)).jsonObject.filterKeys { it != "wish" }).toString()
+        val old = json.encodeToString(SaveCodec.Envelope.serializer(), SaveCodec.Envelope(8, SaveCodec.digest(payload), payload)).encodeToByteArray()
+        val decoded = SaveCodec.decode(old)
+        assertTrue("the original is kept", decoded.needsBackup)
+        assertEquals(start, decoded.world)
+        assertNull("nobody is posted afterwards", decoded.world.wish)
+        val again = SaveCodec.decode(SaveCodec.encode(decoded.world))
+        assertFalse(again.needsBackup)
+        assertEquals(decoded.world, again.world)
+    }
+
+    /** A draft parked in 0.3.4 knows neither age, page, rank nor posting. It still starts the same life. */
+    @Test fun draftOfTheVersionBeforeStartsTheSameLife() {
+        val draft = LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol", circle = CircleMode.PARTNER, companion = CompanionDraft(name = "Mira Vale", age = 27))
+        val full = json.parseToJsonElement(json.encodeToString(OriginDraft.serializer(), draft)).jsonObject
+        val companion = JsonObject(full.getValue("companion").jsonObject.filterKeys { it !in setOf("rank", "posting") })
+        val old = JsonObject(full.filterKeys { it !in setOf("age", "page") } + ("companion" to companion)).toString()
+        val read = Json { ignoreUnknownKeys = true }.decodeFromString(OriginDraft.serializer(), old)
+        assertEquals(draft, read)
+        assertEquals(OpeningScenario.create(draft.commander()), OpeningScenario.create(read.commander()))
+        assertNull(StartAge.problem(read))
+        assertEquals(34, GalacticCalendar.age(OpeningScenario.create(read.commander()).player, 0))
+    }
+
     @Test fun battleSurvivesProcessEndAndIsBookedOnce() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val name = "battle-${UUID.randomUUID()}.db"
