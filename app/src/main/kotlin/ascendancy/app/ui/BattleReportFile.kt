@@ -112,7 +112,7 @@ private fun Units(title: String, units: List<UnitRecord>, tag: String, files: Bo
     val ships = units.filter { it.carrier == null }
     val lost = ships.count { it.lost }
     val away = ships.count { it.escaped && !it.lost }
-    Disclosure(title, "${ships.size} Schiffe" + (if (lost > 0) " · $lost verloren" else "") + (if (away > 0) " · $away abgesetzt" else "") + units.count { it.carrier != null }.let { if (it > 0) " · $it Staffeln" else "" }, tag, open = files) {
+    Disclosure(title, "${ships.size} ${if (ships.size == 1) "Schiff" else "Schiffe"}" + (if (lost > 0) " · $lost verloren" else "") + (if (away > 0) " · $away abgesetzt" else "") + units.count { it.carrier != null }.let { if (it > 0) " · $it ${if (it == 1) "Staffel" else "Staffeln"}" else "" }, tag, open = files) {
         units.forEach { unit ->
             val wing = unit.carrier != null
             val damage = listOfNotNull(

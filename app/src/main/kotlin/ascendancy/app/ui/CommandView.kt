@@ -100,7 +100,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
     val yards = world.shipyards.filter { world.canCommission(world.playerId, it) }
     if (yards.isNotEmpty()) {
         item(key = "yards") { OsSection("Deine Werften", action = "Produktion") { show("Produktion", null) } }
-        items(yards, key = { it.id.value }) { yard -> ShipyardSummaryCard(world, yard, world.activeOrdersAt(yard.id).firstOrNull(), open) }
+        items(yards, key = { it.id.value }) { yard -> YardRow(world, yard, open) }
     }
     item(key = "offices") { Column { OsSection(if (duties.size > 1) "Deine Ämter" else "Dein Amt"); Offices(world, duties, open) } }
     item(key = "organizations") {

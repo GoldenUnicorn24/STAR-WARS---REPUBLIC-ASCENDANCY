@@ -225,6 +225,63 @@ class CommandCenterTest {
         assertEquals(world.ships.filter { world.fleet(it.fleetId).factionId == world.player.factionId }.minOf { it.condition }, world.ships.single { "ship_row_${it.id.value}" == first }.condition)
     }
 
+    /** Everything that can be touched is large enough and says what it is. Read from the same tree a screen reader uses. */
+    private fun audit(screen: String) {
+        val density = compose.density.density
+        val faults = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().filter { it.size.width > 0 && it.boundsInRoot.height > 0 }.mapNotNull { node ->
+            val text = node.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text } + node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString() + node.config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
+            val touch = node.touchBoundsInRoot
+            val cut = node.boundsInRoot.height < node.size.height
+            when {
+                text.isBlank() && node.config.getOrNull(SemanticsProperties.TestTag) == null -> "ohne Namen bei ${node.boundsInRoot}"
+                !cut && touch.height / density < 47f -> "$text nur ${(touch.height / density).toInt()} dp hoch"
+                else -> null
+            }
+        }
+        assertTrue("$screen: $faults", faults.isEmpty())
+    }
+
+    private fun walk(prefix: String, check: () -> Unit = {}) {
+        capture("$prefix-heute"); check()
+        nav("MANAGE"); capture("$prefix-kommando"); check()
+        tab("Flotten"); capture("$prefix-flotten"); check()
+        tap("fleet_card_fleet.first"); capture("$prefix-verband"); check(); back()
+        tab("Produktion"); tap("yard_facility.kuat"); capture("$prefix-werft"); check(); back()
+        nav("GALAXY"); capture("$prefix-galaxis")
+        nav("PROFILE"); capture("$prefix-person"); check()
+        nav("HOLONET"); capture("$prefix-kontakte"); check()
+    }
+
+    @Test fun mainPagesAreNamedAndLargeEnoughToTouch() { start(); walk("60-412dp") { audit("412 dp") } }
+
+    @Test @Config(sdk = [34], qualifiers = "w360dp-h740dp-xhdpi")
+    fun smallPhoneShowsTheNextActionAtOnce() {
+        start()
+        compose.onNodeWithTag("duty_accept").assertIsDisplayed()
+        compose.onNodeWithText("Unter deinem Kommando").assertIsDisplayed()
+        walk("61-360dp")
+    }
+
+    @Test @Config(sdk = [34], qualifiers = "w430dp-h932dp-xxhdpi")
+    fun largePhone() { start(); compose.onNodeWithText("Unter deinem Kommando").assertIsDisplayed(); walk("62-430dp") }
+
+    @Test @Config(sdk = [34], qualifiers = "w393dp-h852dp-xxhdpi", fontScale = 1.3f)
+    fun largerType() { start(); walk("63-schrift130") }
+
+    /** Twice the type size. Nothing may disappear: every page opens, and the main action can be reached. */
+    @Test @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi", fontScale = 2f)
+    fun doubleTypeKeepsEverythingReachable() {
+        val model = start()
+        walk("64-schrift200")
+        nav("TODAY")
+        tap("duty_accept")
+        settle(model) { model.world.value!!.service.active != null }
+        tap("fleet_card_fleet.first")
+        tap(hasText("RS Vigilanz")); tab("Bewaffnung")
+        compose.onNodeWithTag("battery_heavy.port").performScrollTo().assertIsDisplayed()
+        capture("64-schrift200-bewaffnung")
+    }
+
     private fun capture(name: String) {
         repeat(3) { Thread.sleep(80); compose.waitForIdle() }
         if (System.getProperty("captureQa") != "true") return

@@ -238,10 +238,7 @@ private fun OwnCommand(world: WorldState, go: (Destination) -> Unit, open: (Deta
         fleets.take(3).forEach { FleetRow(world, it, open) }
         if (fleets.size > 3) Caption("${fleets.size - 3} weitere Verbände im Kommando.")
         world.shipyards.filter { world.canCommission(world.playerId, it) }.take(2).forEach { yard ->
-            val jobs = world.activeOrdersAt(yard.id)
-            val next = jobs.minByOrNull { it.readyHour }
-            OsRow(yard.name, next?.let { "${shipyardOrderDisplay(world, it).name} fertig in ${duration(it.readyHour - world.hour)}" } ?: "Kein Auftrag in Arbeit", Modifier.testTag("today_yard_${yard.id.value}"),
-                value = "${(yard.slots - jobs.size).coerceAtLeast(0)} frei", lead = { Box(Modifier.size(64.dp, 42.dp), contentAlignment = Alignment.Center) { Icon(Glyphs.Construction, null, Modifier.size(22.dp), tint = Os.quiet) } }) { open(Detail(DetailKind.YARD, yard.id)) }
+            YardRow(world, yard, open)
         }
     }
 }

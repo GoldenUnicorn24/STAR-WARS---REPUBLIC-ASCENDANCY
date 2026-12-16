@@ -87,7 +87,9 @@ private fun ShipTools(state: RegisterState) = ListTools(state.query, { state.que
 @Composable
 private fun ShipCount(world: WorldState, shown: List<Ship>, all: List<Ship>, state: RegisterState) = Row(verticalAlignment = Alignment.CenterVertically) {
     Text(if (state.choosing) "${state.chosen.size} ausgewählt" else if (shown.size == all.size) "${all.size} Schiffe" else "${shown.size} von ${all.size} Schiffen", Modifier.weight(1f).testTag("ship_count"), style = Os.title, color = Os.text)
-    if (state.choosing) TextButton({ state.chosen = if (state.chosen.size == shown.size) emptyList() else shown.map { it.id.value } }, Modifier.heightIn(min = Os.touch).testTag("ships_all")) { Text(if (state.chosen.size == shown.size) "Keine" else "Alle") }
+    // Only ships that obey the player. Others stay visible and can be opened, but no order can reach them.
+    val mine = shown.filter { world.canCommand(world.playerId, world.fleet(it.fleetId)) }
+    if (state.choosing) TextButton({ state.chosen = if (state.chosen.size == mine.size) emptyList() else mine.map { it.id.value } }, Modifier.heightIn(min = Os.touch).testTag("ships_all")) { Text(if (state.chosen.size == mine.size) "Keine" else "Alle") }
     if (all.any { world.canCommand(world.playerId, world.fleet(it.fleetId)) })
         TextButton({ if (state.choosing) state.stop() else state.choosing = true }, Modifier.heightIn(min = Os.touch).testTag("ships_choose")) { Text(if (state.choosing) "Fertig" else "Auswählen") }
 }
@@ -260,6 +262,15 @@ private fun SchoolRow(world: WorldState, facility: Facility, open: (Detail) -> U
 
 // ------------------------------------------------------------------ Produktion
 
+@Composable
+internal fun YardRow(world: WorldState, yard: Shipyard, open: (Detail) -> Unit) {
+    val jobs = world.activeOrdersAt(yard.id)
+    val next = jobs.minByOrNull { it.readyHour }
+    OsRow(yard.name, world.system(yard.systemId).name + "\n" + (next?.let { "${shipyardOrderDisplay(world, it).name} bis ${timestamp(it.readyHour)}" } ?: "Kein Auftrag in Arbeit"), Modifier.testTag("yard_${yard.id.value}"),
+        value = "${(yard.slots - jobs.size).coerceAtLeast(0)} frei", state = "${world.queuedOrdersAt(yard.id).size} warten",
+        lead = { if (next != null) ClassThumb(shipyardOrderDisplay(world, next).artwork, craft = next.squadronClassId != null) else Box(Modifier.size(64.dp, 42.dp), contentAlignment = Alignment.Center) { Icon(Glyphs.Construction, null, Modifier.size(22.dp), tint = Os.quiet) } }) { open(Detail(DetailKind.YARD, yard.id)) }
+}
+
 internal fun LazyListScope.productionRegister(world: WorldState, open: (Detail) -> Unit) {
     val all = world.rules.mode == GameMode.CREATIVE
     val yards = world.shipyards.filter { all || it.factionId == world.player.factionId }.sortedByDescending { world.canCommission(world.playerId, it) }
@@ -273,12 +284,7 @@ internal fun LazyListScope.productionRegister(world: WorldState, open: (Detail) 
     if (yards.none { world.canCommission(world.playerId, it) }) item(key = "yard_no") { Caption("Bauaufträge darf nur ein Amt mit Werftfreigabe erteilen. Die Akten kannst du einsehen.") }
     item(key = "yard_head") { OsSection("Werften") }
     if (yards.isEmpty()) item(key = "yard_none") { Caption("Es sind keine Werften registriert.") }
-    items(yards, key = { it.id.value }) { yard ->
-        val jobs = world.activeOrdersAt(yard.id)
-        val next = jobs.minByOrNull { it.readyHour }
-        OsRow(yard.name, world.system(yard.systemId).name + "\n" + (next?.let { "${shipyardOrderDisplay(world, it).name} bis ${timestamp(it.readyHour)}" } ?: "Kein Auftrag in Arbeit"), Modifier.testTag("yard_${yard.id.value}"),
-            value = "${(yard.slots - jobs.size).coerceAtLeast(0)} frei", state = "${world.queuedOrdersAt(yard.id).size} warten", lead = { ClassThumb(next?.let { shipyardOrderDisplay(world, it).artwork }, craft = next?.squadronClassId != null) }) { open(Detail(DetailKind.YARD, yard.id)) }
-    }
+    items(yards, key = { it.id.value }) { yard -> YardRow(world, yard, open) }
     val schools = world.facilities.filter { it.kind in setOf(FacilityKind.ACADEMY, FacilityKind.FOUNDRY) && (all || world.organizationsById[it.organizationId]?.factionId == world.player.factionId) }
     if (schools.isNotEmpty()) {
         item(key = "school_head") { OsSection("Ausbildungsanlagen") }

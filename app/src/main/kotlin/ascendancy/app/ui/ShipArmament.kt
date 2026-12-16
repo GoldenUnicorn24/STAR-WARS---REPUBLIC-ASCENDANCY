@@ -47,7 +47,7 @@ internal fun ShipArmament(world: WorldState, ship: Ship) {
     var picked by rememberSaveable(ship.id.value) { mutableStateOf<String?>(null) }
     KeyFigures(listOf(
         Triple("Waffenzustand", "${ship.systems.weapons} %", Os.condition(ship.systems.weapons)),
-        Triple("Reichweite", "${profile.mainRange}", Os.text),
+        Triple("Reichweite", number(profile.mainRange.toLong()), Os.text),
         Triple("Munition", if (profile.batteries.any { it.ammo > 0 }) "${ship.systems.supply} %" else "–", if (profile.batteries.any { it.ammo > 0 }) Os.condition(ship.systems.supply) else Os.quiet),
     ))
     Caption("${profile.role.label} · ${profile.variant}. Tippe auf eine Batterie, um ihren Feuersektor zu sehen.")
@@ -60,7 +60,7 @@ internal fun ShipArmament(world: WorldState, ship: Ship) {
                 "${battery.type.label} · ${sector(battery)}\n" +
                     "${battery.mounts.size} × ${battery.barrels} Schuss alle ${"%.1f".format(java.util.Locale.GERMANY, (battery.reload + Battery.STAGGER * (battery.mounts.size - 1)) / 10f)} s · gegen ${targets(battery.type)}",
                 Modifier.testTag("battery_${battery.id}"),
-                value = reachWord(battery.range), state = if (battery.ammo > 0) "$load von ${battery.ammo} Schuss" else "${battery.range}",
+                value = reachWord(battery.range), state = if (battery.ammo > 0) "$load von ${battery.ammo} Schuss" else number(battery.range.toLong()),
                 tint = if (battery.ammo > 0 && load * 2 < battery.ammo) Os.warning else Os.quiet, chosen = battery.id == picked,
             ) { picked = if (picked == battery.id) null else battery.id }
         }
