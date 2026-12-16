@@ -600,6 +600,8 @@ class PremiumUiQaTest {
         }
         // The list may stop with only the upper edge of the row in view.
         runCatching { compose.onAllNodesWithText(text, substring = true).filter(hasClickAction()).onFirst().performScrollTo() }
+        // At the lower edge a notice can cover the row for a few seconds.
+        compose.mainClock.advanceTimeBy(5_000)
         tap(text)
     }
 

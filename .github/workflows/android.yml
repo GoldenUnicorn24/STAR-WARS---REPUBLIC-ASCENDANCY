@@ -118,6 +118,15 @@ jobs:
           adb logcat -d -t 6000 > build/emulator-qa/logcat.log 2>&1 || true
           grep BATTLE_PROFILE build/emulator-qa/logcat.log || true
           if [ "$test_status" != 0 ]; then grep -A45 -E "FATAL EXCEPTION|TestRunner: (failed|----- begin exception)" build/emulator-qa/logcat.log | cut -c1-220 | head -260; fi
+          # The same build without a test harness: random touches, text and rotations against the plain app.
+          adb install -r app/build/outputs/apk/debug/app-debug.apk
+          for seed in 34 203; do
+            adb shell monkey -p com.goldenunicorn24.republicascendancy -s "$seed" --throttle 50 --pct-syskeys 0 --pct-anyevent 0 --pct-touch 60 --pct-motion 18 --pct-rotation 4 --pct-majornav 4 -v 2000 > "build/emulator-qa/monkey-$seed.log" 2>&1 || true
+            tail -4 "build/emulator-qa/monkey-$seed.log"
+            if ! grep -q "Events injected: 2000" "build/emulator-qa/monkey-$seed.log" || grep -qE "// (CRASH|NOT RESPONDING)" "build/emulator-qa/monkey-$seed.log"; then
+              grep -A40 -E "// (CRASH|NOT RESPONDING)" "build/emulator-qa/monkey-$seed.log" | cut -c1-220 | head -80; test_status=1
+            fi
+          done
           exit "$test_status"
       - name: Upload emulator evidence
         if: always()
