@@ -1,6 +1,9 @@
 package ascendancy.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,19 +43,18 @@ internal fun OriginsPrologueScreen(
     onCancel: () -> Unit,
     onComplete: () -> Unit,
 ) {
-    var draft by remember {
-        mutableStateOf(model.originDraft ?: OriginDraft())
-    }
-    val scenes = remember(draft.track, draft.homeworldId, draft.choices, draft.seed) {
-        OriginsEngine.scenesFor(draft)
-    }
-    val totalSteps = OriginsEngine.TOTAL_SCENES + 2 // 0 = setup, 1..8 = scenes, 9 = summary
+    val draft = model.originDraft ?: return
+    val preset = draft.template != null
+    val scenes = remember(draft) { if (preset) emptyList() else OriginsEngine.scenesFor(draft) }
     val scroll = rememberScrollState()
-
+    var replacement by remember { mutableStateOf<OriginDraft?>(null) }
     fun updateDraft(transform: (OriginDraft) -> OriginDraft) {
         val next = transform(draft)
-        draft = next
-        model.saveOriginDraft(next)
+        if (draft.choices.isNotEmpty() && next.choices.isEmpty()) replacement = next
+        else model.saveOriginDraft(next)
+    }
+    replacement?.let { next ->
+        ConfirmReset({ replacement = null }) { model.saveOriginDraft(next); replacement = null }
     }
 
     LaunchedEffect(draft.stepIndex) {
@@ -120,8 +122,7 @@ internal fun OriginsPrologueScreen(
             }
         }
 
-        // Chapter Progress Strip (A / B / C / D)
-        Row(
+        if (!preset) Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = Republic.Inset, vertical = 6.dp),
@@ -180,15 +181,17 @@ internal fun OriginsPrologueScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 when {
-                    draft.stepIndex == 0 -> OriginsSetupStep(
+                    draft.stepIndex == 0 -> {
+                        PortraitEditor(model, draft)
+                        OriginsSetupStep(
                         draft = draft,
                         allSystemsById = allSystemsById,
                         onUpdate = ::updateDraft,
                         onResetDraft = {
-                            model.clearOriginDraft()
-                            draft = OriginDraft()
+                            replacement = draft.copy(choices = emptyMap())
                         },
-                    )
+                        )
+                    }
 
                     currentScene != null -> OriginsSceneStep(
                         scene = currentScene,
@@ -202,7 +205,7 @@ internal fun OriginsPrologueScreen(
 
                     else -> OriginsSummaryStep(
                         draft = draft,
-                        outcome = OriginsEngine.evaluate(draft),
+                        outcome = draft.startFile(),
                         allSystemsById = allSystemsById,
                     )
                 }
@@ -223,7 +226,7 @@ internal fun OriginsPrologueScreen(
             ) {
                 if (draft.stepIndex == 0) {
                     PrimaryAction(
-                        label = "Prolog beginnen",
+                        label = if (preset) "Zur Startakte" else "Prolog beginnen",
                         onClick = {
                             if (validName) {
                                 val normalizedHome = OriginsEngine.effectiveHomeworld(draft).value
@@ -263,20 +266,7 @@ internal fun OriginsPrologueScreen(
                         label = if (model.busy) "Erstelle Welt …" else "Kampagne starten",
                         onClick = {
                             if (!model.busy && validName) {
-                                val outcome = OriginsEngine.evaluate(draft)
-                                val rules = draft.rules.takeIf { it.valid } ?: RuleProfile(mode = draft.mode)
-                                val commanderDraft = CommanderDraft(
-                                    name = draft.name.trim(),
-                                    origin = outcome.homeworldId,
-                                    age = outcome.chronologicalAge,
-                                    pronouns = draft.pronouns.trim(),
-                                    portrait = model.draftPortrait,
-                                    role = StartingRole.OFFICER,
-                                    rules = rules,
-                                    gender = draft.gender.trim(),
-                                    originOutcome = outcome,
-                                )
-                                model.start(commanderDraft, onComplete)
+                                model.start(draft.commander(), onComplete)
                             }
                         },
                         modifier = Modifier.weight(0.58f).testTag("origins_launch_campaign"),
@@ -299,13 +289,13 @@ private fun OriginsSetupStep(
     val homeArt = AssetId(OriginsEngine.effectiveHomeworld(draft).value)
     HeroArtworkBanner(
         assetId = if (hasArtwork(homeArt)) homeArt else ArtCatalog.Opening,
-        eyebrow = "INTERAKTIVER PROLOG · 4 KAPITEL BIS 22 VSY",
-        title = "Eigene Vorgeschichte prägen",
-        subtitle = "Deine Entscheidungen in Kindheit, Jugend und Berufseinstieg bestimmen Startwerte, Mentor, Dienstposten und Biografie.",
+        eyebrow = if (draft.template != null) "VORLAGE · EIGENE FIGUR" else "INTERAKTIVER PROLOG",
+        title = LifePath.entries.find { it.key == draft.template }?.title ?: "Eigene Vorgeschichte prägen",
+        subtitle = if (draft.template != null) "Identität anpassen und Startakte prüfen." else "Deine Entscheidungen in Kindheit, Jugend und Berufseinstieg bestimmen Startwerte, Mentor, Dienstposten und Biografie.",
         eyebrowColor = Republic.Blue,
     )
 
-    if (draft.choices.isNotEmpty()) {
+    if (draft.template == null && draft.choices.isNotEmpty()) {
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Raised) {
             Row(
                 Modifier.fillMaxWidth(),
@@ -353,6 +343,9 @@ private fun OriginsSetupStep(
         Caption("Keine pauschalen Boni nach Geschlecht, Pronomen oder Spezies. Alle Startwerte entstehen ausschließlich durch deine Entscheidungen.")
     }
 
+    if (draft.template == null) {
+    OutlinedTextField(draft.note, { value -> onUpdate { it.copy(note = value.take(400)) } },
+        Modifier.fillMaxWidth(), label = { Text("Persönliche Notiz · lokal") })
     RepublicSectionHeader("Laufbahn wählen", "5 SPIELBARE WEGE")
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OriginTrack.entries.forEach { track ->
@@ -414,6 +407,7 @@ private fun OriginsSetupStep(
         }
     }
 
+    }
     RepublicSectionHeader("Spielmodus", "REGELWERK")
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         GameMode.entries.forEach { gameMode ->
@@ -441,6 +435,21 @@ private fun OriginsSetupStep(
             }
         }
     }
+    Caption(modeDescription(draft.mode))
+    fun rule(update: (RuleProfile) -> RuleProfile) = onUpdate { it.copy(rules = update(it.rules)) }
+    val rules = draft.rules
+    if (draft.mode == GameMode.CREATIVE) {
+        TextButton({ rule { it.copy(freeAppointments = !it.freeAppointments) } }) {
+            Text("Freie Ernennungen · " + if (rules.freeAppointments) "an" else "aus")
+        }
+        TextButton({ rule { it.copy(unlimitedResources = !it.unlimitedResources) } }) {
+            Text("Unbegrenzte Ressourcen · " + if (rules.unlimitedResources) "an" else "aus")
+        }
+    }
+    if (draft.mode == GameMode.SANDBOX) TextButton({ rule { it.copy(reserveBudget = !it.reserveBudget) } }) {
+        Text("Startreserve · " + if (rules.reserveBudget) "an" else "aus")
+    }
+
 }
 
 @Composable
@@ -544,8 +553,15 @@ private fun OriginsSummaryStep(
         badge = { StatusBadge(draft.mode.label, Republic.Blue) },
     )
 
+    val preview = remember(draft) { OpeningScenario.create(draft.commander()) }
+    Portrait(draft.portrait, draft.name, 80, Republic.Blue)
     RepublicSectionHeader("Startakte & Einsatzort", "22 VSY")
     RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        KeyValueRow("Fraktion", preview.playerFaction.name)
+        KeyValueRow("Organisation", preview.organizationsById.getValue(outcome.organizationId).name)
+        KeyValueRow("Rang", preview.ranksById.getValue(outcome.rankId).name)
+        KeyValueRow("Mentor", preview.peopleById[outcome.mentorId]?.name ?: "–")
+        KeyValueRow("Vertrauen / Respekt", "${outcome.mentorTrust} / ${outcome.mentorRespect}")
         KeyValueRow("Laufbahn", outcome.track.label)
         KeyValueRow("Alter", ageText)
         KeyValueRow("Heimatwelt", allSystemsById[outcome.homeworldId.value]?.name ?: outcome.homeworldId.value)
@@ -575,6 +591,62 @@ private fun OriginsSummaryStep(
                 isLast = idx == outcome.biography.lastIndex,
                 onClick = null,
             )
+        }
+    }
+}
+
+@Composable
+private fun PortraitEditor(model: CampaignViewModel, draft: OriginDraft) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) model.loadPortrait(uri)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Portrait(draft.portrait, draft.name.ifBlank { "?" }, 64, Republic.Blue)
+        TextButton({
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }) { Text(if (draft.portrait == null) "Profilbild wählen (optional)" else "Bild ersetzen") }
+        if (draft.portrait != null) TextButton(model::clearDraftPortrait) { Text("Entfernen") }
+    }
+}
+
+@Composable
+private fun ConfirmReset(cancel: () -> Unit, proceed: () -> Unit) {
+    AlertDialog(onDismissRequest = cancel, title = { Text("Entscheidungen ersetzen?") },
+        text = { Text("Die bisherige Geschichte wird überschrieben. Dein Profilbild bleibt erhalten.") },
+        confirmButton = { TextButton(proceed) { Text("Ersetzen") } },
+        dismissButton = { TextButton(cancel) { Text("Abbrechen") } })
+}
+
+@Composable
+internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrigins: () -> Unit) {
+    var templates by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<OriginDraft?>(null) }
+    val previous = model.originDraft
+    fun choose(draft: OriginDraft) {
+        if (previous != null) pending = draft.copy(name = previous.name, portrait = previous.portrait,
+            pronouns = previous.pronouns, gender = previous.gender, rules = previous.rules, mode = previous.mode)
+        else { model.saveOriginDraft(draft); onStartOrigins() }
+    }
+    pending?.let { next ->
+        ConfirmReset({ pending = null }) { model.saveOriginDraft(next); pending = null; onStartOrigins() }
+    }
+    BackHandler(templates) { templates = false }
+    Column(Modifier.fillMaxSize().background(Republic.Oled).safeDrawingPadding()
+        .verticalScroll(rememberScrollState()).padding(Republic.Inset), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        TextButton({ if (templates) templates = false else back() }) { Text("Zurück") }
+        HeroArtworkBanner(assetId = ArtCatalog.Opening, eyebrow = "22 VSY · NEUES SPIEL",
+            title = if (templates) "Dienstakten" else "Dein Weg",
+            subtitle = if (templates) "Eigene Figuren mit festem Werdegang" else "Entscheide selbst oder übernimm einen Posten.",
+            eyebrowColor = Republic.Blue)
+        if (!templates) {
+            if (previous != null) PrimaryAction("Entwurf fortsetzen", onStartOrigins, Modifier.fillMaxWidth())
+            PrimaryAction("Eigene Geschichte", { choose(OriginDraft(catalog = 2)) }, Modifier.fillMaxWidth().testTag("own_story"))
+            SecondaryAction("Vordefinierte Geschichte", { templates = true }, Modifier.fillMaxWidth().testTag("templates"))
+        } else LifePath.entries.forEach { path ->
+            val file = remember(path) { path.draft().startFile() }
+            SecondaryAction(path.title, { choose(path.draft()) }, Modifier.fillMaxWidth().testTag(path.key))
+            Caption(OpeningScenario.systems.first { it.id == file.startSystemId }.name + " · " +
+                file.factionId.value.substringAfter('.') + " · " + path.role.description.takeIf { path.track == OriginTrack.NAVY }.orEmpty())
         }
     }
 }

@@ -95,6 +95,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                 galaxyFilter = repository.preference("galaxyFilter") ?: "Alle"
                 reportFilter = repository.preference("reportFilter") ?: "Alle"
                 originDraft = repository.loadOriginDraft()
+                draftPortrait = originDraft?.portrait
                 if (resume.recovered) notice = "Letzter intakter Autospeicher wiederhergestellt."
                 if (resume.unavailable) notice = "Autospeicher nicht lesbar. In den Speicherständen kann ein anderer Stand geladen werden."
             } catch (error: Exception) {
@@ -166,6 +167,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
 
     fun saveOriginDraft(draft: ascendancy.model.OriginDraft) {
         originDraft = draft
+        draftPortrait = draft.portrait
         viewModelScope.launch {
             try {
                 repository.saveOriginDraft(draft)
@@ -282,6 +284,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                 notice = "Porträt aktualisiert"
             } else {
                 draftPortrait = encoded
+                originDraft?.let { saveOriginDraft(it.copy(portrait = encoded)) }
             }
             discardPortraitCrop()
         }
@@ -293,7 +296,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun clearDraftPortrait() { draftPortrait = null }
+    fun clearDraftPortrait() { originDraft?.let { saveOriginDraft(it.copy(portrait = null)) } }
 
     fun discardPortraitCrop() {
         // Compose may still draw the previous frame. Let Android release it after the last reference.

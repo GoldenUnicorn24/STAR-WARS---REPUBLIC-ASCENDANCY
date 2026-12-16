@@ -177,23 +177,20 @@ fun RepublicApp(model: CampaignViewModel) {
                             snapshot = snapshot,
                             loading = model.busy,
                             animationsEnabled = model.animationsEnabled,
-                            hasOriginDraft = model.originDraft != null,
                             onNew = { page = Page.START },
-                            onStartOrigins = { page = Page.ORIGINS },
                             onContinue = { enterCampaign(resetTab = false) },
                             onSlots = ::saves,
                             onSettings = { overlay = Overlay.SETTINGS },
                         )
-                        Page.START -> NewCampaign(
+                        Page.START -> StoryPicker(
                             model = model,
-                            wide = wide,
                             back = ::returnToMenu,
                             onStartOrigins = { page = Page.ORIGINS },
-                        ) { enterCampaign(resetTab = true) }
+                        )
                         Page.ORIGINS -> OriginsPrologueScreen(
                             model = model,
                             wide = wide,
-                            onCancel = ::returnToMenu,
+                            onCancel = { page = Page.START },
                             onComplete = { enterCampaign(resetTab = true) },
                         )
                         Page.CAMPAIGN -> if (snapshot != null) {

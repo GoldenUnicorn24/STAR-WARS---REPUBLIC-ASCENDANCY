@@ -74,6 +74,10 @@ data class OriginDraft(
     val mode: GameMode = GameMode.CAREER,
     val rules: RuleProfile = RuleProfile(),
     val choices: Map<String, String> = emptyMap(),
+    val template: String? = null,
+    val portrait: CommanderPortrait? = null,
+    val note: String = "",
+    val catalog: Int = 1,
     val stepIndex: Int = 0, // 0 = setup, 1..8 = scenes, 9 = summary
     val seed: Long = OpeningScenario.SEED,
 )
