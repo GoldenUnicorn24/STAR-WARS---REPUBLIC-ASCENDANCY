@@ -211,7 +211,14 @@ class DraftInputTest {
 
     private fun field(label: String): SemanticsNodeInteraction {
         val match = hasSetTextAction() and hasText(label)
-        compose.waitUntil(15_000) { compose.onAllNodes(match).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            compose.waitUntil(15_000) { compose.onAllNodes(match).fetchSemanticsNodes().isNotEmpty() }
+        } catch (error: ComposeTimeoutException) {
+            val model = ViewModelProvider(compose.activity)[CampaignViewModel::class.java]
+            val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+            throw AssertionError("DIAG busy=${model.busy} draft=${model.originDraft?.name} other=${model.otherDraft?.name} db=${ctx.getDatabasePath("campaign.db")} " +
+                compose.onAllNodes(isRoot()).onLast().printToString(4).replace("\n", " | ").take(1500), error)
+        }
         return compose.onNode(match).performScrollTo()
     }
 
