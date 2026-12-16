@@ -53,8 +53,11 @@ class BattleGalleryTest {
         var session = TacticalSession(EntityId("battle.gallery"), EntityId("system.umbara"), true, 22, units = side(true, republic) + side(false, separatists))
         assertEquals((NavalCatalog.profiles.keys + SquadronCatalog.specs.keys).map { it.value }.toSet(), session.units.map { it.classId.value }.toSet())
         val timeline = BattleTimeline(session)
-        repeat(70) { session = TacticalEngine.advance(session, 1); timeline.push(session); timeline.advance(1f) }
-        assertTrue(timeline.bolts.isNotEmpty())
+        fun flying() = timeline.bolts.count { it.progress(timeline.clock) != null }
+        // The first moment with several bolts in the air at once.
+        var steps = 0
+        while (flying() < 5 && steps++ < 300) { session = TacticalEngine.advance(session, 1); timeline.push(session); timeline.advance(1f) }
+        assertTrue("${flying()}", flying() >= 3)
         assertTrue(session.units.any { it.shields < it.shieldsMax })
         val catalog = runBlocking { ArtCatalog.load(compose.activity) }
         val world = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander())

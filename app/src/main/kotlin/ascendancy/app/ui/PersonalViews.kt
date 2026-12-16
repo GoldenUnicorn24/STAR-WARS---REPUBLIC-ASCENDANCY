@@ -266,8 +266,8 @@ internal fun DutyChainView(world: WorldState, job: Duty, model: CampaignViewMode
         Text((if (done) "✓ " else "${index + 1} · ") + step.title, style = MaterialTheme.typography.bodyMedium,
             color = if (done) Republic.Mint else if (current) Republic.Paper else Republic.Subtle)
     }
-    job.fleet?.let { id -> TextButton({ open(Detail(DetailKind.FLEET, id)) }) { Text("Verband öffnen") } }
-    job.unit?.let { id -> TextButton({ open(Detail(DetailKind.FORMATION, id)) }) { Text("Bodentruppen öffnen") } }
+    job.fleet?.let { id -> QuietAction("Verband öffnen") { open(Detail(DetailKind.FLEET, id)) } }
+    job.unit?.let { id -> QuietAction("Bodentruppen öffnen") { open(Detail(DetailKind.FORMATION, id)) } }
     val step = job.step
     if (job.phase.terminal || job.phase == DutyPhase.OFFER || step == null) return
     Caption("Frist: noch ${duration(((job.deadline ?: world.hour) - world.hour).coerceAtLeast(0))}")

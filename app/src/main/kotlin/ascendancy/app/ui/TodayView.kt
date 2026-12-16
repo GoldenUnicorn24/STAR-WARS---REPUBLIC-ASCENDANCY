@@ -340,7 +340,7 @@ private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: Campai
 
 /** Side actions share lines instead of filling the page, aligned with the text above and still 48 dp high. */
 @Composable
-private fun QuietAction(label: String, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) =
+internal fun QuietAction(label: String, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) =
     TextButton(onClick, modifier.heightIn(min = 48.dp), enabled, contentPadding = PaddingValues(end = 18.dp)) { Text(label) }
 
 /** Progress of the service. A promotion that can be requested now is always visible, conditions on request. */

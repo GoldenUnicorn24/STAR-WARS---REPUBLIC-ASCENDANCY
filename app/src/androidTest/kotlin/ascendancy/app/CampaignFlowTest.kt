@@ -3,6 +3,7 @@ package ascendancy.app
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.espresso.Espresso
@@ -125,13 +126,20 @@ class CampaignFlowTest {
     }
 
     private fun waitFor(text: String, timeout: Long = 30_000) {
-        compose.waitUntil(timeout) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        named(text) { compose.waitUntil(timeout) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() } }
+    }
+
+    /** Says what was missing, not only that something was. */
+    private fun named(what: String, wait: () -> Unit) = try { wait() } catch (error: ComposeTimeoutException) {
+        val seen = compose.onAllNodes(SemanticsMatcher("text") { node -> node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text) != null })
+            .fetchSemanticsNodes().flatMap { it.config[androidx.compose.ui.semantics.SemanticsProperties.Text] }.joinToString(" | ").take(700)
+        throw AssertionError("Missing '$what'. On screen: $seen", error)
     }
 
     /** The reports follow the contacts and are composed only when they come near the screen. */
-    private fun waitInList(text: String, timeout: Long = 30_000) = compose.waitUntil(timeout) {
+    private fun waitInList(text: String, timeout: Long = 30_000) = named(text) { compose.waitUntil(timeout) {
         runCatching { compose.onNodeWithTag("campaign_list").performScrollToNode(hasText(text, substring = true)) }.isSuccess
-    }
+    } }
 
     private fun nav(destination: String) {
         tag("nav_$destination").performClick()
@@ -156,7 +164,7 @@ class CampaignFlowTest {
     }
 
     private fun tag(value: String): SemanticsNodeInteraction {
-        compose.waitUntil(30_000) { compose.onAllNodesWithTag(value).fetchSemanticsNodes().isNotEmpty() }
+        named(value) { compose.waitUntil(30_000) { compose.onAllNodesWithTag(value).fetchSemanticsNodes().isNotEmpty() } }
         return compose.onNodeWithTag(value)
     }
 
