@@ -64,6 +64,9 @@ internal fun rejectionText(reason: Rejection): String = when (reason) {
     Rejection.ORBIT_CONTESTED -> "Feindliche Raumverbände blockieren den Orbit. Zuerst Raumüberlegenheit herstellen."
     Rejection.QUEUE_FULL -> "Die Warteschlange hat ihre maximale Auslastung erreicht."
     Rejection.FACILITY_OCCUPIED -> "Alle Ausbildungs- oder Fertigungsplätze dieser Anlage sind belegt."
+    Rejection.MANDATE_LIMIT -> "Der Auftrag übersteigt den Rahmen, den dein Mandat pro Auftrag erlaubt."
+    Rejection.COMMITTED -> "Die Person ist bereits gebunden."
+    Rejection.NOT_ADULT -> "Eine Partnerschaft setzt voraus, dass beide nach Lebensjahren erwachsen sind."
 }
 
 internal fun allegianceColor(value: Allegiance): Color = when (value) {
@@ -221,6 +224,14 @@ internal fun WorldState.brief(report: Dispatch): Brief {
             body = report.detail.orEmpty(),
             color = Republic.Mint,
             senderId = EntityId("person.gar-general"),
+        )
+        DispatchKind.ENCOUNTER -> Brief(
+            category = "PERSÖNLICH", channel = "Privat", title = if (destination.isBlank()) "Persönliche Nachricht" else "Begegnung · $destination",
+            body = report.detail.orEmpty(), color = Color(0xFFE09CC0), senderId = null,
+        )
+        DispatchKind.ROUTINE -> Brief(
+            category = "STELLVERTRETUNG", channel = "Militär", title = "Routinebericht · $destination",
+            body = report.detail.orEmpty(), color = Republic.Mint, senderId = report.subjectId,
         )
         DispatchKind.MISSION -> if (report.causeId?.value?.startsWith("duty.") == true) Brief(
             category = "DIENSTJOURNAL", channel = "Dienst", title = "Dienstbericht · $destination",

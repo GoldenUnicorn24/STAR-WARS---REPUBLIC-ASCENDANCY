@@ -33,10 +33,13 @@ import ascendancy.model.WorldState
 
 internal enum class Destination(val title: String, val icon: ImageVector) {
     TODAY("Heute", Glyphs.SpaceDashboard),
+    PROFILE("Person", Glyphs.Badge),
     GALAXY("Galaxis", Glyphs.Public),
-    MANAGE("Verwalten", Glyphs.AccountTree),
-    HOLONET("HoloNet", Glyphs.Sensors),
-    PROFILE("Profil", Glyphs.Badge),
+    MANAGE("Dienst", Glyphs.AccountTree),
+    HOLONET("Kontakte", Glyphs.Sensors);
+
+    /** Same page either way. The name tells whether there is something to command. */
+    fun label(command: Boolean) = if (this == MANAGE && command) "Kommando" else title
 }
 
 internal enum class DetailKind {
@@ -82,6 +85,9 @@ private enum class Overlay { SLOTS, SETTINGS, SEARCH, CLOCK }
 @Composable
 fun RepublicApp(model: CampaignViewModel) {
     val world by model.world.collectAsStateWithLifecycle()
+    val battle by model.battle.collectAsStateWithLifecycle()
+    var showBattle by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(battle?.battleId) { if (battle != null) showBattle = true }
     var page by rememberSaveable { mutableStateOf(Page.MENU) }
     var tab by rememberSaveable { mutableStateOf(Destination.TODAY) }
     var fullMap by rememberSaveable { mutableStateOf(false) }
@@ -146,6 +152,7 @@ fun RepublicApp(model: CampaignViewModel) {
 
     BackHandler(page != Page.MENU && page != Page.ORIGINS && overlay == null && quickTarget == null && model.pendingCropBitmap == null) {
         when {
+            battle != null && showBattle -> { model.playBattle(0); showBattle = false }
             detailStack.isNotEmpty() -> closeDetail()
             fullMap -> fullMap = false
             else -> returnToMenu()
@@ -193,7 +200,13 @@ fun RepublicApp(model: CampaignViewModel) {
                             onCancel = { page = Page.START },
                             onComplete = { enterCampaign(resetTab = true) },
                         )
-                        Page.CAMPAIGN -> if (snapshot != null) {
+                        Page.CAMPAIGN -> if (snapshot != null && battle != null && showBattle) {
+                            TacticalScreen(
+                                world = snapshot, session = battle!!, model = model,
+                                leave = { model.playBattle(0); showBattle = false },
+                                concluded = { id -> detailStack = listOf(Detail(DetailKind.BATTLE, id).key) },
+                            )
+                        } else if (snapshot != null) {
                             CampaignFrame(
                                 world = snapshot,
                                 tab = tab,
@@ -221,6 +234,7 @@ fun RepublicApp(model: CampaignViewModel) {
                                                 world = snapshot,
                                                 detail = detail,
                                                 model = model,
+                                                resumeBattle = { showBattle = true },
                                                 open = ::open,
                                                 close = ::closeDetail,
                                                 clock = { overlay = Overlay.CLOCK },
@@ -366,6 +380,7 @@ private fun CampaignFrame(
     detailContent: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    val command = remember(world.appointments, world.delegations, world.fleets) { world.responsibilities(world.playerId).any { it.military } }
     Row(Modifier.fillMaxSize().safeDrawingPadding()) {
         if (wide && !fullMap) {
             // Custom RepublicOS 4.0 Scrollable Landscape Navigation Rail
@@ -387,13 +402,13 @@ private fun CampaignFrame(
                 ) {
                     for (destination in Destination.entries) {
                         PremiumNavigationItem(
-                            label = destination.title,
+                            label = destination.label(command),
                             icon = destination.icon,
                             selected = tab == destination,
                             onClick = { select(destination) },
                             badgeCount = if (destination == Destination.HOLONET) unreadCount else 0,
                             compact = true,
-                            modifier = Modifier.width(72.dp),
+                            modifier = Modifier.width(72.dp).testTag("nav_${destination.name}"),
                         )
                     }
                 }
@@ -434,12 +449,12 @@ private fun CampaignFrame(
                     ) {
                         for (destination in Destination.entries) {
                             PremiumNavigationItem(
-                                label = destination.title,
+                                label = destination.label(command),
                                 icon = destination.icon,
                                 selected = tab == destination,
                                 onClick = { select(destination) },
                                 badgeCount = if (destination == Destination.HOLONET) unreadCount else 0,
-                                modifier = Modifier.weight(if (destination == Destination.MANAGE) 1.2f else 1f),
+                                modifier = Modifier.weight(if (destination == Destination.MANAGE && command) 1.25f else 1f).testTag("nav_${destination.name}"),
                             )
                         }
                     }

@@ -269,6 +269,7 @@ internal fun BattleFile(
     id: EntityId,
     model: CampaignViewModel,
     open: (Detail) -> Unit,
+    resume: () -> Unit,
 ) {
     val active = world.battles.firstOrNull { it.id == id }
     val report = world.battleReports.firstOrNull { it.id == id || it.battleId == id }
@@ -308,7 +309,20 @@ internal fun BattleFile(
         val playerCanDirect = (active.attackerFleetIds + active.defenderFleetIds).any { fid ->
             world.fleetsById[fid]?.let { world.canCommand(world.playerId, it) } == true
         }
-        if (playerCanDirect) {
+        if (world.tactical?.battleId == active.id) {
+            PremiumPrimaryButton("Gefecht fortsetzen", resume, Modifier.fillMaxWidth().testTag("battle_resume"), icon = Glyphs.Crosshair)
+        } else if (playerCanDirect) {
+            val obstacle = ascendancy.simulation.TacticalEngine.obstacle(world, world.playerId, active)
+            PremiumPrimaryButton("Selbst führen", { model.beginBattle(active.id, resume) }, Modifier.fillMaxWidth().testTag("battle_lead"),
+                icon = Glyphs.Crosshair, enabled = obstacle == null && !model.busy,
+                disabledReason = when (obstacle) {
+                    ascendancy.simulation.Rejection.NOT_PRESENT -> "Du bist nicht vor Ort. Gehe vor dem Abflug an Bord. Dieses Gefecht führt der Stab."
+                    null -> null
+                    else -> rejectionText(obstacle)
+                })
+            Caption("Oder lass die Zeit weiterlaufen: Dann entscheidet der Stab nach deiner Direktive. Beides zugleich geht nicht.")
+        }
+        if (playerCanDirect && world.tactical == null) {
             RepublicSectionHeader("Taktische Direktive", "GEFECHTSFÜHRUNG")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TacticalDirective.entries.forEach { directive ->
@@ -371,6 +385,7 @@ internal fun BattleFile(
             ),
         )
 
+        if (report.led) Caption("Persönlich geführt · ${duration(report.durationHours.toLong())} Einsatzzeit", color = Republic.Mint)
         if (report.destroyedShips.isNotEmpty() || report.damagedShips.isNotEmpty()) {
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
                 if (report.destroyedShips.isNotEmpty()) {
@@ -451,6 +466,16 @@ internal fun GroundFormationFile(
     }
     Caption("Transportgewicht ${formation.transportWeight}" + if (formation.needsHeavyLift) " · Erfordert Schwerlast (LAAT/c oder Angriffstransporter)" else "")
 
+    if (world.canCommandGround(world.playerId, formation)) {
+        val refit = MilitaryRules.refitFormation(world, world.playerId, formation.id)
+        PremiumSecondaryButton(
+            label = "Versorgen und auffrischen" + ((refit as? Quote.Available)?.let { " · ${it.value.label()}" } ?: ""),
+            onClick = { model.submitNaval({}) { id, actor -> MilitaryOrder.RefitFormation(id, actor, formation.id) } },
+            modifier = Modifier.fillMaxWidth().testTag("refit"), icon = Glyphs.Construction,
+            enabled = refit is Quote.Available && !model.busy,
+            disabledReason = (refit as? Quote.Blocked)?.let { if (it.reason == Rejection.INVALID) "Voll versorgt." else rejectionText(it.reason) },
+        )
+    }
     val canCommand = world.canCommandGround(world.playerId, formation) ||
         (embarkedFleet != null && world.canCommand(world.playerId, embarkedFleet))
 

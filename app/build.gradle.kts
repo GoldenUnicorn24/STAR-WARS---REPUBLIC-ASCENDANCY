@@ -11,8 +11,8 @@ android {
         applicationId = "com.goldenunicorn24.republicascendancy"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.3.3"
+        versionCode = 11
+        versionName = "0.3.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures {
@@ -29,6 +29,7 @@ android {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
             all { test ->
+                test.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; events("failed") }
                 test.systemProperty("captureQa", System.getProperty("captureQa") ?: "false")
                 test.systemProperty(
                     "robolectric.dependency.repo.url",

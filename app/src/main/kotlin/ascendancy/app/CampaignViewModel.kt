@@ -18,7 +18,11 @@ import ascendancy.model.CommanderDraft
 import ascendancy.model.CommanderPortrait
 import ascendancy.model.EntityId
 import ascendancy.model.OriginDraft
+import ascendancy.model.TacticalOrderKind
 import ascendancy.model.commander
+import ascendancy.simulation.EncounterDesk
+import ascendancy.simulation.TacticalCommand
+import ascendancy.simulation.TacticalOrder
 import ascendancy.simulation.FlightPlan
 import ascendancy.simulation.Order
 import ascendancy.simulation.OrderResult
@@ -62,6 +66,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     var pendingCropBitmap by mutableStateOf<Bitmap?>(null)
         private set
     private var pendingCropDraft: String? = null
+    private var pendingCropCompanion = false
+    private var pendingCropPerson: EntityId? = null
     var pendingCropForActiveCampaign by mutableStateOf(false)
         private set
     val draftPortrait: CommanderPortrait? get() = originDraft?.portrait
@@ -73,7 +79,10 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     var foreground = false
         set(value) {
             field = value
-            if (!value) pendingAdvance?.cancel()
+            if (!value) {
+                pendingAdvance?.cancel()
+                playBattle(0)
+            }
         }
     var inCampaign = false
 
@@ -114,9 +123,16 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                 if (!foreground || !inCampaign || speed == 0 || busy) continue
                 val step = launch {
                     try {
+                        val before = world.value
                         if (repository.advance(speed, crisisPause, checkpoint = false)) {
                             speed = 0
-                            notice = "Krisenpause · Meldung aus Vulpter"
+                            val now = world.value
+                            notice = when {
+                                now != null && now.battles.size > (before?.battles?.size ?: 0) -> "Feindkontakt über ${now.system(now.battles.last().systemId).name}"
+                                now != null && EncounterDesk.open(now) != null && before?.let(EncounterDesk::open) == null -> "Eine Begegnung wartet auf Heute"
+                                now?.service?.active?.let { it.done != before?.service?.active?.done || it.phase != before.service.active?.phase } == true -> "Neuer Stand im Dienstjournal"
+                                else -> "Krisenpause · Meldung aus Vulpter"
+                            }
                         }
                     } catch (error: Exception) {
                         if (error is CancellationException) throw error
@@ -274,7 +290,11 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         when (val result = repository.order(command)) {
             is OrderResult.Applied -> {
                 val event = result.world.chronicle.recent.lastOrNull()?.takeIf { it.triggerId == command.id }
-                notice = if (command is ascendancy.simulation.SocietyOrder) event?.effect ?: "Gespeichert" else "Auftrag erteilt"
+                notice = when (command) {
+                    is ascendancy.simulation.SocietyOrder -> event?.effect ?: "Gespeichert"
+                    is TacticalOrder -> notice
+                    else -> "Auftrag erteilt"
+                }
                 done()
             }
             is OrderResult.Refused -> notice = rejectionText(result.reason)
@@ -321,13 +341,80 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         notice = "Spielstand importiert"
     }
 
-    fun loadPortrait(uri: Uri, forActiveCampaign: Boolean = false) =
+    val battle = repository.battle
+
+    /** Ticks per tenth of a second. Zero is the tactical pause. */
+    var battleSpeed by mutableStateOf(0)
+        private set
+    private var battleLoop: Job? = null
+
+    fun playBattle(speed: Int) {
+        require(speed in 0..2)
+        battleSpeed = speed
+        if (speed == 0 || battleLoop?.isActive == true) {
+            if (speed == 0 && repository.battle.value != null) checkpoint()
+            return
+        }
+        battleLoop = viewModelScope.launch {
+            try {
+                while (battleSpeed > 0 && repository.battle.value?.finished == false) {
+                    delay(100)
+                    if (battleSpeed > 0) repository.fight(battleSpeed)
+                }
+            } catch (error: Exception) {
+                showError(error, "Das Gefecht wurde angehalten, weil der Stand nicht gesichert werden konnte.")
+            } finally {
+                battleSpeed = 0
+            }
+        }
+    }
+
+    fun beginBattle(battleId: EntityId, done: () -> Unit) {
+        speed = 0
+        order(done) { actor -> TacticalOrder.Begin(commandId(), actor, battleId) }
+    }
+
+    fun commandBattle(units: Set<EntityId>, kind: TacticalOrderKind, x: Int = 0, y: Int = 0, target: EntityId? = null) {
+        val actor = world.value?.playerId ?: return
+        viewModelScope.launch {
+            try {
+                repository.command(TacticalCommand(actor, units, kind, x, y, target))?.let { notice = rejectionText(it) }
+            } catch (error: Exception) {
+                showError(error, "Befehl konnte nicht übermittelt werden.")
+            }
+        }
+    }
+
+    fun delegateBattle() {
+        battleSpeed = 0
+        perform("Das Gefecht konnte nicht übergeben werden.") { repository.delegateBattle() }
+    }
+
+    fun concludeBattle(battleId: EntityId, done: () -> Unit) {
+        battleSpeed = 0
+        order(done) { actor -> TacticalOrder.Conclude(commandId(), actor, battleId) }
+    }
+
+    fun loadCompanionPortrait(uri: Uri) = loadPortrait(uri, companion = true)
+
+    fun loadPersonPortrait(uri: Uri, person: EntityId) = loadPortrait(uri, forActiveCampaign = true, person = person)
+
+    fun clearCompanionPortrait() = updateOriginDraft { it.copy(companion = it.companion.copy(portrait = null)) }
+
+    fun clearPersonPortrait(person: EntityId) = perform("Porträt konnte nicht entfernt werden.") {
+        repository.updatePortrait(person, null)
+        notice = "Porträt entfernt"
+    }
+
+    fun loadPortrait(uri: Uri, forActiveCampaign: Boolean = false, companion: Boolean = false, person: EntityId? = null) =
         perform("Das ausgewählte Porträt konnte nicht gelesen werden.") {
             val target = originDraft?.id
             val decoded = PortraitImporter.decodeForCrop(getApplication<Application>().contentResolver, uri)
             pendingCropBitmap = decoded
             pendingCropForActiveCampaign = forActiveCampaign
             pendingCropDraft = target.takeUnless { forActiveCampaign }
+            pendingCropCompanion = companion
+            pendingCropPerson = person
         }
 
     fun confirmPortraitCrop(centerX: Float, centerY: Float, zoom: Float) =
@@ -335,10 +422,12 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
             val source = pendingCropBitmap ?: return@perform
             val encoded = PortraitImporter.encodeCrop(source, centerX, centerY, zoom)
             if (pendingCropForActiveCampaign && world.value != null) {
-                repository.updatePortrait(encoded)
+                val person = pendingCropPerson
+                if (person == null) repository.updatePortrait(encoded) else repository.updatePortrait(person, encoded)
                 notice = "Porträt aktualisiert"
             } else if (pendingCropDraft != null && originDraft?.id == pendingCropDraft) {
-                updateOriginDraft { it.copy(portrait = encoded) }
+                val companion = pendingCropCompanion
+                updateOriginDraft { if (companion) it.copy(companion = it.companion.copy(portrait = encoded)) else it.copy(portrait = encoded) }
             }
             discardPortraitCrop()
         }
@@ -357,6 +446,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         pendingCropBitmap = null
         pendingCropForActiveCampaign = false
         pendingCropDraft = null
+        pendingCropCompanion = false
+        pendingCropPerson = null
     }
 
     fun toggleHaptics(value: Boolean) {

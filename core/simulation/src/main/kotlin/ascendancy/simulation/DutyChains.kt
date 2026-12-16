@@ -260,3 +260,8 @@ internal object DutyChains {
 
     private fun stamp(hour: Long) = GalacticCalendar.date(hour).let { "${it.day}.${it.month}. ${it.hour} Uhr" }
 }
+
+/** Open points of the current assignment, for display. */
+object DutyNeeds {
+    fun of(world: WorldState, duty: Duty): List<String> = DutyChains.deficits(world, duty)
+}

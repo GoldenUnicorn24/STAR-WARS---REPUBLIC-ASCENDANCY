@@ -697,7 +697,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
         val own = outgoingToPerson
         val theirs = incomingFromPerson
         val cooldownLeft = own?.let { (it.cooldownUntil - world.hour).coerceAtLeast(0L) } ?: 0L
-        val sameLocation = world.player.locationId == person.locationId
+        val sameLocation = world.together(world.playerId, person.id)
         val hasContact = own != null
         var chosenInteraction by remember { mutableStateOf(Interaction.entries.first()) }
         val chosenLock = interactionLockReason(chosenInteraction, cooldownLeft, sameLocation, hasContact, own, theirs)
@@ -729,7 +729,8 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                 StatusBadge("Abklingzeit aktiv: ${duration(cooldownLeft)}", Republic.Amber)
             }
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Interaction.entries.forEach { interaction ->
+                val adults = GalacticCalendar.age(world.player, world.hour) >= 18 && age >= 18
+                Interaction.entries.filter { it != Interaction.PARTNERSHIP || world.circle != CircleMode.NONE && adults }.forEach { interaction ->
                     val lockReason = interactionLockReason(interaction, cooldownLeft, sameLocation, hasContact, own, theirs)
                     val selected = interaction == chosenInteraction
                     val available = lockReason == null
@@ -1309,7 +1310,7 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
             }
 
             if (canAdmit) {
-                val outsiders = world.people.filter { p -> p.factionId == organization.factionId && members.none { it.personId == p.id } }.take(4)
+                val outsiders = world.people.filter { p -> p.id !in world.unmet && p.factionId == organization.factionId && members.none { it.personId == p.id } }.take(4)
                 if (outsiders.isNotEmpty()) {
                     RepublicSectionHeader("Mitglieder aufnehmen", "BEITRITT")
                     outsiders.forEach { candidate ->
@@ -1951,6 +1952,7 @@ private fun interactionDescription(interaction: Interaction): String = when (int
     Interaction.SUPPORT -> "Bietet fachliche oder persönliche Unterstützung an – stärkt Loyalität."
     Interaction.PARTNERSHIP -> "Schlägt eine persönliche Partnerschaft vor (NPC prüft Zuneigung & Vertrauen)."
     Interaction.COOPERATE -> "Vereinbart dienstliche Zusammenarbeit und stärkt professionellen Respekt."
+    Interaction.TRAIN -> "Fünf Stunden Training am selben Ort. Fördert Respekt und etwas Kampferfahrung bei beiden."
 }
 
 private fun interactionLockReason(
@@ -1963,7 +1965,7 @@ private fun interactionLockReason(
 ): String? {
     if (cooldownLeft > 0L) return "Wartezeit noch ${duration(cooldownLeft)}."
     if (interaction != Interaction.CONTACT && !hasContact) return "Erfordert zuerst eine Kontaktaufnahme."
-    if (interaction in setOf(Interaction.TIME_TOGETHER, Interaction.PARTNERSHIP) && !sameLocation) {
+    if (interaction in setOf(Interaction.TIME_TOGETHER, Interaction.PARTNERSHIP, Interaction.TRAIN) && !sameLocation) {
         return "Erfordert denselben Aufenthaltsort im selben Sternensystem."
     }
     if (interaction == Interaction.PARTNERSHIP) {

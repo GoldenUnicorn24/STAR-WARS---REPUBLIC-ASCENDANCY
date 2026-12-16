@@ -84,7 +84,7 @@ class PremiumUiQaTest {
         }
         waitFor("Bereit für den Einsatz")
         checkColor(blue)
-        tap("Profil")
+        nav("PROFILE")
         waitFor("Dienstakte")
         checkColor(blue)
         select(green)
@@ -94,7 +94,7 @@ class PremiumUiQaTest {
         compose.runOnIdle { vm.confirmPortraitCrop(0.5f, 0.5f, 1f) }
         compose.waitUntil(15_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); !vm.busy }
         checkColor(green)
-        tap("Heute")
+        nav("TODAY")
         checkColor(green)
         compose.onNodeWithContentDescription("Suche und Befehle").performClick()
         waitFor("UNIVERSALE SUCHE")
@@ -102,7 +102,7 @@ class PremiumUiQaTest {
         waitFor("Personalakte")
         checkColor(green)
         pressBackButton()
-        tap("Verwalten")
+        nav("MANAGE")
         tag("manage_organizations").performClick()
         scrollDetailAndTap("1. Einsatzverband")
         waitFor("Führung & Stellvertretung")
@@ -112,7 +112,7 @@ class PremiumUiQaTest {
         checkColor(green)
         pressBackButton()
         pressBackButton()
-        tap("Heute")
+        nav("TODAY")
         tap("Einsatzverband öffnen")
         waitFor("Stationiert")
         checkColor(green)
@@ -126,10 +126,10 @@ class PremiumUiQaTest {
         tag("confirm_flight").performScrollTo().performClick()
         waitFor("Im Transit")
         pressBackButton()
-        tap("HoloNet")
+        nav("HOLONET")
         waitFor("Abflug nach Vulpter")
         checkColor(green)
-        tap("Heute")
+        nav("TODAY")
         compose.runOnIdle { vm.clearActivePortrait() }
         compose.waitUntil(15_000) {
             compose.onAllNodesWithTag("monogram.person.commander", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -184,7 +184,7 @@ class PremiumUiQaTest {
         pressBackButton()
 
         // Galaxy Map 4.0 + Fullscreen + System Dossier
-        tap("Galaxis")
+        nav("GALAXY")
         waitFor("71 Systeme · Hyperraumkorridore")
         capture("04-galaxis")
         tag("open_full_map").performClick()
@@ -200,7 +200,7 @@ class PremiumUiQaTest {
         tag("exit_full_map").performClick()
 
         // Organizations 4.0 + Kommando authority badges
-        tap("Verwalten")
+        nav("MANAGE")
         tag("manage_organizations").assertIsDisplayed().performClick()
         waitFor("Organisationsverzeichnis")
         capture("18-organisationshierarchie")
@@ -213,7 +213,7 @@ class PremiumUiQaTest {
         pressBackButton()
 
         // Fleet & Ship 4.0 (incl. V0.3-ready ShipSystemsReadinessPanel)
-        tap("Heute")
+        nav("TODAY")
         waitFor("Einsatzverband öffnen")
         tap("Einsatzverband öffnen")
         waitFor("Stationiert")
@@ -236,7 +236,7 @@ class PremiumUiQaTest {
 
         // Shipyard 4.0 + Premium Decision Sheet ("Schiff bestellen")
         pressBackButton()
-        tap("Verwalten")
+        nav("MANAGE")
         waitFor("Flotten, Fertigung und Dienstkonto")
         scrollListAndTap("Orbitalwerft Kuat")
         waitFor("Werftplatz frei")
@@ -251,8 +251,7 @@ class PremiumUiQaTest {
         // HoloNet 4.0 with real portraits
         pressBackButton()
         waitFor("Übersicht")
-        compose.onAllNodesWithText("HoloNet").filter(hasClickAction()).onLast().performClick()
-        compose.waitForIdle()
+        nav("HOLONET")
         waitFor("Bauauftrag angenommen")
         capture("09-holonet")
 
@@ -264,7 +263,7 @@ class PremiumUiQaTest {
         tag("clock").performClick()
         tag("speed_0").performClick()
 
-        tap("Profil")
+        nav("PROFILE")
         waitFor("Dienstakte")
         capture("10-profil")
         tag("campaign_list").performScrollToNode(hasTestTag("profile_file"))
@@ -306,7 +305,7 @@ class PremiumUiQaTest {
         completeNewCampaignWizard("Ari Sol")
         waitFor("Bereit für den Einsatz")
         capture("31-s26-ultra-heute")
-        tap("HoloNet")
+        nav("HOLONET")
         waitFor("Einsatzverband bereit")
         capture("32-s26-ultra-holonet")
     }
@@ -318,7 +317,7 @@ class PremiumUiQaTest {
         waitFor("Bereit für den Einsatz")
         capture("12-heute-querformat")
 
-        tap("Galaxis")
+        nav("GALAXY")
         waitFor("71 Systeme · Hyperraumkorridore")
         capture("13-galaxis-querformat")
         tag("open_full_map").performClick()
@@ -329,7 +328,7 @@ class PremiumUiQaTest {
         capture("26-karte-master-detail")
         tag("exit_full_map").performClick()
 
-        tap("Verwalten")
+        nav("MANAGE")
         waitFor("Flotten, Fertigung und Dienstkonto")
         scrollListAndTap("1. Einsatzverband")
         waitFor("Verbandsakte")
@@ -339,7 +338,7 @@ class PremiumUiQaTest {
         waitFor("Verbandsakte")
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
-        tap("HoloNet")
+        nav("HOLONET")
         waitFor("Einsatzverband bereit")
     }
 
@@ -349,7 +348,7 @@ class PremiumUiQaTest {
         completeNewCampaignWizard("Ari Sol")
         waitFor("Bereit für den Einsatz")
         capture("15-heute-grosse-schrift")
-        tap("Galaxis")
+        nav("GALAXY")
         tag("open_full_map").performClick()
         waitForTag("exit_full_map")
         val zoom = compose.onNodeWithContentDescription("Karte vergrößern")
@@ -402,7 +401,7 @@ class PremiumUiQaTest {
         settle()
         val target = world().fleets.single { it.name == "Aurora" }.id
         pressBackButton()
-        tap("Verwalten")
+        nav("MANAGE")
         waitFor("Flotten, Fertigung und Dienstkonto")
         scrollListAndTap("Orbitalwerft Kuat")
         waitFor("Werftplatz frei")
@@ -581,6 +580,11 @@ class PremiumUiQaTest {
         }
     }
 
+    private fun nav(destination: String) {
+        tag("nav_$destination").performClick()
+        compose.waitForIdle()
+    }
+
     private fun tap(text: String) {
         waitFor(text)
         compose.onAllNodesWithText(text, substring = true).filter(hasClickAction()).onFirst().performClick()
@@ -637,7 +641,7 @@ class PremiumUiQaTest {
         pressBackButton()
 
         // 3. Manage -> Multi-Slot Kuat Shipyard (Ships + Staffeln Tab)
-        tap("Verwalten")
+        nav("MANAGE")
         scrollListAndTap("Orbitalwerft Kuat")
         waitFor("Werftplatz frei")
         capture("v031-04-werft-kuat-multislot")
@@ -752,7 +756,7 @@ class PremiumUiQaTest {
         pressBackButton()
 
         // 3. Open Manage -> Flotten, Werft, Bodenkräfte
-        tap("Verwalten")
+        nav("MANAGE")
         waitFor("Flotten, Fertigung und Dienstkonto")
         scrollListAndTap("Orbitalwerft Kuat")
         waitFor("Werftplatz frei")
@@ -773,7 +777,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.3").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.4").canonicalFile.apply { mkdirs() }
         val bitmap = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
@@ -790,7 +794,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.3").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.4").canonicalFile.apply { mkdirs() }
         lateinit var drawn: Bitmap
         compose.activityRule.scenario.onActivity { activity ->
             val root = activity.window.decorView.rootView
@@ -821,7 +825,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.3").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.4").canonicalFile.apply { mkdirs() }
         val bitmap = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }

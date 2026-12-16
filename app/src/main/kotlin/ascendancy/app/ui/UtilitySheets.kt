@@ -397,7 +397,7 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
                 )
             }
             // Characters
-            world.people.forEach { person ->
+            world.people.filter { it.id !in world.unmet }.forEach { person ->
                 val rank = world.primaryRank(person.id)?.name
                 val sub = listOfNotNull(rank, person.duty.takeIf { it.isNotBlank() }).joinToString(" · ")
                 add(

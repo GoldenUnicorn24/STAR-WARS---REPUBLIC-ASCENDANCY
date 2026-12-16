@@ -7,9 +7,15 @@ import android.os.SystemClock
 import ascendancy.model.CommanderDraft
 import ascendancy.model.OpeningScenario
 import ascendancy.model.WorldState
+import ascendancy.model.TacticalSession
 import ascendancy.simulation.Order
 import ascendancy.simulation.OrderResult
+import ascendancy.simulation.Quote
+import ascendancy.simulation.Rejection
 import ascendancy.simulation.Simulation
+import ascendancy.simulation.SocietyOrder
+import ascendancy.simulation.TacticalCommand
+import ascendancy.simulation.TacticalEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +34,10 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
     val world = current.asStateFlow()
     private var persisted: WorldState? = null
     private var checkpointAt = 0L
+    private val fighting = MutableStateFlow<TacticalSession?>(null)
+
+    /** The battle being led. It runs ahead of [world], which receives it at every checkpoint. */
+    val battle = fighting.asStateFlow()
 
     data class Resume(val loaded: Boolean, val recovered: Boolean, val unavailable: Boolean)
 
@@ -82,11 +92,44 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
     }
 
     suspend fun order(order: Order): OrderResult = serial {
-        val start = checkNotNull(current.value)
-        val result = withContext(Dispatchers.Default) { Simulation.dispatch(start, order) }
+        val start = merged(checkNotNull(current.value))
+        val result = withContext(Dispatchers.Default) {
+            val applied = Simulation.dispatch(start, order)
+            // Time spent together is time that passes. Same clock, same transaction.
+            if (applied is OrderResult.Applied && order is SocietyOrder.Interact && order.actor == start.playerId) {
+                OrderResult.Applied(Simulation.advance(applied.world, order.interaction.hours).world)
+            } else applied
+        }
         if (result is OrderResult.Applied) commit(result.world)
         result
     }
+
+    /** Fixed steps only. Nothing reaches ships, accounts or the clock before the battle is concluded. */
+    suspend fun fight(ticks: Int) = serial {
+        val session = fighting.value ?: return@serial
+        val next = withContext(Dispatchers.Default) { TacticalEngine.advance(session, ticks) }
+        fighting.value = next
+        if (next.finished || SystemClock.elapsedRealtime() - checkpointAt >= BATTLE_CHECKPOINT_MS) flushDirty()
+    }
+
+    suspend fun command(command: TacticalCommand): Rejection? = serial {
+        val session = fighting.value ?: return@serial Rejection.INVALID
+        when (val result = TacticalEngine.command(checkNotNull(current.value), session, command)) {
+            is Quote.Blocked -> result.reason
+            is Quote.Available -> { fighting.value = result.value; null }
+        }
+    }
+
+    /** The officers on the bridge finish the same battle under the same rules. */
+    suspend fun delegateBattle() = serial {
+        val session = fighting.value ?: return@serial
+        fighting.value = withContext(Dispatchers.Default) {
+            TacticalEngine.advance(TacticalEngine.delegate(session), TacticalSession.MAX_TICKS)
+        }
+        flushDirty()
+    }
+
+    private fun merged(world: WorldState) = fighting.value?.let { if (it.battleId == world.tactical?.battleId) world.copy(tactical = it) else world } ?: world
 
     suspend fun advance(hours: Int, pauseAtCrisis: Boolean, checkpoint: Boolean = true): Boolean = serial {
         val start = current.value ?: return@serial false
@@ -103,7 +146,7 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
     suspend fun checkpoint() = serial { flushDirty() }
 
     suspend fun markRead(report: ascendancy.model.Dispatch) = serial {
-        val w = current.value ?: return@serial
+        val w = merged(current.value ?: return@serial)
         if (w.dispatches.none { it === report }) return@serial
         val keys = (w.service.readReports + report.id.value).intersect(w.dispatches.map { it.id.value }.toSet())
         commit(w.copy(service = w.service.copy(readReports = keys)))
@@ -111,15 +154,24 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
 
     suspend fun updatePortrait(portrait: ascendancy.model.CommanderPortrait?) = serial {
         val start = checkNotNull(current.value)
-        val updated = start.copy(portrait = portrait)
+        val updated = merged(start).copy(portrait = portrait)
+        SaveCodec.validate(updated)
+        commit(updated)
+    }
+
+    /** Pictures of other people stay in this campaign and never replace the player's own. */
+    suspend fun updatePortrait(person: ascendancy.model.EntityId, portrait: ascendancy.model.CommanderPortrait?) = serial {
+        val start = merged(checkNotNull(current.value))
+        require(person in start.peopleById && person != start.playerId)
+        val updated = start.copy(portraits = if (portrait == null) start.portraits - person else start.portraits + (person to portrait))
         SaveCodec.validate(updated)
         commit(updated)
     }
 
     suspend fun save(name: String): SaveSlot = serial {
-        val world = checkNotNull(current.value)
         require(name.trim().length in 1..48 && name.none(Char::isISOControl))
         flushDirty()
+        val world = checkNotNull(current.value)
         database.write(world, name.trim(), SaveKind.MANUAL)
     }
 
@@ -195,8 +247,8 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
     }
 
     private fun flushDirty() {
-        val active = current.value ?: return
-        if (active !== persisted) commit(active)
+        val active = merged(current.value ?: return)
+        if (active !== persisted && active != persisted) commit(active)
     }
 
     private fun commit(world: WorldState) {
@@ -208,10 +260,12 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
         persisted = world
         checkpointAt = SystemClock.elapsedRealtime()
         current.value = world
+        fighting.value = world.tactical
     }
 
     private companion object {
         const val CHECKPOINT_MS = 6_000L
+        const val BATTLE_CHECKPOINT_MS = 4_000L
         const val OTHER_DRAFT_KEY = "origin_draft_other"
         const val ORIGIN_DRAFT_KEY = "origin_draft_v1"
         val originJson = kotlinx.serialization.json.Json { encodeDefaults = true; ignoreUnknownKeys = true }

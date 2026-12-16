@@ -77,6 +77,7 @@ internal fun OriginsPrologueScreen(
     }
 
     val validName = draft.name.trim().length in 2..40 && draft.name.none(Char::isISOControl)
+    val circleReady = remember(draft) { Encounters.problems(draft).isEmpty() }
     val currentScene = if (draft.stepIndex in 1..scenes.size) scenes[draft.stepIndex - 1] else null
     val selectedChoiceId = currentScene?.let { draft.choices[it.id] }
     val allSystemsById = remember { OpeningScenario.systems.associateBy { it.id.value } }
@@ -182,6 +183,7 @@ internal fun OriginsPrologueScreen(
                     draft.stepIndex == 0 -> {
                         PortraitEditor(model, draft)
                         OriginsSetupStep(
+                        model = model,
                         draft = draft,
                         allSystemsById = allSystemsById,
                         onUpdate = updateDraft,
@@ -263,12 +265,13 @@ internal fun OriginsPrologueScreen(
                     PrimaryAction(
                         label = if (model.busy) "Erstelle Welt …" else "Kampagne starten",
                         onClick = {
-                            if (!model.busy && validName) {
+                            if (!model.busy && validName && circleReady) {
                                 model.startFromDraft(onComplete)
                             }
                         },
                         modifier = Modifier.weight(0.58f).testTag("origins_launch_campaign"),
-                        enabled = !model.busy && validName,
+                        enabled = !model.busy && validName && circleReady,
+                        disabledReason = if (circleReady) null else "Die Angaben zur eigenen Figur passen noch nicht zusammen. Unter Überarbeiten kannst du sie ändern.",
                         icon = Icons.AutoMirrored.Outlined.ArrowForward,
                     )
                 }
@@ -279,6 +282,7 @@ internal fun OriginsPrologueScreen(
 
 @Composable
 private fun OriginsSetupStep(
+    model: CampaignViewModel,
     draft: OriginDraft,
     allSystemsById: Map<String, StarSystem>,
     onUpdate: ((OriginDraft) -> OriginDraft) -> Unit,
@@ -414,6 +418,7 @@ private fun OriginsSetupStep(
     }
 
     }
+    PersonalCircleStep(model, draft, onUpdate)
     RepublicSectionHeader("Spielmodus", "REGELWERK")
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         GameMode.entries.forEach { gameMode ->
@@ -559,7 +564,11 @@ private fun OriginsSummaryStep(
         badge = { StatusBadge(draft.mode.label, Republic.Blue) },
     )
 
-    val preview = remember(draft) { OpeningScenario.create(draft.commander()) }
+    // The dossier stays readable while the companion's details still contradict each other.
+    val preview = remember(draft) {
+        val safe = if (Encounters.problems(draft).isEmpty()) draft else draft.copy(circle = CircleMode.DYNAMIC)
+        OpeningScenario.create(safe.commander())
+    }
     Portrait(draft.portrait, draft.name, 80, Republic.Blue)
     RepublicSectionHeader("Startakte & Einsatzort", "22 VSY")
     RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
@@ -572,7 +581,10 @@ private fun OriginsSummaryStep(
                 preview.groundFormations.filter { preview.canCommandGround(preview.playerId, it) }.joinToString { it.name }
             else -> "Persönlicher Dienst · kein Verbandskommando"
         })
-        KeyValueRow("Rang", preview.ranksById.getValue(outcome.rankId).name)
+        preview.responsibilities(preview.playerId).forEach { duty ->
+            val rank = preview.membershipsByPerson[preview.playerId].orEmpty().find { it.organizationId == duty.post.organizationId }
+            KeyValueRow(preview.ranksById[rank?.rankId]?.name ?: "Amt", duty.post.name)
+        }
         ascendancy.simulation.DutyDesk.current(preview)?.let { KeyValueRow("Erster Auftrag", it.title) }
         KeyValueRow("Mentor", preview.peopleById[outcome.mentorId]?.name ?: "–")
         preview.relationships.filter { it.from == preview.playerId && it.to != outcome.mentorId }.forEach {
@@ -587,6 +599,18 @@ private fun OriginsSummaryStep(
         KeyValueRow("Persönliches Konto", "${number(outcome.personalCredits)} Credits")
         KeyValueRow("Startruf / Erfahrung", "${outcome.condition.reputation} Ruf · ${outcome.condition.experience} EP")
     }
+
+    RepublicSectionHeader("Persönliches Umfeld", draft.circle.label.uppercase())
+    if (draft.circle == CircleMode.PARTNER) RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Portrait(draft.companion.portrait, draft.companion.name.ifBlank { "?" }, 56, Republic.Mint)
+            Column {
+                Text(draft.companion.name.trim(), style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+                Caption("${draft.companion.career.label} · ${draft.companion.age} Jahre · ${draft.companion.meeting.label}")
+            }
+        }
+    } else Caption(draft.circle.description)
+    CompanionNotes(draft)
 
     RepublicSectionHeader("Geprägte Fähigkeiten", "STARTWERTE")
     RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
@@ -630,7 +654,7 @@ private fun PortraitEditor(model: CampaignViewModel, draft: OriginDraft) {
 @Composable
 private fun ConfirmReset(cancel: () -> Unit, proceed: () -> Unit) {
     AlertDialog(onDismissRequest = cancel, title = { Text("Entscheidungen ersetzen?") },
-        text = { Text("Die bisherige Geschichte wird überschrieben. Dein Profilbild bleibt erhalten.") },
+        text = { Text("Die bisherigen Entscheidungen werden überschrieben. Name, Bilder und die Angaben zu deinem Umfeld bleiben erhalten.") },
         confirmButton = { TextButton(proceed) { Text("Ersetzen") } },
         dismissButton = { TextButton(cancel) { Text("Abbrechen") } })
 }
@@ -639,17 +663,19 @@ private fun ConfirmReset(cancel: () -> Unit, proceed: () -> Unit) {
 internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrigins: () -> Unit) {
     var templates by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<OriginDraft?>(null) }
+    // This page stays touchable while the next one fades in. A second tap must not ask to replace the new draft.
+    var leaving by remember { mutableStateOf(false) }
     val previous = model.originDraft
     fun choose(draft: OriginDraft) {
-        if (model.busy) return
+        if (model.busy || leaving) return
         val previous = model.originDraft
         if (previous != null) pending = draft.copy(id = previous.id, name = previous.name, portrait = previous.portrait,
             pronouns = previous.pronouns, gender = previous.gender, rules = previous.rules, mode = previous.mode,
-            note = previous.note)
-        else { model.replaceOriginDraft(draft); onStartOrigins() }
+            note = previous.note, circle = previous.circle, companion = previous.companion)
+        else { leaving = true; model.replaceOriginDraft(draft); onStartOrigins() }
     }
     pending?.let { next ->
-        ConfirmReset({ pending = null }) { model.replaceOriginDraft(next); pending = null; onStartOrigins() }
+        ConfirmReset({ pending = null }) { leaving = true; model.replaceOriginDraft(next); pending = null; onStartOrigins() }
     }
     BackHandler(templates) { templates = false }
     Column(Modifier.fillMaxSize().background(Republic.Oled).safeDrawingPadding()

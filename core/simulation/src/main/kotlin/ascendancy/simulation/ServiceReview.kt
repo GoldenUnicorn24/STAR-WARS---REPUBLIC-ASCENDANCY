@@ -7,8 +7,12 @@ object ServiceReview {
     data class Review(val position: Position, val rank: Rank, val supervisor: EntityId?, val source: Appointment,
         val reason: String?)
 
-    fun next(w: WorldState): Review? {
-        val source = w.appointmentsByPerson[w.playerId].orEmpty().firstOrNull { it.active(w.hour) } ?: return null
+    /** One review per office. A second office never hides or replaces the career of the first. */
+    fun all(w: WorldState): List<Review> = w.appointmentsByPerson[w.playerId].orEmpty().filter { it.active(w.hour) }.mapNotNull { next(w, it) }
+
+    fun next(w: WorldState): Review? = all(w).firstOrNull()
+
+    private fun next(w: WorldState, source: Appointment): Review? {
         val org = w.positionsById[source.positionId]?.organizationId ?: return null
         val membership = CareerRules.membership(w, w.playerId, org) ?: return null
         val held = w.ranksById[membership.rankId] ?: return null
@@ -36,7 +40,7 @@ object ServiceReview {
 
     internal fun apply(w: WorldState, command: SocietyOrder.Review): OrderResult {
         val denied = OrderResult.Refused(Rejection.QUALIFICATIONS)
-        val review = next(w) ?: return denied
+        val review = all(w).find { it.position.id == command.position } ?: return denied
         val post = review.position
         val boss = review.supervisor ?: return denied
         if (review.reason != null || command.actor != w.playerId || command.position != post.id) return denied

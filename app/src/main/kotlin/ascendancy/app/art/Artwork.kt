@@ -53,6 +53,7 @@ internal object CharacterIdentityResolver {
     fun resolve(world: WorldState, id: EntityId, catalog: ArtCatalog, hero: Boolean = false): CharacterIdentity? {
         val person = world.peopleById[id] ?: return null
         if (id == world.playerId) return CharacterIdentity(person, world.portrait, null)
+        world.portraits[id]?.let { return CharacterIdentity(person, it, null) }
         return CharacterIdentity(person, null, person.portrait?.let { catalog.assignedPortrait(it, hero) })
     }
 }

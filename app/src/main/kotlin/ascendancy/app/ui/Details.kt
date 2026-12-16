@@ -44,6 +44,7 @@ internal fun DetailContent(
     close: () -> Unit,
     clock: () -> Unit,
     embedded: Boolean = false,
+    resumeBattle: () -> Unit = {},
 ) {
     val subject = detail.id
     val isFavorite = detail.key in model.favorites
@@ -112,7 +113,7 @@ internal fun DetailContent(
             when (detail.kind) {
                 DetailKind.FLEET -> world.fleets.find { it.id == subject }?.let { FleetFile(world, it, open, model, close) } ?: Missing()
                 DetailKind.SHIP -> world.ships.find { it.id == subject }?.let { ShipFile(world, it, open, model) } ?: Missing()
-                DetailKind.SYSTEM -> world.systems.find { it.id == subject }?.let { SystemFile(world, it, open) } ?: Missing()
+                DetailKind.SYSTEM -> world.systems.find { it.id == subject }?.let { SystemFile(world, it, model, open) } ?: Missing()
                 DetailKind.PERSON -> world.peopleById[subject]?.let { CharacterFile(world, it, model, open) } ?: Missing()
                 DetailKind.YARD -> world.shipyards.find { it.id == subject }?.let { ShipyardFile(world, it, model, open) } ?: Missing()
                 DetailKind.REPORT -> world.dispatches.find { it.id == subject }?.let { ReportFile(world, it, open) } ?: Missing()
@@ -131,7 +132,7 @@ internal fun DetailContent(
                 DetailKind.EVENT -> world.chronicle.searchable().find { it.id == subject }?.let { EventFile(world, it, open) } ?: Missing()
                 DetailKind.FORMATION -> world.groundFormations.find { it.id == subject }?.let { GroundFormationFile(world, it, model, open) } ?: Missing()
                 DetailKind.TRAINING -> world.facilities.find { it.id == subject }?.let { TrainingFacilityFile(world, it, model, open) } ?: Missing()
-                DetailKind.BATTLE -> if (subject != null) BattleFile(world, subject, model, open) else Missing()
+                DetailKind.BATTLE -> if (subject != null) BattleFile(world, subject, model, open, resumeBattle) else Missing()
                 DetailKind.GROUND_OP -> if (subject != null) GroundOpFile(world, subject, model, open) else Missing()
             }
             InlineNotice(model)
@@ -259,6 +260,7 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
             else -> null
         },
     )
+    FleetStaffSection(world, fleet, model)
 
     val activeBattle = world.activeBattleForFleet(fleet.id)
     if (activeBattle != null) {
@@ -570,7 +572,7 @@ internal fun KeyValueRow(label: String, value: String) {
 }
 
 @Composable
-private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> Unit) {
+private fun SystemFile(world: WorldState, system: StarSystem, model: CampaignViewModel, open: (Detail) -> Unit) {
     val faction = world.allegiance(system)
     val accent = allegianceColor(faction)
     val ownerFaction = world.factions.first { it.id == system.ownerId }
@@ -628,6 +630,7 @@ private fun SystemFile(world: WorldState, system: StarSystem, open: (Detail) -> 
         }
     }
 
+    TravelCard(world, system, model)
     system.economy?.let { econ ->
         CompactMetricStrip(
             listOf(

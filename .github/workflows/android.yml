@@ -36,11 +36,16 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon lintDebug testDebugUnitTest :core:simulation:test :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
       - name: Verify runtime assets inside built APK
-        run: python3 verify_v03_art.py --apk app/build/outputs/apk/debug/app-debug.apk --allow-incomplete
+        run: |
+          python3 verify_v03_art.py --apk app/build/outputs/apk/debug/app-debug.apk --allow-incomplete
+          stat -c '%s bytes' app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
+          "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk
+          "${ANDROID_HOME}/build-tools/35.0.0/aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk | head -1
       - name: Upload debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: republic-ascendancy-v0.3.3-debug
+          name: republic-ascendancy-v0.3.4-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Upload reports

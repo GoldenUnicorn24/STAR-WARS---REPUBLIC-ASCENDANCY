@@ -198,6 +198,9 @@ internal fun trackAccent(track: ServiceTrack?): Color = when (track) {
     ServiceTrack.CIVIL -> Republic.Mint
     ServiceTrack.CORPORATE -> Republic.Amber
     ServiceTrack.JEDI -> Color(0xFF7AD7C6)
+    ServiceTrack.COMMAND -> Republic.Amber
+    ServiceTrack.ENLISTED -> Republic.Crimson
+    ServiceTrack.WORK -> Republic.Mint
     null -> Republic.Muted
 }
 
@@ -207,6 +210,9 @@ internal fun trackLabel(track: ServiceTrack): String = when (track) {
     ServiceTrack.CIVIL -> "Zivildienst & Senat"
     ServiceTrack.CORPORATE -> "Wirtschaft & Werft"
     ServiceTrack.JEDI -> "Jedi-Orden"
+    ServiceTrack.COMMAND -> "Militärisches Mandat"
+    ServiceTrack.ENLISTED -> "Mannschaft"
+    ServiceTrack.WORK -> "Zivilberuf"
 }
 
 internal fun eventKindColor(kind: EventKind): Color = when (kind) {
@@ -253,6 +259,8 @@ internal fun permissionLabel(permission: Permission): String = when (permission)
     Permission.ADMIT_MEMBER -> "Mitgliederaufnahme"
     Permission.ESTABLISH_ORGANIZATION -> "Organisationsgründung"
     Permission.GRANT_MANDATE -> "Vollmachtsvergabe"
+    Permission.COMMAND_GROUND -> "Bodenkommando"
+    Permission.TRAIN_TROOPS -> "Truppenausbildung"
 }
 
 /**

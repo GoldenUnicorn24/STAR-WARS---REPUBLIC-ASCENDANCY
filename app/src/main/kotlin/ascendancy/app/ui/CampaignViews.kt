@@ -88,6 +88,15 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                 val org = playerOrg?.name?.takeUnless { office.contains(it, ignoreCase = true) }
                 Text(listOfNotNull(rankPart, office, org).distinct().joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
+                // A second office is shown with its own rank, never merged into the first.
+                activePositions.filter { it.id != post?.id && post != null }.forEach { second ->
+                    val rank = world.membershipsByPerson[player.id].orEmpty().find { it.organizationId == second.organizationId }?.let { world.ranksById[it.rankId] }
+                    Text(listOfNotNull(rank?.name?.takeUnless { second.name.startsWith(it, true) }, second.name).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, color = trackAccent(rank?.track))
+                }
+                Text(if (world.travelling(player.id)) "Auf Reisen" else listOfNotNull(world.system(player.locationId).name,
+                    player.aboard?.let { "an Bord · ${world.fleetsById[it]?.name}" }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = Republic.Subtle)
             }
             FactionEmblem(world.allegianceOf(player), size = 24, showMedallion = false)
             RowArrow()
@@ -141,6 +150,8 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                 Caption(
                     when {
                         !isStaffOfficer && phase == CorridorStatus.DISRUPTED -> "Separatistische Störsignale blockieren Vulpter. Ein Verband vor Ort sichert den Transit."
+                        player.originTrack == "Zivilleben" -> "Deine Schicht, deine Leute und die Reisen dazwischen. Ob du mehr willst, entscheidest du."
+                        player.originTrack == "Klonsoldat" -> "Dienst im Trupp, ohne eigenes Kommando. Eine Beförderung ist möglich, aber nie Pflicht."
                         isStaffOfficer && player.originTrack == OriginTrack.JEDI.label ->
                             "Trainiere Disziplin und Diplomatie, pflege die Verbindung zu deiner Mentorin und erfülle die Voraussetzungen für den Ritterrang."
                         isStaffOfficer && player.isClone ->
@@ -314,6 +325,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
         ) {
             item { commanderHeader() }
             item { briefingHero() }
+            item { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { PersonalSection(world, model, open) } }
             item { DutyPanel(world, model, open) }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -332,6 +344,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
         CampaignList {
             item { commanderHeader() }
             item { briefingHero() }
+            item { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { PersonalSection(world, model, open) } }
             item { DutyPanel(world, model, open) }
             item { BalanceStrip(world.account.balance, showDailyAllocation = true) { open(Detail(DetailKind.LEDGER)) } }
             if (isHighCommand || pendingApplications.isNotEmpty() || isStaffOfficer) {
@@ -580,7 +593,11 @@ internal fun Manage(world: WorldState, wide: Boolean, open: (Detail) -> Unit) {
         }
 
         CampaignList(Modifier.weight(1f)) {
-            item { ViewHeading("Verwalten", "Flotten, Fertigung und Dienstkonto") }
+            item {
+                val military = world.responsibilities(world.playerId).any { it.military }
+                ViewHeading(if (military) "Kommando" else "Dienst", "Flotten, Fertigung und Dienstkonto")
+                if (!military) Caption("Du hast keine Befehlsgewalt über diese Einheiten. Akten und offene Stellen kannst du einsehen.")
+            }
             if (wide) {
                 item {
                     ScrollableTabs(
@@ -910,8 +927,10 @@ internal fun HoloNet(world: WorldState, model: CampaignViewModel, open: (Detail)
 
     CampaignList {
         item {
-            ViewHeading("HoloNet", "Lageberichte und Einsatzchronik · $unreadTotal ungelesen")
+            ViewHeading("Kontakte", "Menschen, HoloNet-Berichte und Chronik · $unreadTotal ungelesen")
         }
+        item { Column { ContactList(world, open) } }
+        item { RepublicSectionHeader("HoloNet", "MELDUNGEN") }
         item {
             PremiumTextField(
                 value = query,
@@ -1134,7 +1153,7 @@ internal fun Profile(
     }
 
     CampaignList {
-        item { ViewHeading("Profil", "Dienstakte · ${world.rules.mode.label}") }
+        item { ViewHeading("Person", "Dienstakte · ${world.rules.mode.label}") }
         item {
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
                 Row(
@@ -1212,7 +1231,8 @@ internal fun Profile(
 
         item {
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                Eyebrow("VOLLMACHTEN & BUDGET", Republic.Muted)
+                Eyebrow("DIENSTMITTEL & PRIVATES KONTO", Republic.Muted)
+                KeyValueRow("Privat", "${number(world.accounts.find { it.id == person.accountId }?.balance?.credits ?: 0)} Credits")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (world.fleets.any { world.canCommand(person.id, it) }) {
                         StatusBadge("Flottenbefehle", Republic.Blue)
@@ -1231,6 +1251,8 @@ internal fun Profile(
                 )
             }
         }
+
+        item { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { ResponsibilityPanel(world, open) } }
 
         item {
             RepublicSectionHeader("Kampagne", "SYSTEM & ARCHIV")
@@ -1253,11 +1275,11 @@ internal fun Profile(
             PremiumTextField(
                 value = peopleQuery,
                 onValueChange = { peopleQuery = it.take(60) },
-                placeholder = "Personal suchen (${world.people.size - 1})",
+                placeholder = "Personal suchen (${world.people.size - 1 - world.unmet.size})",
                 leadingIcon = Glyphs.Search,
             )
         }
-        val roster = world.people.filter { it.id != person.id && (it.name.contains(peopleQuery.trim(), true) || it.duty.contains(peopleQuery.trim(), true)) }
+        val roster = world.people.filter { it.id != person.id && it.id !in world.unmet && (it.name.contains(peopleQuery.trim(), true) || it.duty.contains(peopleQuery.trim(), true)) }
         if (roster.isEmpty()) item { Caption("Keine passenden Personen.") }
         items(roster, key = { it.id.value }) { npc ->
             val allegiance = world.allegianceOf(npc)
@@ -1421,15 +1443,19 @@ private fun DutyPanel(world: WorldState, model: CampaignViewModel, open: (Detail
             return@RepublicPanel
         }
         Text(job.title, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-        Caption("${world.system(job.system).name} · ${job.skill.label} ${world.player.skills[job.skill]} / ${DutyDesk.difficulty(world, job)}")
+        val military = job.fleet != null && job.steps.isNotEmpty()
+        Caption(world.system(job.system).name + " · " + (world.organizationsById[job.organization]?.name ?: "") +
+            if (military) "" else " · ${job.skill.label} ${world.player.skills[job.skill]} / ${DutyDesk.difficulty(world, job)}")
         world.groundFormations.find { it.commanderId == world.playerId && world.canCommandGround(world.playerId, it) }?.let { team ->
             TextButton({ open(Detail(DetailKind.FORMATION, team.id)) }) { Text("${team.name} · ${team.readiness} %") }
         }
         if (job.unit != null) Caption("Schutzdienst kostet 5 Versorgung. Bereitschaft beeinflusst die Prüfung.")
         fun act(action: DutyAction) = model.submit { id, actor -> SocietyOrder.Service(id, actor, job.serial, action) }
-        when (job.phase) {
+        if (job.steps.isNotEmpty()) DutyChainView(world, job, model, open) { act(it) }
+        if (job.steps.isEmpty() || job.phase.terminal || job.phase == DutyPhase.OFFER) when (job.phase) {
             DutyPhase.OFFER -> {
-                Caption((if (job.required) "Dienstbefehl" else "Freiwillig") + " · 120 h ab Annahme · Erfolg +3 Ruf, Teilerfolg +1, Scheitern −2")
+                Caption((if (job.required) "Dienstbefehl" else "Freiwillig") + " · " + (if (job.steps.isEmpty()) "120 h ab Annahme" else "Frist nach Reiseweg") +
+                    " · Erfolg +${if (job.steps.isEmpty() || job.kind == DutyKind.SHIFT) 3 else 4} Ruf, Teilerfolg +1, Scheitern −2")
                 PrimaryAction("Annehmen", { act(DutyAction.ACCEPT) }, modifier.testTag("duty_accept"))
                 TextButton({ act(DutyAction.DECLINE) }) { Text(if (job.required) "Verweigern · −2 Ruf, 24 h Pause" else "Ablehnen · 24 h Pause") }
             }
@@ -1441,11 +1467,13 @@ private fun DutyPanel(world: WorldState, model: CampaignViewModel, open: (Detail
                     DutyKind.AUDIT -> "Stichprobe prüfen"
                     DutyKind.REUNION -> "Direkt antworten"
                     DutyKind.PATROL -> "Patrouille starten"
+                    else -> "Auftrag ausführen"
                 }
                 SecondaryAction("$direct · ${DutyDesk.hours(job, false)} h", { act(DutyAction.DIRECT) }, modifier)
                 PrimaryAction("Mit Vorbereitung · ${DutyDesk.hours(job, true)} h (+22)", { act(DutyAction.CAREFUL) },
                     modifier.testTag("duty_careful"))
-                if (service.instructor) SecondaryAction("Team anleiten · +22 ohne Zusatzzeit", { act(DutyAction.TEACH) }, modifier)
+                if (DutyDesk.canLeadTeam(world, job)) SecondaryAction("Team anleiten · ${DutyDesk.hours(job, DutyAction.TEACH)} h (+14)", { act(DutyAction.TEACH) }, modifier)
+                else if (service.instructor) Caption("Team anleiten: Vor Ort ist gerade niemand aus deiner Organisation.")
             }
             DutyPhase.WORK, DutyPhase.WAIT -> {
                 val left = ((job.ready ?: world.hour) - world.hour).coerceIn(1,100).toInt()
@@ -1456,12 +1484,13 @@ private fun DutyPanel(world: WorldState, model: CampaignViewModel, open: (Detail
         if (!job.phase.terminal && job.phase != DutyPhase.OFFER)
             TextButton({ act(DutyAction.ABORT) }) { Text(if (job.required) "Abbrechen · −2 Ruf" else "Abbrechen · −1 Ruf") }
         Caption(when {
-            service.instructor -> "Ausbilderqualifikation · Team anleiten verfügbar"
+            job.kind == DutyKind.SHIFT -> "Persönlicher Dienst ohne Aufstiegszwang"
+            service.instructor -> "Ausbilderqualifikation · Team anleiten, wenn Kollegen vor Ort sind"
             service.qualified -> "Fachprüfung bestanden (+5) · Ausbilder ab 8 Erfolgen und Rücksprache"
             else -> "Fachprüfung · ${service.passed.size}/3 verschiedene Aufgaben erfolgreich"
         })
         Caption("${service.successes} Erfolge · ${service.last}")
-        ascendancy.simulation.ServiceReview.next(world)?.let { review ->
+        ascendancy.simulation.ServiceReview.all(world).forEach { review ->
             Caption("${review.rank.name} · ${review.position.name}")
             if (review.reason == null) SecondaryAction("Beförderung beantragen", {
                 model.submit { id, actor -> SocietyOrder.Review(id, actor, review.position.id) }

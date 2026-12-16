@@ -15,7 +15,14 @@ import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class CampaignFlowTest {
-    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private val cleanDb = object : org.junit.rules.ExternalResource() {
+        override fun before() {
+            InstrumentationRegistry.getInstrumentation().targetContext.deleteDatabase("campaign.db")
+        }
+    }
+    private val compose = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule val chain: org.junit.rules.RuleChain = org.junit.rules.RuleChain.outerRule(cleanDb).around(compose)
 
     @Test
     fun campaignActionsSaveAndAdaptiveNavigation() {
@@ -41,10 +48,10 @@ class CampaignFlowTest {
         compose.onNodeWithContentDescription("Porträt von Ari Sol").assertDoesNotExist()
         capture("03-heute")
 
-        tap("Galaxis")
+        nav("GALAXY")
         waitFor("71 Systeme · Hyperraumkorridore")
         capture("04-galaxis")
-        tap("Heute")
+        nav("TODAY")
         tap("Einsatzverband öffnen")
         waitFor("Stationiert")
         capture("05-flotte")
@@ -59,7 +66,7 @@ class CampaignFlowTest {
         waitFor("Im Transit")
         back()
 
-        tap("Verwalten")
+        nav("MANAGE")
         tapInList("Orbitalwerft Kuat")
         waitFor("Werftplatz frei")
         capture("07-werft")
@@ -68,7 +75,7 @@ class CampaignFlowTest {
         waitFor("Fertigung läuft")
         back()
 
-        tap("HoloNet")
+        nav("HOLONET")
         waitFor("Bauauftrag angenommen")
         capture("08-holonet")
         tag("clock").performClick()
@@ -77,7 +84,7 @@ class CampaignFlowTest {
         waitFor("Korridor wieder offen", timeout = 45_000)
         tag("clock").performClick()
         tag("speed_0").performClick()
-        tap("Profil")
+        nav("PROFILE")
         waitFor("Dienstakte")
         capture("09-profil")
         tapInList("Speicherstände")
@@ -91,10 +98,10 @@ class CampaignFlowTest {
         compose.waitUntil(30_000) {
             compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         }
-        tap("Galaxis")
+        nav("GALAXY")
         waitFor("71 Systeme · Hyperraumkorridore")
         capture("10-galaxis-querformat")
-        tap("Verwalten")
+        nav("MANAGE")
         tag("campaign_list").performScrollToIndex(0)
         waitFor("Flotten, Fertigung und Dienstkonto")
         tapInList("1. Einsatzverband")
@@ -105,7 +112,7 @@ class CampaignFlowTest {
         waitFor("Verbandsakte")
         waitFor("Stationiert")
         back()
-        tap("HoloNet")
+        nav("HOLONET")
         waitFor("Korridor wieder offen")
     }
 
@@ -118,6 +125,11 @@ class CampaignFlowTest {
 
     private fun waitFor(text: String, timeout: Long = 30_000) {
         compose.waitUntil(timeout) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun nav(destination: String) {
+        tag("nav_$destination").performClick()
+        compose.waitForIdle()
     }
 
     private fun tap(text: String) {
