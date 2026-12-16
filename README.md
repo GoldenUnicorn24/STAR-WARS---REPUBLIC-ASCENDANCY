@@ -1,12 +1,12 @@
-# Republic Ascendancy · 0.3.4
+# Republic Ascendancy · 0.3.4.1
 
-**Spielbare Alpha in Entwicklung** · versionCode 11 · Save-Format 8 · vollständig offline
+**Spielbare Alpha in Entwicklung** · versionCode 12 · Save-Format 9 · vollständig offline
 
-Unter **Neues Spiel** beginnt eine eigene Geschichte mit sieben Kapiteln oder eine von dreizehn vorbereiteten Biografien. Du kannst als Jedi-General Flotte und Landungstruppen führen, als Padawan anfangen oder als Klonsoldat und Bürger ganz ohne Kommando spielen. Fünf Bereiche führen durch das Spiel: Heute, Person, Galaxis, Dienst oder Kommando, Kontakte. Ein Raumgefecht lässt sich selbst führen, wenn du an Bord oder im System bist.
+Unter **Neues Spiel** beginnt eine eigene Geschichte mit sieben Kapiteln oder eine von dreizehn vorbereiteten Biografien. Dein Alter wählst du selbst. Auf Wunsch dient eine eigene Figur mit Rang und echtem Posten in deinem Kommando oder führt ein unabhängiges Leben. Raumgefechte laufen im Hochformat mit den geprüften Draufsichten der Schiffe, wenn du an Bord oder im System bist. Fünf Bereiche führen durch das Spiel: Heute, Person, Galaxis, Dienst oder Kommando, Kontakte.
 
-[Stand](docs/V0.3.4_IMPLEMENTATION_STATUS.md) · [Testbericht](docs/V0.3.4_TEST_REPORT.md) · [Fehlerprüfung](docs/V0.3.4_BUG_AUDIT.md) · [Ämter und Kommando](docs/V0.3.4_AUTHORITY_AND_COMMAND.md) · [Aufträge](docs/V0.3.4_MISSIONS_AND_PLAYABILITY.md) · [Begegnungen](docs/V0.3.4_RELATIONSHIPS_AND_ENCOUNTERS.md) · [Raumgefecht](docs/V0.3.4_BATTLE_ARCHITECTURE.md) · [Fahrplan](docs/MASTER_ROADMAP.md)
+[Stand](docs/V0.3.4.1_IMPLEMENTATION_STATUS.md) · [Testbericht](docs/V0.3.4.1_TEST_REPORT.md) · [Fehlerprüfung](docs/V0.3.4.1_BUG_AUDIT.md) · [Oberfläche und Gefecht](docs/V0.3.4.1_UI_AND_WARFARE.md) · [Grafikprüfung](docs/V0.3.4.1_ASSET_AUDIT.md) · [Ämter und Kommando](docs/V0.3.4_AUTHORITY_AND_COMMAND.md) · [Aufträge](docs/V0.3.4_MISSIONS_AND_PLAYABILITY.md) · [Begegnungen](docs/V0.3.4_RELATIONSHIPS_AND_ENCOUNTERS.md) · [Fahrplan](docs/MASTER_ROADMAP.md)
 
-Das Debug-Artefakt heißt `republic-ascendancy-v0.3.4-debug`. Vor jedem Wechsel der App-Datei den Spielstand extern sichern: Passt die Signatur nicht, lässt sich die neue APK nicht über die alte installieren. Eine ältere App liest Format 8 nicht.
+Das Debug-Artefakt heißt `republic-ascendancy-v0.3.4.1-debug`. Vor jedem Wechsel der App-Datei den Spielstand extern sichern: Passt die Signatur nicht, lässt sich die neue APK nicht über die alte installieren. Eine ältere App liest Format 9 nicht.
 
 ## Bisheriger Stand 0.3.2
 

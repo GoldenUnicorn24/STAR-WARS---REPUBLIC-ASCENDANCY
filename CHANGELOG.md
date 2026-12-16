@@ -1,5 +1,21 @@
 # Changelog — STAR WARS: REPUBLIC ASCENDANCY
 
+## [0.3.4.1] — Authentic Warfare & RepublicOS (`versionCode = 12`, Save-Format `9`)
+
+### Neu
+- Freie Alterswahl in eigener Geschichte und Vorlagen, mit passender Biografie und eigener Regel für Klone.
+- Eigene Figur mit Rang und echtem Posten: Stab, Stellvertretung, Schiff, Bodentruppen oder unabhängig. Posten lassen sich in der Kampagne zuweisen und entziehen.
+- Raumgefecht im Hochformat mit elf geprüften Draufsichten, kurzen fliegenden Bolzen, Schild- und Treffereffekten.
+- Neues Spiel in Schritten, Heute mit einer Hauptaufgabe, Kommando nach tatsächlichen Mandaten, Kontakte mit getrennten Rollen.
+
+### Geändert
+- Das Gefecht dreht das Telefon nicht mehr.
+- Das Personalverzeichnis steht unter Kontakte, Register der Flotten und Werften in eigenen Reitern.
+- Noch unbekannte Personen erscheinen nicht mehr in Verzeichnissen.
+
+### Offen
+- Sechs Maschinen ohne Draufsicht, neun Planetenmotive, kein Ton, keine Messung der Bildrate ([Stand](docs/V0.3.4.1_IMPLEMENTATION_STATUS.md)).
+
 ## [0.3.4] — Integrated Foundations (`versionCode = 11`, Save-Format `8`)
 
 ### Behoben

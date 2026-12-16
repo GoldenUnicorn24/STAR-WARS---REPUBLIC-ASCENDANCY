@@ -2,21 +2,22 @@
 
 Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termine. V1.0 ist ein Ausgangspunkt, kein Ende.
 
-## Im Spiel (0.3.4)
+## Im Spiel (0.3.4.1)
 
 - Ein Start mit eigener Geschichte (7 Kapitel, 20 Entscheidungen) oder 13 Vorlagen, darunter Jedi-General, Klonsoldat und Bürger
 - Gemeinsames Rechtesystem mit mehreren Ämtern, begrenztem Budgetrahmen und zwei übertragbaren Routinen
 - Flotten, Staffeln, Werften, Ausbildung, strategische Raum- und Bodengefechte
 - Mehrstufige Aufträge für Flotte, Bodentruppen, Orden und einfache Laufbahnen
-- Eigene Figur und Begegnungen aus der laufenden Welt
-- Ein selbst geführtes 2D-Raumgefecht mit Folgen für die Kampagne
+- Freie Alterswahl
+- Eigene Figur mit Rang und echtem Posten, Begegnungen aus der laufenden Welt
+- Ein selbst geführtes 2D-Raumgefecht im Hochformat mit geprüften Draufsichten und Folgen für die Kampagne
 - 71 Systeme, 145 Himmelskörper, 194 von 203 Grafiken
 
 ## Geplant
 
 | Version | Schwerpunkt |
 | --- | --- |
-| 0.3.5 | Raumgefecht ausbauen: stärkere Gegner und Druck, Formationen, Staffelbefehle, größere Verbände, Messung auf echtem Gerät |
+| 0.3.5 | Raumgefecht ausbauen: Draufsichten für sechs Maschinen, stärkere Gegner und Druck, Formationen, Staffelbefehle, größere Verbände, Messung auf echtem Gerät |
 | 0.3.6 | Militärproduktion, Personal, Logistik vertiefen, weitere übertragbare Aufgaben |
 | 0.3.7 | grafischer Bodenkrieg |
 | 0.3.8 | Beziehungen und NPC-Karrieren, Gefangennahme und Freilassung als echte Spielregel |
