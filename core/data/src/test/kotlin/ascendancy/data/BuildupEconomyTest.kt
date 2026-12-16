@@ -254,4 +254,41 @@ class BuildupEconomyTest {
         val off = GuideDesk.choose(start, GuideMode.OFF)
         assertEquals(off.service.guide, Simulation.advance(off, 48).world.service.guide)
     }
+
+    /** Breaking off a battle keeps the ships. The assignment ends, the next ones are there, and the fleet can be made ready again. */
+    @Test fun aRetreatLeavesAFleetAndNewAssignments() {
+        val start = start()
+        val p = pilot(start)
+        p.accept(DutyKind.STRIKE)
+        p.must(SocietyOrder.Board(p.id(), p.w.playerId, EntityId("fleet.first")))
+        assertTrue(p.duty(DutyAction.STEP))
+        while (p.w.battles.isEmpty()) p.w = Simulation.advanceTo(p.w, TimeTargets.next(p.w)!!.hour).world
+        val battle = p.w.battles.single()
+        p.must(TacticalOrder.Begin(p.id(), p.w.playerId, battle.id))
+        var session = p.w.tactical!!
+        session = (TacticalEngine.command(p.w, session, TacticalCommand(p.w.playerId, session.units.filter { it.commanded && !it.squadron }.map { it.id }.toSet(), TacticalOrderKind.RETREAT)) as Quote.Available).value
+        session = TacticalEngine.advance(session, TacticalSession.MAX_TICKS)
+        assertTrue(session.finished)
+        p.w = p.w.copy(tactical = session)
+        p.must(TacticalOrder.Conclude(p.id(), p.w.playerId, battle.id))
+        assertNotEquals(p.w.player.factionId, p.w.battleReports.single().victorFactionId)
+        assertEquals("nobody was left behind", 3, p.w.ships.count { it.fleetId.value == "fleet.first" })
+        while (!p.w.service.active!!.phase.terminal) { if (p.w.fleet(EntityId("fleet.first")).voyage == null) p.duty(DutyAction.STEP); p.advance(24); check(p.w.hour < 60 * 24) }
+        assertTrue(p.w.ledger.none { it.reason == LedgerReason.MISSION_GRANT })
+        assertTrue(p.duty(DutyAction.FILE))
+        assertTrue(DutyDesk.offers(p.w).map { it.kind }.containsAll(listOf(DutyKind.BUILDUP, DutyKind.STRIKE)))
+        audit(start, p.w)
+    }
+
+    /** One year under the new rules without any order: the world stays valid, bounded and quick. */
+    @Test fun aQuietYearStaysValid() {
+        val start = start()
+        var w = start
+        val begun = System.nanoTime()
+        while (w.hour < GalacticCalendar.YEAR) w = Simulation.advance(w, 100, false).world
+        println("MESSWERT | JAHR | ${(System.nanoTime() - begun) / 1_000_000} ms | KUS ${w.ships.count { w.fleet(it.fleetId).factionId.value == "faction.cis" }} Schiffe in ${w.fleets.count { it.factionId.value == "faction.cis" }} Verbänden | Konto KUS ${w.accountForFaction(EntityId("faction.cis"))!!.balance}")
+        assertTrue(w.ships.count { w.fleet(it.fleetId).factionId.value == "faction.cis" } <= 8)
+        assertTrue(w.fleets.size < 40)
+        audit(start, w)
+    }
 }
