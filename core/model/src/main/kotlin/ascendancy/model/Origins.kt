@@ -89,6 +89,8 @@ data class OriginDraft(
     val circle: CircleMode = CircleMode.DYNAMIC,
     /** Kept while another mode is selected, so trying the options never deletes what was written. */
     val companion: CompanionDraft = CompanionDraft(),
+    /** Age at the start of the campaign. Null: the story's own suggestion. See [StartAge]. */
+    val age: Int? = null,
 )
 
 data class OriginChoice(
@@ -188,7 +190,11 @@ object OriginsEngine {
 
     /** Builds the 8 interactive scenes for the current draft, reflecting earlier flags in later chapters. */
     fun scenesFor(draft: OriginDraft): List<OriginScene> {
-        if (draft.catalog == 2) return draft.extendedScenes()
+        val scenes = if (draft.catalog == 2) draft.extendedScenes() else baseScenes(draft)
+        return draft.age?.let(scenes::startingAt) ?: scenes
+    }
+
+    private fun baseScenes(draft: OriginDraft): List<OriginScene> {
         val homeId = effectiveHomeworld(draft)
         val homeSlug = homeId.value.removePrefix("system.")
         val homeName = systemLabel(homeId)
@@ -276,7 +282,12 @@ object OriginsEngine {
         val flags = mutableSetOf<String>()
         val biography = mutableListOf<BiographyEntry>()
 
+        var lastYears = 0
         for (scene in scenes) {
+            if (scene.chapter == OriginChapter.COMMISSION && biography.none { it.chapter == QUIET_CHAPTER }) draft.age?.let { age ->
+                quietYears(draft.track, lastYears, age)?.let(biography::add)
+            }
+            lastYears = scene.chronologicalAge
             val choiceId = draft.choices[scene.id]
             val choice = scene.choices.firstOrNull { it.id == choiceId } ?: scene.choices.first()
             choice.skillDeltas.forEach { (skill, delta) ->
@@ -348,7 +359,7 @@ object OriginsEngine {
                 positionId = EntityId("position.militia-officer"),
                 rankId = EntityId("rank.army.officer"),
                 dutyLabel = if ("militia_lead_track" in flags) "Zugführer · Planetares Milizkommando" else "Milizoffizier · Planetare Verteidigung",
-                chronologicalAge = 22 + draft.extraYears(),
+                chronologicalAge = draft.age ?: (22 + draft.extraYears()),
                 biologicalAge = null,
                 isClone = false,
                 mentorId = EntityId("person.militia-lead"),
@@ -372,7 +383,7 @@ object OriginsEngine {
                 positionId = EntityId("position.watch"),
                 rankId = EntityId("rank.navy.ensign"),
                 dutyLabel = if ("navy_tactics_honors" in flags) "Wachoffizier · Taktik · 1. Einsatzverband" else "Wachoffizier · 1. Einsatzverband",
-                chronologicalAge = 22 + draft.extraYears(),
+                chronologicalAge = draft.age ?: (22 + draft.extraYears()),
                 biologicalAge = null,
                 isClone = false,
                 mentorId = EntityId("person.vey"),
@@ -396,8 +407,8 @@ object OriginsEngine {
                 positionId = EntityId("position.gar-officer"),
                 rankId = EntityId("rank.army.officer"),
                 dutyLabel = if ("clone_recon" in flags) "Aufklärungs-Lieutenant · 1. Einsatzlegion" else "Zugführer · 1. Republikanische Einsatzlegion",
-                chronologicalAge = 10,
-                biologicalAge = 20,
+                chronologicalAge = draft.age ?: 10,
+                biologicalAge = (draft.age ?: 10) * 2,
                 isClone = true,
                 mentorId = EntityId("person.gar-general"),
                 mentorTrust = mentorTrust.coerceIn(20, 82),
@@ -420,7 +431,7 @@ object OriginsEngine {
                 positionId = EntityId("position.jedi-padawan"),
                 rankId = EntityId("rank.jedi.padawan"),
                 dutyLabel = if ("jedi_diplomat" in flags) "Padawan · Diplomatischer Dienst" else "Padawan · Jedi-Orden",
-                chronologicalAge = 20 + draft.extraYears(),
+                chronologicalAge = draft.age ?: (20 + draft.extraYears()),
                 biologicalAge = null,
                 isClone = false,
                 mentorId = EntityId("person.jedi-mentor"),
@@ -448,7 +459,7 @@ object OriginsEngine {
                         positionId = EntityId("position.cis-officer"),
                         rankId = EntityId("rank.navy.ensign"),
                         dutyLabel = "Stabsoffizier · Separatistische Sektorflotte",
-                        chronologicalAge = 24 + draft.extraYears(),
+                        chronologicalAge = draft.age ?: (24 + draft.extraYears()),
                         biologicalAge = null,
                         isClone = false,
                         mentorId = EntityId("person.cis-admiral"),
@@ -471,7 +482,7 @@ object OriginsEngine {
                         positionId = EntityId("position.kdy-specialist"),
                         rankId = EntityId("rank.corporate.specialist"),
                         dutyLabel = "Werftkoordinator · Kuat Drive Yards",
-                        chronologicalAge = 23 + draft.extraYears(),
+                        chronologicalAge = draft.age ?: (23 + draft.extraYears()),
                         biologicalAge = null,
                         isClone = false,
                         mentorId = EntityId("person.tal"),
@@ -494,7 +505,7 @@ object OriginsEngine {
                         positionId = EntityId("position.trade-officer"),
                         rankId = EntityId("rank.civil.officer"),
                         dutyLabel = "Korridorreferent · Korridoraufsicht Vulpter",
-                        chronologicalAge = 23 + draft.extraYears(),
+                        chronologicalAge = draft.age ?: (23 + draft.extraYears()),
                         biologicalAge = null,
                         isClone = false,
                         mentorId = EntityId("person.bex"),

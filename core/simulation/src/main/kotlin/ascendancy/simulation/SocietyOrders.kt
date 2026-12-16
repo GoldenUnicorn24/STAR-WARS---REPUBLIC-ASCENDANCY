@@ -38,6 +38,7 @@ sealed interface SocietyOrder : Order {
         override val id: EntityId, override val actor: EntityId, val deputy: EntityId, val fleet: EntityId,
         val kind: RoutineKind, val limit: Resources, val days: Int,
     ) : SocietyOrder
+    data class Post(override val id: EntityId, override val actor: EntityId, val person: EntityId, val posting: ServicePosting) : SocietyOrder
     data class Revoke(override val id: EntityId, override val actor: EntityId, val routine: EntityId) : SocietyOrder
     data class Interact(override val id: EntityId, override val actor: EntityId, val other: EntityId, val interaction: Interaction) : SocietyOrder
 }
@@ -101,6 +102,7 @@ internal class SocietyChange(private val initial: WorldState, private val order:
             is SocietyOrder.Meet -> return EncounterDesk.answer(world, order)
             is SocietyOrder.Commission -> return CommissionBoard.answer(world, order)
             is SocietyOrder.Assign -> return RoutineDesk.assign(world, order)
+            is SocietyOrder.Post -> return PostingDesk.apply(world, order)
             is SocietyOrder.Revoke -> return RoutineDesk.revoke(world, order)
             is SocietyOrder.Travel -> when (val trip = TravelRules.quote(world, actor.id, order.destination)) {
                 is Quote.Blocked -> trip.reason
@@ -246,7 +248,9 @@ internal class SocietyChange(private val initial: WorldState, private val order:
         val position = world.positionsById.getValue(checkNotNull(appointment.positionId))
         val resign = actor.id == candidate.id
         if (!resign && !world.hasAuthority(actor.id, position.organizationId, Permission.APPOINT)) return Rejection.AUTHORITY
-        world = world.copy(appointments = world.appointments - appointment)
+        // A post in someone's command also carries a ship or troops. They are handed back together.
+        world = if (appointment.id.value.startsWith("office.service.")) ServicePosts.release(world, candidate.id)
+            else world.copy(appointments = world.appointments - appointment)
         event(if (resign) EventKind.RESIGNATION else EventKind.DISMISSAL, position.name,
             "${candidate.name} scheidet aus ${position.name} aus", listOf(actor, candidate), position.organizationId)
         return null
@@ -427,6 +431,15 @@ internal class SocietyChange(private val initial: WorldState, private val order:
                 },
             )
             event(EventKind.CONFLICT, "Jedi-Orden", "Der Orden missbilligt die Bindung von ${player.name}.", listOf(player), JointCommand.jediOrder)
+        }
+        val partner = if (player.id == actor.id) other else actor
+        val reports = ServicePosts.current(world, partner.id)?.let { post -> world.responsibilities(player.id).any { duty ->
+            duty.post.kind == PositionKind.LEAD && (duty.post.organizationId == post.organizationId || world.withinOrganization(post.organizationId, duty.post.organizationId)) } } == true
+        if (reports) {
+            world = world.copy(people = world.people.map {
+                if (it.id == player.id) it.copy(condition = it.condition.copy(reputation = (it.condition.reputation - 5).coerceAtLeast(0))) else it
+            })
+            event(EventKind.CONFLICT, "Interessenkonflikt", "Eine Partnerschaft im eigenen Kommando wirft Fragen auf. ${partner.name} behält Amt und Entscheidungen unabhängig davon.", listOf(player))
         }
         if (MilitaryRules.isHostileFaction(world, actor.factionId, other.factionId)) {
             world = world.copy(people = world.people.map {

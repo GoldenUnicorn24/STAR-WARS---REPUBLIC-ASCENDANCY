@@ -762,7 +762,7 @@ object Simulation {
             if (hour % GalacticCalendar.DAY == 0L) {
                 world = WorldScheduler.day(world.copy(dailyNpcCommands = emptySet()))
             }
-            world = EncounterDesk.tick(TravelRules.arrive(world))
+            world = EncounterDesk.tick(PostingDesk.tick(TravelRules.arrive(world)))
             val beforeDuty = world.service.active
             val openBefore = EncounterDesk.open(world)
             world = DutyDesk.tick(world)

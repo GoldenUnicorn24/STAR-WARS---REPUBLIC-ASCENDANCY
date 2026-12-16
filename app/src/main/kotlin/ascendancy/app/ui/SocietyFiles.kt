@@ -1310,7 +1310,7 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
             }
 
             if (canAdmit) {
-                val outsiders = world.people.filter { p -> p.id !in world.unmet && p.factionId == organization.factionId && members.none { it.personId == p.id } }.take(4)
+                val outsiders = world.people.filter { p -> p.id !in world.hidden && p.factionId == organization.factionId && members.none { it.personId == p.id } }.take(4)
                 if (outsiders.isNotEmpty()) {
                     RepublicSectionHeader("Mitglieder aufnehmen", "BEITRITT")
                     outsiders.forEach { candidate ->

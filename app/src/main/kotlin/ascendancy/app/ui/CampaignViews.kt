@@ -1275,11 +1275,11 @@ internal fun Profile(
             PremiumTextField(
                 value = peopleQuery,
                 onValueChange = { peopleQuery = it.take(60) },
-                placeholder = "Personal suchen (${world.people.size - 1 - world.unmet.size})",
+                placeholder = "Personal suchen (${world.people.size - 1 - world.hidden.size})",
                 leadingIcon = Glyphs.Search,
             )
         }
-        val roster = world.people.filter { it.id != person.id && it.id !in world.unmet && (it.name.contains(peopleQuery.trim(), true) || it.duty.contains(peopleQuery.trim(), true)) }
+        val roster = world.people.filter { it.id != person.id && it.id !in world.hidden && (it.name.contains(peopleQuery.trim(), true) || it.duty.contains(peopleQuery.trim(), true)) }
         if (roster.isEmpty()) item { Caption("Keine passenden Personen.") }
         items(roster, key = { it.id.value }) { npc ->
             val allegiance = world.allegianceOf(npc)

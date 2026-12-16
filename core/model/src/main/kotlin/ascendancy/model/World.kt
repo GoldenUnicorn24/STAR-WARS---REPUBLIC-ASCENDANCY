@@ -307,6 +307,7 @@ data class WorldState(
     val portraits: Map<EntityId, CommanderPortrait> = emptyMap(),
     val standingOrders: List<StandingOrder> = emptyList(),
     val tactical: TacticalSession? = null,
+    val wish: PostingWish? = null,
 ) {
     val peopleById by lazy { people.associateBy { it.id } }
     val organizationsById by lazy { organizations.associateBy { it.id } }

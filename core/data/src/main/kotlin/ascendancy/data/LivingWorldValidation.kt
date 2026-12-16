@@ -175,6 +175,7 @@ internal fun validateLivingWorld(world: WorldState) {
     require(world.unmet.none { hidden -> world.relationships.any { it.from == world.playerId && it.to == hidden } }) {
         "Eine unbekannte Person ist bereits als Kontakt geführt."
     }
+    require(world.wish == null || world.wish!!.personId in people && world.wish!!.personId != world.playerId) { "Ungültige Zuteilung." }
     require(world.standingOrders.size <= 64 && world.standingOrders.all {
         it.grantorId in people && it.deputyId in people && it.limit.covers(it.spent) && it.spent.covers(zero) && it.startHour in 0..now
     }) { "Ungültiger Routineauftrag." }

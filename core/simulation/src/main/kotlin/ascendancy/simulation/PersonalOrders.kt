@@ -80,7 +80,8 @@ object TravelRules {
         val day = w.hour / GalacticCalendar.DAY
         for (encounter in w.encounters.filter { it.authored }) {
             val person = w.peopleById[encounter.personId] ?: continue
-            if (person.id == w.playerId || w.travelling(person.id) || w.ships.any { it.commanderId == person.id }) continue
+            if (person.id == w.playerId || w.travelling(person.id) || w.ships.any { it.commanderId == person.id } ||
+                ServicePosts.current(w, person.id) != null || w.wish?.let { it.personId == person.id && it.orderedBy != null } == true) continue
             val random = kotlin.random.Random(w.seed xor day * 31 xor person.id.value.hashCode().toLong())
             if (day % 12 != Math.floorMod(person.name.hashCode(), 12).toLong()) continue
             val post = w.membershipsByPerson[person.id].orEmpty().firstNotNullOfOrNull { w.organizationsById[it.organizationId]?.systemId }
@@ -106,6 +107,7 @@ object EncounterDesk {
     fun opening(w: WorldState, e: Encounter): String {
         val place = w.systemsById[e.systemId]?.name.orEmpty()
         return when (e.kind) {
+            MeetingKind.BRIEFING -> "Bei der ersten Lagebesprechung auf $place bleibt nach der Vorstellung jemand aus deiner Einheit am Kartentisch stehen."
             MeetingKind.ACADEMY -> "Im Dienstgebäude auf $place fragt dich jemand nach dem Weg. Ihr tragt dasselbe Abzeichen."
             MeetingKind.SERVICE -> "Beim Abschluss deines Auftrags auf $place nimmt dich jemand beiseite und stellt eine kluge Frage."
             MeetingKind.ENEMY -> "Nach dem Gefecht über $place öffnet die Gegenseite einen Kanal. Es geht um die Bergung Verletzter."
@@ -130,7 +132,7 @@ object EncounterDesk {
                 EncounterPhase.PLANNED -> {
                     if (w.hour < e.opensHour) continue
                     if (w.hour >= e.closesHour) { w = update(w, e.copy(phase = EncounterPhase.CLOSED)); continue }
-                    if (e.kind != MeetingKind.CHANCE && e.kind != MeetingKind.ACADEMY || !w.together(w.playerId, e.personId)) continue
+                    if (e.kind != MeetingKind.CHANCE && e.kind != MeetingKind.ACADEMY && e.kind != MeetingKind.BRIEFING || !w.together(w.playerId, e.personId)) continue
                     val place = w.player.locationId
                     val shared = w.membershipsByPerson[e.personId].orEmpty().any { m -> CareerRules.membership(w, w.playerId, m.organizationId) != null }
                     if (e.kind == MeetingKind.CHANCE || shared) w = offer(w, e, place, null)
@@ -206,6 +208,9 @@ object EncounterDesk {
         val place = w.systemsById[e.systemId]?.name ?: "eurer ersten Begegnung"
         val text = when (e.kind) {
             MeetingKind.CHILDHOOD -> "${person.name} schreibt dir zum ersten Mal seit der Kindheit auf $place. Die Gesichter von damals sind noch da."
+            MeetingKind.FRIENDS -> "${person.name} fragt, ob du noch an eure Abende vor dem Krieg denkst."
+            MeetingKind.PROFESSIONAL -> "${person.name} kommt auf den gemeinsamen Lehrgang zurück und hat eine fachliche Frage, die keine ist."
+            MeetingKind.BRIEFING -> "${person.name} spricht die erste Besprechung auf $place an. Der Kartentisch steht noch immer schief."
             MeetingKind.EXISTING -> "${person.name} erinnert dich daran, wie ihr euch auf $place ein gemeinsames Ziel gesetzt habt."
             MeetingKind.ENEMY -> "${person.name} meldet sich über einen neutralen Kanal. Seit dem Gefecht über $place geht die Frage nicht weg, wozu es gut war."
             MeetingKind.SERVICE -> "${person.name} kommt auf euren gemeinsamen Auftrag auf $place zurück und bittet um deinen Rat."

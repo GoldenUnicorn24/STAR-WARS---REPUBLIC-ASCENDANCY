@@ -34,80 +34,101 @@ enum class LifePath(
 
 fun OriginDraft.startFile(): OriginOutcome {
     val path = template?.let { id -> LifePath.entries.single { it.key == id } }
-    val result = OriginsEngine.evaluate(path?.draft() ?: this)
+    val result = OriginsEngine.evaluate(path?.draft()?.copy(age = age) ?: this)
     if (path == null) return if (note.isBlank()) result else result.copy(
         biography = result.biography + BiographyEntry("22 VSY", "", "Persönlich", "Eigene Notiz", note.take(400))
     )
-    personalFile(path, result)?.let { return it }
-    if (path.role == StartingRole.OFFICER) return result.copy(
-        biography = result.biography.filterIndexed { i, _ -> i in listOf(0, 2, 4, 5, 7) }
-    )
-    val (position, org, age) = when (path) {
+    val remark = StartAge.remark(this)
+    personalFile(path, result, age, remark)?.let { return it }
+    if (path.role == StartingRole.OFFICER) {
+        val (quiet, scenes) = result.biography.partition { it.chapter == QUIET_CHAPTER }
+        val stations = scenes.filterIndexed { i, _ -> i in listOf(0, 2, 4, 5, 7) }
+        return result.copy(biography = stations.dropLast(1) + quiet + stations.last().let {
+            if (remark == null) it else it.copy(summary = "${it.summary} $remark")
+        })
+    }
+    val (position, org, nominal) = when (path) {
         LifePath.COMMANDER -> Triple("first", "first", 36)
         LifePath.SECTOR -> Triple("sector", "sector-command", 46)
         else -> Triple("supreme", "high-command", 53)
     }
-    val stations = listOf(
+    val age = this.age ?: nominal
+    val stations = listOfNotNull(
         18 to "Aufnahme an der Akademie von Anaxes. Ilyra Vey begleitet die erste Navigationsprüfung.",
-        22 to "Wachdienst über Kuat. Eine falsche Transitmeldung zwingt die Brücke zum Abbruch.",
-        27 to "Nach der Aufarbeitung des Vorfalls übernimmt die ehemalige Wache die Ausbildung neuer Crews.",
-        32 to "Die Leitung einer Evakuierung im Kernkorridor bringt eine Empfehlung für den Führungsstab.",
-        age to path.title,
+        StartAge.station(22, nominal, age, training = true) to "Wachdienst über Kuat. Eine falsche Transitmeldung zwingt die Brücke zum Abbruch.",
+        // A short career has no room for years as an instructor.
+        if (age < 28) null else StartAge.station(27, nominal, age) to "Nach der Aufarbeitung des Vorfalls übernimmt die ehemalige Wache die Ausbildung neuer Crews.",
+        StartAge.station(32, nominal, age) to "Die Leitung einer Evakuierung im Kernkorridor bringt eine Empfehlung für den Führungsstab.",
+        age to listOfNotNull(path.title, remark).joinToString(". "),
     )
     return result.copy(
         chronologicalAge = age, dutyLabel = path.title, positionId = EntityId("position.$position"),
         organizationId = EntityId("org.$org"), startSystemId = EntityId(path.home),
-        rankId = EntityId(if (age == 36) "rank.navy.captain" else "rank.navy.admiral"),
+        rankId = EntityId(if (path == LifePath.COMMANDER) "rank.navy.captain" else "rank.navy.admiral"),
         skills = result.skills.improve(Skill.LEADERSHIP, 12).let {
             it.copy(scores = it.scores + (Skill.LEADERSHIP to it[Skill.LEADERSHIP].coerceIn(58,82)))
         },
-        condition = result.condition.copy(experience = 55, reputation = 35),
+        condition = result.condition.copy(experience = served(55, age), reputation = 35),
         biography = stations.map { (years, line) ->
             BiographyEntry("${22 + age - years} VSY", "$years Jahre", "Marine", path.title, line)
         },
     )
 }
 
+/** Experience is time served. A young officer brings less of it, an old one no extra. */
+private fun served(usual: Int, age: Int) = minOf(usual, 30 + (age - 18).coerceAtLeast(0) * 2)
+
+private data class Station(val years: Int, val title: String, val text: String, val training: Boolean = false)
+
 /** Prepared lives that do not end in one of the five officer careers. */
-private fun personalFile(path: LifePath, result: OriginOutcome): OriginOutcome? {
-    fun life(age: Int, chapter: String, vararg stations: Triple<Int, String, String>) = stations.map { (years, title, text) ->
-        BiographyEntry("${22 + age - years} VSY", "$years Jahre", chapter, title, text)
+private fun personalFile(path: LifePath, result: OriginOutcome, chosen: Int?, remark: String?): OriginOutcome? {
+    fun life(nominal: Int, age: Int, chapter: String, stations: List<Station>) = stations.mapIndexed { index, it ->
+        val years = if (result.isClone) minOf(it.years, age).let { y -> if (index == stations.lastIndex) age else y }
+            else StartAge.station(it.years, nominal, age, it.training)
+        BiographyEntry("${22 + age - years} VSY", "$years Jahre", chapter, it.title,
+            if (index == stations.lastIndex && remark != null) "${it.text} $remark" else it.text)
     }
     return when (path) {
-        LifePath.JEDI_GENERAL -> result.copy(
-            chronologicalAge = 34, dutyLabel = "Jedi-Ritter · General der Republik",
-            positionId = JointCommand.knight, rankId = EntityId("rank.jedi.knight"), startSystemId = EntityId("system.kuat"),
-            skills = result.skills.copy(scores = result.skills.scores + mapOf(
-                Skill.LEADERSHIP to 62, Skill.STRATEGY to 58, Skill.TACTICS to 60, Skill.DISCIPLINE to 64, Skill.DIPLOMACY to 56, Skill.COMBAT to 60)),
-            condition = result.condition.copy(experience = 58, reputation = 32),
-            biography = life(34, "Jedi-Orden",
-                Triple(4, "Aufnahme in den Tempel", "Der Orden erkennt die Machtbegabung. Die Kindheit gehört dem Tempel auf Coruscant."),
-                Triple(13, "Padawan von Talia Orin", "Erste Reisen mit der Meisterin. Auf Naboo endet ein Schlichtungsversuch ohne Ergebnis."),
-                Triple(24, "Ritterprüfung", "Der Rat erkennt die Prüfungen an. Es folgen eigene Aufträge im Mittleren Rand."),
-                Triple(31, "Evakuierung von Bothawui", "Gemeinsam mit Oren Dar bringt der Ritter zwei Frachter durch eine Blockade."),
-                Triple(34, "Ernennung zum General", "Nach der Schlacht von Geonosis überträgt das Sektorkommando dem Ritter das Gemeinsame Einsatzkommando bei Kuat."),
-            ),
-        )
+        LifePath.JEDI_GENERAL -> {
+            val age = chosen ?: 34
+            result.copy(
+                chronologicalAge = age, dutyLabel = "Jedi-Ritter · General der Republik",
+                positionId = JointCommand.knight, rankId = EntityId("rank.jedi.knight"), startSystemId = EntityId("system.kuat"),
+                skills = result.skills.copy(scores = result.skills.scores + mapOf(
+                    Skill.LEADERSHIP to 62, Skill.STRATEGY to 58, Skill.TACTICS to 60, Skill.DISCIPLINE to 64, Skill.DIPLOMACY to 56, Skill.COMBAT to 60)),
+                condition = result.condition.copy(experience = served(58, age), reputation = 32),
+                biography = life(34, age, "Jedi-Orden", listOf(
+                    Station(4, "Aufnahme in den Tempel", "Der Orden erkennt die Machtbegabung. Die Kindheit gehört dem Tempel auf Coruscant."),
+                    Station(13, "Padawan von Talia Orin", "Erste Reisen mit der Meisterin. Auf Naboo endet ein Schlichtungsversuch ohne Ergebnis."),
+                    Station(24, "Ritterprüfung", "Der Rat erkennt die Prüfungen an. Es folgen eigene Aufträge im Mittleren Rand.", training = true),
+                    Station(31, "Evakuierung von Bothawui", "Gemeinsam mit Oren Dar bringt der Ritter zwei Frachter durch eine Blockade."),
+                    Station(34, "Ernennung zum General", "Nach der Schlacht von Geonosis überträgt das Sektorkommando dem Ritter das Gemeinsame Einsatzkommando bei Kuat."),
+                )),
+            )
+        }
         LifePath.TROOPER -> result.copy(
             dutyLabel = "Klonsoldat · 1. Einsatzlegion", positionId = EntityId("position.gar-trooper"),
             rankId = EntityId("rank.enlisted.trooper"),
-            biography = life(10, "Kamino",
-                Triple(0, "Produktionsreihe Kamino", "Beschleunigte Reifung. Die Nummer kommt vor dem Namen."),
-                Triple(4, "Erste Formationsübung", "Der Trupp besteht die Übung erst im dritten Anlauf und gemeinsam."),
-                Triple(8, "Waffenausbildung", "Solide Ergebnisse, keine Auswahl für die Offizierslinie."),
-                Triple(10, "Dienstantritt", "Zuweisung als Soldat zur 1. Republikanischen Einsatzlegion. Kein eigenes Kommando."),
-            ),
+            biography = life(10, result.chronologicalAge, "Kamino", listOf(
+                Station(0, "Produktionsreihe Kamino", "Beschleunigte Reifung. Die Nummer kommt vor dem Namen."),
+                Station(4, "Erste Formationsübung", "Der Trupp besteht die Übung erst im dritten Anlauf und gemeinsam."),
+                Station(8, "Waffenausbildung", "Solide Ergebnisse, keine Auswahl für die Offizierslinie."),
+                Station(10, "Dienstantritt", "Zuweisung als Soldat zur 1. Republikanischen Einsatzlegion. Kein eigenes Kommando."),
+            )),
         )
-        LifePath.CITIZEN -> result.copy(
-            chronologicalAge = 24, dutyLabel = "Hafenarbeit · Corellia", positionId = EntityId("position.harbor-hand"),
-            organizationId = JointCommand.harbor, rankId = EntityId("rank.work.hand"), mentorId = JointCommand.harborMaster,
-            biography = life(24, "Zivil",
-                Triple(7, "Wohnblock am Frachthafen", "Nachts starten die Frachter, morgens wartet die Schule."),
-                Triple(16, "Erste Schicht", "Ein Ferienjob im Lager wird zur festen Stelle."),
-                Triple(21, "Der Unfall an Rampe neun", "Eine gelöste Ladung verletzt zwei Kollegen. Seitdem prüft die Schicht jede Klammer doppelt."),
-                Triple(24, "Krieg im Außenring", "Die Rekrutierer stehen am Tor. Der eigene Platz bleibt vorerst im Hafen."),
-            ),
-        )
+        LifePath.CITIZEN -> {
+            val age = chosen ?: 24
+            result.copy(
+                chronologicalAge = age, dutyLabel = "Hafenarbeit · Corellia", positionId = EntityId("position.harbor-hand"),
+                organizationId = JointCommand.harbor, rankId = EntityId("rank.work.hand"), mentorId = JointCommand.harborMaster,
+                biography = life(24, age, "Zivil", listOf(
+                    Station(7, "Wohnblock am Frachthafen", "Nachts starten die Frachter, morgens wartet die Schule."),
+                    Station(16, "Erste Schicht", "Ein Ferienjob im Lager wird zur festen Stelle."),
+                    Station(21, "Der Unfall an Rampe neun", "Eine gelöste Ladung verletzt zwei Kollegen. Seitdem prüft die Schicht jede Klammer doppelt."),
+                    Station(24, "Krieg im Außenring", "Die Rekrutierer stehen am Tor. Der eigene Platz bleibt vorerst im Hafen."),
+                )),
+            )
+        }
         else -> null
     }
 }
@@ -209,4 +230,4 @@ internal fun OriginDraft.extendedScenes(): List<OriginScene> {
 
 private fun OriginDraft.choicesOfTrialFailed() = choices["v2.trial.${destination()}"] == "act"
 
-internal fun OriginDraft.extraYears() = if (catalog == 2 && !track.isClone) practice.coerceIn(0, 4) else 0
+internal fun OriginDraft.extraYears() = if (age == null && catalog == 2 && !track.isClone) practice.coerceIn(0, 4) else 0
