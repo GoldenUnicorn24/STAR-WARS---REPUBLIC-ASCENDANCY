@@ -136,7 +136,8 @@ internal fun DetailContent(
                 DetailKind.GROUND_OP -> if (subject != null) GroundOpFile(world, subject, model, open) else Missing()
             }
             InlineNotice(model)
-            Spacer(Modifier.height(12.dp))
+            // Room below, so that the last button can be moved clear of a notice.
+            Spacer(Modifier.height(64.dp))
         }
     }
 }

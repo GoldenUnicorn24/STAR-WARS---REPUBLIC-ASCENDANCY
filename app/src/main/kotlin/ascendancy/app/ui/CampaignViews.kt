@@ -454,6 +454,13 @@ internal fun Profile(
             }
         }
         item(key = "offices") { Column { ResponsibilityPanel(world, open) } }
+        if (reviews.isEmpty()) item(key = "career_none") {
+            Column(Modifier.testTag("career_next")) {
+                OsSection("Nächster Schritt")
+                Caption("In deinen Ämtern gibt es zurzeit keine höhere Stelle, auf die du befördert werden kannst. Andere Posten stehen im Organisationsverzeichnis.")
+                FileLink("Offene Stellen", "${world.positions.count { it.id !in world.appointmentsByPosition }} Dienstposten sind frei", Glyphs.AccountTree) { open(Detail(DetailKind.ORGANIZATIONS)) }
+            }
+        }
         reviews.forEach { review ->
             item(key = "career_${review.position.id.value}") {
                 val needs = ascendancy.simulation.ServiceReview.needs(world, review)

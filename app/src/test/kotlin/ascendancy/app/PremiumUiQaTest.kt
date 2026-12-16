@@ -415,6 +415,9 @@ class PremiumUiQaTest {
             }
             settle()
         }
+        // The notice about the new ship would cover the lower edge for a moment.
+        compose.mainClock.advanceTimeBy(5_000)
+        settle()
         openFleet(ship.fleetId.value)
         clickTag("reform")
         tap("Transfer")

@@ -79,7 +79,7 @@ class TacticalFlowTest {
             .format(seconds, frames.size / seconds, gaps.getOrElse(gaps.size * 95 / 100) { 0.0 }))
         assertTrue(session.units.filter { it.commanded && !it.squadron }.any { it.x > 3_000 })
         assertEquals("the battle does not turn the phone", orientation, compose.activity.resources.configuration.orientation)
-        tag("battle_all").performClick()
+        // The group is still selected from the first order.
         tag("battle_retreat").performClick()
         tag("battle_confirm").performClick()
         compose.waitUntil(10_000) { vm.battle.value!!.units.any { it.order == TacticalOrderKind.RETREAT } }

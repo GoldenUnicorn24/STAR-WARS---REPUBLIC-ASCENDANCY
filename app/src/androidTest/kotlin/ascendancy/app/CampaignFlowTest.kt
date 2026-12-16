@@ -73,7 +73,7 @@ class CampaignFlowTest {
         waitFor("Werftplatz frei")
         capture("07-werft")
         tap("Arquitens")
-        tag("confirm_build").performScrollTo().performClick()
+        tap("Bauauftrag verbindlich erteilen")
         waitFor("Fertigung läuft")
         back()
 
