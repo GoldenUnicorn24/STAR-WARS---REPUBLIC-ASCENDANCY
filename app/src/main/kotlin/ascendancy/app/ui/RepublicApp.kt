@@ -62,6 +62,8 @@ internal data class Detail(
     val target: EntityId? = null,
 ) {
     val canBookmark get() = kind in recordKinds
+    /** The file itself, whatever page of it was opened. Bookmarks and history use this. */
+    val record get() = if (kind == DetailKind.PERSON) copy(auxiliary = null).key else key
     val key get() = listOf(kind.name, id?.value.orEmpty(), auxiliary?.value.orEmpty(), target?.value.orEmpty()).joinToString(":")
 
     companion object {
@@ -111,7 +113,7 @@ fun RepublicApp(model: CampaignViewModel) {
     fun open(value: Detail) {
         if (detailStack.lastOrNull() != value.key) detailStack = detailStack + value.key
         if (value.canBookmark) {
-            model.visit(value.key)
+            model.visit(value.record)
         }
         if (value.kind == DetailKind.REPORT && value.id != null) {
             model.markDispatchRead(value.id)

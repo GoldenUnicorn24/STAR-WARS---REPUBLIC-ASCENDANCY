@@ -110,7 +110,7 @@ internal fun MainMenu(
         val backdropModifier = if (wide) {
             Modifier.fillMaxSize()
         } else {
-            Modifier.fillMaxWidth().fillMaxHeight(0.66f)
+            Modifier.fillMaxWidth().fillMaxHeight(0.78f)
         }
         Box(backdropModifier.clip(RoundedCornerShape(0.dp))) {
             Artwork(
@@ -159,222 +159,32 @@ internal fun MainMenu(
             val contentWidth = if (wide) 476.dp else 540.dp
             Column(
                 modifier = Modifier
-                    .fillMaxHeight()
                     .widthIn(max = contentWidth)
                     .verticalScroll(scrollState)
-                    .padding(horizontal = if (wide) 36.dp else 20.dp, vertical = 14.dp),
+                    .heightIn(min = screenHeight)
+                    .padding(horizontal = if (wide) 36.dp else 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                // Top Galactic Republic 8-spoke crest bar
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .clip(Republic.Pill)
-                            .background(Republic.Oled.copy(alpha = 0.72f))
-                            .border(0.75.dp, Republic.Line.copy(alpha = 0.72f), Republic.Pill)
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    ) {
-                        FactionEmblem(Allegiance.REPUBLIC, size = 16, showMedallion = false)
-                        Text(
-                            "22 VSY · GALAKTISCHE REPUBLIK",
-                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
-                            color = Republic.Paper,
-                        )
-                    }
-                    if (!wide) {
-                        PremiumIconButton(
-                            icon = Glyphs.Tune,
-                            contentDescription = "Einstellungen",
-                            onClick = onSettings,
-                            size = 42.dp,
-                        )
-                    }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    PremiumIconButton(Glyphs.Tune, "Einstellungen", onSettings)
                 }
-
-                // Vertical breathing room over orbital artwork in portrait
-                if (!wide) {
-                    Spacer(Modifier.height(minOf(200.dp, screenHeight * 0.25f)))
-                } else {
-                    Spacer(Modifier.height(18.dp))
-                }
-
-                // Sculpted Star Wars · Republic Ascendancy Wordmark + Command Deck
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            "STAR WARS",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                letterSpacing = 4.6.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                            color = Republic.Muted,
-                        )
-                        Text(
-                            "REPUBLIC",
-                            style = MaterialTheme.typography.displayLarge.copy(
-                                fontSize = if (wide) 46.sp else 44.sp,
-                                lineHeight = if (wide) 48.sp else 46.sp,
-                                fontWeight = FontWeight.Light,
-                                letterSpacing = 2.8.sp,
-                            ),
-                            color = Republic.Paper,
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Box(
-                                Modifier
-                                    .width(28.dp)
-                                    .height(2.5.dp)
-                                    .background(Republic.Crimson, Republic.Pill),
-                            )
-                            Text(
-                                "ASCENDANCY",
-                                style = MaterialTheme.typography.displayMedium.copy(
-                                    fontSize = if (wide) 32.sp else 30.sp,
-                                    lineHeight = if (wide) 36.sp else 34.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.6.sp,
-                                ),
-                                color = Republic.Blue,
-                            )
-                        }
-                    }
-
-                    Text(
-                        "Übernimm das strategische Kommando im Kern der Galaxis.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Republic.Muted,
-                    )
-
+                    Wordmark(wide)
                     if (snapshot != null) {
-                        val playerRank = snapshot.primaryRank(snapshot.playerId)
-                        val playerMembership = snapshot.primaryMembership(snapshot.playerId)
-                        val playerAllegiance = snapshot.allegianceOf(snapshot.player)
-                        // AAA Active Campaign Preview Card
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = Republic.Corner,
-                            color = Republic.Base.copy(alpha = 0.92f),
-
-                        ) {
-                            Column(
-                                Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    PersonPortrait(snapshot, snapshot.player.id, 52)
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        ) {
-                                            Eyebrow("AKTIVE KAMPAGNE", Republic.Mint)
-                                            FactionEmblem(playerAllegiance, size = 14, showMedallion = false)
-                                        }
-                                        Text(
-                                            snapshot.player.name,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = Republic.Paper,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        if (playerRank != null) {
-                                            RankPlaque(
-                                                level = playerRank.level,
-                                                trackColor = trackAccent(playerRank.track),
-                                                rankLabel = playerRank.name,
-                                                compact = true,
-                                            )
-                                        }
-                                    }
-                                }
-                                Row(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clip(Republic.SmallCorner)
-                                        .background(Republic.Oled.copy(alpha = 0.58f))
-                                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(galacticDate(snapshot.hour), style = MaterialTheme.typography.labelMedium, color = Republic.Paper)
-                                    Text(
-                                        "${snapshot.ships.size} Schiffe · ${number(snapshot.account.balance.credits)} Cr",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Republic.Muted,
-                                    )
-                                }
-                                PremiumPrimaryButton(
-                                    label = "Fortsetzen",
-                                    onClick = onContinue,
-                                    modifier = Modifier.fillMaxWidth().testTag("continue_campaign"),
-                                    icon = Icons.AutoMirrored.Outlined.ArrowForward,
-                                    enabled = !loading,
-                                )
-                            }
-                        }
-
-
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            PremiumSecondaryButton(
-                                label = "Neues Spiel",
-                                onClick = onNew,
-                                modifier = Modifier.weight(0.95f).testTag("new_campaign"),
-                                enabled = !loading,
-                            )
-                            PremiumSecondaryButton(
-                                label = "Speicherstände",
-                                onClick = onSlots,
-                                modifier = Modifier.weight(1.15f),
-                                icon = if (wide) Glyphs.Folder else null,
-                                enabled = !loading,
-                            )
-                            if (wide) {
-                                PremiumIconButton(
-                                    icon = Glyphs.Tune,
-                                    contentDescription = "Einstellungen",
-                                    onClick = onSettings,
-                                    size = 48.dp,
-                                )
-                            }
-                        }
-                    } else {
+                        LastCampaign(snapshot)
                         PremiumPrimaryButton(
-                            label = "Neues Spiel",
-                            onClick = onNew,
-                            modifier = Modifier.fillMaxWidth().testTag("new_campaign"),
+                            label = "Fortsetzen",
+                            onClick = onContinue,
+                            modifier = Modifier.fillMaxWidth().testTag("continue_campaign"),
                             icon = Icons.AutoMirrored.Outlined.ArrowForward,
                             enabled = !loading,
                         )
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            PremiumSecondaryButton(
-                                label = "Speicherstände",
-                                onClick = onSlots,
-                                modifier = Modifier.weight(1f),
-                                icon = Glyphs.Folder,
-                                enabled = !loading,
-                            )
-                            if (wide) {
-                                PremiumSecondaryButton(
-                                    label = "Einstellungen",
-                                    onClick = onSettings,
-                                    modifier = Modifier.weight(1f),
-                                    icon = Glyphs.Tune,
-                                )
-                            }
-                        }
+                    }
+                    val start = Modifier.testTag("new_campaign")
+                    if (snapshot == null) PremiumPrimaryButton("Neues Spiel", onNew, start.fillMaxWidth(), Icons.AutoMirrored.Outlined.ArrowForward, !loading)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (snapshot != null) PremiumSecondaryButton("Neues Spiel", onNew, start.weight(1f), enabled = !loading)
+                        PremiumSecondaryButton("Speicherstände", onSlots, Modifier.weight(1f), enabled = !loading)
                     }
 
                     if (loading) {
@@ -388,21 +198,29 @@ internal fun MainMenu(
                         }
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Eyebrow("V${BuildConfig.VERSION_NAME} · REPUBLICOS 5.0 · PILOT", Republic.Subtle)
-                        Text(
-                            "OFFLINE · LOKAL",
-                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
-                            color = Republic.Subtle,
-                        )
-                    }
+                    Text("Version ${BuildConfig.VERSION_NAME} · RepublicOS 6 · ohne Internet spielbar", style = MaterialTheme.typography.labelMedium, color = Republic.Subtle)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Wordmark(wide: Boolean) = Column(Modifier.semantics(mergeDescendants = true) { contentDescription = "Star Wars, Republic Ascendancy" }) {
+    Text("STAR WARS", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 4.6.sp), color = Republic.Muted)
+    Text("REPUBLIC", style = MaterialTheme.typography.displayLarge.copy(fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Light, letterSpacing = 2.8.sp), color = Republic.Paper)
+    Text("ASCENDANCY", style = MaterialTheme.typography.displayMedium.copy(fontSize = if (wide) 32.sp else 31.sp, lineHeight = 35.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp), color = Republic.Blue)
+}
+
+/** The save that "Fortsetzen" opens: person, rank, place and date. Nothing else belongs here. */
+@Composable
+private fun LastCampaign(world: WorldState) = Row(Modifier.fillMaxWidth().testTag("last_campaign"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    PersonPortrait(world, world.playerId, 52)
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(world.player.name, style = MaterialTheme.typography.titleLarge, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(listOfNotNull(world.primaryRank(world.playerId)?.name ?: world.player.duty, if (world.travelling(world.playerId)) "auf Reisen" else world.system(world.player.locationId).name).joinToString(" · "),
+            style = MaterialTheme.typography.bodyMedium, color = Republic.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(galacticDate(world.hour), style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
     }
 }
 

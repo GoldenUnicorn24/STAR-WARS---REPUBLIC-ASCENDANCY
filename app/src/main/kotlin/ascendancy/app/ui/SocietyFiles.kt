@@ -32,8 +32,8 @@ import ascendancy.simulation.SocietyOrder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun CharacterFile(world: WorldState, person: Person, model: CampaignViewModel, open: (Detail) -> Unit) {
-    var tab by rememberSaveable(person.id.value) { mutableStateOf("Übersicht") }
+internal fun CharacterFile(world: WorldState, person: Person, model: CampaignViewModel, open: (Detail) -> Unit, part: EntityId? = null) {
+    var tab by rememberSaveable(person.id.value) { mutableStateOf(when (part?.value) { "tab.skills" -> "Fähigkeiten"; "tab.career" -> "Laufbahn"; "tab.bonds" -> "Beziehungen"; else -> "Übersicht" }) }
     var compareWithPlayer by rememberSaveable(person.id.value) { mutableStateOf(false) }
     var showInteractionSheet by remember { mutableStateOf(false) }
     var selectedSkill by rememberSaveable(person.id.value) { mutableStateOf(Skill.LEADERSHIP) }

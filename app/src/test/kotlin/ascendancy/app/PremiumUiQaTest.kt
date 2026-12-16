@@ -78,7 +78,7 @@ class PremiumUiQaTest {
         waitFor("Bereit für den Einsatz")
         checkColor(blue)
         nav("PROFILE")
-        waitFor("Dienstakte")
+        waitFor("Dein Amt")
         checkColor(blue)
         select(green)
         compose.runOnIdle { vm.discardPortraitCrop() }
@@ -107,7 +107,7 @@ class PremiumUiQaTest {
         pressBackButton()
         pressBackButton()
         nav("TODAY")
-        scrollListAndTap("Einsatzverband öffnen")
+        openFirstFleet()
         waitFor("Stationiert")
         checkColor(green)
         scrollDetailAndTap("RS Vigilanz")
@@ -179,7 +179,7 @@ class PremiumUiQaTest {
 
         // Galaxy Map 4.0 + Fullscreen + System Dossier
         nav("GALAXY")
-        waitFor("71 Systeme · Hyperraumkorridore")
+        waitFor("71 Systeme")
         capture("04-galaxis")
         tag("open_full_map").performClick()
         waitForTag("exit_full_map")
@@ -209,7 +209,7 @@ class PremiumUiQaTest {
 
         // Fleet & Ship 4.0 (incl. V0.3-ready ShipSystemsReadinessPanel)
         nav("TODAY")
-        scrollListAndTap("Einsatzverband öffnen")
+        openFirstFleet()
         waitFor("Stationiert")
         capture("05-flotte")
 
@@ -258,7 +258,7 @@ class PremiumUiQaTest {
         tag("speed_0").performClick()
 
         nav("PROFILE")
-        waitFor("Dienstakte")
+        waitFor("Dein Amt")
         capture("10-profil")
         tag("campaign_list").performScrollToNode(hasTestTag("profile_file"))
         tag("profile_file").assertIsDisplayed().performClick()
@@ -312,7 +312,7 @@ class PremiumUiQaTest {
         capture("12-heute-querformat")
 
         nav("GALAXY")
-        waitFor("71 Systeme · Hyperraumkorridore")
+        waitFor("71 Systeme")
         capture("13-galaxis-querformat")
         tag("open_full_map").performClick()
         tag("map_search_toggle").performClick()
@@ -388,7 +388,7 @@ class PremiumUiQaTest {
             tag(id).performScrollTo().performClick()
             settle()
         }
-        scrollListAndTap("Einsatzverband öffnen")
+        openFirstFleet()
         clickTag("reform")
         compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("formation_name"))).performTextInput("Aurora")
         captureSheet("33-flottille")
@@ -636,7 +636,7 @@ class PremiumUiQaTest {
         waitForArtLoaded()
 
         // 1. Fleet + Strategic Mission Sheet with live CombatForecast uncertainty range
-        scrollListAndTap("Einsatzverband öffnen")
+        openFirstFleet()
         waitFor("Stationiert")
         capture("v031-01-flotte-412dp")
         tag("strategic_mission").performScrollTo().performClick()
@@ -783,6 +783,12 @@ class PremiumUiQaTest {
         tap("Truppen")
         waitFor("1. Landungsregiment")
         captureV032("v032-11-bodenkraefte")
+    }
+
+    private fun openFirstFleet() {
+        tag("campaign_list").performScrollToNode(hasTestTag("fleet_card_fleet.first"))
+        tag("fleet_card_fleet.first").performScrollTo().performClick()
+        compose.waitForIdle()
     }
 
     private fun captureV032(name: String) {

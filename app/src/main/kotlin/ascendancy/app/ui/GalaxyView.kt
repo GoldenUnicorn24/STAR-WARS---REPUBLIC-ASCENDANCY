@@ -50,10 +50,22 @@ import ascendancy.app.art.Artwork
 import ascendancy.app.art.hasArtwork
 import ascendancy.designsystem.*
 import ascendancy.model.*
+import ascendancy.simulation.Quote
+import ascendancy.simulation.Rejection
+import ascendancy.simulation.Rules
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+
+/** Zoom and position of the map. It belongs to the area, not to the canvas, so list, full screen and files do not reset it. */
+internal class MapPlace(zoom: Float = 1f, x: Float = 0f, y: Float = 0f) {
+    var zoom by mutableFloatStateOf(zoom)
+    var x by mutableFloatStateOf(x)
+    var y by mutableFloatStateOf(y)
+
+    companion object { val Saver = androidx.compose.runtime.saveable.listSaver<MapPlace, Float>(save = { listOf(it.zoom, it.x, it.y) }, restore = { MapPlace(it[0], it[1], it[2]) }) }
+}
 
 @Composable
 internal fun Galaxy(
@@ -74,6 +86,7 @@ internal fun Galaxy(
     var showRoutes by rememberSaveable { mutableStateOf(true) }
     var showSectors by rememberSaveable { mutableStateOf(true) }
     var previewSystemId by rememberSaveable { mutableStateOf<String?>(null) }
+    val place = rememberSaveable(saver = MapPlace.Saver) { MapPlace() }
 
     val visible = remember(world.systems, world.factions, filter) {
         world.systems.filter { filter == "Alle" || allegianceLabel(world.allegiance(it)) == filter }
@@ -114,75 +127,50 @@ internal fun Galaxy(
         }
     }
 
-    if (fullScreen) {
-        // Galaxy Map 3.0 Fullscreen: Single razor-compact top bar + maximized map viewport!
+    if (fullScreen || !wide) {
+        // One work area. Full screen only takes away the bars around it, so nothing has to be learned twice.
         Column(Modifier.fillMaxSize().background(Republic.Oled)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Republic.Oled)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 CompactIconPill(
-                    icon = Glyphs.FullscreenExit,
-                    contentDescription = "Vollbild verlassen",
-                    label = if (wide) "Beenden" else null,
-                    onClick = {
-                        previewSystemId = null
-                        toggleFullMap()
-                    },
-                    modifier = Modifier.testTag("exit_full_map"),
+                    icon = if (fullScreen) Glyphs.FullscreenExit else Glyphs.Fullscreen,
+                    contentDescription = if (fullScreen) "Vollbild verlassen" else "Vollbildkarte",
+                    label = null,
+                    onClick = toggleFullMap,
+                    modifier = Modifier.testTag(if (fullScreen) "exit_full_map" else "open_full_map"),
                 )
                 CompactIconPill(
-                    icon = Glyphs.Search,
-                    contentDescription = "Systeme suchen",
-                    label = if (showDirectory && selected == null) "Karte" else "Suchen",
+                    icon = if (showDirectory && selected == null) Glyphs.Public else Glyphs.Search,
+                    contentDescription = if (showDirectory && selected == null) "Karte zeigen" else "Systeme suchen",
+                    label = if (showDirectory && selected == null) "Karte" else "Liste",
                     active = showDirectory && selected == null,
                     onClick = {
                         previewSystemId = null
-                        if (selected != null) {
-                            closeSelection()
-                            showDirectory = true
-                        } else {
-                            showDirectory = !showDirectory
-                        }
+                        if (selected != null) { closeSelection(); showDirectory = true } else showDirectory = !showDirectory
                     },
                     modifier = Modifier.testTag("map_search_toggle"),
                 )
                 CompactIconPill(
-                    icon = Glyphs.Filter,
-                    contentDescription = "Kartenfilter",
-                    label = if (filter != "Alle") filter else if (wide) "Filter" else null,
+                    icon = Glyphs.Layers,
+                    contentDescription = "Filter, Ebenen und Legende",
+                    label = if (filter != "Alle") filter else "Ebenen",
                     active = showFilters || filter != "Alle",
                     onClick = { showFilters = !showFilters },
                     modifier = Modifier.testTag("map_filter_toggle"),
                 )
                 Spacer(Modifier.weight(1f))
-                ClockPill(model.speed, openClock)
+                if (fullScreen) ClockPill(model.speed, openClock)
+                else Text("${visible.size} Systeme", style = MaterialTheme.typography.labelMedium, color = Republic.Muted, maxLines = 1)
             }
-
             AnimatedVisibility(showFilters) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(Republic.Base)
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    ScrollableTabs(
-                        options = listOf("Alle", "Republik", "Separatisten", "Neutral"),
-                        selected = filter,
-                        onSelect = model::filterGalaxy,
-                    )
+                Column(Modifier.fillMaxWidth().background(Republic.Base).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ScrollableTabs(listOf("Alle", "Republik", "Separatisten", "Neutral"), filter, model::filterGalaxy)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         MapToggleChip("Routen", showRoutes) { showRoutes = !showRoutes }
                         MapToggleChip("Regionen", showSectors) { showSectors = !showSectors }
                     }
+                    GalaxyLegend()
                 }
             }
-
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
                 val sideBySide = wide && maxWidth >= 610.dp && selected == null && showDirectory
                 if (sideBySide) {
@@ -190,59 +178,30 @@ internal fun Galaxy(
                         StarChartMap(
                             world = world,
                             visible = visible,
-                            selected = selected ?: previewSystem?.id,
+                            selected = previewSystem?.id,
                             showRoutes = showRoutes,
                             showSectors = showSectors,
-                            fullScreen = true,
-                            onToggleRoutes = { showRoutes = !showRoutes },
-                            onToggleSectors = { showSectors = !showSectors },
+                            place = place,
                             modifier = Modifier.weight(1.7f).fillMaxHeight(),
                             openSystem = { open(Detail(DetailKind.SYSTEM, it)) },
                             openFleet = { open(Detail(DetailKind.FLEET, it)) },
                         )
                         directory(Modifier.weight(1f).fillMaxHeight())
                     }
-                } else if (showDirectory && selected == null) {
-                    directory(Modifier.fillMaxSize())
-                } else {
-                    Box(Modifier.fillMaxSize()) {
-                        StarChartMap(
-                            world = world,
-                            visible = visible,
-                            selected = selected ?: previewSystem?.id,
-                            showRoutes = showRoutes,
-                            showSectors = showSectors,
-                            fullScreen = true,
-                            onToggleRoutes = { showRoutes = !showRoutes },
-                            onToggleSectors = { showSectors = !showSectors },
-                            modifier = Modifier.fillMaxSize(),
-                            openSystem = { sysId ->
-                                if (wide) {
-                                    open(Detail(DetailKind.SYSTEM, sysId))
-                                } else {
-                                    previewSystemId = sysId.value
-                                }
-                            },
-                            openFleet = { open(Detail(DetailKind.FLEET, it)) },
-                        )
-
-                        // Compact floating preview sheet on portrait fullscreen system tap
-                        if (!wide && previewSystem != null) {
-                            SystemPreviewOverlay(
-                                world = world,
-                                system = previewSystem,
-                                onOpenDossier = {
-                                    val id = previewSystem.id
-                                    previewSystemId = null
-                                    open(Detail(DetailKind.SYSTEM, id))
-                                },
-                                onDismiss = { previewSystemId = null },
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(10.dp),
-                            )
-                        }
-                    }
+                } else if (showDirectory && selected == null) directory(Modifier.fillMaxSize())
+                else {
+                    StarChartMap(
+                        world = world,
+                        visible = visible,
+                        selected = selected ?: previewSystem?.id,
+                        showRoutes = showRoutes,
+                        showSectors = showSectors,
+                        place = place,
+                        modifier = Modifier.fillMaxSize(),
+                        openSystem = { id -> if (wide) open(Detail(DetailKind.SYSTEM, id)) else previewSystemId = id.value },
+                        openFleet = { open(Detail(DetailKind.FLEET, it)) },
+                    )
+                    if (!wide && previewSystem != null) SystemPreviewOverlay(world, previewSystem, model, open, { previewSystemId = null }, Modifier.align(Alignment.BottomCenter).padding(8.dp))
                 }
             }
         }
@@ -283,147 +242,97 @@ internal fun Galaxy(
                         selected = selected,
                         showRoutes = showRoutes,
                         showSectors = showSectors,
-                        fullScreen = false,
-                        onToggleRoutes = { showRoutes = !showRoutes },
-                        onToggleSectors = { showSectors = !showSectors },
+                        place = place,
                         modifier = Modifier.weight(1.7f).fillMaxHeight(),
                         openSystem = { open(Detail(DetailKind.SYSTEM, it)) },
                         openFleet = { open(Detail(DetailKind.FLEET, it)) },
                     )
                     directory(Modifier.weight(1f).fillMaxHeight())
                 }
-            } else if (wide) {
-                StarChartMap(
-                    world = world,
-                    visible = visible,
-                    selected = selected,
-                    showRoutes = showRoutes,
-                    showSectors = showSectors,
-                    fullScreen = false,
-                    onToggleRoutes = { showRoutes = !showRoutes },
-                    onToggleSectors = { showSectors = !showSectors },
-                    modifier = Modifier.fillMaxSize(),
-                    openSystem = { open(Detail(DetailKind.SYSTEM, it)) },
-                    openFleet = { open(Detail(DetailKind.FLEET, it)) },
-                )
-            } else {
-                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item {
-                        StarChartMap(
-                            world = world,
-                            visible = visible,
-                            selected = selected,
-                            showRoutes = showRoutes,
-                            showSectors = showSectors,
-                            fullScreen = false,
-                            onToggleRoutes = { showRoutes = !showRoutes },
-                            onToggleSectors = { showSectors = !showSectors },
-                            modifier = Modifier.fillMaxWidth().height(420.dp),
-                            openSystem = { open(Detail(DetailKind.SYSTEM, it)) },
-                            openFleet = { open(Detail(DetailKind.FLEET, it)) },
-                        )
-                    }
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            SectionTitle("Systemverzeichnis")
-                            GalaxyLegend()
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        OutlinedTextField(
-                            value = query,
-                            onValueChange = { query = it.take(55) },
-                            modifier = Modifier.fillMaxWidth().testTag("system_query"),
-                            label = { Text("System oder Region suchen") },
-                            leadingIcon = { Icon(Glyphs.Search, null, Modifier.size(18.dp), tint = Republic.Muted) },
-                            singleLine = true,
-                            shape = Republic.SmallCorner,
-                        )
-                    }
-                    if (sorted.isEmpty()) item { Caption("Keine passenden Sternensysteme.") }
-                    items(sorted, key = { it.id.value }) {
-                        SystemDirectoryRow(world, it, it.id == selected) { id -> open(Detail(DetailKind.SYSTEM, id)) }
-                    }
-                }
-            }
+            } else StarChartMap(
+                world = world,
+                visible = visible,
+                selected = selected,
+                showRoutes = showRoutes,
+                showSectors = showSectors,
+                place = place,
+                modifier = Modifier.fillMaxSize(),
+                openSystem = { open(Detail(DetailKind.SYSTEM, it)) },
+                openFleet = { open(Detail(DetailKind.FLEET, it)) },
+            )
         }
     }
 }
 
+/** Short answer to a tap on the map: who holds it, who is there, and how to get there. The file is one step further. */
 @Composable
-private fun SystemPreviewOverlay(
-    world: WorldState,
-    system: StarSystem,
-    onOpenDossier: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun SystemPreviewOverlay(world: WorldState, system: StarSystem, model: CampaignViewModel, open: (Detail) -> Unit, dismiss: () -> Unit, modifier: Modifier) {
     val faction = world.allegiance(system)
     val accent = allegianceColor(faction)
-    val fleetsHere = world.fleets.count { it.systemId == system.id && it.voyage == null }
-    val yardsHere = world.shipyards.count { it.systemId == system.id }
-    val contested = system.ownerId != system.controllerId
-
-    val artId = system.artwork ?: AssetId(system.id.value)
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = Republic.Corner,
-        color = Republic.Base.copy(alpha = 0.96f),
-        border = BorderStroke(0.75.dp, accent.copy(alpha = 0.55f)),
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (hasArtwork(artId)) {
-                    Box(
-                        Modifier
-                            .size(64.dp, 42.dp)
-                            .clip(Republic.SmallCorner)
-                            .border(0.75.dp, accent.copy(alpha = 0.55f), Republic.SmallCorner),
-                    ) {
-                        Artwork(artId, Modifier.fillMaxSize(), description = "Ansicht von ${system.name}")
-                    }
-                } else {
-                    FactionEmblem(faction, size = 38)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FactionEmblem(faction, size = 14, showMedallion = false)
-                        Eyebrow(system.region.uppercase(), accent)
-                        if (contested) StatusBadge("Umkämpft", Republic.Amber)
-                    }
+    val art = system.artwork ?: AssetId(system.id.value)
+    val here = world.fleets.filter { it.systemId == system.id && it.voyage == null && world.shipsByFleet[it.id].orEmpty().isNotEmpty() }
+    val own = here.filter { world.canCommand(world.playerId, it) }
+    val battle = world.battles.firstOrNull { it.systemId == system.id }
+    val mission = world.missions.firstOrNull { it.status == MissionStatus.ACTIVE && it.targetSystemId == system.id && world.fleetsById[it.fleetId]?.let { f -> world.canCommand(world.playerId, f) } == true }
+    val mine = world.fleets.filter { world.canCommand(world.playerId, it) && it.systemId != system.id && world.shipsByFleet[it.id].orEmpty().isNotEmpty() }
+    val course = remember(world, system.id) { mine.firstNotNullOfOrNull { fleet -> (Rules.flight(world, world.playerId, fleet.id, system.id) as? Quote.Available)?.let { fleet to it.value } } }
+    val blocked = if (course == null && mine.isNotEmpty()) (Rules.flight(world, world.playerId, mine.first().id, system.id) as? Quote.Blocked)?.reason else null
+    Surface(modifier.fillMaxWidth().testTag("system_preview"), shape = Republic.Corner, color = Republic.Base.copy(alpha = 0.97f), border = BorderStroke(0.75.dp, accent.copy(alpha = 0.5f))) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (hasArtwork(art)) Box(Modifier.size(84.dp, 56.dp).clip(Republic.SmallCorner)) { Artwork(art, Modifier.fillMaxSize(), description = "Ansicht von ${system.name}") }
+                else FactionEmblem(faction, size = 40)
+                Column(Modifier.weight(1f)) {
                     Text(system.name, style = MaterialTheme.typography.titleLarge, color = Republic.Paper)
+                    Text("${system.region} · ${allegianceLabel(faction)}" + if (system.ownerId != system.controllerId) " · besetzt, gehört ${world.factions.first { it.id == system.ownerId }.name}" else "", style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
                 }
-                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                    Icon(Glyphs.Close, "Vorschau schließen", Modifier.size(18.dp), tint = Republic.Muted)
-                }
+                IconButton(dismiss, Modifier.size(48.dp)) { Icon(Glyphs.Close, "Vorschau schließen", Modifier.size(18.dp), tint = Republic.Muted) }
             }
-            Text(
-                buildString {
-                    append(allegianceLabel(faction))
-                    append(" · Wert ${system.strategicValue}/100")
-                    if (fleetsHere > 0) append(" · $fleetsHere Verband")
-                    if (yardsHere > 0) append(" · Werft")
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = Republic.Muted,
-            )
-            PremiumPrimaryButton(
-                label = "Systemakte öffnen",
-                onClick = onOpenDossier,
-                modifier = Modifier.fillMaxWidth(),
-                icon = Glyphs.Public,
-            )
+            val facts = listOfNotNull(
+                battle?.let { "Gefecht im Gang" }, mission?.let { "Ziel: ${it.kind.label}" }, own.takeIf { it.isNotEmpty() }?.let { "Eigene Verbände: ${it.joinToString { f -> f.name }}" },
+                (here.size - own.size).takeIf { it > 0 }?.let { "$it ${if (it == 1) "weiterer Verband" else "weitere Verbände"}" }, "Werft".takeIf { world.shipyards.any { y -> y.systemId == system.id } })
+            if (facts.isNotEmpty()) Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = if (battle != null) Republic.Amber else Republic.Paper)
+            if (course != null) {
+                val (fleet, plan) = course
+                Text("${fleet.name}: ${duration(plan.hours.toLong())} Flug, Ankunft ${timestamp(world.hour + plan.hours)}, ${number(plan.fuel)} Treibstoff", style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
+            } else if (blocked != null && blocked != Rejection.ALREADY_THERE) Text("${mine.first().name}: ${rejectionText(blocked)}", style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryAction("Systemakte", { open(Detail(DetailKind.SYSTEM, system.id)) }, Modifier.weight(1f).testTag("preview_file"), Glyphs.Public)
+                if (battle != null) PrimaryAction("Zum Gefecht", { open(Detail(DetailKind.BATTLE, battle.id)) }, Modifier.weight(1f), Glyphs.Crosshair)
+                else if (course != null) PrimaryAction("Kurs setzen", { open(Detail(DetailKind.COURSE, course.first.id, target = system.id)) }, Modifier.weight(1f).testTag("preview_course"), Glyphs.AltRoute)
+            }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GalaxyLegend() {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        LegendFaction(Allegiance.REPUBLIC, "Republik")
-        LegendFaction(Allegiance.NEUTRAL, "Neutral")
-        LegendFaction(Allegiance.SEPARATIST, "CIS")
+private fun GalaxyLegend() = FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    LegendFaction(Allegiance.REPUBLIC, "Republik")
+    LegendFaction(Allegiance.NEUTRAL, "Neutral")
+    LegendFaction(Allegiance.SEPARATIST, "Separatisten")
+    LegendMark(Republic.Mint, "eigener Verband")
+    LegendMark(Republic.Red, "fremder Verband")
+    LegendMark(Republic.Amber, "Werft")
+    LegendMark(Republic.Blue, "Stützpunkt")
+    LegendLine(Republic.Blue, "Route", false)
+    LegendLine(Republic.Red, "gesperrt", true)
+    LegendLine(Republic.Mint, "dein Flug", true)
+    LegendLine(Republic.Amber, "Krise oder Gefecht", true)
+}
+
+@Composable
+private fun LegendMark(color: Color, label: String) = Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.size(7.dp).background(color, CircleShape))
+    Text(label, style = MaterialTheme.typography.labelMedium, color = Republic.Muted)
+}
+
+@Composable
+private fun LegendLine(color: Color, label: String, dashed: Boolean) = Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+    Canvas(Modifier.size(18.dp, 6.dp)) {
+        drawLine(color, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.5.dp.toPx(), pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())) else null)
     }
+    Text(label, style = MaterialTheme.typography.labelMedium, color = Republic.Muted)
 }
 
 @Composable
@@ -502,16 +411,14 @@ private fun StarChartMap(
     selected: EntityId?,
     showRoutes: Boolean,
     showSectors: Boolean,
-    fullScreen: Boolean,
-    onToggleRoutes: () -> Unit,
-    onToggleSectors: () -> Unit,
+    place: MapPlace,
     modifier: Modifier,
     openSystem: (EntityId) -> Unit,
     openFleet: (EntityId) -> Unit,
 ) {
-    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
-    var panX by rememberSaveable { mutableFloatStateOf(0f) }
-    var panY by rememberSaveable { mutableFloatStateOf(0f) }
+    var zoom by place::zoom
+    var panX by place::x
+    var panY by place::y
     var clusterMenu by remember { mutableStateOf<EntityId?>(null) }
     var requestFocus by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -519,6 +426,7 @@ private fun StarChartMap(
     val starStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
     val regionStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium, letterSpacing = 1.1.sp)
     val fleetSystems = world.fleets.filter { it.voyage == null }.map { it.systemId }.toSet()
+    val ownSystems = world.fleets.filter { it.voyage == null && it.factionId == world.player.factionId }.map { it.systemId }.toSet()
     val yardSystems = world.shipyards.map { it.systemId }.toSet()
     val baseSystems = world.facilities.map { it.systemId }.toSet()
     val conflictSystems = (world.battles.map { it.systemId } + world.groundOperations.map { it.systemId }).toSet()
@@ -868,7 +776,7 @@ private fun StarChartMap(
                                 Box(Modifier.size(5.dp).background(factionColor, CircleShape))
                             }
                         }
-                        if (hasFleet) Box(Modifier.align(Alignment.TopEnd).size(6.dp).background(Republic.Mint, CircleShape))
+                        if (hasFleet) Box(Modifier.align(Alignment.TopEnd).size(6.dp).background(if (group.any { it.system.id in ownSystems }) Republic.Mint else Republic.Red, CircleShape))
                         if (hasYard) Box(Modifier.align(Alignment.BottomEnd).size(6.dp).background(Republic.Amber, CircleShape))
                         if (hasBase) Box(Modifier.align(Alignment.BottomStart).size(5.dp).background(Republic.Blue, RoundedCornerShape(1.5.dp)))
                         DropdownMenu(
@@ -886,27 +794,6 @@ private fun StarChartMap(
                                 )
                             }
                         }
-                    }
-                }
-
-                // Subtle schematic disclaimer watermark at top-left
-                Text(
-                    "SCHEMATISCHE KARTE · ${visible.size} SYSTEME",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.1.sp),
-                    color = Republic.Subtle.copy(alpha = 0.78f),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                )
-
-                // Compact floating layer toggles (non-fullscreen only, tucked neatly at top-right)
-                if (!fullScreen) {
-                    Row(
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        MapToggleChip("Routen", showRoutes, onToggleRoutes)
-                        MapToggleChip("Regionen", showSectors, onToggleSectors)
                     }
                 }
 

@@ -10,7 +10,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -32,12 +31,11 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
     val matters = remember(world) { Agenda.of(world) }
     val content: LazyListScope.() -> Unit = {
         matters.forEachIndexed { index, matter ->
-            item(key = "matter_$matter") {
-                if (index == 1) Eyebrow("AUSSERDEM", Republic.Muted, Modifier.padding(bottom = 8.dp, top = 4.dp))
-                MatterCard(world, matter, index == 0, model, open)
-            }
+            // The state of the own fleets follows below in any case. A second card saying the same would only push it down.
+            if (index > 0 && matter == Agenda.Matter.SITUATION && world.fleets.any { world.canCommand(world.playerId, it) } && world.corridor.status != CorridorStatus.DISRUPTED) return@forEachIndexed
+            item(key = "matter_$matter") { MatterCard(world, matter, index == 0, model, open) }
         }
-        item { OwnCommand(world, go, open) }
+        item(key = "own_command") { OwnCommand(world, go, open) }
     }
     val aside: LazyListScope.() -> Unit = {
         item { Requests(world, open) }
@@ -46,14 +44,14 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
     }
     if (wide) Row(Modifier.fillMaxSize()) {
         CampaignList(Modifier.weight(1.15f)) {
-            item { PlayerHeader(world, open) }
+            item { Column { PlayerHeader(world, open) } }
             content()
         }
         VerticalDivider(thickness = 0.75.dp, color = Republic.Hairline)
         androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(0.85f).fillMaxHeight(), contentPadding = PaddingValues(Republic.Inset),
             verticalArrangement = Arrangement.spacedBy(14.dp), content = aside)
     } else CampaignList {
-        item { PlayerHeader(world, open) }
+        item { Column { PlayerHeader(world, open) } }
         content()
         aside()
     }
@@ -65,21 +63,19 @@ internal fun LeadAction(leads: Boolean, label: String, onClick: () -> Unit, modi
     enabled: Boolean = true, reason: String? = null) =
     if (leads) PrimaryAction(label, onClick, modifier, icon, enabled, reason) else SecondaryAction(label, onClick, modifier, icon, enabled, reason)
 
-/** The leading matter stands on a picture of its place. Others are plain panels. */
+/** One matter. The picture of the place is a small view beside the title, so that the next step stays on the first screen. */
 @Composable
 private fun MatterPanel(leads: Boolean, place: EntityId?, eyebrow: String, title: String, tint: Color = Republic.Blue, modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit) {
     val art = place?.let { AssetId(it.value) }?.takeIf { leads && hasArtwork(it) }
     Box(modifier.fillMaxWidth().clip(Republic.Corner).background(Republic.Base)) {
-        if (art != null) {
-            Artwork(art, Modifier.matchParentSize(), alignment = Alignment.TopEnd)
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                0f to Republic.Oled.copy(alpha = 0.10f), 0.22f to Republic.Oled.copy(alpha = 0.82f), 0.5f to Republic.Base)))
-        }
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = if (art != null) 64.dp else 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Eyebrow(eyebrow, tint)
-                Text(title, style = if (leads) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge, color = Republic.Paper)
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(Os.s)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Os.m), verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Eyebrow(eyebrow, tint)
+                    Text(title, style = if (leads) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium, color = Republic.Paper)
+                }
+                if (art != null) Artwork(art, Modifier.size(92.dp, 58.dp).clip(Republic.SmallCorner))
             }
             content()
         }
@@ -124,6 +120,7 @@ private fun MatterCard(world: WorldState, matter: Agenda.Matter, leads: Boolean,
     Agenda.Matter.SITUATION -> Situation(world, leads, model, open)
 }
 
+/** Who, in which offices, where and in what state. Every office keeps its own rank. */
 @Composable
 private fun PlayerHeader(world: WorldState, open: (Detail) -> Unit) {
     val player = world.player
@@ -131,11 +128,11 @@ private fun PlayerHeader(world: WorldState, open: (Detail) -> Unit) {
     val org = membership?.let { world.organizationsById[it.organizationId] }
     val posts = world.activePositionsOf(player.id)
     val post = posts.firstOrNull { it.organizationId == org?.id }
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Eigene Akte öffnen") { open(Detail(DetailKind.PERSON, player.id)) }.padding(vertical = 4.dp),
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Eigene Akte öffnen") { open(Detail(DetailKind.PERSON, player.id)) },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PersonPortrait(world, player.id, 56)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(player.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+        PersonPortrait(world, player.id, 52)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(player.name, style = MaterialTheme.typography.titleLarge, color = Republic.Paper)
             val office = post?.name ?: player.duty
             val rank = world.primaryRank(player.id)?.name?.takeUnless { office.startsWith(it, ignoreCase = true) }
             val unit = org?.name?.takeUnless { office.contains(it, ignoreCase = true) }
@@ -148,15 +145,14 @@ private fun PlayerHeader(world: WorldState, open: (Detail) -> Unit) {
             }
             Text(if (world.travelling(player.id)) "Auf Reisen" else listOfNotNull(world.system(player.locationId).name,
                 player.aboard?.let { "an Bord · ${world.fleetsById[it]?.name}" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Republic.Subtle)
-            if (world.fleets.any { world.canCommand(player.id, it) }) when {
-                world.tactical != null || world.fleets.any { world.canCommand(player.id, it) && world.activeBattleForFleet(it.id) != null } -> StatusText("Im Gefecht", Republic.Red)
-                world.corridor.status == CorridorStatus.DISRUPTED -> StatusText("Versorgung nach Vulpter unterbrochen", Republic.Amber)
-                else -> StatusText("Bereit für den Einsatz", Republic.Mint)
-            }
         }
-        FactionEmblem(world.allegianceOf(player), size = 24, showMedallion = false)
         RowArrow()
     }
+    if (world.fleets.any { world.canCommand(player.id, it) }) Box(Modifier.padding(top = 6.dp)) { when {
+        world.tactical != null || world.fleets.any { world.canCommand(player.id, it) && world.activeBattleForFleet(it.id) != null } -> StatusText("Im Gefecht", Republic.Red)
+        world.corridor.status == CorridorStatus.DISRUPTED -> StatusText("Versorgung nach Vulpter unterbrochen", Republic.Amber)
+        else -> StatusText("Bereit für den Einsatz", Republic.Mint)
+    } }
 }
 
 /** State of the player's own area when nothing more pressing is waiting, with the actions that always make sense. */
@@ -213,7 +209,10 @@ private fun Situation(world: WorldState, leads: Boolean, model: CampaignViewMode
             if (service.available > world.hour) SecondaryAction("Bis zum nächsten Dienstangebot", { model.nextDuty((service.available - world.hour).toInt().coerceIn(1, 100)) },
                 Modifier.fillMaxWidth(), enabled = !model.busy)
             else Caption("Kein aktiver Dienstposten. Offene Stellen findest du unter Organisationen.")
-            ServiceRecord(world, model)
+            Promotions(world, model)
+            var shown by rememberSaveable { mutableStateOf(false) }
+            QuietAction(if (shown) "Dienstjournal schließen" else "Dienstjournal · ${service.successes} Erfolge", modifier = Modifier.testTag("service_record")) { shown = !shown }
+            if (shown) Journal(world, null)
         }
     }
 }
@@ -226,18 +225,24 @@ private fun OwnCommand(world: WorldState, go: (Destination) -> Unit, open: (Deta
     val battles = world.battles.filter { b -> fleets.any { world.activeBattleForFleet(it.id)?.id == b.id } && b.id != world.tactical?.battleId }
     val landings = world.groundOperations.filter { op -> troops.any { it.id in op.attackerFormationIds || it.id in op.defenderFormationIds } }
     if (fleets.isEmpty() && landings.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        RepublicSectionHeader("Unter deinem Kommando", trailing = { TextButton({ go(Destination.MANAGE) }) { Text("Kommando") } })
+    Column {
+        OsSection("Unter deinem Kommando", action = "Kommando") { go(Destination.MANAGE) }
         battles.forEach { battle ->
-            FileLink("Raumgefecht · ${world.system(battle.systemId).name}", "${battle.phase.label} · Nächste Phase ${duration(battle.nextPhaseHour - world.hour)}",
-                Glyphs.Shield, Republic.Red) { open(Detail(DetailKind.BATTLE, battle.id)) }
+            OsRow("Raumgefecht über ${world.system(battle.systemId).name}", "${battle.phase.label} · nächste Phase in ${duration(battle.nextPhaseHour - world.hour)}", state = "Entscheiden", tint = Os.danger,
+                lead = { Icon(Glyphs.Crosshair, null, Modifier.size(22.dp), tint = Os.danger) }) { open(Detail(DetailKind.BATTLE, battle.id)) }
         }
         landings.forEach { op ->
-            FileLink("Bodenoperation · ${world.system(op.systemId).name}", "${op.phase.label} · Nächste Phase ${duration(op.nextPhaseHour - world.hour)}",
-                Glyphs.Flag, Republic.Crimson) { open(Detail(DetailKind.GROUND_OP, op.id)) }
+            OsRow("Bodenoperation auf ${world.system(op.systemId).name}", "${op.phase.label} · nächste Phase in ${duration(op.nextPhaseHour - world.hour)}", state = "Läuft", tint = Os.warning,
+                lead = { Icon(Glyphs.Flag, null, Modifier.size(22.dp), tint = Os.warning) }) { open(Detail(DetailKind.GROUND_OP, op.id)) }
         }
-        fleets.take(2).forEach { FleetCommandCard(world, it, open) }
-        if (fleets.size > 2) Caption("${fleets.size - 2} weitere Verbände unter Kommando.")
+        fleets.take(3).forEach { FleetRow(world, it, open) }
+        if (fleets.size > 3) Caption("${fleets.size - 3} weitere Verbände im Kommando.")
+        world.shipyards.filter { world.canCommission(world.playerId, it) }.take(2).forEach { yard ->
+            val jobs = world.activeOrdersAt(yard.id)
+            val next = jobs.minByOrNull { it.readyHour }
+            OsRow(yard.name, next?.let { "${shipyardOrderDisplay(world, it).name} fertig in ${duration(it.readyHour - world.hour)}" } ?: "Kein Auftrag in Arbeit", Modifier.testTag("today_yard_${yard.id.value}"),
+                value = "${(yard.slots - jobs.size).coerceAtLeast(0)} frei", lead = { Box(Modifier.size(64.dp, 42.dp), contentAlignment = Alignment.Center) { Icon(Glyphs.Construction, null, Modifier.size(22.dp), tint = Os.quiet) } }) { open(Detail(DetailKind.YARD, yard.id)) }
+        }
     }
 }
 
@@ -269,7 +274,7 @@ private fun Requests(world: WorldState, open: (Detail) -> Unit) {
 @Composable
 private fun Condition(person: Person) = Column {
     fun tint(value: Int) = if (value >= 75) Republic.Mint else if (value >= 45) Republic.Amber else Republic.Red
-    CompactMetricStrip(listOf(
+    KeyFigures(listOf(
         Triple("Gesundheit", "${person.condition.health} %", tint(person.condition.health)),
         Triple("Moral", "${person.condition.morale} %", tint(person.condition.morale)),
         Triple("Stress", "${person.condition.stress} %", tint(100 - person.condition.stress)),
@@ -296,19 +301,19 @@ private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: Campai
     val military = job.fleet != null && job.steps.isNotEmpty()
     MatterPanel(leads, job.system, if (job.phase == DutyPhase.OFFER) (if (job.required) "DIENSTBEFEHL" else "DIENSTANGEBOT") else "AKTUELLER AUFTRAG · ${job.phase.label}",
         job.title, if (job.required) Republic.Amber else Republic.Blue) {
-        Caption(world.system(job.system).name + " · " + (world.organizationsById[job.organization]?.name ?: "") +
-            if (military) "" else " · ${job.skill.label} ${world.player.skills[job.skill]} / ${DutyDesk.difficulty(world, job)}")
-        world.groundFormations.find { it.commanderId == world.playerId && world.canCommandGround(world.playerId, it) }?.let { team ->
-            TextButton({ open(Detail(DetailKind.FORMATION, team.id)) }) { Text("${team.name} · ${team.readiness} %") }
+        val running = job.phase != DutyPhase.OFFER && !job.phase.terminal
+        Text(world.system(job.system).name + " · " + (world.organizationsById[job.organization]?.name ?: "") +
+            if (military) "" else " · ${job.skill.label} ${world.player.skills[job.skill]} von ${DutyDesk.difficulty(world, job)}", style = Os.note, color = Os.quiet)
+        if (job.steps.isNotEmpty() && !job.phase.terminal) {
+            if (running) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                job.steps.indices.forEach { i -> Box(Modifier.weight(1f).height(3.dp).background(if (i < job.done) Os.good else if (i == job.done) Os.action else Os.line)) }
+            }
+            Text(if (running) "Schritt ${job.done + 1} von ${job.steps.size}: ${job.step?.title}" else "${job.steps.size} Schritte, zuerst: ${job.steps.first().title}", Modifier.testTag("duty_next"), style = Os.body, color = Os.text)
         }
-        if (job.unit != null) Caption("Schutzdienst kostet 5 Versorgung. Bereitschaft beeinflusst die Prüfung.")
+        if (job.unit != null && running) Caption("Schutzdienst kostet 5 Versorgung. Bereitschaft beeinflusst die Prüfung.")
         if (job.steps.isNotEmpty()) DutyChainView(world, job, model, open, leads) { act(it) }
         if (job.steps.isEmpty() || job.phase.terminal || job.phase == DutyPhase.OFFER) when (job.phase) {
-            DutyPhase.OFFER -> {
-                Caption((if (job.required) "Dienstbefehl" else "Freiwillig") + " · " + (if (job.steps.isEmpty()) "120 h ab Annahme" else "Frist nach Reiseweg") +
-                    " · Erfolg +${if (job.steps.isEmpty() || job.kind == DutyKind.SHIFT) 3 else 4} Ruf, Teilerfolg +1, Scheitern −2")
-                LeadAction(leads, "Annehmen", { act(DutyAction.ACCEPT) }, full.testTag("duty_accept"), enabled = !model.busy)
-            }
+            DutyPhase.OFFER -> LeadAction(leads, "Annehmen", { act(DutyAction.ACCEPT) }, full.testTag("duty_accept"), enabled = !model.busy)
             DutyPhase.ASSIGNED -> {
                 Caption("Noch ${(job.deadline ?: world.hour) - world.hour} h · ${if (job.fleet != null) "zzgl. Flugzeit" else "inkl. Auswertung"}")
                 val direct = when (job.kind) {
@@ -330,10 +335,28 @@ private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: Campai
             }
             else -> LeadAction(leads, "Bericht abgeben", { act(DutyAction.FILE) }, full.testTag("duty_file"), enabled = !model.busy)
         }
-        ServiceRecord(world, model, job) {
+        Promotions(world, model)
+        // Everything that explains the assignment. It opens here, so that nobody has to leave the page for it.
+        var briefing by rememberSaveable(job.serial) { mutableStateOf(false) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            QuietAction(if (briefing) "Briefing schließen" else "Briefing", modifier = Modifier.testTag("duty_briefing")) { briefing = !briefing }
             if (job.phase == DutyPhase.OFFER) QuietAction(if (job.required) "Verweigern · −2 Ruf, 24 h Pause" else "Ablehnen · 24 h Pause", !model.busy) { act(DutyAction.DECLINE) }
             else if (!job.phase.terminal) QuietAction(if (job.required) "Abbrechen · −2 Ruf" else "Abbrechen · −1 Ruf", !model.busy) { act(DutyAction.ABORT) }
-            QuietAction("Kontakt · ${world.peopleById[job.issuer]?.name.orEmpty()}") { open(Detail(DetailKind.PERSON, job.issuer)) }
+        }
+        if (briefing) Column(Modifier.testTag("duty_details"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            job.steps.forEachIndexed { index, step ->
+                val done = index < job.done
+                Text((if (done) "✓ " else "${index + 1} · ") + step.title, style = Os.body, color = if (done) Os.good else if (index == job.done && running) Os.text else Os.quiet)
+            }
+            FactLine(if (job.required) "Dienstbefehl" else "Freiwillig", if (job.steps.isEmpty()) "120 h ab Annahme" else "Frist nach Reiseweg")
+            FactLine("Erfolg", "+${if (job.steps.isEmpty() || job.kind == DutyKind.SHIFT) 3 else 4} Ruf")
+            FactLine("Teilerfolg, Scheitern", "+1, −2 Ruf")
+            FactLine("Dienstjournal", "${world.service.successes} Erfolge")
+            Journal(world, job)
+            job.fleet?.let { id -> FileLink(world.fleetsById[id]?.name ?: "Verband", "Beteiligter Verband", Glyphs.Hub) { open(Detail(DetailKind.FLEET, id)) } }
+            (job.unit?.let { world.formationsById[it] } ?: world.groundFormations.find { it.commanderId == world.playerId && world.canCommandGround(world.playerId, it) })?.let { team ->
+                FileLink(team.name, "Bodentruppen · Bereitschaft ${team.readiness} %", Glyphs.Flag) { open(Detail(DetailKind.FORMATION, team.id)) } }
+            world.peopleById[job.issuer]?.let { issuer -> FileLink(issuer.name, "Auftraggeber · ${issuer.duty}", Glyphs.Badge) { open(Detail(DetailKind.PERSON, issuer.id)) } }
         }
     }
 }
@@ -343,22 +366,16 @@ private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: Campai
 internal fun QuietAction(label: String, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) =
     TextButton(onClick, modifier.heightIn(min = 48.dp), enabled, contentPadding = PaddingValues(end = 18.dp)) { Text(label) }
 
-/** Progress of the service. A promotion that can be requested now is always visible, conditions on request. */
-@OptIn(ExperimentalLayoutApi::class)
+/** A promotion that can be requested now is always visible. Everything else is on the own file. */
 @Composable
-private fun ServiceRecord(world: WorldState, model: CampaignViewModel, job: Duty? = null, side: @Composable () -> Unit = {}) {
+private fun Promotions(world: WorldState, model: CampaignViewModel) = remember(world) { ServiceReview.all(world) }.filter { it.reason == null }.forEach { review ->
+    SecondaryAction("Beförderung beantragen · ${review.rank.name}", { model.submit { id, actor -> SocietyOrder.Review(id, actor, review.position.id) } },
+        Modifier.fillMaxWidth(), Glyphs.TrendingUp, !model.busy)
+}
+
+@Composable
+private fun Journal(world: WorldState, job: Duty?) {
     val service = world.service
-    val reviews = remember(world) { ServiceReview.all(world) }
-    reviews.filter { it.reason == null }.forEach { review ->
-        SecondaryAction("Beförderung beantragen · ${review.rank.name}", { model.submit { id, actor -> SocietyOrder.Review(id, actor, review.position.id) } },
-            Modifier.fillMaxWidth(), Glyphs.TrendingUp, !model.busy)
-    }
-    var shown by rememberSaveable { mutableStateOf(false) }
-    FlowRow {
-        side()
-        QuietAction(if (shown) "Dienstjournal schließen" else "Dienstjournal · ${service.successes} Erfolge", modifier = Modifier.testTag("service_record")) { shown = !shown }
-    }
-    if (!shown) return
     Caption(when {
         job?.kind == DutyKind.SHIFT -> "Persönlicher Dienst ohne Aufstiegszwang"
         service.instructor -> "Ausbilderqualifikation · Team anleiten, wenn Kollegen vor Ort sind"
@@ -366,5 +383,5 @@ private fun ServiceRecord(world: WorldState, model: CampaignViewModel, job: Duty
         else -> "Fachprüfung · ${service.passed.size}/3 verschiedene Aufgaben erfolgreich"
     })
     if (service.last.isNotBlank()) Caption(service.last)
-    reviews.filter { it.reason != null }.forEach { Caption("${it.rank.name} · ${it.position.name}: ${it.reason}") }
+    remember(world) { ServiceReview.all(world) }.filter { it.reason != null }.forEach { Caption("${it.rank.name} · ${it.position.name}: ${it.reason}") }
 }

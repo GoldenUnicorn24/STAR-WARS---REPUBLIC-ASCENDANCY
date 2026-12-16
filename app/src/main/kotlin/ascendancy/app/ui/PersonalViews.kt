@@ -214,22 +214,16 @@ internal fun FleetStaffSection(world: WorldState, fleet: Fleet, model: CampaignV
 @Composable
 internal fun ResponsibilityPanel(world: WorldState, open: (Detail) -> Unit) {
     val duties = remember(world) { world.responsibilities(world.playerId) }
-    RepublicSectionHeader("Ränge & Verantwortung", "${duties.size} ${if (duties.size == 1) "AMT" else "ÄMTER"}")
+    OsSection(if (duties.size > 1) "Deine Ämter" else "Dein Amt")
     if (duties.isEmpty()) Caption("Kein aktives Amt. Offene Stellen findest du unter Organisationen.")
     duties.forEach { duty ->
         val rank = world.membershipsByPerson[world.playerId].orEmpty().find { it.organizationId == duty.post.organizationId }?.let { world.ranksById[it.rankId] }
-        RepublicPanel(Modifier.fillMaxWidth().testTag("post_${duty.post.id.value}"), color = Republic.Base) {
-            Eyebrow((rank?.name ?: "Ohne Rang").uppercase(), trackAccent(rank?.track))
-            Text(duty.post.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-            Caption(world.organizationsById[duty.post.organizationId]?.name.orEmpty())
-            if (!duty.military) Caption("Persönlicher Dienst ohne Befehlsgewalt über Schiffe, Truppen oder Budgets.")
-            if (duty.fleets.isNotEmpty()) Caption("Flotten: " + duty.fleets.joinToString { it.name })
-            if (duty.formations.isNotEmpty()) Caption("Bodentruppen: " + duty.formations.joinToString { it.name })
-            if (duty.yards.isNotEmpty()) Caption("Werften: " + duty.yards.joinToString { it.name })
-            if (duty.facilities.isNotEmpty()) Caption("Ausbildung: " + duty.facilities.joinToString { it.name })
-            duty.post.orderLimit?.let { Caption("Bis ${number(it)} Credits je Auftrag") }
-            TextButton({ open(Detail(DetailKind.POSITION, duty.post.id)) }) { Text("Amt öffnen") }
-        }
+        val scope = listOfNotNull(
+            duty.fleets.takeIf { it.isNotEmpty() }?.joinToString { it.name }, duty.formations.takeIf { it.isNotEmpty() }?.joinToString { it.name },
+            duty.yards.takeIf { it.isNotEmpty() }?.joinToString { it.name }, duty.facilities.takeIf { it.isNotEmpty() }?.joinToString { it.name },
+            duty.post.orderLimit?.let { "bis ${number(it)} Credits je Auftrag" }).joinToString(" · ")
+        OsRow(duty.post.name, (world.organizationsById[duty.post.organizationId]?.name.orEmpty()) + "\n" + if (duty.military) scope else "Persönlicher Dienst ohne Befehlsgewalt", Modifier.testTag("post_${duty.post.id.value}"),
+            state = rank?.name ?: "Ohne Rang", tint = trackAccent(rank?.track), lead = world.organizationsById[duty.post.organizationId]?.let { { OrganizationEmblem(it, world, size = 36) } }) { open(Detail(DetailKind.POSITION, duty.post.id)) }
     }
     CommissionBoard.offer(world)?.let { offer -> offer.reason?.let { Caption("${offer.rank.name} · ${offer.post.name}: $it") } }
 }
@@ -241,7 +235,7 @@ internal fun ContactList(world: WorldState, open: (Detail) -> Unit, except: Enti
         world.relationshipsByPerson[world.playerId].orEmpty().filter { it.to !in world.unmet && it.to != except }
             .sortedByDescending { it.trust + it.sympathy + it.affection + if (RelationshipType.PARTNER in it.types) 200 else 0 }
     }
-    RepublicSectionHeader("Bekannte", "${bonds.size} ${if (bonds.size == 1) "KONTAKT" else "KONTAKTE"}")
+    OsSection("Bekannte", note = "${bonds.size}")
     if (bonds.isEmpty()) Caption("Du kennst hier noch niemanden näher.")
     bonds.take(6).forEach { bond ->
         val person = world.peopleById[bond.to] ?: return@forEach
@@ -260,14 +254,6 @@ internal fun ContactList(world: WorldState, open: (Detail) -> Unit, except: Enti
 internal fun DutyChainView(world: WorldState, job: Duty, model: CampaignViewModel, open: (Detail) -> Unit, leads: Boolean, act: (DutyAction) -> Unit) {
     val modifier = Modifier.fillMaxWidth()
     val full = Modifier.fillMaxWidth()
-    job.steps.forEachIndexed { index, step ->
-        val done = index < job.done
-        val current = index == job.done && !job.phase.terminal && job.phase != DutyPhase.OFFER
-        Text((if (done) "✓ " else "${index + 1} · ") + step.title, style = MaterialTheme.typography.bodyMedium,
-            color = if (done) Republic.Mint else if (current) Republic.Paper else Republic.Subtle)
-    }
-    job.fleet?.let { id -> QuietAction("Verband öffnen") { open(Detail(DetailKind.FLEET, id)) } }
-    job.unit?.let { id -> QuietAction("Bodentruppen öffnen") { open(Detail(DetailKind.FORMATION, id)) } }
     val step = job.step
     if (job.phase.terminal || job.phase == DutyPhase.OFFER || step == null) return
     Caption("Frist: noch ${duration(((job.deadline ?: world.hour) - world.hour).coerceAtLeast(0))}")

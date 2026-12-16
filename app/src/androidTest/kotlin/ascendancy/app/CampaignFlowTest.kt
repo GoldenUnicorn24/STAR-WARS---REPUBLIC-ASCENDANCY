@@ -50,10 +50,11 @@ class CampaignFlowTest {
         capture("03-heute")
 
         nav("GALAXY")
-        waitFor("71 Systeme · Hyperraumkorridore")
+        waitFor("71 Systeme")
         capture("04-galaxis")
         nav("TODAY")
-        tapInList("Einsatzverband öffnen")
+        tag("campaign_list").performScrollToNode(hasTestTag("fleet_card_fleet.first"))
+        tag("fleet_card_fleet.first").performScrollTo().performClick()
         waitFor("Stationiert")
         capture("05-flotte")
         tap("RS Vigilanz")
@@ -86,7 +87,7 @@ class CampaignFlowTest {
         tag("clock").performClick()
         tag("speed_0").performClick()
         nav("PROFILE")
-        waitFor("Dienstakte")
+        waitFor("Dein Amt")
         capture("09-profil")
         tapInList("Speicherstände")
         tag("save_name").performScrollTo().performTextInput("Vulpter gesichert")
@@ -100,7 +101,7 @@ class CampaignFlowTest {
             compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         }
         nav("GALAXY")
-        waitFor("71 Systeme · Hyperraumkorridore")
+        waitFor("71 Systeme")
         capture("10-galaxis-querformat")
         nav("MANAGE")
         tag("campaign_list").performScrollToIndex(0)

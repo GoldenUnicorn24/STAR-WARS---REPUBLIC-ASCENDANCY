@@ -47,7 +47,7 @@ internal fun DetailContent(
     resumeBattle: () -> Unit = {},
 ) {
     val subject = detail.id
-    val isFavorite = detail.key in model.favorites
+    val isFavorite = detail.record in model.favorites
     val canBookmark = detail.canBookmark
 
     Column(Modifier.fillMaxSize().background(if (embedded) Republic.Base else Republic.Oled)) {
@@ -88,7 +88,7 @@ internal fun DetailContent(
                 modifier = Modifier.weight(1f),
             )
             if (canBookmark) {
-                IconButton({ model.toggleFavorite(detail.key) }) {
+                IconButton({ model.toggleFavorite(detail.record) }) {
                     Icon(
                         if (isFavorite) Glyphs.BookmarkAdded else Glyphs.BookmarkBorder,
                         if (isFavorite) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen",
@@ -114,7 +114,7 @@ internal fun DetailContent(
                 DetailKind.FLEET -> world.fleets.find { it.id == subject }?.let { FleetFile(world, it, open, model, close) } ?: Missing()
                 DetailKind.SHIP -> world.ships.find { it.id == subject }?.let { ShipFile(world, it, open, model) } ?: Missing()
                 DetailKind.SYSTEM -> world.systems.find { it.id == subject }?.let { SystemFile(world, it, model, open) } ?: Missing()
-                DetailKind.PERSON -> world.peopleById[subject]?.let { CharacterFile(world, it, model, open) } ?: Missing()
+                DetailKind.PERSON -> world.peopleById[subject]?.let { CharacterFile(world, it, model, open, detail.auxiliary) } ?: Missing()
                 DetailKind.YARD -> world.shipyards.find { it.id == subject }?.let { ShipyardFile(world, it, model, open) } ?: Missing()
                 DetailKind.REPORT -> world.dispatches.find { it.id == subject }?.let { ReportFile(world, it, open) } ?: Missing()
                 DetailKind.COURSE -> world.fleets.find { it.id == subject }?.let { CourseFile(world, it, detail, model, close) } ?: Missing()

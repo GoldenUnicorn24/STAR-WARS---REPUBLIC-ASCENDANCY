@@ -424,99 +424,69 @@ internal fun Profile(
     menu: () -> Unit,
 ) {
     val person = world.player
-    val playerRank = world.primaryRank(person.id)
     val playerMembership = world.primaryMembership(person.id)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) model.loadPortrait(uri, forActiveCampaign = true)
     }
 
+    val reviews = remember(world) { ascendancy.simulation.ServiceReview.all(world) }
+    val ageVal = GalacticCalendar.age(person, world.hour)
+    val bioBase = person.biologicalAge
+    val ageLabel = if (person.isClone && bioBase != null) "$ageVal J. chron. · ${bioBase + ((ageVal - person.age).coerceAtLeast(0) * 2)} J. biol. (Klon)" else "$ageVal Jahre"
+    var photo by remember { mutableStateOf(false) }
     CampaignList {
-        item { ViewHeading("Person", "Dienstakte · ${world.rules.mode.label}") }
-        item {
-            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(15.dp),
-                ) {
-                    PersonPortrait(world, person.id, 80)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FactionEmblem(world.allegianceOf(person), size = 16, showMedallion = false)
-                            Eyebrow(world.playerFaction.name.uppercase(), Republic.Blue)
-                        }
-                        Text(person.name, style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
-                        if (playerRank != null) {
-                            Text(playerRank.name, style = MaterialTheme.typography.titleMedium, color = trackAccent(playerRank.track))
-                        }
-                        Caption(world.activePositionsOf(person.id).joinToString(" · ") { it.name }.ifBlank { person.duty })
-                        Caption("Herkunft ${world.system(person.origin).name}")
-                        val ageVal = GalacticCalendar.age(person, world.hour)
-                        val bioBase = person.biologicalAge
-                        val ageLabel = if (person.isClone && bioBase != null) {
-                            "$ageVal J. chron. · ${bioBase + ((ageVal - person.age).coerceAtLeast(0) * 2)} J. biol. (Klon)"
-                        } else "$ageVal Jahre"
-                        Caption(
-                            listOfNotNull(ageLabel, person.gender.takeIf { it.isNotBlank() }, person.pronouns.takeIf { it.isNotBlank() }).joinToString(" · "),
-                            color = Republic.Subtle,
-                        )
+        item(key = "identity") {
+            Column(verticalArrangement = Arrangement.spacedBy(Os.m)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.l)) {
+                    Box(Modifier.clickable(role = Role.Button, onClickLabel = "Porträt ändern") { photo = !photo }.testTag("profile_portrait")) { PersonPortrait(world, person.id, 84) }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(person.name, style = MaterialTheme.typography.headlineMedium, color = Os.text)
+                        Text(listOfNotNull(ageLabel, person.gender.takeIf { it.isNotBlank() }, person.pronouns.takeIf { it.isNotBlank() }).joinToString(" · "), style = Os.note, color = Os.quiet)
+                        Text("Aus ${world.system(person.origin).name} · ${world.playerFaction.name}", style = Os.note, color = Os.quiet)
+                        Text(if (world.travelling(person.id)) "Auf Reisen" else "Zurzeit: ${world.system(person.locationId).name}", style = Os.note, color = Os.quiet)
                     }
                 }
-                CompactMetricStrip(
-                    listOf(
-                        Triple("ERFAHRUNG", person.condition.experience.toString(), Republic.Blue),
-                        Triple("LEISTUNG", playerMembership?.assessment?.toString() ?: "—", Republic.Mint),
-                        Triple("RUF", person.condition.reputation.toString(), Republic.Paper),
-                    ),
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PremiumSecondaryButton(
-                        label = if (world.portrait == null) "Porträt hinzufügen" else "Porträt ändern",
-                        onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        modifier = Modifier.weight(1f),
-                        icon = Glyphs.AddPhotoAlternate,
-                    )
-                    if (world.portrait != null) {
-                        PremiumDestructiveButton(
-                            label = "Entfernen",
-                            onClick = model::clearActivePortrait,
-                            modifier = Modifier.weight(0.75f),
-                            icon = Glyphs.Delete,
-                        )
-                    }
+                if (photo) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Os.s)) {
+                    PremiumSecondaryButton(if (world.portrait == null) "Porträt hinzufügen" else "Porträt ändern", { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f), Glyphs.AddPhotoAlternate)
+                    if (world.portrait != null) PremiumDestructiveButton("Entfernen", model::clearActivePortrait, Modifier.weight(0.75f), Glyphs.Delete)
+                }
+                KeyFigures(listOf(Triple("Erfahrung", number(person.condition.experience.toLong()), Os.text), Triple("Beurteilung", playerMembership?.assessment?.toString() ?: "–", Os.text), Triple("Ruf", "${person.condition.reputation}", Os.text)))
+            }
+        }
+        item(key = "offices") { Column { ResponsibilityPanel(world, open) } }
+        reviews.forEach { review ->
+            item(key = "career_${review.position.id.value}") {
+                val needs = ascendancy.simulation.ServiceReview.needs(world, review)
+                Column(Modifier.testTag("career_next")) {
+                    OsSection("Nächster Schritt")
+                    Text("${review.rank.name} · ${review.position.name}", style = Os.title, color = Os.text)
+                    Text(world.organizationsById[review.position.organizationId]?.name.orEmpty(), style = Os.note, color = Os.quiet)
+                    Spacer(Modifier.height(Os.xs))
+                    // What is missing first. What is met needs no line of its own.
+                    needs.filter { !it.met }.forEach { FactLine(it.label, "${it.have} · nötig ${it.need}", tint = Os.warning) }
+                    val met = needs.filter { it.met }
+                    if (met.isNotEmpty()) Text("Erfüllt: ${met.joinToString { it.label }}", style = Os.note, color = Os.good)
+                    if (review.reason == null) PrimaryAction("Beförderung beantragen", { model.submit { id, actor -> ascendancy.simulation.SocietyOrder.Review(id, actor, review.position.id) } }, Modifier.fillMaxWidth().testTag("career_request"), Glyphs.TrendingUp, !model.busy)
                 }
             }
         }
-
-        item {
-            FileLink("Vollständige Personalakte", "Lebenslauf, Fähigkeiten, Beziehungen und Laufbahn", Glyphs.Badge, Modifier.testTag("profile_file")) {
-                open(Detail(DetailKind.PERSON, person.id))
+        item(key = "files") {
+            Column {
+                OsSection("Akte")
+                FileLink("Fähigkeiten und Training", person.skills.let { skills -> Skill.entries.sortedByDescending { skills[it] }.take(3).joinToString { "${it.label} ${skills[it]}" } }, Glyphs.TrendingUp, Modifier.testTag("profile_skills")) { open(Detail(DetailKind.PERSON, person.id, EntityId("tab.skills"))) }
+                FileLink("Vorgeschichte und Lebenslauf", "Herkunft, Entscheidungen, Befinden", Glyphs.Badge, Modifier.testTag("profile_file")) { open(Detail(DetailKind.PERSON, person.id)) }
+                FileLink("Laufbahn", "Ämter, Bewerbungen und Voraussetzungen", Glyphs.Award, Modifier.testTag("profile_career")) { open(Detail(DetailKind.PERSON, person.id, EntityId("tab.career"))) }
+                FileLink("Beziehungen", "${world.relationshipsByPerson[person.id].orEmpty().count { it.to !in world.unmet }} Verbindungen", Glyphs.Handshake, Modifier.testTag("profile_bonds")) { open(Detail(DetailKind.PERSON, person.id, EntityId("tab.bonds"))) }
+                FileLink("Chronik", "Laufbahn und galaktische Ereignisse", Glyphs.History) { open(Detail(DetailKind.CHRONICLE)) }
             }
         }
-
-        item {
-            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                Eyebrow("DIENSTMITTEL & PRIVATES KONTO", Republic.Muted)
-                KeyValueRow("Privat", "${number(world.accounts.find { it.id == person.accountId }?.balance?.credits ?: 0)} Credits")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (world.fleets.any { world.canCommand(person.id, it) }) {
-                        StatusBadge("Flottenbefehle", Republic.Blue)
-                    }
-                    if (world.shipyards.any { world.canCommission(person.id, it) }) {
-                        StatusBadge("Werftaufträge", Republic.Mint)
-                    }
-                }
-                RepublicHairline()
-                RepublicRow(
-                    title = "Dienstkonto",
-                    subtitle = "${number(world.account.balance.credits)} Credits · ${number(world.account.balance.alloy)} Leg. · ${number(world.account.balance.fuel)} Trb.",
-                    icon = Glyphs.AccountBalance,
-                    onClick = { open(Detail(DetailKind.LEDGER)) },
-                    trailing = { RowArrow() },
-                )
+        item(key = "money") {
+            Column {
+                OsSection("Konten")
+                FactLine("Privat", "${number(world.accounts.find { it.id == person.accountId }?.balance?.credits ?: 0)} Credits")
+                FileLink("Dienstkonto", "${number(world.account.balance.credits)} Credits · ${number(world.account.balance.alloy)} Legierung · ${number(world.account.balance.fuel)} Treibstoff", Glyphs.AccountBalance) { open(Detail(DetailKind.LEDGER)) }
             }
         }
-
-        item { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { ResponsibilityPanel(world, open) } }
 
         item {
             RepublicSectionHeader("Kampagne", "SYSTEM & ARCHIV")
@@ -528,10 +498,6 @@ internal fun Profile(
                 RepublicHairline()
                 RepublicRow("Hauptmenü", "Der letzte Simulationsstand ist automatisch gesichert.", icon = Glyphs.Home, onClick = menu, trailing = { RowArrow() })
             }
-        }
-
-        item {
-            FileLink("Chronik", "Laufbahn und galaktische Ereignisse", Glyphs.Article) { open(Detail(DetailKind.CHRONICLE)) }
         }
     }
 }

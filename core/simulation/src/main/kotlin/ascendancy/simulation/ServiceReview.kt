@@ -7,6 +7,28 @@ object ServiceReview {
     data class Review(val position: Position, val rank: Rank, val supervisor: EntityId?, val source: Appointment,
         val reason: String?)
 
+    /** One condition of a promotion with its present value. The same limits as in [next], all of them instead of only the first that is missing. */
+    data class Need(val label: String, val have: String, val need: String, val met: Boolean)
+
+    fun needs(w: WorldState, review: Review): List<Need> {
+        val org = review.position.organizationId
+        val membership = CareerRules.membership(w, w.playerId, org) ?: return emptyList()
+        val next = review.rank
+        fun number(label: String, have: Long, need: Long, unit: String = "") = Need(label, "$have$unit", "$need$unit", have >= need)
+        return buildList {
+            add(Need("Freie Stelle", if (review.position.id in w.appointmentsByPosition) "besetzt" else "frei", "frei", review.position.id !in w.appointmentsByPosition))
+            if (review.supervisor == null) add(Need("Vorgesetzte Person", "keine", "mit Ernennungsrecht", false))
+            if (next.track in setOf(ServiceTrack.ENLISTED, ServiceTrack.WORK)) add(number("Erfolgreiche Dienste", w.service.successes.toLong(), 8))
+            else add(Need("Ausbilderqualifikation", if (w.service.instructor) "vorhanden" else "fehlt", "nötig", w.service.instructor))
+            add(number("Dienstzeit", w.hour - membership.joinedHour, next.serviceHours.toLong(), " h"))
+            add(number("Beurteilung", membership.assessment.toLong(), next.assessment.toLong()))
+            add(number("Erfahrung", w.player.condition.experience.toLong(), next.experience.toLong()))
+            add(number("Ruf", w.player.condition.reputation.toLong(), 15))
+            w.relationships.firstOrNull { it.to == w.playerId && it.id.value == "rel.origin.mentor-player" }?.trust?.let { add(number("Vertrauen der vorgesetzten Person", it.toLong(), 25)) }
+            if (w.service.active != null) add(Need("Laufender Auftrag", "offen", "abgeschlossen", false))
+        }
+    }
+
     /** One review per office. A second office never hides or replaces the career of the first. */
     fun all(w: WorldState): List<Review> = w.appointmentsByPerson[w.playerId].orEmpty().filter { it.active(w.hour) }.mapNotNull { next(w, it) }
 

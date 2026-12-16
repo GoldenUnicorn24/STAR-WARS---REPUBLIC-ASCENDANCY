@@ -66,35 +66,47 @@ internal fun Contacts(world: WorldState, model: CampaignViewModel, open: (Detail
 @Composable
 private fun People(world: WorldState, open: (Detail) -> Unit) {
     val openQuick = LocalQuickActionOpener.current
-    val person = world.player
-    var peopleQuery by rememberSaveable { mutableStateOf("") }
-    val partner = world.partnerOf(person.id)
-    val close = partner ?: Encounters.companion.takeIf { it !in world.hidden }?.let { world.peopleById[it] }
+    val me = world.player
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf("Alle") }
+    var sort by rememberSaveable { mutableStateOf("Nähe") }
+    val close = world.partnerOf(me.id) ?: Encounters.companion.takeIf { it !in world.hidden }?.let { world.peopleById[it] }
+    val bonds = remember(world.relationships) { world.relationshipsByPerson[world.playerId].orEmpty().filter { it.to !in world.unmet }.associateBy { it.to } }
+    val offices = remember(world) { world.membershipsByPerson[me.id].orEmpty().map { it.organizationId }.toSet() }
+    fun organizations(id: EntityId) = world.membershipsByPerson[id].orEmpty().map { it.organizationId }
+    val shown = remember(world, query, filter, sort) {
+        val text = query.trim()
+        world.people.filter { it.id != me.id && it.id !in world.hidden }
+            .filter { p -> text.isEmpty() || (listOf(p.name, p.duty, world.primaryRank(p.id)?.name.orEmpty()) + organizations(p.id).mapNotNull { world.organizationsById[it]?.name }).any { it.contains(text, true) } }
+            .filter { p -> when (filter) {
+                "Bekannte" -> p.id in bonds
+                "Mein Dienst" -> organizations(p.id).any { it in offices }
+                "Vorgesetzte" -> bonds[p.id]?.types?.contains(RelationshipType.SUPERVISOR) == true || organizations(p.id).any { it in offices } && world.activePositionsOf(p.id).any { it.kind == PositionKind.LEAD }
+                "Vor Ort" -> world.together(me.id, p.id)
+                else -> true
+            } }
+            .let { list -> when (sort) {
+                "Name" -> list.sortedBy { it.name }
+                "Rang" -> list.sortedWith(compareByDescending<Person> { world.primaryRank(it.id)?.level ?: -1 }.thenBy { it.name })
+                "Organisation" -> list.sortedWith(compareBy<Person> { organizations(it.id).firstOrNull()?.let { o -> world.organizationsById[o]?.name } ?: "~" }.thenBy { it.name })
+                else -> list.sortedWith(compareByDescending<Person> { bonds[it.id]?.let { b -> b.trust + b.sympathy + b.affection + 100 } ?: 0 }.thenByDescending { organizations(it.id).any { o -> o in offices } }.thenBy { it.name })
+            } }
+    }
     CampaignList {
-        if (close != null) item { CloseContact(world, close, open) }
-        item { Column { ContactList(world, open, except = close?.id) } }
-        item {
-            RepublicSectionHeader("Personalverzeichnis")
-            Spacer(Modifier.height(8.dp))
-            PremiumTextField(value = peopleQuery, onValueChange = { peopleQuery = it.take(60) },
-                placeholder = "Personal suchen (${world.people.size - 1 - world.hidden.size})", leadingIcon = Glyphs.Search)
+        if (close != null) item(key = "close") { CloseContact(world, close, open) }
+        if (filter == "Alle" && query.isBlank()) item(key = "known") { Column { ContactList(world, open, except = close?.id) } }
+        item(key = "tools") {
+            Column {
+                OsSection("Alle Personen", note = if (shown.size == world.people.size - 1 - world.hidden.size) "${shown.size}" else "${shown.size} von ${world.people.size - 1 - world.hidden.size}")
+                ListTools(query, { query = it.take(60) }, "Name, Rang oder Organisation", listOf("Alle", "Bekannte", "Mein Dienst", "Vorgesetzte", "Vor Ort"), filter, { filter = it }, listOf("Nähe", "Name", "Rang", "Organisation"), sort, { sort = it })
+            }
         }
-        val roster = world.people.filter { it.id != person.id && it.id !in world.hidden && (it.name.contains(peopleQuery.trim(), true) || it.duty.contains(peopleQuery.trim(), true)) }
-        if (roster.isEmpty()) item { Caption("Keine passenden Personen.") }
-        items(roster, key = { it.id.value }) { npc ->
-            val allegiance = world.allegianceOf(npc)
-            val rank = world.primaryRank(npc.id)
-            RepublicRow(
-                title = npc.name,
-                subtitle = listOfNotNull(rank?.name, npc.duty, allegianceLabel(allegiance)).distinct().joinToString(" · "),
-                leading = { PersonPortrait(world, npc.id, 40) },
-                onClick = { open(Detail(DetailKind.PERSON, npc.id)) },
-                onLongClick = { openQuick(QuickTarget.PersonTarget(npc.id)) },
-                trailing = { RowArrow() },
-            )
-            RepublicHairline()
+        if (shown.isEmpty()) item(key = "none") { Caption("Niemand passt zu Suche und Filter.") }
+        items(shown, key = { it.id.value }) { npc ->
+            OsRow(npc.name, listOfNotNull(world.primaryRank(npc.id)?.name, npc.duty).distinct().joinToString(" · ") + "\n" + (organizations(npc.id).firstOrNull()?.let { world.organizationsById[it]?.name } ?: allegianceLabel(world.allegianceOf(npc))),
+                Modifier.testTag("person_${npc.id.value}"), state = bonds[npc.id]?.let { "Vertrauen ${it.trust}" }, lead = { PersonPortrait(world, npc.id, 40) },
+                onHold = { openQuick(QuickTarget.PersonTarget(npc.id)) }) { open(Detail(DetailKind.PERSON, npc.id)) }
         }
-
     }
 }
 
@@ -115,13 +127,8 @@ internal fun CloseContact(world: WorldState, person: Person, open: (Detail) -> U
             }
             RowArrow()
         }
-        KeyValueRow("Persönlich", kind?.let(::relationshipTypeLabel) ?: if (person.id in world.unmet) "noch nicht begegnet" else "Bekanntschaft aus dem Dienst")
-        if (bond != null) CompactMetricStrip(listOf(
-            Triple("Vertrauen", "${bond.trust}", Republic.Paper), Triple("Zuneigung", "${bond.affection}", Republic.Paper), Triple("Respekt", "${bond.respect}", Republic.Paper)))
-        RepublicHairline()
-        KeyValueRow("Dienstrang", rank?.name ?: "ohne Rang")
-        Text(post?.name ?: person.duty, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
-        post?.let { Caption(world.organizationsById[it.organizationId]?.name.orEmpty()) }
+        FactLine("Persönlich", (kind?.let(::relationshipTypeLabel) ?: if (person.id in world.unmet) "noch nicht begegnet" else "Bekanntschaft aus dem Dienst") + (bond?.let { " · Vertrauen ${it.trust}" } ?: ""))
+        FactLine("Dienst", listOfNotNull(rank?.name, post?.name ?: person.duty, post?.let { world.organizationsById[it.organizationId]?.name }).distinct().joinToString(" · "))
         val ship = world.ships.find { it.commanderId == person.id }
         val troops = world.groundFormations.find { it.commanderId == person.id }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
