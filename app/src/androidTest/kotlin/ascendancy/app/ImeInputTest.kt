@@ -1,7 +1,6 @@
 package ascendancy.app
 
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputConnection
+import android.net.Uri
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
@@ -10,68 +9,66 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Types through Android's InputConnection, with composing text still open when the focus moves.
- * The test itself is the keyboard. The system's keyboard is switched off meanwhile, because it would edit
- * the same field through a second connection whenever the cursor moves.
+ * Types with a real keyboard, [TestKeyboard], that Android binds to the focused field. The composing word is still open when the focus moves.
+ *
+ * Up to 0.3.5 the test asked the view for connections of its own while the system kept another one for its keyboard.
+ * Android ends the composition of a field whenever it changes that second connection, which now and then doubled a letter in the test.
  */
 @RunWith(AndroidJUnit4::class)
 class ImeInputTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val keyboard = "${instrumentation.context.packageName}/ascendancy.app.TestKeyboard"
+    private var usual = ""
+
     private val cleanDb = object : org.junit.rules.ExternalResource() {
         override fun before() {
-            InstrumentationRegistry.getInstrumentation().targetContext.deleteDatabase("campaign.db")
-            kotlinx.coroutines.runBlocking { ascendancy.data.CampaignRepository(InstrumentationRegistry.getInstrumentation().targetContext).apply { writePreference("intro", "done"); close() } }
-            keyboards = shell("ime list -s").lines().map(String::trim).filter(String::isNotEmpty)
-            keyboards.forEach { shell("ime disable $it") }
+            instrumentation.targetContext.deleteDatabase("campaign.db")
+            kotlinx.coroutines.runBlocking { ascendancy.data.CampaignRepository(instrumentation.targetContext).apply { writePreference("intro", "done"); close() } }
+            usual = shell("settings get secure default_input_method").trim()
+            shell("ime enable $keyboard"); shell("ime set $keyboard")
         }
 
-        override fun after() = keyboards.forEach { shell("ime enable $it") }
+        override fun after() {
+            if ('/' in usual) shell("ime set $usual")
+            shell("ime disable $keyboard")
+        }
     }
-    private var keyboards = emptyList<String>()
 
     private fun shell(command: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(
-        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText() }
+        instrumentation.uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText() }
 
     private val compose = createAndroidComposeRule<MainActivity>()
 
     @get:Rule val chain: org.junit.rules.RuleChain = org.junit.rules.RuleChain.outerRule(cleanDb).around(compose)
 
-    @Test fun ownStory() = typeIdentity("own_story")
+    @Test fun ownStory() { open("own_story"); typeIdentity() }
 
-    @Test fun template() = typeIdentity("templates", "v1.PADAWAN")
+    @Test fun template() { open("templates", "v1.PADAWAN"); typeIdentity() }
 
-    /** A real keyboard keeps the connection it was given for a field. The tests above ask for a new one per letter, which is harder than reality. */
-    @Test fun oneConnectionPerField() { steady = true; typeIdentity("own_story") }
-
-    private var steady = false
-
-    /** Measures whether a wrong letter comes from the app or from a second keyboard that edits the same field. */
-    @Test fun lettersStayInOrderWithoutASecondKeyboard() {
-        steady = true
-        compose.waitUntil(45_000) { compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
-        tag("new_campaign").performScrollTo().performClick(); tag("own_story").performScrollTo().performClick()
-        fun wrong(rounds: Int) = (1..rounds).count { round -> runCatching { enter(if (round % 2 == 0) NAME else PRONOUNS, "weiblich") }.exceptionOrNull()?.let { android.util.Log.i("RepublicOS", "IME_WRONG ${it.message}") } != null }
-        val served = shell("dumpsys input_method").lines().map(String::trim).filter { line -> listOf("mCurMethodId", "mSelectedMethodId", "mCurId", "mServedInputConnection", "mBoundToMethod").any { it in line } }.distinct()
-        android.util.Log.i("RepublicOS", "IME_STATE enabled=${shell("ime list -s").lines().filter(String::isNotBlank)} default=${shell("settings get secure default_input_method").trim()} $served")
-        val shared = wrong(30)
-        compose.runOnUiThread { compose.activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM) }
-        Thread.sleep(1500); compose.waitForIdle()
-        val alone = wrong(30)
-        android.util.Log.i("RepublicOS", "IME_RESULT shared=$shared alone=$alone of 30")
-        assertEquals(0, alone)
+    /** Slow, quick and as fast as the phone can: no letter is lost, doubled or swapped, whatever was in the field before. */
+    @Test fun noLetterIsLostAtAnySpeed() {
+        open("own_story")
+        for (pause in listOf(120, 30, 0)) repeat(4) { round ->
+            enter(NAME, if (round % 2 == 0) "Arian Solveig" else "Mira", pause)
+            enter(GENDER, if (round % 2 == 0) "weiblich" else "divers", pause)
+        }
     }
 
-    private fun typeIdentity(vararg path: String) {
+    private fun open(vararg path: String) {
         compose.waitUntil(45_000) {
             compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
         tag("new_campaign").performScrollTo().performClick()
         path.forEach { tag(it).performScrollTo().performClick() }
+    }
 
+    private fun typeIdentity() {
         enter(NAME, "Ari")
         enter(PRONOUNS, "sie/ihr")
         enter(GENDER, "weiblich")
@@ -90,48 +87,31 @@ class ImeInputTest {
         assertEquals("weiblich", value(GENDER))
     }
 
-    /** Replaces the content like a keyboard: select all, grow a composing region, then leave without committing. */
-    private fun enter(label: String, text: String) {
-        val before = value(label)
+    /** Replaces the content like a keyboard: select all, grow a composing word, then leave without committing. */
+    private fun enter(label: String, text: String, pause: Int = 60) {
+        val opened = keyboard().first
         field(label).performClick()
         field(label).assertIsFocused()
-        var connection: InputConnection? = null
-        type(before) {
-            connection = it
-            // The system keyboard marks the word under the cursor as composing. Replacing must not stop at that word.
-            it.finishComposingText()
-            it.setSelection(0, before.length)
-            it.commitText("", 1)
+        // Android hands the keyboard the new field shortly after the focus moved.
+        val before = value(label)
+        var seen = keyboard()
+        val end = System.currentTimeMillis() + 20_000
+        while (seen.first == opened || seen.second != before) {
+            assertTrue("The keyboard should open '$label' with '$before' but has $seen after $opened", System.currentTimeMillis() < end)
+            Thread.sleep(100); seen = keyboard()
         }
-        if (steady) for (end in 1..text.length) {
-            compose.waitForIdle()
-            InstrumentationRegistry.getInstrumentation().runOnMainSync { connection!!.setComposingText(text.take(end), 1) }
-        } else for (end in 1..text.length) type(text.take(end - 1)) { it.setComposingText(text.take(end), 1) }
+        val written = keyboard("--es word ${Uri.encode(text)} --ei pause $pause")
         compose.waitForIdle()
-        assertEquals(text, value(label))
+        assertEquals("app", text, value(label))
+        assertEquals("keyboard", text, written.second)
     }
 
-    /**
-     * Android hands the keyboard a new connection shortly after the focus moved. Until then the old field
-     * still answers, so wait for the connection that holds the expected content.
-     */
-    private fun type(content: String, action: (InputConnection) -> Unit) {
-        var held = "no connection"
-        val end = System.currentTimeMillis() + 10_000
-        while (System.currentTimeMillis() < end) {
-            var done = false
-            compose.waitForIdle()
-            InstrumentationRegistry.getInstrumentation().runOnMainSync {
-                val view = compose.activity.window.decorView.findFocus()
-                val ic = view?.onCreateInputConnection(EditorInfo())
-                held = if (ic == null) "no connection at $view" else
-                    ic.getTextBeforeCursor(200, 0).toString() + (ic.getSelectedText(0) ?: "") + ic.getTextAfterCursor(200, 0)
-                if (ic != null && held == content) { action(ic); done = true }
-            }
-            if (done) return
-            Thread.sleep(50)
-        }
-        throw AssertionError("The keyboard should see '$content' but sees '$held'")
+    /** How many fields the keyboard has opened and what it sees, null without a connection. Waits until a word is written. */
+    private fun keyboard(order: String = ""): Pair<Int, String?> {
+        val answer = shell("am broadcast --receiver-foreground -a ascendancy.test.KEYBOARD -p ${instrumentation.context.packageName} $order".trim())
+        val data = Regex("data=\"([^\"]*)\"").find(answer)?.groupValues?.get(1) ?: return -1 to null
+        val (starts, text) = data.split('|', limit = 2)
+        return starts.toInt() to text.takeIf { it.startsWith('+') }?.let { Uri.decode(it.drop(1)) }
     }
 
     private fun field(label: String): SemanticsNodeInteraction {

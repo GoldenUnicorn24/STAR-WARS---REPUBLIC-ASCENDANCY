@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Only in the test package: a keyboard the tests can command. It is never part of the app. -->
+        <service
+            android:name="ascendancy.app.TestKeyboard"
+            android:exported="true"
+            android:label="Test keyboard"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/test_keyboard" />
+        </service>
+    </application>
+</manifest>
