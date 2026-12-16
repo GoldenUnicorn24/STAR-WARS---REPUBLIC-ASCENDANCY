@@ -455,14 +455,22 @@ class PremiumUiQaTest {
         captureSheet("35-versorgung")
         tap("Vorrat auffüllen")
         settle()
+        // Two voyages cost fuel and maintenance, but the hull is as good as new. The flagship still has its old damage.
+        world().ships.single { it.id == ship.id }.let { assertTrue("$it", it.damage == 0 && it.condition == ship.condition && it.wear > 0) }
+        pressBackButton(); pressBackButton()
+        openFleet("fleet.first")
+        compose.onNodeWithText("Schiffe").performScrollTo().performClick()
+        clickTag("fleet_ship_ship.vigilance")
+        waitFor("Schiff verlegen")
         clickTag("repair")
         captureSheet("36-reparatur")
         tap("Reparatur beauftragen")
         settle()
-        assertTrue(world().orders.any { it.repairOf == ship.id })
-        runUntil { world().orders.none { it.repairOf == ship.id } }
+        val flagship = EntityId("ship.vigilance")
+        assertTrue(world().orders.any { it.repairOf == flagship })
+        runUntil { world().orders.none { it.repairOf == flagship } }
         val saved = world()
-        assertTrue(saved.ships.single { it.id == ship.id } == ship.copy(fleetId = target))
+        assertTrue(saved.ships.single { it.id == flagship }.let { it.damage == 0 && it.history.last().cause == ascendancy.model.DamageCause.REPAIRED })
         compose.runOnIdle { vm.save("Werfttest") {} }
         settle()
         runUntil { world().hour > saved.hour }

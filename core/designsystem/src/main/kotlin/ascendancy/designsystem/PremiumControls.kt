@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -834,9 +835,9 @@ fun PremiumSwitchRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(Republic.SmallCorner)
-            .clickable(role = Role.Switch) {
+            .toggleable(checked, role = Role.Switch) { next ->
                 if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onCheckedChange(!checked)
+                onCheckedChange(next)
             }
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -859,10 +860,8 @@ fun PremiumSwitchRow(
         }
         Switch(
             checked = checked,
-            onCheckedChange = { next ->
-                if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onCheckedChange(next)
-            },
+            // The row is the switch. A second one without a name would only confuse a screen reader.
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Republic.Oled,
                 checkedTrackColor = accent,

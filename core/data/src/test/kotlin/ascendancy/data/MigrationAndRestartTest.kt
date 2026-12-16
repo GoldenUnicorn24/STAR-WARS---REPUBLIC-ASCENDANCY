@@ -105,7 +105,12 @@ class MigrationAndRestartTest {
         val payload = JsonObject(full + ("tactical" to JsonObject(tactical.filterKeys { it !in sessionKeys } + ("units" to units)))).toString()
         val decoded = SaveCodec.decode(json.encodeToString(SaveCodec.Envelope.serializer(), SaveCodec.Envelope(9, SaveCodec.digest(payload), payload)).encodeToByteArray())
         assertTrue("the original is kept", decoded.needsBackup)
-        assertEquals("nothing is refilled or repaired", start, decoded.world)
+        // Format 12 counts munition and fuel on their own. Both begin with the one number the old format had.
+        assertEquals("nothing but the ships' files is touched", start.copy(ships = decoded.world.ships), decoded.world)
+        for (ship in decoded.world.ships) {
+            val old = start.ships.single { it.id == ship.id }
+            assertEquals("nothing is refilled or repaired", old.copy(systems = old.systems.copy(ammo = old.systems.supply, fuel = old.systems.supply), history = ship.history, stores = ship.stores), ship)
+        }
         var running = decoded.world.tactical!!
         assertEquals(1, running.rules)
         while (!running.finished) running = TacticalEngine.advance(running, 50)

@@ -155,7 +155,10 @@ class OriginsTest {
         assertEquals(EntityId("faction.cis"), cisWorld.account.factionId)
         val afterDay = Simulation.advance(cisWorld, 24, pauseAtCrisis = false).world
         // CIS receives exactly one daily allocation (not double-booked)
-        assertEquals(cisWorld.account.balance + Resources(320, 10, 8), afterDay.account.balance)
+        val supplied = afterDay.ledger.filter { it.reason == LedgerReason.RESUPPLY }.fold(Resources(0, 0, 0)) { sum, it -> sum + it.change }
+        assertTrue("$supplied", supplied.credits in -200..0)
+        assertEquals(cisWorld.account.balance + Resources(320, 10, 8) + supplied, afterDay.account.balance)
+        assertEquals(1, afterDay.ledger.count { it.reason == LedgerReason.DAILY_ALLOCATION })
 
         val neutralDraft = completeDraft(
             OriginTrack.CIS_CIVIL,
