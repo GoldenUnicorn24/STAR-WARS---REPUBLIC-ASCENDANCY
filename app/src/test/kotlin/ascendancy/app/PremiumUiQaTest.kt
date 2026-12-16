@@ -159,7 +159,7 @@ class PremiumUiQaTest {
 
         // Compact Control Center Sheet
         tag("clock").performClick()
-        waitFor("STEUERZENTRALE")
+        waitFor("ZEIT UND STEUERUNG")
         captureSheet("28-steuerzentrale")
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()

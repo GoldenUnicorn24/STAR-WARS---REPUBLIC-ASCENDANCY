@@ -46,8 +46,8 @@ internal fun GuideCard(world: WorldState, model: CampaignViewModel, go: (Destina
         GuideMode.OFFERED -> Panel("guide_offer") {
             Text("Starthilfe gewünscht?", style = Os.title, color = Os.text)
             Caption("Sie zeigt ${GuideDesk.steps(world).size} Schritte und hakt ab, was wirklich geschehen ist. Du kannst sie jederzeit ausblenden.")
-            Row(horizontalArrangement = Arrangement.spacedBy(Os.s)) {
-                SecondaryAction("Einschalten", { model.guide(GuideMode.ON) }, Modifier.testTag("guide_accept"), enabled = !model.busy)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.s)) {
+                SecondaryAction("Einschalten", { model.guide(GuideMode.ON) }, Modifier.weight(1f).testTag("guide_accept"), enabled = !model.busy)
                 TextButton({ model.guide(GuideMode.OFF) }, Modifier.heightIn(min = Os.touch).testTag("guide_decline"), enabled = !model.busy) { Text("Nein, danke") }
             }
         }

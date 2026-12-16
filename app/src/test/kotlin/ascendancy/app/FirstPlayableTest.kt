@@ -106,8 +106,7 @@ class FirstPlayableTest {
         quiet(); capture("83-werft-warteschlange"); back()
         nav("MANAGE"); press(hasText("Produktion") and isSelectable(), "Produktion")
         press("school_facility.tipoca")
-        press("train_unit_unit.clone-p1")
-        if (world.trainingOrders.isEmpty()) press(hasText("Ausbild", substring = true) and hasClickAction() and hasAnyAncestor(isDialog()), "confirm training")
+        press("train_unit_unit.clone-p1"); text("Auftrag erteilen")
         settle { world.trainingOrders.isNotEmpty() }
         back(); nav("TODAY")
 

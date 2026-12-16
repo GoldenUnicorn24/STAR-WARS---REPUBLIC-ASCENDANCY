@@ -134,7 +134,8 @@ class SaveCodecTest {
         for (version in 4..6) {
             val loaded = SaveCodec.decode(repack(fixture, original, version))
             assertTrue(loaded.needsBackup)
-            assertEquals(start, loaded.world)
+            // The help is offered to new campaigns only.
+            assertEquals(start.copy(service = start.service.copy(guide = GuideRecord())), loaded.world)
             assertNotNull(DutyDesk.current(loaded.world))
         }
     }
