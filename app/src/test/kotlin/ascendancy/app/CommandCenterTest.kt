@@ -54,7 +54,7 @@ class CommandCenterTest {
         repeat(20) {
             if (middle() in height * 0.15f..height * 0.8f) return
             val down = middle() > height / 2
-            compose.onNodeWithTag("campaign_list").performTouchInput { if (down) swipe(center, center.copy(y = center.y - height * 0.25f), 400) else swipe(center, center.copy(y = center.y + height * 0.25f), 400) }
+            compose.onRoot().performTouchInput { if (down) swipe(center, center.copy(y = center.y - height * 0.25f), 400) else swipe(center, center.copy(y = center.y + height * 0.25f), 400) }
             compose.waitForIdle()
         }
     }
