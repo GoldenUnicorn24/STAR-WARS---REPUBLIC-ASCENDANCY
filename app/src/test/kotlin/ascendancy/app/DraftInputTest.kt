@@ -28,6 +28,7 @@ import java.util.concurrent.TimeUnit
  * P0 regression: V0.3.3 lost the name as soon as a second field of the character form was edited.
  * Everything here goes through the rendered form, never through the ViewModel setters.
  */
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
