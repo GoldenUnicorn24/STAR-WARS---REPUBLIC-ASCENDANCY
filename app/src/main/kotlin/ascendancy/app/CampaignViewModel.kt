@@ -17,6 +17,8 @@ import ascendancy.data.SaveSlot
 import ascendancy.model.CommanderDraft
 import ascendancy.model.CommanderPortrait
 import ascendancy.model.EntityId
+import ascendancy.model.OriginDraft
+import ascendancy.model.commander
 import ascendancy.simulation.FlightPlan
 import ascendancy.simulation.Order
 import ascendancy.simulation.OrderResult
@@ -59,11 +61,13 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         private set
     var pendingCropBitmap by mutableStateOf<Bitmap?>(null)
         private set
+    private var pendingCropDraft: String? = null
     var pendingCropForActiveCampaign by mutableStateOf(false)
         private set
-    var draftPortrait by mutableStateOf<CommanderPortrait?>(null)
-        private set
-    var originDraft by mutableStateOf<ascendancy.model.OriginDraft?>(null)
+    val draftPortrait: CommanderPortrait? get() = originDraft?.portrait
+
+    /** The only identity source of the open draft. Edits go through [updateOriginDraft]. */
+    var originDraft by mutableStateOf<OriginDraft?>(null)
         private set
     private var pendingAdvance: Job? = null
     var foreground = false
@@ -94,9 +98,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                 readDispatches = world.value?.service?.readReports.orEmpty()
                 galaxyFilter = repository.preference("galaxyFilter") ?: "Alle"
                 reportFilter = repository.preference("reportFilter") ?: "Alle"
-                originDraft = repository.loadOriginDraft()
-                otherDraft = repository.loadOriginDraft(other = true)
-                draftPortrait = originDraft?.portrait
+                originDraft = repository.loadOriginDraft()?.identified()
+                otherDraft = repository.loadOriginDraft(other = true)?.identified()
                 if (resume.recovered) notice = "Letzter intakter Autospeicher wiederhergestellt."
                 if (resume.unavailable) notice = "Autospeicher nicht lesbar. In den Speicherständen kann ein anderer Stand geladen werden."
             } catch (error: Exception) {
@@ -133,7 +136,13 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         // The ViewModel scope is already cancelled. Finish the serialized checkpoint and close
         // SQLite off the main thread, without retaining this ViewModel in the closing job.
         val store = repository
+        val draft = draftWriter.unsaved
         CoroutineScope(Dispatchers.IO).launch {
+            try {
+                if (draft != null) store.saveOriginDraft(draft)
+            } catch (error: Exception) {
+                Log.w(TAG, "Letzter Entwurf konnte nicht gesichert werden", error)
+            }
             try {
                 store.close()
             } catch (error: Exception) {
@@ -166,45 +175,75 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
 
     fun dismissNotice() { notice = null }
 
-    var otherDraft by mutableStateOf<ascendancy.model.OriginDraft?>(null)
+    var otherDraft by mutableStateOf<OriginDraft?>(null)
         private set
 
-    fun switchDrafts() = perform("Entwurfswechsel fehlgeschlagen.") {
-        draftWrite?.join()
-        repository.switchDrafts()
-        val previous = originDraft
-        originDraft = otherDraft
-        otherDraft = previous
-        draftPortrait = originDraft?.portrait
-        discardPortraitCrop()
+    /** Set while a draft is being swapped or turned into a campaign. Ordinary background work never blocks typing. */
+    private var draftLocked = false
+
+    private val draftWriter = DraftWriter(viewModelScope, repository::saveOriginDraft) {
+        showError(it, "Entwurf konnte nicht gespeichert werden.")
     }
 
-    private var draftWrite: Job? = null
+    private suspend fun withDraftLocked(operation: suspend () -> Unit) {
+        draftLocked = true
+        try { operation() } finally { draftLocked = false }
+    }
 
-    fun saveOriginDraft(draft: ascendancy.model.OriginDraft) {
-        originDraft = draft
-        draftPortrait = draft.portrait
-        val previous = draftWrite
-        draftWrite = viewModelScope.launch {
-            previous?.join()
-            if (originDraft !== draft) return@launch
-            try {
-                repository.saveOriginDraft(draft)
-            } catch (error: Exception) {
-                showError(error, "Entwurf konnte nicht gespeichert werden.")
-            }
+    fun switchDrafts() = perform("Entwurfswechsel fehlgeschlagen.") {
+        withDraftLocked {
+            draftWriter.flush()
+            repository.switchDrafts()
+            val previous = originDraft
+            originDraft = otherDraft
+            otherDraft = previous
+            discardPortraitCrop()
         }
+    }
+
+    /**
+     * Applies an edit to the newest draft. Callers hand over the change, never a full copy, because a
+     * callback held by Compose or the keyboard can be older than the current state.
+     */
+    fun updateOriginDraft(transform: (OriginDraft) -> OriginDraft) {
+        val current = originDraft ?: return
+        if (draftLocked) return
+        val next = transform(current).copy(id = current.id)
+        if (next == current) return
+        originDraft = next
+        draftWriter.submit(next)
+    }
+
+    /** Replaces the whole draft: a new story, or a story the player confirmed to overwrite. */
+    fun replaceOriginDraft(draft: OriginDraft) {
+        if (draftLocked) return
+        val next = draft.identified()
+        originDraft = next
+        draftWriter.submit(next)
+    }
+
+    /** "Später": leaves the editor only after the newest input is on disk. */
+    fun parkDraft(done: () -> Unit) = perform("Entwurf konnte nicht gespeichert werden.") {
+        draftWriter.flush()
+        done()
+    }
+
+    /** Starts from the newest input, including edits made since the last recomposition. */
+    fun startFromDraft(done: () -> Unit) {
+        val draft = originDraft ?: return
+        start(draft.commander(), done)
     }
 
     fun start(draft: CommanderDraft, done: () -> Unit) = perform("Kampagne konnte nicht erstellt werden.") {
-        draftWrite?.join()
-        repository.start(draft)
-        if (draft.originOutcome != null) {
-            originDraft = null
-            draftWrite = null
+        withDraftLocked {
+            draftWriter.flush()
+            repository.start(draft)
+            if (draft.originOutcome != null) {
+                draftWriter.discard()
+                originDraft = null
+            }
         }
         speed = 0
-        draftPortrait = null
         discardPortraitCrop()
         recent = emptyList()
         readDispatches = emptySet()
@@ -284,9 +323,11 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
 
     fun loadPortrait(uri: Uri, forActiveCampaign: Boolean = false) =
         perform("Das ausgewählte Porträt konnte nicht gelesen werden.") {
+            val target = originDraft?.id
             val decoded = PortraitImporter.decodeForCrop(getApplication<Application>().contentResolver, uri)
             pendingCropBitmap = decoded
             pendingCropForActiveCampaign = forActiveCampaign
+            pendingCropDraft = target.takeUnless { forActiveCampaign }
         }
 
     fun confirmPortraitCrop(centerX: Float, centerY: Float, zoom: Float) =
@@ -296,9 +337,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
             if (pendingCropForActiveCampaign && world.value != null) {
                 repository.updatePortrait(encoded)
                 notice = "Porträt aktualisiert"
-            } else {
-                draftPortrait = encoded
-                originDraft?.let { saveOriginDraft(it.copy(portrait = encoded)) }
+            } else if (pendingCropDraft != null && originDraft?.id == pendingCropDraft) {
+                updateOriginDraft { it.copy(portrait = encoded) }
             }
             discardPortraitCrop()
         }
@@ -310,12 +350,13 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun clearDraftPortrait() { originDraft?.let { saveOriginDraft(it.copy(portrait = null)) } }
+    fun clearDraftPortrait() = updateOriginDraft { it.copy(portrait = null) }
 
     fun discardPortraitCrop() {
         // Compose may still draw the previous frame. Let Android release it after the last reference.
         pendingCropBitmap = null
         pendingCropForActiveCampaign = false
+        pendingCropDraft = null
     }
 
     fun toggleHaptics(value: Boolean) {
@@ -397,6 +438,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         Log.w(TAG, message, error)
         notice = message
     }
+
+    private fun OriginDraft.identified() = if (id.isNotEmpty()) this else copy(id = UUID.randomUUID().toString())
 
     private fun commandId() = EntityId("cmd.${UUID.randomUUID()}")
 

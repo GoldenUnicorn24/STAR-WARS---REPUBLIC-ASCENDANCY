@@ -792,7 +792,8 @@ internal fun OrganizationDirectory(world: WorldState, model: CampaignViewModel, 
     val expandedSet = expandedIds.toSet()
 
     fun toggleExpanded(id: EntityId) {
-        expandedIds = if (id.value in expandedSet) expandedIds - id.value else expandedIds + id.value
+        // Read the state itself. expandedSet belongs to the composition that created this function.
+        expandedIds = if (id.value in expandedIds) expandedIds - id.value else expandedIds + id.value
     }
 
     val openVacanciesTotal = world.positions.count { it.id !in world.appointmentsByPosition }

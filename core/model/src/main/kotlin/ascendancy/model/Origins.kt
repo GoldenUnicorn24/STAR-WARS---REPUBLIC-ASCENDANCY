@@ -84,6 +84,8 @@ data class OriginDraft(
     val catalog: Int = 1,
     val stepIndex: Int = 0, // 0 = setup, 1..8 = scenes, 9 = summary
     val seed: Long = OpeningScenario.SEED,
+    /** Stable handle for asynchronous work such as the portrait import. Empty in drafts before 0.3.4. */
+    val id: String = "",
 )
 
 data class OriginChoice(

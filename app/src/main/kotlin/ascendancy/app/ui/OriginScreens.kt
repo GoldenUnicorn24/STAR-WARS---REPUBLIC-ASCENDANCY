@@ -47,15 +47,21 @@ internal fun OriginsPrologueScreen(
     val preset = draft.template != null
     val scenes = remember(draft) { if (preset) emptyList() else OriginsEngine.scenesFor(draft) }
     val scroll = rememberScrollState()
-    var replacement by remember { mutableStateOf<OriginDraft?>(null) }
-    fun updateDraft(transform: (OriginDraft) -> OriginDraft) {
-        val next = transform(draft)
-        if (model.busy) return
-        if (next.choices.size < draft.choices.size) replacement = next
-        else model.saveOriginDraft(next)
+    // Holds the change, not a finished copy: identity edits made while the dialog is open survive.
+    var replacement by remember { mutableStateOf<((OriginDraft) -> OriginDraft)?>(null) }
+    // A reference to a local function (::updateDraft) must not be used here. Kotlin compares such references
+    // without their captured variables, so Compose kept the first one together with the first, empty draft.
+    val updateDraft: ((OriginDraft) -> OriginDraft) -> Unit = remember(model) {
+        { transform ->
+            val current = model.originDraft
+            if (current != null) {
+                if (transform(current).choices.size < current.choices.size) replacement = transform
+                else model.updateOriginDraft(transform)
+            }
+        }
     }
-    replacement?.let { next ->
-        ConfirmReset({ replacement = null }) { model.saveOriginDraft(next); replacement = null }
+    replacement?.let { change ->
+        ConfirmReset({ replacement = null }) { model.updateOriginDraft(change); replacement = null }
     }
 
     LaunchedEffect(draft.stepIndex) {
@@ -64,7 +70,7 @@ internal fun OriginsPrologueScreen(
 
     BackHandler {
         if (draft.stepIndex > 0) {
-            updateDraft { it.copy(stepIndex = it.stepIndex - 1) }
+            updateDraft { it.copy(stepIndex = draft.stepIndex - 1) }
         } else {
             onCancel()
         }
@@ -92,7 +98,7 @@ internal fun OriginsPrologueScreen(
         ) {
             IconButton(
                 onClick = {
-                    if (draft.stepIndex > 0) updateDraft { it.copy(stepIndex = it.stepIndex - 1) }
+                    if (draft.stepIndex > 0) updateDraft { it.copy(stepIndex = draft.stepIndex - 1) }
                     else onCancel()
                 },
                 modifier = Modifier.testTag("origins_back"),
@@ -113,10 +119,7 @@ internal fun OriginsPrologueScreen(
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
             }
             TextButton(
-                onClick = {
-                    model.saveOriginDraft(draft)
-                    onCancel()
-                },
+                onClick = { model.parkDraft(onCancel) },
                 modifier = Modifier.testTag("origins_pause_draft"),
             ) {
                 Text("Später", color = Republic.Blue)
@@ -181,9 +184,9 @@ internal fun OriginsPrologueScreen(
                         OriginsSetupStep(
                         draft = draft,
                         allSystemsById = allSystemsById,
-                        onUpdate = ::updateDraft,
+                        onUpdate = updateDraft,
                         onResetDraft = {
-                            replacement = draft.copy(choices = emptyMap())
+                            replacement = { it.copy(choices = emptyMap()) }
                         },
                         )
                     }
@@ -235,7 +238,7 @@ internal fun OriginsPrologueScreen(
                 } else if (currentScene != null) {
                     SecondaryAction(
                         label = "Zurück",
-                        onClick = { updateDraft { it.copy(stepIndex = it.stepIndex - 1) } },
+                        onClick = { updateDraft { it.copy(stepIndex = draft.stepIndex - 1) } },
                         modifier = Modifier.weight(0.42f),
                     )
                     key(draft.stepIndex) {
@@ -243,7 +246,7 @@ internal fun OriginsPrologueScreen(
                             label = if (draft.stepIndex == scenes.size) "Zum Lebenslauf" else "Weiter",
                             onClick = {
                                 if (selectedChoiceId != null) {
-                                    updateDraft { it.copy(stepIndex = it.stepIndex + 1) }
+                                    updateDraft { it.copy(stepIndex = draft.stepIndex + 1) }
                                 }
                             },
                             modifier = Modifier.weight(0.58f).testTag("origins_next"),
@@ -261,7 +264,7 @@ internal fun OriginsPrologueScreen(
                         label = if (model.busy) "Erstelle Welt …" else "Kampagne starten",
                         onClick = {
                             if (!model.busy && validName) {
-                                model.start(draft.commander(), onComplete)
+                                model.startFromDraft(onComplete)
                             }
                         },
                         modifier = Modifier.weight(0.58f).testTag("origins_launch_campaign"),
@@ -639,12 +642,14 @@ internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrig
     val previous = model.originDraft
     fun choose(draft: OriginDraft) {
         if (model.busy) return
-        if (previous != null) pending = draft.copy(name = previous.name, portrait = previous.portrait,
-            pronouns = previous.pronouns, gender = previous.gender, rules = previous.rules, mode = previous.mode)
-        else { model.saveOriginDraft(draft); onStartOrigins() }
+        val previous = model.originDraft
+        if (previous != null) pending = draft.copy(id = previous.id, name = previous.name, portrait = previous.portrait,
+            pronouns = previous.pronouns, gender = previous.gender, rules = previous.rules, mode = previous.mode,
+            note = previous.note)
+        else { model.replaceOriginDraft(draft); onStartOrigins() }
     }
     pending?.let { next ->
-        ConfirmReset({ pending = null }) { model.saveOriginDraft(next); pending = null; onStartOrigins() }
+        ConfirmReset({ pending = null }) { model.replaceOriginDraft(next); pending = null; onStartOrigins() }
     }
     BackHandler(templates) { templates = false }
     Column(Modifier.fillMaxSize().background(Republic.Oled).safeDrawingPadding()
