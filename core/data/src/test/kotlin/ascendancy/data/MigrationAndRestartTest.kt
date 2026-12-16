@@ -216,4 +216,92 @@ class MigrationAndRestartTest {
         context.deleteDatabase(name)
         Unit
     }
+
+    /** The shape both 0.3.5 builds wrote: no funding, no grants, no help, no number of the last paid assignment. */
+    private fun format10(world: WorldState): ByteArray {
+        val tree = json.parseToJsonElement(json.encodeToString(WorldState.serializer(), world)).jsonObject
+        val payload = JsonObject(tree.filterKeys { it != "grants" }.mapValues { (key, value) -> when (key) {
+            "rules" -> JsonObject(value.jsonObject.filterKeys { it != "funding" })
+            "service" -> JsonObject(value.jsonObject.filterKeys { it !in setOf("paid", "guide") })
+            else -> value
+        } }).toString()
+        assertFalse("funding" in payload)
+        return json.encodeToString(SaveCodec.Envelope.serializer(), SaveCodec.Envelope(10, SaveCodec.digest(payload), payload)).encodeToByteArray()
+    }
+
+    @Test fun format10KeepsMoneyRulesAndTheRunningHardpointBattle() {
+        for (rules in listOf(RuleProfile(), RuleProfile(GameMode.SANDBOX, reserveBudget = true), RuleProfile(GameMode.CREATIVE, unlimitedResources = true))) {
+            var w = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol", mode = rules.mode, rules = rules).commander())
+            fun run(order: Order) { w = (Simulation.dispatch(w, order) as OrderResult.Applied).world }
+            run(Order.Commission(id(), w.playerId, EntityId("facility.kuat"), EntityId("hull.consular")))
+            run(SocietyOrder.Board(id(), w.playerId, EntityId("fleet.first")))
+            run(MilitaryOrder.IssueMission(id(), w.playerId, EntityId("fleet.first"), MissionKind.ATTACK, EntityId("system.umbara")))
+            while (w.battles.isEmpty()) w = Simulation.advance(w, 100).world
+            run(TacticalOrder.Begin(id(), w.playerId, w.battles.single().id))
+            var session = TacticalEngine.delegate(w.tactical!!)
+            while (session.salvos.isEmpty() || session.units.none { u -> u.weapons.any { it.cooldown > 0 } }) session = TacticalEngine.advance(session, 1)
+            w = w.copy(tactical = session).let { it.copy(service = it.service.copy(guide = GuideRecord())) }
+            val decoded = SaveCodec.decode(format10(w))
+            assertTrue(decoded.needsBackup)
+            assertEquals("not one credit and not one shot differs", w, decoded.world)
+            assertEquals(if (rules.reserveBudget) Funding.RESERVE else Funding.STANDARD, decoded.world.rules.funding)
+            assertEquals(Resources(360, 12, 8), Finance.daily(decoded.world))
+            assertEquals(GuideMode.OFF, decoded.world.service.guide.mode)
+            assertEquals(TacticalEngine.advance(session, 400), TacticalEngine.advance(decoded.world.tactical!!, 400))
+            assertFalse(SaveCodec.decode(SaveCodec.encode(decoded.world)).needsBackup)
+        }
+    }
+
+    @Test fun aProcessEndDuringProductionCostsAndPaysNothingTwice() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val name = "production.db"
+        context.deleteDatabase(name)
+        val yard = EntityId("facility.kuat")
+        var repository = CampaignRepository(context, name)
+        repository.start(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol", rules = RuleProfile().funded(Funding.BUILDUP)).commander())
+        val actor = repository.world.value!!.playerId
+        val offer = DutyDesk.offers(repository.world.value!!).first { it.kind == DutyKind.BUILDUP }
+        assertTrue(repository.order(SocietyOrder.Service(id(), actor, offer.serial, DutyAction.ACCEPT, offer.kind)) is OrderResult.Applied)
+        val order = BulkOrder.Ships(id(), actor, yard, EntityId("hull.consular"), 2)
+        assertTrue(repository.order(order) is OrderResult.Applied)
+        val before = repository.world.value!!
+        repository.close()
+
+        repository = CampaignRepository(context, name)
+        assertTrue(repository.resumeLatest().loaded)
+        assertEquals(before, repository.world.value)
+        assertTrue("the same order again costs nothing", repository.order(order) is OrderResult.AlreadyApplied)
+        assertEquals(before.account, repository.world.value!!.account)
+        while (!repository.world.value!!.service.active!!.phase.terminal) repository.advanceTo(repository.world.value!!.hour + 24)
+        val done = repository.world.value!!
+        repository.close()
+
+        repository = CampaignRepository(context, name)
+        repository.resumeLatest()
+        assertEquals(done, repository.world.value)
+        repository.advanceTo(done.hour + 48)
+        val after = repository.world.value!!
+        assertEquals(1, after.ledger.count { it.reason == LedgerReason.MISSION_GRANT })
+        assertEquals(after.hour / 24, after.ledger.count { it.reason == LedgerReason.DAILY_ALLOCATION }.toLong())
+        val start = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol", rules = RuleProfile().funded(Funding.BUILDUP)).commander())
+        assertEquals(start.account.balance + after.ledger.fold(Resources(0, 0, 0)) { sum, it -> sum + it.change }, after.account.balance)
+        repository.close()
+    }
+
+    @Test fun changingTheRulesKeepsTheStateBeforeInTheArchive() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        context.deleteDatabase("rules.db")
+        val repository = CampaignRepository(context, "rules.db")
+        repository.start(LifePath.COMMANDER.draft().copy(name = "Ari Sol").commander())
+        val before = repository.world.value!!
+        assertTrue(repository.adoptBuildup(id()) is OrderResult.Applied)
+        val after = repository.world.value!!
+        assertEquals(Finance.start(Funding.BUILDUP, Allegiance.REPUBLIC), after.account.balance)
+        assertTrue(repository.adoptBuildup(id()) is OrderResult.Refused)
+        val backup = repository.slots().single { it.name == "Sicherung vor Aufbau-Regelsatz" }
+        assertEquals(before, repository.preview(backup.id))
+        repository.restore(backup.id)
+        assertEquals(Funding.STANDARD, repository.world.value!!.rules.funding)
+        repository.close()
+    }
 }

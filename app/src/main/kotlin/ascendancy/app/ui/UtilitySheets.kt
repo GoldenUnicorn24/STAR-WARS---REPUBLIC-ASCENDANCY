@@ -26,6 +26,7 @@ import ascendancy.app.art.hasArtwork
 import ascendancy.data.SaveKind
 import ascendancy.designsystem.*
 import ascendancy.model.*
+import ascendancy.simulation.TimeTargets
 
 /**
  * Global CompositionLocal enabling any list row or card across the app to open
