@@ -68,7 +68,7 @@ internal fun IntroScreen(page: Int, repeated: Boolean, onPage: (Int) -> Unit, on
         }) { _, amount -> moved += amount }
     }) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val picture = (maxHeight * 0.46f).coerceIn(140.dp, 420.dp)
+            val picture = (maxHeight * (if (maxHeight < 660.dp) 0.3f else 0.46f)).coerceIn(140.dp, 420.dp)
             val scroll = rememberScrollState()
             LaunchedEffect(page) { scroll.scrollTo(0) }
             Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {

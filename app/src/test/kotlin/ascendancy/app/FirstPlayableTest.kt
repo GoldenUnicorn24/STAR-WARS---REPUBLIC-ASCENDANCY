@@ -233,6 +233,8 @@ class FirstPlayableTest {
         val model = vm
         settle { model.world.value != null }
         for (tag in listOf("today_account", "yard_facility.kuat", "duty_choices")) assertTrue(tag, compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty())
+        // The purse in the bar is the own one, not the account of the fleet.
+        compose.onNodeWithTag("bar_money", useUnmergedTree = true).assertTextContains("Eigenes Geld", substring = true)
         press("guide_accept"); settle { world.service.guide.mode == GuideMode.ON }
         compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("guide_step"))
         compose.onNodeWithText("Dienst annehmen").assertExists()

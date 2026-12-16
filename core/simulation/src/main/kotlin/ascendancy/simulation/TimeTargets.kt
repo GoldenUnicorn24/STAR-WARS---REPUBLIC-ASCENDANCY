@@ -30,7 +30,7 @@ object TimeTargets {
         val landing = w.groundOperations.filter { op -> op.attackerFormationIds.any { id -> w.formationsById[id]?.let { w.canCommandGround(w.playerId, it) } == true } }
             .map { Target(Kind.EVENT, "Bis zur nächsten Bodenphase", w.system(it.systemId).name, it.nextPhaseHour) }.filter { it.hour > w.hour }.minByOrNull { it.hour }
         val known = listOfNotNull(arrival, completion, duty, offer, landing).sortedBy { it.hour }
-        if (known.isEmpty()) return listOf(Target(Kind.DAY, "Einen Tag weiter", "Bis zur nächsten Zuteilung", Finance.nextAllocation(w)))
+        if (known.isEmpty()) return listOf(Target(Kind.DAY, "Einen Tag weiter", if (w.responsibilities(w.playerId).any { it.military }) "Bis zur nächsten Zuteilung" else "Bis morgen", Finance.nextAllocation(w)))
         return known.filter { it.hour - w.hour <= FARTHEST }
     }
 

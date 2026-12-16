@@ -521,8 +521,11 @@ private fun CampaignBar(
                     Box(Modifier.size(7.dp).background(Republic.Amber, CircleShape))
                 }
             }
+            // Who answers for units sees the service account. Everybody else sees the own purse, never money that is not theirs to spend.
+            val command = remember(world.appointments, world.delegations, world.fleets) { world.responsibilities(world.playerId).any { it.military } }
             Text(
-                "${number(world.account.balance.credits)} Cr",
+                if (command) "Dienstkonto ${number(world.account.balance.credits)} Cr" else "Eigenes Geld ${number(world.accounts.find { it.id == world.player.accountId }?.balance?.credits ?: 0)} Cr",
+                modifier = Modifier.testTag("bar_money"),
                 style = MaterialTheme.typography.bodySmall,
                 color = Republic.Muted,
                 maxLines = 1,
