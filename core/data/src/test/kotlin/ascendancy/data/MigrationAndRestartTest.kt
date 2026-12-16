@@ -6,7 +6,9 @@ import ascendancy.simulation.*
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,6 +88,51 @@ class MigrationAndRestartTest {
         val again = SaveCodec.decode(SaveCodec.encode(decoded.world))
         assertFalse(again.needsBackup)
         assertEquals(decoded.world, again.world)
+    }
+
+    /** 0.3.4.1 wrote format 9. A battle in progress knows neither batteries nor projectiles and is finished without them, once. */
+    @Test fun format9FinishesTheRunningBattleUnderItsOldRules() {
+        val begun = LegacyBattle.world()
+        val battle = begun.battles.single()
+        val session = TacticalEngine.advance(TacticalEngine.delegate(LegacyBattle.begin(begun, battle, begun.playerId)), 150)
+        val start = begun.copy(tactical = session)
+        val unitKeys = setOf("heading", "turn", "weapons", "power", "stance", "aim", "docked", "jump", "ion", "disrupted", "weaponLoss", "engineLoss", "ammoAtStart")
+        val sessionKeys = setOf("rules", "width", "height", "salvos", "impacts", "tallies", "serial")
+        val full = json.parseToJsonElement(json.encodeToString(WorldState.serializer(), start)).jsonObject
+        val tactical = full.getValue("tactical").jsonObject
+        assertTrue("the test removes fields that exist", tactical.keys.containsAll(sessionKeys) && tactical.getValue("units").jsonArray.first().jsonObject.keys.containsAll(unitKeys))
+        val units = JsonArray(tactical.getValue("units").jsonArray.map { unit -> JsonObject(unit.jsonObject.filterKeys { it !in unitKeys }) })
+        val payload = JsonObject(full + ("tactical" to JsonObject(tactical.filterKeys { it !in sessionKeys } + ("units" to units)))).toString()
+        val decoded = SaveCodec.decode(json.encodeToString(SaveCodec.Envelope.serializer(), SaveCodec.Envelope(9, SaveCodec.digest(payload), payload)).encodeToByteArray())
+        assertTrue("the original is kept", decoded.needsBackup)
+        assertEquals("nothing is refilled or repaired", start, decoded.world)
+        var running = decoded.world.tactical!!
+        assertEquals(1, running.rules)
+        while (!running.finished) running = TacticalEngine.advance(running, 50)
+        assertTrue(running.salvos.isEmpty() && running.units.all { it.weapons.isEmpty() })
+        val conclude = TacticalOrder.Conclude(id(), start.playerId, battle.id)
+        val after = (Simulation.dispatch(decoded.world.copy(tactical = running), conclude) as OrderResult.Applied).world
+        assertEquals(OrderResult.AlreadyApplied, Simulation.dispatch(after, conclude))
+        assertNull("no values are invented for the old rules", after.battleReports.single().record)
+        for (ship in after.ships) assertTrue(ship.condition <= start.ships.single { it.id == ship.id }.condition)
+        val again = SaveCodec.decode(SaveCodec.encode(after))
+        assertFalse(again.needsBackup)
+        assertEquals(after, again.world)
+    }
+
+    /** Salvos on their way, empty tubes, silenced guns and orders are part of the save. The battle goes on as if nothing had happened. */
+    @Test fun aSavedBattleContinuesWithEverySalvoInFlight() {
+        val (world, begun) = Skirmish.session(Skirmish.Side(listOf("venator", "arquitens"), listOf("v-19", "arc-170")), Skirmish.Side(listOf("providence", "munificent"), listOf("vulture", "hyena")), 17)
+        var session = TacticalEngine.delegate(begun)
+        repeat(6) {
+            session = TacticalEngine.advance(session, 97)
+            val read = SaveCodec.decode(SaveCodec.encode(world.copy(tactical = session)))
+            assertFalse(read.needsBackup)
+            assertEquals(session, read.world.tactical)
+            assertEquals(TacticalEngine.advance(session, 200), TacticalEngine.advance(read.world.tactical!!, 200))
+            session = read.world.tactical!!
+        }
+        assertTrue(session.serial > 50)
     }
 
     /** A draft parked in 0.3.4 knows neither age, page, rank nor posting. It still starts the same life. */

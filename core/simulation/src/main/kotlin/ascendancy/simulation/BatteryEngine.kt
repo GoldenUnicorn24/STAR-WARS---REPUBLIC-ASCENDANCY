@@ -1,0 +1,493 @@
+package ascendancy.simulation
+
+import ascendancy.model.*
+import kotlin.math.abs
+
+/** Whole degrees and integer results only, so every device gets the same battle. */
+internal object Trig {
+    const val ONE = 1_024
+    private val sine = IntArray(360) { StrictMath.round(StrictMath.sin(StrictMath.toRadians(it.toDouble())) * ONE).toInt() }
+    fun sin(degrees: Int) = sine[Math.floorMod(degrees, 360)]
+    fun cos(degrees: Int) = sine[Math.floorMod(degrees + 90, 360)]
+    fun bearing(dx: Int, dy: Int) = StrictMath.round(StrictMath.toDegrees(StrictMath.atan2(dy.toDouble(), dx.toDouble()))).toInt()
+    fun distance(dx: Int, dy: Int) = StrictMath.sqrt((dx.toLong() * dx + dy.toLong() * dy).toDouble()).toInt()
+}
+
+/**
+ * Rules of 0.3.5. One step is: decide and move, keep clear of each other, launch fighters, shoot down torpedoes, fire batteries, book
+ * the salvos that arrive, remove what is lost. Working copies live only inside [run]. Session in, session out, nothing in between escapes,
+ * so ten steps at once and ten single steps are the same battle.
+ */
+internal class BatteryEngine private constructor(private val session: TacticalSession) {
+    private class Gun(val battery: Battery, var cooldown: Int, var ammo: Int, var out: Boolean, var step: Int, var target: EntityId?)
+
+    private class Craft(val unit: TacticalUnit, val index: Int) {
+        val profile = WeaponCatalog.of(unit.classId)
+        val guns = unit.weapons.mapNotNull { state -> profile.byId[state.id]?.let { Gun(it, state.cooldown, state.ammo, state.out, state.step, state.target) } }
+        val salt = unit.id.value.hashCode()
+        val squadron = unit.squadron
+        var x = unit.x; var y = unit.y; var heading = unit.heading
+        /** Where everybody else sees it during this step. Nobody gains from moving first. */
+        var px = x; var py = y
+        var hull = unit.hull; var shields = unit.shields
+        var order = unit.order; var goalX = unit.goalX; var goalY = unit.goalY; var target = unit.target
+        var stance = unit.stance; val aim = unit.aim
+        var escaped = unit.escaped; var docked = unit.docked; var jump = unit.jump
+        var ion = unit.ion; var disrupted = unit.disrupted; var weaponLoss = unit.weaponLoss; var engineLoss = unit.engineLoss
+        var shieldHit = 0; var moved = false
+        val active get() = hull > 0 && !escaped
+        /** Can be seen and hit. */
+        val present get() = active && !docked
+        val degrees get() = Math.floorMod((heading + 5) / 10, 360)
+        val hullPct get() = (100L * hull / unit.hullMax.coerceAtLeast(1)).toInt()
+        val health get() = hull + shields
+        val length get() = profile.length
+
+        fun store(): TacticalUnit = unit.copy(
+            x = x, y = y, heading = heading, headingX = Trig.cos(degrees) * 100 / Trig.ONE, headingY = Trig.sin(degrees) * 100 / Trig.ONE,
+            hull = hull, shields = shields, order = order, goalX = goalX, goalY = goalY, target = target, stance = stance, escaped = escaped, docked = docked,
+            jump = jump, ion = ion, disrupted = disrupted, weaponLoss = weaponLoss, engineLoss = engineLoss,
+            weapons = guns.map { BatteryState(it.battery.id, it.cooldown, it.ammo, it.out, it.step, it.target) },
+        )
+    }
+
+    private val crafts = session.units.mapIndexed { index, unit -> Craft(unit, index) }
+    private val byId = crafts.associateBy { it.unit.id }
+    private val salvos = session.salvos.toMutableList()
+    private val impacts = session.impacts.toMutableList()
+    private val log = session.log.toMutableList()
+    private val tallies = session.tallies.associateByTo(linkedMapOf()) { Triple(it.attacker, it.classId, it.type) }
+    private var now = session.tick
+    private var serial = session.serial
+    private val width = session.width
+    private val height = session.height
+
+    private val finished get() = now >= TacticalSession.MAX_TICKS || crafts.none { it.unit.attacker && it.active && !it.squadron } ||
+        crafts.none { !it.unit.attacker && it.active && !it.squadron }
+
+    private fun roll(a: Int, b: Int, c: Int): Int {
+        var z = session.seed + a * -7046029254386353131L + b * 2685821657736338717L + c * -4417276706812531889L
+        z = (z xor (z ushr 30)) * -4658895280553007687L
+        z = (z xor (z ushr 27)) * -7723592293110705685L
+        return Math.floorMod(z xor (z ushr 31), 100L).toInt()
+    }
+
+    private fun distance(a: Craft, b: Craft) = Trig.distance(b.px - a.px, b.py - a.py)
+    private fun automatic(craft: Craft) = !craft.unit.commanded || session.autopilot
+    private fun enemies(craft: Craft) = if (craft.unit.attacker) defenders else attackers
+    private fun friends(craft: Craft) = if (craft.unit.attacker) attackers else defenders
+    private var attackers = emptyList<Craft>()
+    private var defenders = emptyList<Craft>()
+    private fun line(text: String) { log += text; if (log.size > 60) log.removeAt(0) }
+
+    private fun tally(craft: Craft, type: WeaponType, change: (WeaponTally) -> WeaponTally) {
+        val key = Triple(craft.unit.attacker, craft.unit.classId, type)
+        tallies[key] = change(tallies[key] ?: WeaponTally(key.first, key.second, key.third))
+    }
+
+    private fun run(ticks: Int): TacticalSession {
+        var left = ticks
+        while (left-- > 0 && !finished) step()
+        return session.copy(tick = now, units = crafts.map { it.store() }, salvos = if (finished) emptyList() else salvos.toList(),
+            impacts = impacts.filter { now - it.tick < 8 }, log = log.takeLast(40), tallies = tallies.values.toList(), serial = serial)
+    }
+
+    private fun step() {
+        now++
+        settle()
+        attackers = crafts.filter { it.unit.attacker && it.present }
+        defenders = crafts.filter { !it.unit.attacker && it.present }
+        val attackerHealth = attackers.sumOf { if (it.squadron) 0L else it.health.toLong() }
+        val defenderHealth = defenders.sumOf { if (it.squadron) 0L else it.health.toLong() }
+        for (craft in crafts) {
+            if (!craft.active) continue
+            if (craft.disrupted > 0) craft.disrupted--
+            craft.ion = (craft.ion - craft.unit.hullMax / 4_000 - 1).coerceAtLeast(0)
+            if (craft.squadron) fly(craft) else {
+                if (automatic(craft)) command(craft, if (craft.unit.attacker) attackerHealth * 100 / defenderHealth.coerceAtLeast(1) else defenderHealth * 100 / attackerHealth.coerceAtLeast(1))
+                steer(craft)
+            }
+        }
+        separate()
+        settle()
+        attackers = attackers.filter { it.present }
+        defenders = defenders.filter { it.present }
+        for (craft in crafts) if (craft.present) craft.guns.forEach { if (!it.out && (it.battery.type == WeaponType.POINT_DEFENSE || it.battery.type == WeaponType.ION)) intercept(craft, it) }
+        for (craft in crafts) if (craft.present) for (gun in craft.guns) fire(craft, gun)
+        arrive()
+    }
+
+    private fun settle() = crafts.forEach { it.px = it.x; it.py = it.y }
+
+    // ------------------------------------------------------------------ course
+
+    private fun command(craft: Craft, ratio: Long) {
+        if (craft.order == TacticalOrderKind.RETREAT) return
+        val limit = if (craft.stance == Stance.DEFENSIVE) 38 else 22
+        if (craft.unit.canJump && craft.engineLoss < 70 && (craft.hullPct < limit && ratio < 130 || ratio < 28)) {
+            craft.order = TacticalOrderKind.RETREAT
+            line("${craft.unit.name} setzt sich ab")
+        } else craft.order = TacticalOrderKind.FREE
+    }
+
+    /** Distance, hull and kind of the target in one number. Lower is better. */
+    private fun worth(craft: Craft, other: Craft): Int = distance(craft, other) + craft.health.coerceAtMost(1) * other.hullPct * 14 +
+        if (other.squadron) 9_000 else if (craft.profile.role == CombatRole.ESCORT && other.length > 1_000) 900 else 0
+
+    private fun pick(craft: Craft): Craft? {
+        val held = craft.target?.let(byId::get)?.takeIf { it.present && it.unit.attacker != craft.unit.attacker }
+        if (held != null && Math.floorMod(now + craft.salt, 40) != 0) return held
+        return enemies(craft).filter { !it.squadron }.minWithOrNull(compareBy<Craft> { worth(craft, it) - if (it === held) 800 else 0 }.thenBy { it.index })
+            ?: enemies(craft).minWithOrNull(compareBy<Craft> { distance(craft, it) }.thenBy { it.index })
+    }
+
+    private fun steer(craft: Craft) {
+        val margin = craft.length / 2
+        when (craft.order) {
+            TacticalOrderKind.RETREAT -> {
+                advance(craft, if (craft.unit.attacker) 180 else 0, 100)
+                if (craft.disrupted == 0) craft.jump++
+                if (craft.jump >= TacticalSession.JUMP_TICKS || craft.x <= 0 || craft.x >= width) {
+                    craft.escaped = true
+                    line("${craft.unit.name} verlässt das Gefecht")
+                    // Fighters cannot stay behind without a hangar. They jump with their ship.
+                    crafts.filter { it.squadron && it.active && it.unit.carrierId == craft.unit.id }.forEach { it.escaped = true }
+                }
+                return
+            }
+            TacticalOrderKind.MOVE -> {
+                val dx = craft.goalX - craft.x
+                val dy = craft.goalY - craft.y
+                if (Trig.distance(dx, dy) <= craft.unit.speed * 3) craft.order = TacticalOrderKind.IDLE else advance(craft, Trig.bearing(dx, dy), 100)
+            }
+            TacticalOrderKind.ATTACK -> {
+                val target = craft.target?.let(byId::get)?.takeIf { it.present }
+                if (target == null) { craft.order = if (automatic(craft)) TacticalOrderKind.FREE else TacticalOrderKind.IDLE; craft.target = null } else engage(craft, target)
+            }
+            TacticalOrderKind.FREE -> {
+                val target = pick(craft)
+                craft.target = target?.unit?.id
+                if (target != null) engage(craft, target)
+            }
+            else -> {
+                // Standing still the ship turns so that its guns bear.
+                val target = craft.target?.let(byId::get)?.takeIf { it.present } ?: enemies(craft).filter { !it.squadron }.minWithOrNull(compareBy<Craft> { distance(craft, it) }.thenBy { it.index })
+                if (target != null && distance(craft, target) < craft.profile.mainRange * 12 / 10) present(craft, target, 0)
+            }
+        }
+        craft.x = craft.x.coerceIn(margin, width - margin)
+        craft.y = craft.y.coerceIn(margin, height - margin)
+    }
+
+    private fun engage(craft: Craft, target: Craft) {
+        val range = craft.profile.mainRange
+        val stance = if (craft.stance == Stance.BALANCED && craft.order == TacticalOrderKind.FREE && craft.profile.role == CombatRole.ESCORT &&
+            enemies(craft).any { it.squadron }) Stance.ESCORT else craft.stance
+        if (stance == Stance.ESCORT && craft.order != TacticalOrderKind.ATTACK) {
+            val ward = friends(craft).filter { !it.squadron && it !== craft && it.length > craft.length }.maxWithOrNull(compareBy<Craft> { it.length }.thenBy { -it.index })
+            if (ward != null) {
+                val to = Trig.bearing(target.px - ward.px, target.py - ward.py)
+                // Several escorts spread out in front of the ship they cover.
+                val place = to + (friends(craft).filter { !it.squadron && it.length <= craft.length }.indexOf(craft) * 38 % 115) - 38
+                val gx = ward.px + Trig.cos(place) * 1_700 / Trig.ONE
+                val gy = ward.py + Trig.sin(place) * 1_700 / Trig.ONE
+                if (Trig.distance(gx - craft.x, gy - craft.y) > 350) return advance(craft, Trig.bearing(gx - craft.x, gy - craft.y), 100)
+                return present(craft, target, 0)
+            }
+        }
+        val keep = range * craft.profile.keep / 100 * when (stance) {
+            Stance.AGGRESSIVE -> 50
+            Stance.DEFENSIVE -> 115
+            Stance.DISTANCE -> 120
+            else -> 100
+        } / 100
+        val gap = distance(craft, target)
+        val wanted = keep.coerceAtMost(range * 95 / 100)
+        when {
+            gap > wanted -> advance(craft, Trig.bearing(target.px - craft.x, target.py - craft.y), 100)
+            stance == Stance.DISTANCE && gap < wanted * 93 / 100 -> advance(craft, Trig.bearing(craft.x - target.px, craft.y - target.py), 100)
+            else -> present(craft, target, 22)
+        }
+    }
+
+    /** Turns the side with the most guns towards the target, over the shorter way, and drifts on slowly. */
+    private fun present(craft: Craft, target: Craft, thrust: Int) {
+        val to = Trig.bearing(target.px - craft.x, target.py - craft.y)
+        val best = craft.profile.bestBearing
+        val a = to - best
+        val b = to + best
+        advance(craft, if (abs(Battery.angle(a - craft.degrees)) <= abs(Battery.angle(b - craft.degrees))) a else b, thrust)
+    }
+
+    /** Turns within the limits of the class, then moves along the bow. Nothing slides sideways. */
+    private fun advance(craft: Craft, course: Int, thrust: Int) {
+        val delta = Math.floorMod(course * 10 - craft.heading + 1_800, 3_600) - 1_800
+        val turn = if (craft.disrupted > 0) craft.unit.turn / 2 else craft.unit.turn
+        craft.heading = Math.floorMod(craft.heading + delta.coerceIn(-turn, turn), 3_600)
+        if (thrust == 0) return
+        val swing = if (craft.squadron) 100 else when (abs(delta)) { in 0..250 -> 100; in 251..700 -> 70; else -> 40 }
+        var speed = craft.unit.speed * thrust * swing / 10_000 * (100 - craft.engineLoss) / 100
+        if (craft.disrupted > 0) speed /= 2
+        speed = speed.coerceAtLeast(1)
+        // Rounded over ten steps, or slow ships would stand still at flat angles.
+        val phase = Math.floorMod(now, 10)
+        fun part(value: Int): Int { val total = speed * value * 10 / Trig.ONE; return Math.floorDiv(total * (phase + 1), 10) - Math.floorDiv(total * phase, 10) }
+        craft.x += part(Trig.cos(craft.degrees))
+        craft.y += part(Trig.sin(craft.degrees))
+        craft.moved = true
+    }
+
+    private fun fly(craft: Craft) {
+        val carrier = craft.unit.carrierId?.let(byId::get)?.takeIf { it.active }
+        if (craft.docked) {
+            if (carrier == null) return
+            craft.x = carrier.x; craft.y = carrier.y; craft.heading = carrier.heading
+            val near = enemies(craft).any { distance(carrier, it) < SCRAMBLE }
+            if (craft.order == TacticalOrderKind.FREE || craft.order != TacticalOrderKind.RECALL && near) {
+                // One group after the other leaves the hangar.
+                if (Math.floorMod(now + craft.index * 7, 14) == 0) {
+                    craft.docked = false
+                    if (craft.order == TacticalOrderKind.IDLE) craft.order = TacticalOrderKind.FREE
+                    line("${craft.unit.name} gestartet")
+                }
+            }
+            return
+        }
+        if (craft.order == TacticalOrderKind.RECALL || carrier?.order == TacticalOrderKind.RETREAT) {
+            if (carrier == null) { craft.order = TacticalOrderKind.FREE; return }
+            if (distance(craft, carrier) < 420) { craft.docked = true; craft.order = TacticalOrderKind.RECALL; line("${craft.unit.name} an Bord") }
+            else advance(craft, Trig.bearing(carrier.px - craft.x, carrier.py - craft.y), 100)
+            return
+        }
+        if (craft.order == TacticalOrderKind.MOVE) {
+            if (Trig.distance(craft.goalX - craft.x, craft.goalY - craft.y) < 300) craft.order = TacticalOrderKind.HOLD
+            else return advance(craft, Trig.bearing(craft.goalX - craft.x, craft.goalY - craft.y), 100)
+        }
+        val ordered = if (craft.order == TacticalOrderKind.ATTACK) craft.target?.let(byId::get)?.takeIf { it.present } else null
+        if (craft.order == TacticalOrderKind.ATTACK && ordered == null) craft.order = TacticalOrderKind.FREE
+        val held = craft.target?.let(byId::get)?.takeIf { it.present && it.unit.attacker != craft.unit.attacker && Math.floorMod(now + craft.salt, 30) != 0 }
+        val prey = ordered ?: held ?: prey(craft, carrier)
+        if (ordered == null) craft.target = prey?.unit?.id
+        if (prey == null) {
+            val home = carrier ?: return
+            return advance(craft, Trig.bearing(home.px - craft.x, home.py - craft.y) + if (distance(craft, home) < 900) 80 else 0, 70)
+        }
+        val gap = distance(craft, prey)
+        // Attack run: straight in, through, and around again.
+        if (gap > prey.length / 2 + 160) advance(craft, Trig.bearing(prey.px - craft.x, prey.py - craft.y), 100) else advance(craft, craft.degrees, 100)
+        craft.x = craft.x.coerceIn(0, width); craft.y = craft.y.coerceIn(0, height)
+    }
+
+    private fun prey(craft: Craft, carrier: Craft?): Craft? {
+        val heavy = craft.profile.role == CombatRole.BOMBER || craft.profile.role == CombatRole.STRIKE && craft.guns.any { it.battery.type == WeaponType.TORPEDO && it.ammo > 0 }
+        val home = carrier ?: craft
+        return enemies(craft).filter { craft.order == TacticalOrderKind.FREE && carrier != null || distance(home, it) < LEASH }.minWithOrNull(compareBy<Craft> { other ->
+            distance(craft, other) + when {
+                heavy -> if (other.squadron) 8_000 else other.hullPct * 10
+                // Interceptors take bombers first, then other fighters, and ships only when nothing flies any more.
+                other.squadron -> if (other.profile.role == CombatRole.BOMBER || other.profile.role == CombatRole.STRIKE) -1_500 else 0
+                else -> 7_000
+            }
+        }.thenBy { it.index })
+    }
+
+    /** Ships push each other apart along the line between them. Squadrons may pass. */
+    private fun separate() {
+        val ships = crafts.filter { it.present && !it.squadron }
+        for (i in ships.indices) for (j in i + 1 until ships.size) {
+            val a = ships[i]
+            val b = ships[j]
+            val room = (a.length + b.length) * 45 / 100
+            val dx = b.x - a.x
+            val dy = b.y - a.y
+            if (abs(dx) >= room || abs(dy) >= room) continue
+            val gap = Trig.distance(dx, dy)
+            if (gap >= room) continue
+            val push = ((room - gap) / 12).coerceIn(2, 16)
+            val ux = if (gap == 0) 0 else dx * push / gap
+            val uy = if (gap == 0) push else dy * push / gap
+            a.x = (a.x - ux).coerceIn(1, width - 1); a.y = (a.y - uy).coerceIn(100, height - 100)
+            b.x = (b.x + ux).coerceIn(1, width - 1); b.y = (b.y + uy).coerceIn(100, height - 100)
+        }
+    }
+
+    // ------------------------------------------------------------------ guns
+
+    private fun bears(craft: Craft, gun: Gun, other: Craft): Boolean {
+        val dx = other.x - craft.x
+        val dy = other.y - craft.y
+        val range = gun.battery.range
+        if (abs(dx) > range || abs(dy) > range || Trig.distance(dx, dy) > range) return false
+        return gun.battery.bears(Trig.bearing(dx, dy) - craft.degrees)
+    }
+
+    private fun allowed(gun: Gun, other: Craft): Boolean {
+        val type = gun.battery.type
+        return if (other.squadron) type.versusCraft >= 8 else type.versusShip > 0
+    }
+
+    private fun choose(craft: Craft, gun: Gun): Craft? {
+        val type = gun.battery.type
+        val close = type == WeaponType.POINT_DEFENSE || type == WeaponType.ION
+        val main = craft.target?.let(byId::get)
+        fun valid(other: Craft) = other.present && allowed(gun, other) && bears(craft, gun, other)
+        // A torpedo is spent on a ship whose shields are giving way, or on the ordered target.
+        fun spend(other: Craft) = type != WeaponType.TORPEDO || craft.squadron || other.shields * 10 < other.unit.shieldsMax * 6 || craft.order == TacticalOrderKind.ATTACK && other === main
+        if (main != null && main.unit.attacker != craft.unit.attacker && (!close || main.squadron) && valid(main) && spend(main)) return main
+        var best: Craft? = null
+        var value = Int.MAX_VALUE
+        for (other in enemies(craft)) {
+            if (!valid(other) || !spend(other)) continue
+            val rating = distance(craft, other) + when {
+                close -> if (other.squadron) 0 else 6_000
+                other.squadron -> 5_000
+                type == WeaponType.HEAVY_TURBOLASER || type == WeaponType.HEAVY_ION -> -other.length * 2
+                else -> 0
+            }
+            if (rating < value) { value = rating; best = other }
+        }
+        return best
+    }
+
+    private fun chance(craft: Craft, gun: Gun, other: Craft): Int {
+        val type = gun.battery.type
+        val reach = distance(craft, other) * 100 / gun.battery.range.coerceAtLeast(1)
+        val base = if (other.squadron) type.versusCraft else type.versusShip
+        // Large guns follow small, quick ships badly.
+        val small = if (other.squadron || other.length >= 900) 0 else when (type) {
+            WeaponType.HEAVY_TURBOLASER, WeaponType.HEAVY_ION -> if (other.length < 700) 30 else 18
+            WeaponType.TURBOLASER, WeaponType.TORPEDO -> if (other.length < 700) 16 else 8
+            else -> 0
+        }
+        return (base - (if (type.guided) 0 else reach * 26 / 100) - small - if (craft.disrupted > 0) 15 else 0).coerceIn(2, 95)
+    }
+
+    private fun fire(craft: Craft, gun: Gun) {
+        if (gun.out) return
+        if (gun.cooldown > 0) { if (craft.disrupted == 0 || now % 2 == 0) gun.cooldown--; return }
+        val battery = gun.battery
+        if (battery.ammo > 0 && gun.ammo < battery.barrels) return
+        val target = (if (gun.step > 0) gun.target?.let(byId::get)?.takeIf { it.present && bears(craft, gun, it) } else choose(craft, gun))
+        if (target == null) { if (gun.step > 0) { gun.step = 0; gun.cooldown = battery.reload }; return }
+        val mount = battery.mounts[gun.step]
+        val half = craft.length / 2
+        val along = mount.along * half / 100
+        val across = mount.across * half / 100
+        val sin = Trig.sin(craft.degrees)
+        val cos = Trig.cos(craft.degrees)
+        val x = craft.x + (along * cos - across * sin) / Trig.ONE
+        val y = craft.y + (along * sin + across * cos) / Trig.ONE
+        val number = ++serial
+        val chance = chance(craft, gun, target)
+        val hits = (0 until battery.barrels).count { roll(number, craft.salt, it) < chance }
+        val flight = (Trig.distance(target.x - x, target.y - y) / battery.type.velocity).coerceAtLeast(1)
+        val strength = if (craft.squadron) (craft.hull * 100L / craft.unit.hullMax).toInt().coerceAtLeast(8) else 100 - craft.weaponLoss / 2
+        salvos += Salvo(number, battery.id, battery.type, craft.unit.id, target.unit.id, now, now + flight, battery.barrels, hits,
+            (battery.damage.toLong() * craft.unit.power * strength / 10_000).toInt().coerceAtLeast(1), x, y, craft.aim)
+        if (battery.ammo > 0) gun.ammo -= battery.barrels
+        tally(craft, battery.type) { it.copy(bolts = it.bolts + battery.barrels, hits = it.hits + hits) }
+        gun.target = target.unit.id
+        gun.step++
+        if (gun.step >= battery.mounts.size) { gun.step = 0; gun.cooldown = battery.reload } else gun.cooldown = Battery.STAGGER - 1
+    }
+
+    /** Close defense shoots at torpedoes on their last stretch before it turns to fighters. */
+    private fun intercept(craft: Craft, gun: Gun) {
+        if (gun.cooldown > 0 || gun.step > 0) return
+        val index = salvos.indexOfFirst { salvo ->
+            if (!salvo.type.guided || salvo.arrival - now > 12 || salvo.arrival <= now) return@indexOfFirst false
+            val goal = byId.getValue(salvo.to)
+            goal.unit.attacker == craft.unit.attacker && goal.present && distance(craft, goal) < gun.battery.range &&
+                gun.battery.bears(Trig.bearing(salvo.x - craft.x, salvo.y - craft.y) - craft.degrees)
+        }
+        if (index < 0) return
+        val salvo = salvos[index]
+        gun.cooldown = gun.battery.reload
+        tally(craft, gun.battery.type) { it.copy(bolts = it.bolts + gun.battery.barrels) }
+        if (roll(salvo.id, craft.salt, gun.battery.id.hashCode()) < 34) {
+            salvos.removeAt(index)
+            impacts += Impact(now, salvo, ImpactKind.INTERCEPTED)
+            tally(craft, gun.battery.type) { it.copy(hits = it.hits + 1, intercepted = it.intercepted + salvo.bolts) }
+        }
+    }
+
+    // ------------------------------------------------------------------ hits
+
+    private fun arrive() {
+        val due = salvos.filter { it.arrival <= now }
+        if (due.isNotEmpty()) {
+            salvos.removeAll { it.arrival <= now }
+            for (salvo in due) {
+                val target = byId.getValue(salvo.to)
+                if (!target.present) { impacts += Impact(now, salvo, ImpactKind.LOST); continue }
+                if (salvo.hits == 0) { impacts += Impact(now, salvo, ImpactKind.MISS); continue }
+                strike(salvo, byId.getValue(salvo.from), target)
+            }
+        }
+        impacts.removeAll { now - it.tick >= 8 }
+    }
+
+    private fun strike(salvo: Salvo, source: Craft, target: Craft) {
+        val raw = salvo.damage * salvo.hits
+        val before = target.shields
+        val onShield = (raw.toLong() * salvo.type.shield / 100).toInt()
+        var rest = raw
+        if (before > 0) {
+            val absorbed = minOf(before, onShield)
+            target.shields = before - absorbed
+            rest = if (onShield <= before) 0 else (raw.toLong() * (onShield - before) / onShield).toInt()
+            if (target.shields == 0 && !target.squadron) line("Schilde von ${target.unit.name} ausgefallen")
+            tally(source, salvo.type) { it.copy(shieldDamage = it.shieldDamage + absorbed) }
+        }
+        if (salvo.type.ion && !target.squadron) {
+            target.ion += raw
+            if (target.ion > target.unit.hullMax / 22 && target.disrupted == 0) {
+                target.ion = 0
+                target.disrupted = 60
+                line("Ionentreffer legt Systeme von ${target.unit.name} lahm")
+            }
+        }
+        impacts += Impact(now, salvo, if (rest == 0) ImpactKind.SHIELD else ImpactKind.HULL)
+        if (rest == 0 || target.hull == 0) return
+        val pctBefore = target.hullPct
+        var damage = (rest.toLong() * salvo.type.hull / 100).toInt().coerceAtLeast(1)
+        // A rare hit finds a magazine or a reactor feed.
+        if (salvo.type.antiShip && !target.squadron && roll(salvo.id, target.salt, 4_099) < 3) {
+            damage *= 3
+            line("Schwerer Treffer auf ${target.unit.name}")
+            if (roll(salvo.id, target.salt, 8_209) < 25) silence(target)
+        }
+        if (salvo.aim != AimPoint.HULL && !target.squadron && !salvo.type.ion) {
+            val loss = (damage * 75L / target.unit.hullMax.coerceAtLeast(1)).toInt() + if (roll(salvo.id, 77, 5) < (damage * 7_500L / target.unit.hullMax % 100).toInt()) 1 else 0
+            if (salvo.aim == AimPoint.WEAPONS) {
+                val old = target.weaponLoss
+                target.weaponLoss = (old + loss).coerceAtMost(80)
+                if (old / 20 != target.weaponLoss / 20) silence(target)
+            } else target.engineLoss = (target.engineLoss + loss).coerceAtMost(80)
+            damage = damage * 60 / 100
+        }
+        damage = damage.coerceAtMost(target.hull)
+        target.hull -= damage
+        tally(source, salvo.type) { it.copy(hullDamage = it.hullDamage + damage) }
+        if (target.hull == 0) line(if (target.squadron) "${target.unit.name} aufgerieben" else "${target.unit.name} zerstört")
+        else if (!target.squadron) for (mark in BREAKS) if (pctBefore >= mark && target.hullPct < mark) silence(target)
+    }
+
+    /** Heavy damage puts one battery out of action for the rest of the battle. */
+    private fun silence(target: Craft) {
+        val working = target.guns.filter { !it.out }
+        if (working.size < 2) return
+        val gun = working[roll(serial, target.salt, target.hull) * working.size / 100]
+        gun.out = true
+        line("${target.unit.name}: ${gun.battery.name} ausgefallen")
+    }
+
+    companion object {
+        /** Distance to the carrier at which fighters scramble on their own. */
+        const val SCRAMBLE = 7_500
+        const val LEASH = 5_500
+        private val BREAKS = listOf(75, 50, 25)
+
+        fun run(session: TacticalSession, ticks: Int) = BatteryEngine(session).run(ticks)
+    }
+}

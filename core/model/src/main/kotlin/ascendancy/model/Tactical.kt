@@ -8,7 +8,37 @@ import kotlinx.serialization.Serializable
  * result is committed once.
  */
 @Serializable
-enum class TacticalOrderKind { IDLE, MOVE, ATTACK, HOLD, RETREAT }
+enum class TacticalOrderKind {
+    IDLE, MOVE, ATTACK, HOLD, RETREAT,
+    /** The bridge chooses target and course itself. For a squadron: launch and hunt. */
+    FREE,
+    /** A squadron returns to its carrier and stays there. */
+    RECALL,
+}
+
+/** How a ship keeps its distance when it follows a target or decides for itself. */
+@Serializable
+enum class Stance(val label: String, val note: String) {
+    BALANCED("Ausgewogen", "Hält die Entfernung, auf der die Hauptbatterien gut treffen."),
+    AGGRESSIVE("Aggressiv", "Geht nah heran. Mehr Treffer, auch beim Gegner."),
+    DEFENSIVE("Defensiv", "Bleibt weiter zurück und setzt sich früher ab."),
+    DISTANCE("Abstand halten", "Weicht vor dem Gegner zurück und nutzt die größere Reichweite."),
+    ESCORT("Eskortieren", "Stellt sich zwischen das größte eigene Schiff und den Gegner."),
+}
+
+/** Part of the ship the gunners aim at. Less hull damage, but the system suffers and stays damaged after the battle. */
+@Serializable
+enum class AimPoint(val label: String) { HULL("Rumpf"), WEAPONS("Waffen"), ENGINES("Antrieb") }
+
+enum class Formation(val label: String) { LINE("Linie"), WEDGE("Keil"), SCREEN("Trägerschutz") }
+
+/** State of one battery. The fixed values are in [WeaponCatalog]. */
+@Serializable
+data class BatteryState(
+    val id: String, val cooldown: Int = 0, val ammo: Int = 0, val out: Boolean = false,
+    /** Next mount of a salvo that is still being fired, and its target. */
+    val step: Int = 0, val target: EntityId? = null,
+)
 
 @Serializable
 data class TacticalUnit(
@@ -40,6 +70,24 @@ data class TacticalUnit(
     val goalY: Int = y,
     val target: EntityId? = null,
     val escaped: Boolean = false,
+    // Everything below belongs to the rules of 0.3.5. A battle begun before keeps the defaults and never uses them.
+    /** Tenths of a degree, clockwise from the direction in which the attackers advance. */
+    val heading: Int = 0,
+    val turn: Int = 0,
+    val weapons: List<BatteryState> = emptyList(),
+    /** Percent of nominal damage: weapon systems, crew and command when the battle began. */
+    val power: Int = 100,
+    val stance: Stance = Stance.BALANCED,
+    val aim: AimPoint = AimPoint.HULL,
+    val docked: Boolean = false,
+    /** Ticks of the jump countdown that have passed. */
+    val jump: Int = 0,
+    val ion: Int = 0,
+    /** Ticks for which ion fire still cripples drive and guns. */
+    val disrupted: Int = 0,
+    val weaponLoss: Int = 0,
+    val engineLoss: Int = 0,
+    val ammoAtStart: Int = 0,
 ) {
     val squadron get() = carrierId != null
     val destroyed get() = hull <= 0
@@ -50,6 +98,29 @@ data class TacticalUnit(
 
 @Serializable
 data class Shot(val tick: Int, val from: EntityId, val to: EntityId, val hit: Boolean, val shield: Boolean)
+
+/**
+ * Fire of one mount on its way. Whether it hits is decided when it leaves the muzzle, the damage is booked once, at [arrival].
+ * If the target is gone by then, nothing happens. A torpedo can be shot down before.
+ */
+@Serializable
+data class Salvo(
+    val id: Int, val battery: String, val type: WeaponType, val from: EntityId, val to: EntityId,
+    val launched: Int, val arrival: Int, val bolts: Int, val hits: Int, val damage: Int, val x: Int, val y: Int, val aim: AimPoint = AimPoint.HULL,
+)
+
+@Serializable
+enum class ImpactKind { SHIELD, HULL, MISS, INTERCEPTED, LOST }
+
+@Serializable
+data class Impact(val tick: Int, val salvo: Salvo, val kind: ImpactKind)
+
+/** What one kind of weapon of one class did for one side. Counted when it happens, so the report invents nothing. */
+@Serializable
+data class WeaponTally(
+    val attacker: Boolean, val classId: EntityId, val type: WeaponType, val bolts: Int = 0, val hits: Int = 0,
+    val shieldDamage: Long = 0, val hullDamage: Long = 0, val intercepted: Int = 0,
+)
 
 @Serializable
 data class TacticalSession(
@@ -64,6 +135,15 @@ data class TacticalSession(
     val log: List<String> = emptyList(),
     val commands: Int = 0,
     val autopilot: Boolean = false,
+    /** 1: battles begun before 0.3.5, one gun per ship and damage at once. 2: batteries and projectiles. Never changes during a battle. */
+    val rules: Int = 1,
+    val width: Int = WIDTH,
+    val height: Int = HEIGHT,
+    val salvos: List<Salvo> = emptyList(),
+    /** Only the last moments, for drawing. */
+    val impacts: List<Impact> = emptyList(),
+    val tallies: List<WeaponTally> = emptyList(),
+    val serial: Int = 0,
 ) {
     val unitsById by lazy { units.associateBy { it.id } }
     val finished get() = tick >= MAX_TICKS || units.none { it.attacker && it.active && !it.squadron } ||
@@ -77,10 +157,13 @@ data class TacticalSession(
         /** Documented conversion: 300 ticks, half a minute at normal speed, are one hour of campaign time. */
         const val TICKS_PER_HOUR = 300
         const val MAX_TICKS = 6_000
+        const val BATTERIES = 2
+        /** Countdown to hyperspace. Fifteen seconds in which a retreating ship can still be hit. */
+        const val JUMP_TICKS = 150
     }
 }
 
-/** Balance values per class, in battlefield units. */
+/** Values of the rules before 0.3.5. Only battles that were already running still use them. */
 data class TacticalProfile(val speed: Int, val range: Int, val reload: Int)
 
 object TacticalCatalog {

@@ -8,7 +8,7 @@ import java.security.MessageDigest
 import java.util.Base64
 
 object SaveCodec {
-    const val VERSION = 9
+    const val VERSION = 10
     const val MAX_BYTES = 16 * 1024 * 1024
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
@@ -46,6 +46,7 @@ object SaveCodec {
         // Format 8: command rights became explicit, the joint command exists as a vacant post. Nobody is appointed.
         val joint = if (envelope.version < 8) PortraitAssignments.initialize(JointCommand.install(naval)) else naval
         // Format 9 only adds fields: ages in drafts, postings of officers. Nothing in an older campaign is changed.
+        // Format 10 adds batteries, salvos in flight and measured battle records. A battle that is already running keeps its old rules to the end.
         val demographic = GalaxyDemographics.normalizeWorld(joint)
         val sanitized = if (envelope.version < 6) sanitizeLegacyOrders(demographic) else demographic
         validate(sanitized)

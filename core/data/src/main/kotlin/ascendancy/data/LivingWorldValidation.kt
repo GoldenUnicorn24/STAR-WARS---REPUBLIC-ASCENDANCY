@@ -187,5 +187,17 @@ internal fun validateLivingWorld(world: WorldState) {
             it.fleetId in fleets && it.hull in 0..it.hullMax && it.shields in 0..it.shieldsMax && it.hullMax > 0 &&
                 (if (it.squadron) it.id in world.squadronsById else it.id in shipIds)
         }) { "Ungültige Gefechtsteilnehmer." }
+        require(session.rules in 1..TacticalSession.BATTERIES && session.width in 8_000..200_000 && session.height in 8_000..200_000) { "Unbekannte Gefechtsregeln." }
+        val present = session.units.map { it.id }.toSet()
+        require(session.units.all { unit ->
+            val profile = WeaponCatalog.of(unit.classId)
+            unit.weapons.distinctBy { it.id }.size == unit.weapons.size && unit.weapons.all { gun ->
+                val battery = profile.byId[gun.id]
+                battery != null && gun.ammo in 0..battery.ammo && gun.cooldown in 0..battery.reload && gun.step in 0 until battery.mounts.size
+            } && unit.weaponLoss in 0..100 && unit.engineLoss in 0..100 && unit.jump in 0..TacticalSession.JUMP_TICKS && unit.disrupted >= 0
+        }) { "Ungültiger Waffenzustand." }
+        require(session.salvos.distinctBy { it.id }.size == session.salvos.size && session.salvos.all {
+            it.from in present && it.to in present && it.launched <= session.tick && it.arrival > session.tick && it.hits in 0..it.bolts && it.damage >= 0 && it.id <= session.serial
+        }) { "Ungültige Salve." }
     }
 }

@@ -172,8 +172,8 @@ object Simulation {
             val victory = report.victorFactionId == state.player.factionId
             world = state.copy(people = state.people.map {
                 if (it.id == state.playerId) it.copy(condition = it.condition.copy(
-                    experience = (it.condition.experience + if (victory) 6 else 3).coerceAtMost(10_000),
-                    stress = (it.condition.stress + 6).coerceAtMost(100))) else it
+                    experience = (it.condition.experience + TacticalEngine.experience(victory)).coerceAtMost(10_000),
+                    stress = (it.condition.stress + TacticalEngine.STRESS).coerceAtMost(100))) else it
             })
             publish(before, report)
             return TacticalEngine.hours(session)

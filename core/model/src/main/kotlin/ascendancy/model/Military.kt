@@ -322,6 +322,24 @@ data class BattleReport(
     val durationHours: Int = 0,
     val attackerFleetIds: Set<EntityId> = emptySet(),
     val defenderFleetIds: Set<EntityId> = emptySet(),
+    /** Measured values of a battle that was led in person since 0.3.5. The staff resolution has none, and invents none. */
+    val record: BattleRecord? = null,
+)
+
+/** One ship or squadron before and after. Values are percent, for squadrons [before] and [after] are craft. */
+@Serializable
+data class UnitRecord(
+    val id: EntityId, val classId: EntityId, val name: String, val attacker: Boolean, val carrier: EntityId? = null,
+    val before: Int, val after: Int, val shields: Int = 0, val silenced: Int = 0, val weaponsLost: Int = 0, val enginesLost: Int = 0,
+    val crewLost: Int = 0, val supplySpent: Int = 0, val escaped: Boolean = false,
+) {
+    val lost get() = after <= 0
+}
+
+@Serializable
+data class BattleRecord(
+    val seconds: Int, val commands: Int, val playerAttacked: Boolean,
+    val units: List<UnitRecord>, val tallies: List<WeaponTally>, val experience: Int = 0, val stress: Int = 0,
 )
 
 fun WorldState.activeBattleForFleet(fleetId: EntityId): SpaceBattle? =
