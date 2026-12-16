@@ -236,8 +236,11 @@ internal fun OriginsPrologueScreen(
                     if (last) PrimaryAction(label, begin, Modifier.fillMaxWidth().testTag("origins_begin"), Icons.AutoMirrored.Outlined.ArrowForward, blocked == null, blocked)
                     else {
                         SecondaryAction(label, begin, Modifier.weight(0.5f).testTag("origins_begin"), enabled = blocked == null)
-                        PrimaryAction("Weiter", { updateDraft { it.copy(page = draft.pages[pageIndex + 1]) } }, Modifier.weight(0.5f).testTag("origins_next_page"),
-                            Icons.AutoMirrored.Outlined.ArrowForward)
+                        // A new button for every page, or the protection against double taps swallows the next one.
+                        key(page) {
+                            PrimaryAction("Weiter", { updateDraft { it.copy(page = draft.pages[pageIndex + 1]) } }, Modifier.weight(0.5f).testTag("origins_next_page"),
+                                Icons.AutoMirrored.Outlined.ArrowForward)
+                        }
                     }
                 } else if (currentScene != null) {
                     SecondaryAction(
@@ -282,7 +285,7 @@ internal fun OriginsPrologueScreen(
     }
 }
 
-/** Where the player is in the form. Every page can be opened directly; a dot marks a page with an open question. */
+/** Where the player is in the form. Every page can be opened directly; amber marks a page with an open question. */
 @Composable
 private fun SetupSteps(pages: List<SetupPage>, current: SetupPage, identity: Boolean, circle: Boolean, open: (SetupPage) -> Unit) = Row(
     Modifier.fillMaxWidth().padding(horizontal = Republic.Inset), horizontalArrangement = Arrangement.spacedBy(6.dp),
