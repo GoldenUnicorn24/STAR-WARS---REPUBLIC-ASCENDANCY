@@ -8,7 +8,7 @@ import java.security.MessageDigest
 import java.util.Base64
 
 object SaveCodec {
-    const val VERSION = 10
+    const val VERSION = 11
     const val MAX_BYTES = 16 * 1024 * 1024
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
@@ -49,36 +49,10 @@ object SaveCodec {
         // Format 10 adds batteries, salvos in flight and measured battle records. A battle that is already running keeps its old rules to the end.
         val demographic = GalaxyDemographics.normalizeWorld(joint)
         val sanitized = if (envelope.version < 6) sanitizeLegacyOrders(demographic) else demographic
-        val hardpoints = migrateLegacyHardpoints(sanitized)
+        // Format 11 adds the funding rule, one-time grants, the help and the number of the last paid assignment. Accounts stay as they are.
+        val hardpoints = HardpointMigration.apply(sanitized)
         validate(hardpoints)
         return Decoded(hardpoints, envelope.version, envelope.version != VERSION || hardpoints != original)
-    }
-
-    /** Reconciles any active tactical battle saved with pre-hardpoint battery IDs to the current Hardpoint catalog. */
-    private fun migrateLegacyHardpoints(world: WorldState): WorldState {
-        val session = world.tactical ?: return world
-        if (session.rules < TacticalSession.BATTERIES) return world
-        var changed = false
-        val units = session.units.map { unit ->
-            if (unit.weapons.isEmpty()) return@map unit
-            val profile = WeaponCatalog.of(unit.classId)
-            val alreadyValid = unit.weapons.all { gun ->
-                val hp = profile.byId[gun.id]
-                hp != null && gun.ammo in 0..hp.ammo && gun.cooldown in 0..hp.cooldown && gun.step == 0
-            }
-            if (alreadyValid) return@map unit
-            changed = true
-            val oldAmmoMax = unit.ammoAtStart.coerceAtLeast(1)
-            val oldAmmoLeft = unit.weapons.sumOf { it.ammo.coerceAtLeast(0) }
-            val outRatio = unit.weapons.count { it.out }.toFloat() / unit.weapons.size.coerceAtLeast(1)
-            val outCount = StrictMath.round(profile.hardpoints.size * outRatio).toInt().coerceIn(0, (profile.hardpoints.size - 1).coerceAtLeast(0))
-            val migrated = profile.hardpoints.mapIndexed { idx, hp ->
-                val ammo = if (hp.ammo > 0) (hp.ammo.toLong() * oldAmmoLeft / oldAmmoMax).toInt().coerceIn(0, hp.ammo) else 0
-                BatteryState(hp.id, cooldown = 0, ammo = ammo, out = idx < outCount, step = 0, target = null)
-            }
-            unit.copy(weapons = migrated)
-        }
-        return if (changed) world.copy(tactical = session.copy(units = units, salvos = emptyList())) else world
     }
 
     /**

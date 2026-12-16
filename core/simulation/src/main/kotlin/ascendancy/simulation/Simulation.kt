@@ -4,11 +4,34 @@ import ascendancy.model.*
 
 data class AdvanceResult(val world: WorldState, val crisis: Boolean)
 
-object Simulation {
-    val dailyAllocation = Resources(360, 12, 8)
-    val dailyCisAllocation = Resources(320, 10, 8)
+/** The player's service account is the only one with a full ledger. Old entries are folded into one sum. */
+internal fun WorldState.booked(delta: Resources, reason: LedgerReason, source: EntityId?): WorldState {
+    val entries = ledger + LedgerEntry(EntityId("ledger.run.$nextId"), account.id, hour, delta, reason, source)
+    val archive = if (entries.size > 1024) 128 else 0
+    return copy(nextId = nextId + 1, account = account.copy(balance = account.balance + delta), ledger = entries.drop(archive),
+        archivedLedger = entries.take(archive).fold(archivedLedger) { total, old -> total + old.change })
+}
 
-    fun dispatch(world: WorldState, order: Order): OrderResult {
+/** An older campaign may change to the build-up rules once, openly and with an entry in the ledger. */
+object BuildupRules {
+    /** The difference between the two starting grants, so nobody is better off than with a new campaign. */
+    fun transfer(world: WorldState) = world.playerFaction.allegiance.let { Finance.start(Funding.BUILDUP, it) - Finance.start(Funding.STANDARD, it) }
+
+    fun check(world: WorldState, actor: EntityId): Rejection? = when {
+        actor != world.playerId || world.responsibilities(actor).none { it.military } -> Rejection.AUTHORITY
+        world.rules.funding == Funding.BUILDUP || Finance.BUILDUP_GRANT in world.grants -> Rejection.ALREADY_EXISTS
+        world.rules.unlimitedResources -> Rejection.INVALID
+        else -> null
+    }
+}
+
+object Simulation {
+    fun dispatch(world: WorldState, order: Order): OrderResult = when (val result = execute(world, order)) {
+        is OrderResult.Applied -> GuideDesk.observe(result.world).let { if (it === result.world) result else OrderResult.Applied(it) }
+        else -> result
+    }
+
+    private fun execute(world: WorldState, order: Order): OrderResult {
         if (!order.id.value.matches(COMMAND_ID) || order.actor !in world.peopleById) {
             return OrderResult.Refused(Rejection.INVALID)
         }
@@ -85,8 +108,14 @@ object Simulation {
                 val rejection = change.applyMilitary(order)
                 if (rejection != null) return OrderResult.Refused(rejection)
             }
+            is Order.AdoptBuildup -> {
+                BuildupRules.check(world, order.actor)?.let { return OrderResult.Refused(it) }
+                change.adoptBuildup(order)
+            }
             is SocietyOrder -> error("Society orders are handled before fleet orders")
         }
+        // Someone else of the same faction must not quietly spend what the player was granted.
+        if (automated && Finance.guarded(world) && !change.world.account.balance.covers(world.account.balance)) return OrderResult.Refused(Rejection.AUTHORITY)
         if (automated) return OrderResult.Applied(change.world.copy(dailyNpcCommands = world.dailyNpcCommands + order.id))
         // A supply order or an embarkation can complete a stage of the running assignment at once.
         return OrderResult.Applied(DutyDesk.observe(change.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
@@ -98,9 +127,20 @@ object Simulation {
         val change = Change(world)
         val end = Math.addExact(world.hour, hours.toLong())
         while (change.world.hour < end) {
-            if (change.step(end) && pauseAtCrisis) return AdvanceResult(change.world, crisis = true)
+            if (change.step(end) && pauseAtCrisis) return AdvanceResult(GuideDesk.observe(change.world), crisis = true)
         }
-        return AdvanceResult(change.world, crisis = false)
+        return AdvanceResult(GuideDesk.observe(change.world), crisis = false)
+    }
+
+    /** Runs to a fixed hour, see [TimeTargets]. Always stops where the player is needed, whatever the setting of the running clock says. */
+    fun advanceTo(world: WorldState, hour: Long): AdvanceResult {
+        var result = AdvanceResult(world, crisis = false)
+        while (result.world.hour < hour && !result.crisis) {
+            val next = advance(result.world, minOf(100, hour - result.world.hour).toInt(), pauseAtCrisis = true)
+            if (next.world.hour == result.world.hour) return result
+            result = next
+        }
+        return result
     }
 
     private val COMMAND_ID = Regex("cmd\\.[a-zA-Z0-9-]{1,64}")
@@ -130,15 +170,7 @@ object Simulation {
 
         private fun bookFor(factionId: EntityId, delta: Resources, reason: LedgerReason, source: EntityId? = null) {
             if (factionId == world.account.factionId) {
-                val entry = LedgerEntry(id("ledger"), world.account.id, world.hour, delta, reason, source)
-                val ledger = world.ledger + entry
-                val archiveCount = if (ledger.size > 1024) 128 else 0
-                val archived = ledger.take(archiveCount).fold(world.archivedLedger) { total, old -> total + old.change }
-                world = world.copy(
-                    account = world.account.copy(balance = world.account.balance + delta),
-                    ledger = ledger.drop(archiveCount),
-                    archivedLedger = archived,
-                )
+                world = world.booked(delta, reason, source)
             } else {
                 val target = world.accountForFaction(factionId) ?: return
                 val updated = target.copy(balance = target.balance + delta)
@@ -148,6 +180,12 @@ object Simulation {
 
         private fun book(delta: Resources, reason: LedgerReason, source: EntityId? = null) =
             bookFor(world.account.factionId, delta, reason, source)
+
+        fun adoptBuildup(order: Order.AdoptBuildup) {
+            world = world.copy(rules = world.rules.funded(Funding.BUILDUP), grants = world.grants + Finance.BUILDUP_GRANT)
+            book(BuildupRules.transfer(world), LedgerReason.BUILDUP_GRANT, order.id)
+            world = world.recordEvent(EventKind.PRODUCTION, order.id, "Dienstkonto", "Aufbau-Regelsatz übernommen, einmalige Zuweisung gebucht", setOf(order.actor))
+        }
 
         private fun report(subject: EntityId, fleet: Fleet, cause: EntityId, actor: EntityId, text: String) {
             post(DispatchKind.NAVAL, subject, fleet.systemId, text, cause)
@@ -681,23 +719,10 @@ object Simulation {
             world = world.copy(hour = next)
             val hour = world.hour
             if (hour % 24 == 0L) {
-                val playerAllegiance = world.playerFaction.allegiance
-                val playerDaily = when (playerAllegiance) {
-                    Allegiance.SEPARATIST -> dailyCisAllocation
-                    Allegiance.NEUTRAL -> Resources(240, 6, 6)
-                    Allegiance.REPUBLIC -> dailyAllocation
-                }
-                book(playerDaily, LedgerReason.DAILY_ALLOCATION)
+                book(Finance.daily(world), LedgerReason.DAILY_ALLOCATION)
                 for (faction in world.factions) {
-                    if (faction.id == world.account.factionId) continue
-                    val amount = when (faction.allegiance) {
-                        Allegiance.REPUBLIC -> dailyAllocation
-                        Allegiance.SEPARATIST -> dailyCisAllocation
-                        Allegiance.NEUTRAL -> continue
-                    }
-                    if (world.accountForFaction(faction.id) != null) {
-                        bookFor(faction.id, amount, LedgerReason.DAILY_ALLOCATION)
-                    }
+                    if (faction.id == world.account.factionId || faction.allegiance == Allegiance.NEUTRAL) continue
+                    if (world.accountForFaction(faction.id) != null) bookFor(faction.id, Finance.daily(world, faction), LedgerReason.DAILY_ALLOCATION)
                 }
             }
             val crisis = world.corridor.status == CorridorStatus.WATCH && hour >= world.corridor.disruptionHour
@@ -951,7 +976,7 @@ object Simulation {
             val offset = Math.floorMod(world.seed xor (week * -7046029254386353131L), world.systems.size.toLong())
             val system = world.systems[offset.toInt()]
             val amount = 120L + offset * 15L
-            book(Resources(amount, 0, 0), LedgerReason.DAILY_ALLOCATION, system.id)
+            book(Resources(amount, 0, 0), LedgerReason.TRADE, system.id)
             post(DispatchKind.COMMERCE, system.id, system.id, amount.toString())
         }
     }

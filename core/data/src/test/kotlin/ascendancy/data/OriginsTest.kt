@@ -154,8 +154,8 @@ class OriginsTest {
         assertEquals(Allegiance.SEPARATIST, cisWorld.playerFaction.allegiance)
         assertEquals(EntityId("faction.cis"), cisWorld.account.factionId)
         val afterDay = Simulation.advance(cisWorld, 24, pauseAtCrisis = false).world
-        // CIS receives exactly 1x dailyCisAllocation (not double-booked)
-        assertEquals(cisWorld.account.balance + Simulation.dailyCisAllocation, afterDay.account.balance)
+        // CIS receives exactly one daily allocation (not double-booked)
+        assertEquals(cisWorld.account.balance + Resources(320, 10, 8), afterDay.account.balance)
 
         val neutralDraft = completeDraft(
             OriginTrack.CIS_CIVIL,

@@ -109,5 +109,5 @@ fun WorldState.responsibilities(person: EntityId): List<Responsibility> {
 /** Largest single order the post behind [permission] may sign. Null means no limit of its own. */
 fun WorldState.orderLimit(actor: EntityId, permission: Permission, organization: EntityId?, target: EntityId): Long? =
     authorize(actor, permission, organization, target).let { verdict ->
-        verdict.post?.orderLimit ?: verdict.delegation?.let { orderLimit(it.grantorId, permission, organization, target) }
+        verdict.post?.let { Finance.limit(this, it) } ?: verdict.delegation?.let { orderLimit(it.grantorId, permission, organization, target) }
     }

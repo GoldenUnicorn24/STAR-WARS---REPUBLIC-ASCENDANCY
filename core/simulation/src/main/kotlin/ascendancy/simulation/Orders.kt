@@ -53,6 +53,9 @@ sealed interface Order {
         val priority: Int,
     ) : Order
 
+    /** Changes the campaign to the build-up rules, see [BuildupRules]. */
+    data class AdoptBuildup(override val id: EntityId, override val actor: EntityId) : Order
+
     data class ReplenishCrew(
         override val id: EntityId,
         override val actor: EntityId,

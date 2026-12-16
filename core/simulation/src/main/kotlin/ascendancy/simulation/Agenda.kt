@@ -47,7 +47,7 @@ object CommandDesk {
         val battles = w.battles.count { b -> fleets.any { w.activeBattleForFleet(it.id)?.id == b.id } } + troops.count { w.activeGroundOpFor(it.id) != null }
         val missions = w.missions.count { m -> m.status == MissionStatus.ACTIVE && fleets.any { it.id == m.fleetId } }
         val low = ships.minOfOrNull { it.systems.supply }
-        val limits = duties.filter { it.yards.isNotEmpty() || it.facilities.isNotEmpty() }.map { it.post.orderLimit }
+        val limits = duties.filter { it.yards.isNotEmpty() || it.facilities.isNotEmpty() }.map { Finance.limit(w, it.post) }
         val jedi = w.membershipsByPerson[person].orEmpty().find { it.organizationId == JointCommand.jediOrder }
         fun count(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
         fun entry(area: Area, open: Boolean, summary: String, missing: String, subject: EntityId? = null, urgent: Boolean = false) =

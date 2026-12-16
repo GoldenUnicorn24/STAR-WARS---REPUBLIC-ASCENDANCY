@@ -71,6 +71,17 @@ object DutyDesk {
         }
     }
 
+    /**
+     * The offers a command can choose from. The first one is [current]. The others are further real tasks of the same command, so that
+     * building, escorting and fighting are always a choice and never the links of a single chain.
+     */
+    fun offers(w: WorldState): List<Duty> {
+        val lead = current(w) ?: return emptyList()
+        if (w.service.active != null) return emptyList()
+        val post = w.responsibilities(w.playerId).firstOrNull { it.fleets.isNotEmpty() || it.yards.isNotEmpty() }?.post ?: return listOf(lead)
+        return (listOf(lead) + DutyChains.options(w, post.organizationId, lead.issuer)).distinctBy { it.kind }
+    }
+
     private val SIMPLE = setOf("position.gar-trooper", "position.gar-sergeant", "position.harbor-hand", "position.harbor-lead")
 
     private fun valid(w: WorldState, d: Duty): Boolean {
@@ -146,7 +157,7 @@ object DutyDesk {
 
     internal fun execute(w: WorldState, cmd: SocietyOrder.Service): OrderResult {
         val invalid = OrderResult.Refused(Rejection.INVALID)
-        val d = current(w) ?: return invalid
+        val d = (if (cmd.action == DutyAction.ACCEPT && cmd.kind != null) offers(w).find { it.kind == cmd.kind } else current(w)) ?: return invalid
         val record = w.service
         if (cmd.actor != w.playerId || cmd.serial != d.serial) return invalid
         fun save(next: Duty, base: WorldState = w) = OrderResult.Applied(base.copy(service = record.copy(active = next)))
@@ -156,7 +167,7 @@ object DutyDesk {
                 available = if (d.phase == DutyPhase.CANCELLED) w.hour + 24 else w.hour)))
             DutyAction.ACCEPT -> if (d.phase != DutyPhase.OFFER || !valid(w, d)) invalid else if (d.steps.isEmpty()) save(
                 d.copy(phase = DutyPhase.ASSIGNED, deadline = w.hour + 120, startHour = w.hour)) else {
-                val accepted = d.copy(phase = DutyPhase.ASSIGNED, deadline = DutyChains.deadline(w, d), startHour = w.hour)
+                val accepted = d.copy(phase = DutyPhase.ASSIGNED, deadline = DutyChains.deadline(w, d), startHour = w.hour, mark = w.nextId)
                 OrderResult.Applied(DutyChains.progress(w.copy(service = record.copy(active = accepted))))
             }
             DutyAction.DECLINE, DutyAction.ABORT -> {
@@ -264,7 +275,7 @@ object DutyDesk {
             },
             missions = w.missions.map { if (it.id == d.mission && it.status == MissionStatus.ACTIVE)
                 it.copy(status = if (gain > 0) MissionStatus.COMPLETED else MissionStatus.CANCELLED) else it },
-        ).recordEvent(EventKind.READINESS, EntityId("duty.${d.serial}"), d.title, "${result.label} · Ruf $gain",
+        ).let { DutyGrants.pay(it, d.copy(phase = result)) }.recordEvent(EventKind.READINESS, EntityId("duty.${d.serial}"), d.title, "${result.label} · Ruf $gain",
             setOf(w.playerId, d.issuer), setOf(d.organization), d.system).let { EncounterDesk.afterDuty(it, d.copy(phase = result)) }
     }
 }

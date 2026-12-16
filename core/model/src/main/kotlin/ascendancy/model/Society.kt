@@ -5,15 +5,26 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class GameMode(val label: String) { CAREER("Karriere"), SANDBOX("Sandbox"), CREATIVE("Kreativmodus") }
 
+/** How much service money a command is granted. It never touches private accounts. */
+@Serializable
+enum class Funding(val label: String, val text: String) {
+    BUILDUP("Aufbau", "Empfohlen für den Playtest. Große Anfangszuteilung, hohe tägliche Mittel und Zuweisungen für erfüllte Aufträge. Bau, Reisen und Reparatur kosten weiter Zeit und Ressourcen."),
+    STANDARD("Standard", "Knappe Mittel wie bisher. Ein Flaggschiff ist erst nach längerem Sparen möglich."),
+    RESERVE("Startreserve", "Standard mit etwas mehr Mitteln zu Beginn. Nur in der Sandbox."),
+}
+
 @Serializable
 data class RuleProfile(
     val mode: GameMode = GameMode.CAREER,
     val freeAppointments: Boolean = false,
     val unlimitedResources: Boolean = false,
+    /** Form of the reserve before format 11. Kept so that old saves and drafts keep their rule. */
     val reserveBudget: Boolean = false,
+    val funding: Funding = if (reserveBudget) Funding.RESERVE else Funding.STANDARD,
 ) {
+    fun funded(value: Funding) = copy(reserveBudget = value == Funding.RESERVE, funding = value)
     val valid get() = (mode == GameMode.CREATIVE || !freeAppointments && !unlimitedResources) &&
-        (!reserveBudget || mode == GameMode.SANDBOX)
+        reserveBudget == (funding == Funding.RESERVE) && (!reserveBudget || mode == GameMode.SANDBOX)
 }
 
 enum class StartingRole(val label: String, val description: String) {

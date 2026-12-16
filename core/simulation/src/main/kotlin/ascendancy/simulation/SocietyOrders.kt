@@ -4,7 +4,7 @@ import ascendancy.model.*
 
 sealed interface SocietyOrder : Order {
     data class Review(override val id: EntityId, override val actor: EntityId, val position: EntityId) : SocietyOrder
-    data class Service(override val id: EntityId, override val actor: EntityId, val serial: Long, val action: DutyAction) : SocietyOrder
+    data class Service(override val id: EntityId, override val actor: EntityId, val serial: Long, val action: DutyAction, val kind: DutyKind? = null) : SocietyOrder
     data class Train(override val id: EntityId, override val actor: EntityId, val skill: Skill) : SocietyOrder
     data class Apply(override val id: EntityId, override val actor: EntityId, val position: EntityId) : SocietyOrder
     data class Recommend(override val id: EntityId, override val actor: EntityId, val candidate: EntityId, val position: EntityId) : SocietyOrder

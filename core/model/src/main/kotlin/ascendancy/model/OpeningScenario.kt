@@ -85,6 +85,8 @@ object OpeningScenario {
             .let { JointCommand.simpleLife(it, draft.originOutcome?.story) }
             .let { Encounters.prepare(it, draft) }
             .let(PortraitAssignments::initialize).let(NavalCatalog::upgrade)
+            // The help is offered once per campaign and never starts by itself.
+            .let { it.copy(service = it.service.copy(guide = GuideRecord(GuideMode.OFFERED))) }
     }
 
     /** Format 1 and 2 shared the same simulation shape. Runtime entities win over scenario defaults. */

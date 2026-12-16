@@ -238,7 +238,7 @@ internal object SocietyScenario {
             Account(checkNotNull(it.accountId), it.factionId, Resources(personalStart, 0, 0), it.id)
         } + organizations.map {
             val starting = when {
-                it.id == org("cis-fleet") -> Resources(22_000, 380, 240)
+                it.id == org("cis-fleet") -> Finance.opponentStart(rules.funding)
                 it.id == navy && originOutcome != null && originOutcome.factionId != republic -> Resources(14_000, 260, 180)
                 else -> Resources(1_200, 0, 0)
             }
@@ -425,18 +425,18 @@ internal object SocietyScenario {
             cis -> Account(
                 id = EntityId("account.cis-command"),
                 factionId = cis,
-                balance = if (rules.reserveBudget) Resources(32_000, 500, 320) else Resources(22_000, 380, 240),
+                balance = Finance.start(rules.funding, Allegiance.SEPARATIST),
                 ownerId = org("cis-fleet"),
             )
             neutral -> Account(
                 id = EntityId("account.corridor-command"),
                 factionId = neutral,
-                balance = if (rules.reserveBudget) Resources(18_000, 220, 180) else Resources(8_000, 120, 120),
+                balance = Finance.start(rules.funding, Allegiance.NEUTRAL),
                 ownerId = org("trade"),
             )
             else -> world.account.copy(
                 ownerId = navy,
-                balance = if (rules.reserveBudget) world.account.balance + Resources(10_000, 120, 80) else world.account.balance,
+                balance = if (fresh) Finance.start(rules.funding, Allegiance.REPUBLIC) else world.account.balance,
             )
         }
 

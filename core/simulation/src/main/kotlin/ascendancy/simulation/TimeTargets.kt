@@ -1,0 +1,41 @@
+package ascendancy.simulation
+
+import ascendancy.model.*
+
+/**
+ * Where the clock can be taken in one step. A target is the hour of something that is already under way, never a promise: the jump ends
+ * earlier when a crisis, enemy contact, an encounter or a finished stage needs the player.
+ */
+object TimeTargets {
+    enum class Kind { BATTLE, ARRIVAL, COMPLETION, DUTY, EVENT, DAY }
+    data class Target(val kind: Kind, val label: String, val detail: String, val hour: Long)
+
+    private const val FARTHEST = 60 * GalacticCalendar.DAY
+
+    fun of(w: WorldState): List<Target> {
+        if (w.tactical != null) return emptyList()
+        val fleets = w.fleets.filter { w.canCommand(w.playerId, it) }
+        // A battle of the own ships is decided first. Only its next phase can be reached.
+        fleets.firstNotNullOfOrNull { w.activeBattleForFleet(it.id) }?.let { return listOf(Target(Kind.BATTLE, "Bis zur nächsten Gefechtsphase", "Raumgefecht über ${w.system(it.systemId).name}", maxOf(it.nextPhaseHour, w.hour + 1))) }
+        val arrival = (fleets.mapNotNull { f -> f.voyage?.let { Target(Kind.ARRIVAL, "Bis zur Ankunft", "${f.name} · ${w.system(it.legs.last()).name}", it.arrivalHour) } } +
+            w.journeys.filter { it.personId == w.playerId }.map { Target(Kind.ARRIVAL, "Bis zur Ankunft", "Deine Reise nach ${w.system(it.legs.last()).name}", it.arrivalHour) })
+            .filter { it.hour > w.hour }.minByOrNull { it.hour }
+        val completion = (w.orders.filter { it.status == OrderStatus.ACTIVE && w.yardsById[it.shipyardId]?.let { y -> w.canCommission(w.playerId, y) } == true }
+            .map { Target(Kind.COMPLETION, if (it.repairOf != null) "Bis Reparatur fertig" else "Bis Fertigstellung", name(w, it), it.readyHour) } +
+            w.trainingOrders.filter { it.status == OrderStatus.ACTIVE && w.facilitiesById[it.facilityId]?.let { f -> w.canTrainAt(w.playerId, f) } == true }
+                .map { Target(Kind.COMPLETION, "Bis Ausbildung fertig", GroundUnitCatalog.specs[it.unitTypeId]?.name ?: "Ausbildung", it.readyHour) })
+            .filter { it.hour > w.hour }.minByOrNull { it.hour }
+        val duty = w.service.active?.takeIf { !it.phase.terminal }?.let { d -> d.ready?.let { Target(Kind.DUTY, "Bis Auftragsschritt fertig", d.title, it) } }?.takeIf { it.hour > w.hour }
+        val offer = w.service.takeIf { it.active == null && it.available > w.hour }?.let { Target(Kind.DUTY, "Bis zum nächsten Dienstangebot", "Dienststelle", it.available) }
+        val landing = w.groundOperations.filter { op -> op.attackerFormationIds.any { id -> w.formationsById[id]?.let { w.canCommandGround(w.playerId, it) } == true } }
+            .map { Target(Kind.EVENT, "Bis zur nächsten Bodenphase", w.system(it.systemId).name, it.nextPhaseHour) }.filter { it.hour > w.hour }.minByOrNull { it.hour }
+        val known = listOfNotNull(arrival, completion, duty, offer, landing).sortedBy { it.hour }
+        if (known.isEmpty()) return listOf(Target(Kind.DAY, "Einen Tag weiter", "Bis zur nächsten Zuteilung", Finance.nextAllocation(w)))
+        return known.filter { it.hour - w.hour <= FARTHEST }
+    }
+
+    /** The nearest thing that is under way. */
+    fun next(w: WorldState): Target? = of(w).firstOrNull()
+
+    private fun name(w: WorldState, order: BuildOrder) = order.squadronClassId?.let { SquadronCatalog.specs[it]?.name } ?: order.repairOf?.let { id -> w.ships.find { it.id == id }?.name } ?: w.hull(order.hullId).name
+}

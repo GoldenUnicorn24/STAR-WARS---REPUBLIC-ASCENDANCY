@@ -10,11 +10,11 @@ enum class DutyPhase(val label: String) {
 }
 
 @Serializable
-enum class DutyKind { TRAINING, MEDIATION, AUDIT, REUNION, PATROL, STRIKE, ESCORT, LANDING, INQUIRY, SHIFT }
+enum class DutyKind { TRAINING, MEDIATION, AUDIT, REUNION, PATROL, STRIKE, ESCORT, LANDING, INQUIRY, SHIFT, BUILDUP }
 
 /** A step is finished by what happened in the world, not by pressing a button. */
 @Serializable
-enum class StepKind { BRIEF, READY, EMBARK, DEPLOY, HOLD, LAND, TRAVEL, DECIDE, SHIFT, RETURN }
+enum class StepKind { BRIEF, READY, EMBARK, DEPLOY, HOLD, LAND, TRAVEL, DECIDE, SHIFT, RETURN, PRODUCE }
 
 @Serializable
 data class DutyStep(val kind: StepKind, val title: String, val system: EntityId, val hours: Int = 0)
@@ -44,9 +44,18 @@ data class Duty(
     /** Fixed at the decisive step. Only the way back can still lower it. */
     val outcome: DutyPhase? = null,
     val log: List<String> = emptyList(),
+    /** Number of the next new object when the assignment was accepted. Ships and squadrons from this number on count for it. */
+    val mark: Long = 0,
 ) {
     val step: DutyStep? get() = steps.getOrNull(done)
 }
+
+@Serializable
+enum class GuideMode { OFF, OFFERED, ON }
+
+/** The voluntary help of one campaign. [done] holds steps the world has really shown once. */
+@Serializable
+data class GuideRecord(val mode: GuideMode = GuideMode.OFF, val done: Set<String> = emptySet())
 
 @Serializable
 data class ServiceRecord(
@@ -63,6 +72,9 @@ data class ServiceRecord(
     val promise: String? = null,
     /** A declined commission is not offered again before this hour. */
     val commissionAfter: Long = 0,
+    /** Last assignment whose grant was paid. Serials only grow, so nothing is paid twice. */
+    val paid: Long = 0,
+    val guide: GuideRecord = GuideRecord(),
 ) {
     val qualified get() = successes >= 3 && passed.size >= 3
     val instructor get() = qualified && successes >= 8 && DutyKind.REUNION in passed

@@ -98,6 +98,9 @@ internal object WorldScheduler {
     }
 
     private fun militaryDecision(world: WorldState, commander: Person, day: Long): Order? {
+        // The account belongs to the player's command. Its officers wait for orders instead of spending it.
+        if (commander.factionId == world.account.factionId && Finance.guarded(world)) return null
+        val buildup = world.rules.funding == Funding.BUILDUP
         val commandId = commandId(day, commander.id)
         val myFleets = world.fleets.filter { it.factionId == commander.factionId && world.canCommand(commander.id, it) }
         val myYards = world.shipyards.filter { it.factionId == commander.factionId && world.canCommission(commander.id, it) }
@@ -137,7 +140,7 @@ internal object WorldScheduler {
         // 3. Build CIS ships at controlled CIS shipyards using CIS's own account (capped at 6 total CIS ships for long-run balance)
         val factionShipCount = world.ships.count { world.fleet(it.fleetId).factionId == commander.factionId }
         val pendingBuilds = world.orders.count { world.yardsById[it.shipyardId]?.factionId == commander.factionId && it.repairOf == null && it.squadronClassId == null }
-        if (factionShipCount + pendingBuilds < 6) {
+        if (factionShipCount + pendingBuilds < if (buildup) 8 else 6) {
             val yard = myYards.firstOrNull { world.ordersListByYard[it.id].orEmpty().size < it.slots }
             if (yard != null) {
                 val preferredHull = if (day % 2L == 0L) EntityId("hull.munificent") else EntityId("hull.recusant")
@@ -190,8 +193,27 @@ internal object WorldScheduler {
             }
         }
 
+        // 7. Under the build-up rules the front does not stay empty after the first victory. One ship at a time closes another orbit.
+        if (buildup && day % 3L == 0L) raid(world, commander, myFleets, commandId)?.let { return it }
+
         return null
     }
+
+    private fun raid(world: WorldState, commander: Person, fleets: List<Fleet>, command: EntityId): Order? {
+        val out = fleets.count { f -> (f.voyage != null || myHome(world, f) == null) && world.shipsByFleet[f.id].orEmpty().isNotEmpty() }
+        if (out >= 3) return null
+        val base = fleets.firstOrNull { it.voyage == null && !world.inBattle(it) && myHome(world, it) != null && world.shipsByFleet[it.id].orEmpty().size >= 3 } ?: return null
+        val ship = world.shipsByFleet.getValue(base.id).filter { it.readiness >= 70 && !world.inRepair(it) }.minByOrNull { it.profile.strength } ?: return null
+        val taken = world.fleets.flatMap { listOfNotNull(it.systemId.takeIf { _ -> it.voyage == null }, it.voyage?.legs?.last()) }.toSet()
+        val enemy = world.systems.filter { MilitaryRules.isHostileFaction(world, commander.factionId, it.controllerId) }.map { it.id }.toSet()
+        // Orbits next to the enemy first, then the ones that take the least time.
+        return world.systems.filter { it.controllerId == commander.factionId && it.id !in taken && world.shipyards.none { y -> y.systemId == it.id } }
+            .mapNotNull { target -> (Rules.flight(world, commander.id, base.id, target.id, ship.id) as? Quote.Available)?.let { target to it.value.hours } }
+            .minByOrNull { (target, hours) -> hours + if (world.routesBySystem[target.id].orEmpty().any { it.from in enemy || it.to in enemy }) 0 else 1_000 }
+            ?.let { (target, _) -> Order.Move(command, commander.id, base.id, target.id, ship.id) }
+    }
+
+    private fun myHome(world: WorldState, fleet: Fleet) = world.shipyards.firstOrNull { it.factionId == fleet.factionId && it.systemId == fleet.systemId }
 
     private fun cohort(people: List<Person>, day: Long, budget: Int): List<EntityId> {
         if (people.isEmpty()) return emptyList()

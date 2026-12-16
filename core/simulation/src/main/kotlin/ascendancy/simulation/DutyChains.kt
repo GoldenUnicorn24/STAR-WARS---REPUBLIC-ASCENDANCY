@@ -64,20 +64,30 @@ internal object DutyChains {
             }
             val landing = hostile.filter { enemyOrbit(it.id).isEmpty() && promising(it.id) && (it.id == home || w.flight(fleet.id, MissionKind.ATTACK, it.id) != null) }
                 .maxByOrNull { (if (it.ownerId == faction) 1000 else 0) + it.strategicValue }
-            if (landing != null) return chain(w, org, issuer, DutyKind.LANDING, "Landung auf ${landing.name}", Skill.TACTICS, landing.id, listOf(
-                DutyStep(StepKind.READY, "Regiment und Transportverband einsatzbereit", home),
-                DutyStep(StepKind.EMBARK, "${unit.name} einschiffen", home),
-                DutyStep(StepKind.DEPLOY, "Orbit von ${landing.name} erreichen", landing.id),
-                DutyStep(StepKind.LAND, "Bodenoperation bis zur Entscheidung", landing.id),
-                DutyStep(StepKind.RETURN, "Verband zurück nach ${w.system(home).name}", home)), fleet.id, unit.id)
+            if (landing != null) return landing(w, org, issuer, fleet, unit, landing)
         }
-        if (strike != null) return chain(w, org, issuer, DutyKind.STRIKE, "Blockade brechen · ${strike.name}", Skill.STRATEGY,
-            strike.id, listOf(
-                DutyStep(StepKind.READY, "${fleet.name} versorgt und einsatzbereit", home),
-                DutyStep(StepKind.DEPLOY, "Anflug auf ${strike.name}", strike.id),
-                DutyStep(StepKind.HOLD, "Orbit freikämpfen", strike.id),
-                DutyStep(StepKind.RETURN, "Rückkehr nach ${w.system(home).name}", home)), fleet.id)
-        val friendly = w.systems.filter { it.controllerId == faction && it.id != home }
+        if (strike != null) return strike(w, org, issuer, fleet, strike)
+        return escort(w, org, issuer, fleet)
+    }
+
+    private fun strike(w: WorldState, org: EntityId, issuer: EntityId, fleet: Fleet, target: StarSystem) =
+        chain(w, org, issuer, DutyKind.STRIKE, "Blockade brechen · ${target.name}", Skill.STRATEGY, target.id, listOf(
+            DutyStep(StepKind.READY, "${fleet.name} versorgt und einsatzbereit", fleet.systemId),
+            DutyStep(StepKind.DEPLOY, "Anflug auf ${target.name}", target.id),
+            DutyStep(StepKind.HOLD, "Orbit freikämpfen", target.id),
+            DutyStep(StepKind.RETURN, "Rückkehr nach ${w.system(fleet.systemId).name}", fleet.systemId)), fleet.id)
+
+    private fun landing(w: WorldState, org: EntityId, issuer: EntityId, fleet: Fleet, unit: GroundFormation, target: StarSystem) =
+        chain(w, org, issuer, DutyKind.LANDING, "Landung auf ${target.name}", Skill.TACTICS, target.id, listOf(
+            DutyStep(StepKind.READY, "Regiment und Transportverband einsatzbereit", fleet.systemId),
+            DutyStep(StepKind.EMBARK, "${unit.name} einschiffen", fleet.systemId),
+            DutyStep(StepKind.DEPLOY, "Orbit von ${target.name} erreichen", target.id),
+            DutyStep(StepKind.LAND, "Bodenoperation bis zur Entscheidung", target.id),
+            DutyStep(StepKind.RETURN, "Verband zurück nach ${w.system(fleet.systemId).name}", fleet.systemId)), fleet.id, unit.id)
+
+    private fun escort(w: WorldState, org: EntityId, issuer: EntityId, fleet: Fleet): Duty? {
+        val home = fleet.systemId
+        val friendly = w.systems.filter { it.controllerId == w.player.factionId && it.id != home }
         val port = (friendly.drop((w.service.serial % friendly.size.coerceAtLeast(1)).toInt()) + friendly)
             .firstOrNull { (w.flight(fleet.id, MissionKind.ESCORT, it.id)?.hours ?: Int.MAX_VALUE) <= 96 } ?: return null
         return chain(w, org, issuer, DutyKind.ESCORT, "Geleitschutz nach ${port.name}", Skill.TACTICS, port.id, listOf(
@@ -85,6 +95,41 @@ internal object DutyChains {
             DutyStep(StepKind.DEPLOY, "Geleit nach ${port.name}", port.id),
             DutyStep(StepKind.HOLD, "Korridor über ${port.name} sichern", port.id, 24),
             DutyStep(StepKind.RETURN, "Rückkehr nach ${w.system(home).name}", home)), fleet.id)
+    }
+
+    /**
+     * Everything a command can be asked to do right now, one entry per kind. They all come from the real situation:
+     * enemy ships in an orbit that can be reached, an own port within four days, a shipyard that may be used.
+     */
+    fun options(w: WorldState, org: EntityId, issuer: EntityId): List<Duty> {
+        val faction = w.player.factionId
+        val fleet = w.fleets.filter { w.canCommand(w.playerId, it) && it.voyage == null && !w.inBattle(it) && !w.shipsByFleet[it.id].isNullOrEmpty() }
+            .maxByOrNull { f -> w.shipsByFleet.getValue(f.id).sumOf { it.profile.strength } }
+        val yard = w.shipyards.firstOrNull { w.canCommission(w.playerId, it) && w.system(it.systemId).controllerId == it.factionId }
+        return buildList {
+            if (yard != null) add(chain(w, org, issuer, DutyKind.BUILDUP, "Aufbau · ${yard.name}", Skill.ADMINISTRATION, yard.systemId, listOfNotNull(
+                DutyStep(StepKind.PRODUCE, "Ein neues Schiff oder eine neue Staffel in Dienst stellen", yard.systemId, 240),
+                fleet?.let { DutyStep(StepKind.READY, "${it.name} versorgt und einsatzbereit", it.systemId) }), fleet?.id))
+            if (fleet == null) return@buildList
+            escort(w, org, issuer, fleet)?.let(::add)
+            val contact = w.systems.filter { MilitaryRules.isHostileFaction(w, faction, it.controllerId) }.mapNotNull { system ->
+                val enemy = w.fleets.filter { it.systemId == system.id && it.voyage == null && MilitaryRules.isHostileFaction(w, faction, it.factionId) && !w.shipsByFleet[it.id].isNullOrEmpty() }
+                val plan = if (enemy.isEmpty()) null else w.flight(fleet.id, MissionKind.ATTACK, system.id)
+                val chance = if (plan == null) 0 else CombatEngine.forecast(w, setOf(fleet.id), enemy.map { it.id }.toSet(), system.id).maxWinPct
+                // Own systems first, then fights with fair odds, then the short way.
+                if (plan == null || chance < 45) null else system to plan.hours - (if (system.ownerId == faction) 1_000 else 0) + if (chance < 70) 500 else 0
+            }.minByOrNull { it.second }
+            contact?.let { add(strike(w, org, issuer, fleet, it.first)) }
+        }
+    }
+
+    private fun serial(id: EntityId) = id.value.substringAfterLast(".run.", "").toLongOrNull() ?: -1
+
+    /** New objects only. What was ordered earlier counts if it enters service during the assignment. */
+    private fun produced(w: WorldState, d: Duty): Boolean {
+        val yards = w.shipyards.filter { w.canCommission(w.playerId, it) }
+        return w.ships.any { serial(it.id) >= d.mark && w.fleetsById[it.fleetId]?.factionId == w.player.factionId && yards.any { y -> y.organizationId == w.fleet(it.fleetId).organizationId } } ||
+            w.squadrons.any { serial(it.id) >= d.mark && it.factionId == w.player.factionId && yards.any { y -> y.systemId == it.systemId } }
     }
 
     fun inquiry(w: WorldState, org: EntityId, issuer: EntityId): Duty? {
@@ -199,6 +244,7 @@ internal object DutyChains {
             when (step.kind) {
                 StepKind.READY -> if (w.shipsByFleet[d.fleet].orEmpty().let { it.isNotEmpty() && it.all { ship -> ready(ship, w) } } &&
                     (d.unit == null || w.formationsById[d.unit]?.let(::fit) == true)) advance(d) else return w
+                StepKind.PRODUCE -> if (produced(w, d)) advance(d) else return w
                 StepKind.EMBARK -> if (w.formationsById[d.unit]?.embarkedFleetId == d.fleet) advance(d) else return w
                 StepKind.DEPLOY -> {
                     // Arriving can mean a battle. It belongs to the next stage.

@@ -146,6 +146,7 @@ data class LedgerEntry(
 enum class LedgerReason {
     REPAIR, RESUPPLY, COMMISSION, DEPARTURE, DAILY_ALLOCATION, DISRUPTION, RELIEF,
     REFUND, CREW_REPLACEMENT, SQUADRON, GROUND_TRAINING, BATTLE_UPKEEP,
+    MISSION_GRANT, BUILDUP_GRANT, TRADE,
 }
 
 @Serializable
@@ -308,6 +309,8 @@ data class WorldState(
     val standingOrders: List<StandingOrder> = emptyList(),
     val tactical: TacticalSession? = null,
     val wish: PostingWish? = null,
+    /** One-time grants this campaign has received. They are never paid twice. */
+    val grants: Set<String> = emptySet(),
 ) {
     val peopleById by lazy { people.associateBy { it.id } }
     val organizationsById by lazy { organizations.associateBy { it.id } }

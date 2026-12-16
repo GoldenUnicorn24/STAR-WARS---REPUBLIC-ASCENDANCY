@@ -265,6 +265,9 @@ internal fun LedgerReason.label() = when (this) {
     LedgerReason.SQUADRON -> "Staffelfertigung"
     LedgerReason.GROUND_TRAINING -> "Truppenausbildung"
     LedgerReason.BATTLE_UPKEEP -> "Gefechtslogistik"
+    LedgerReason.MISSION_GRANT -> "Zuweisung für Auftrag"
+    LedgerReason.BUILDUP_GRANT -> "Einmalige Aufbau-Zuweisung"
+    LedgerReason.TRADE -> "Wöchentliche Handelsabgabe"
 }
 
 internal fun Resources.label() = buildList {

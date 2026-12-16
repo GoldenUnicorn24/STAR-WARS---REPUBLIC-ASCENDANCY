@@ -64,6 +64,11 @@ internal class CampaignPilot(var w: WorldState, private val lead: Boolean = fals
         while (DutyDesk.current(w) == null) advance(24)
         val offer = DutyDesk.current(w)!!
         assertTrue("$offer", duty(DutyAction.ACCEPT))
+        return playAccepted()
+    }
+
+    /** Carries out the assignment that is already accepted. */
+    fun playAccepted(): DutyPhase {
         while (w.service.active?.phase?.terminal == false) {
             val d = w.service.active!!
             val step = d.step
@@ -75,6 +80,7 @@ internal class CampaignPilot(var w: WorldState, private val lead: Boolean = fals
             }
             if (step != null && d.ready == null && d.phase != DutyPhase.WAIT || step?.kind in setOf(StepKind.READY, StepKind.LAND, StepKind.RETURN)) when (step?.kind) {
                 StepKind.READY -> prepare(d)
+                StepKind.PRODUCE -> Unit
                 StepKind.DECIDE -> { val wish = choose(d, w); if (!duty(wish)) duty(DutyAction.CAREFUL) }
                 StepKind.HOLD -> Unit
                 null -> Unit
