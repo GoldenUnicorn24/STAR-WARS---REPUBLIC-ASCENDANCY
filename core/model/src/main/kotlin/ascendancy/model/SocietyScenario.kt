@@ -335,6 +335,21 @@ internal object SocietyScenario {
                 ),
             )
         }
+        // A company-sized element is reassigned at scenario creation, never duplicated on promotion.
+        if (fresh && originOutcome != null && originOutcome.track in setOf(OriginTrack.MILITIA, OriginTrack.CLONE)) {
+            val legion = groundFormations.first { it.id.value == "gar.legion-1" }
+            val element = EntityId("unit.clone-p1")
+            val count = legion.units.getValue(element)
+            require(count > 1)
+            groundFormations[groundFormations.indexOf(legion)] = legion.copy(units = legion.units + (element to count - 1))
+            groundFormations += GroundFormation(
+                EntityId("gar.service-company"),
+                if (originOutcome.isClone) "Ausbildungskompanie Kamino" else "Abgestellte Schutzkompanie",
+                republic, originOutcome.organizationId, if (originOutcome.isClone) legion.id else null,
+                GroundTier.COMPANY, originOutcome.startSystemId, commanderId = world.playerId,
+                units = mapOf(element to 1), readiness = 78, morale = legion.morale, supply = legion.supply,
+            )
+        }
         val facilities = listOf(
             Facility(EntityId("facility.anaxes-base"), "Flottenstützpunkt Anaxes", FacilityKind.BASE, sectorCommand, system("anaxes"), slots = 2),
             Facility(EntityId("facility.tipoca"), "Ausbildungszentrum Tipoca City", FacilityKind.ACADEMY, org("kamino-training"), system("kamino"), slots = 2),

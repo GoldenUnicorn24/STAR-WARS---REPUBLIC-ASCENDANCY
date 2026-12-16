@@ -16,6 +16,18 @@ class ServiceTest {
         return result.world
     }
 
+    @Test fun limitedCommand() {
+        val stock = start(LifePath.WATCH).groundFormations.sumOf { it.totalElements }
+        for (path in listOf(LifePath.MILITIA, LifePath.GAR)) {
+            val w = start(path)
+            assertEquals(stock, w.groundFormations.sumOf { it.totalElements })
+            val unit = w.groundFormations.single { w.canCommandGround(w.playerId, it) }
+            assertEquals(w.player.locationId, unit.systemId)
+            assertFalse(w.fleets.any { w.canCommand(w.playerId, it) })
+            assertFalse(w.copy(appointments = emptyList()).canCommandGround(w.playerId, unit))
+        }
+    }
+
     @Test fun careers() {
         for (path in LifePath.entries) {
             var w = start(path)

@@ -1422,12 +1422,16 @@ private fun DutyPanel(world: WorldState, model: CampaignViewModel, open: (Detail
         }
         Text(job.title, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
         Caption("${world.system(job.system).name} · ${job.skill.label} ${world.player.skills[job.skill]} / ${DutyDesk.difficulty(world, job)}")
+        world.groundFormations.find { it.commanderId == world.playerId && world.canCommandGround(world.playerId, it) }?.let { team ->
+            TextButton({ open(Detail(DetailKind.FORMATION, team.id)) }) { Text("${team.name} · ${team.readiness} %") }
+        }
+        if (job.unit != null) Caption("Schutzdienst kostet 5 Versorgung. Bereitschaft beeinflusst die Prüfung.")
         fun act(action: DutyAction) = model.submit { id, actor -> SocietyOrder.Service(id, actor, job.serial, action) }
         when (job.phase) {
             DutyPhase.OFFER -> {
-                Caption("Freiwillig · 120 h ab Annahme · Erfolg +3 Ruf, Teilerfolg +1, Scheitern −2")
+                Caption((if (job.required) "Dienstbefehl" else "Freiwillig") + " · 120 h ab Annahme · Erfolg +3 Ruf, Teilerfolg +1, Scheitern −2")
                 PrimaryAction("Annehmen", { act(DutyAction.ACCEPT) }, modifier.testTag("duty_accept"))
-                TextButton({ act(DutyAction.DECLINE) }) { Text("Ablehnen · 24 h Pause") }
+                TextButton({ act(DutyAction.DECLINE) }) { Text(if (job.required) "Verweigern · −2 Ruf, 24 h Pause" else "Ablehnen · 24 h Pause") }
             }
             DutyPhase.ASSIGNED -> {
                 Caption("Noch ${(job.deadline ?: world.hour) - world.hour} h · ${if (job.fleet != null) "zzgl. Flugzeit" else "inkl. Auswertung"}")
@@ -1450,7 +1454,7 @@ private fun DutyPanel(world: WorldState, model: CampaignViewModel, open: (Detail
             else -> PrimaryAction("Bericht abgeben", { act(DutyAction.FILE) }, modifier.testTag("duty_file"))
         }
         if (!job.phase.terminal && job.phase != DutyPhase.OFFER)
-            TextButton({ act(DutyAction.ABORT) }) { Text("Abbrechen · −1 Ruf") }
+            TextButton({ act(DutyAction.ABORT) }) { Text(if (job.required) "Abbrechen · −2 Ruf" else "Abbrechen · −1 Ruf") }
         Caption(when {
             service.instructor -> "Ausbilderqualifikation · Team anleiten verfügbar"
             service.qualified -> "Fachprüfung bestanden (+5) · Ausbilder ab 8 Erfolgen und Rücksprache"

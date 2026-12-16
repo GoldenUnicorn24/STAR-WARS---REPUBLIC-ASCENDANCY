@@ -81,7 +81,7 @@ internal fun OriginDraft.extendedScenes(): List<OriginScene> {
     val target = destination()
     val later = OriginsEngine.scenesFor(copy(catalog = 1, track = target))
     val clone = track.isClone
-    val age = later.last().chronologicalAge
+    val age = later.last().chronologicalAge + extraYears()
     val workshop = choices["v2.circle"] != "listen"
     val trial = when (target) {
         OriginTrack.JEDI -> "Im Tempel unterbricht ein Jüngling die Meditation. Er hat Angst vor der Prüfung."
@@ -152,7 +152,12 @@ internal fun OriginDraft.extendedScenes(): List<OriginScene> {
             "Deine Vertrauensperson bittet um eine Zusage für die erste Dienstwoche.",
             "Ein Prüfprotokoll senden", "Ein Gespräch organisieren", Skill.DISCIPLINE, Skill.DIPLOMACY),
         later[6], later[7],
-    ).map { it.copy(yearBby = 22 + age - it.chronologicalAge) }
+    ).map {
+        if (it.chapter == OriginChapter.COMMISSION) it.copy(yearBby = 22, chronologicalAge = age)
+        else it.copy(yearBby = 22 + age - it.chronologicalAge)
+    }
 }
 
 private fun OriginDraft.choicesOfTrialFailed() = choices["v2.trial.${destination()}"] == "act"
+
+internal fun OriginDraft.extraYears() = if (catalog == 2 && !track.isClone) practice.coerceIn(0, 4) else 0

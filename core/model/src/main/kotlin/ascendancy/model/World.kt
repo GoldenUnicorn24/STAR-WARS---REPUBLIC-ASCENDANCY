@@ -334,6 +334,13 @@ data class WorldState(
         } ?: accounts.firstOrNull { it.factionId == factionId && it.ownerId in organizationsById }
 
     fun canCommandGround(actorId: EntityId, formation: GroundFormation): Boolean =
+        (formation.id.value == "gar.service-company" && formation.commanderId == actorId &&
+            formation.factionId == peopleById[actorId]?.factionId &&
+            appointmentsByPerson[actorId].orEmpty().any { assignment ->
+                assignment.active(hour) && positionsById[assignment.positionId]?.organizationId == formation.organizationId &&
+                    assignment.positionId?.value in setOf("position.gar-officer", "position.militia-officer",
+                        "position.gar-captain", "position.militia-captain")
+            }) ||
         hasAuthority(actorId, formation.organizationId, Permission.ISSUE_FLIGHT_ORDERS) ||
             hasAuthority(actorId, formation.organizationId, Permission.APPOINT)
 

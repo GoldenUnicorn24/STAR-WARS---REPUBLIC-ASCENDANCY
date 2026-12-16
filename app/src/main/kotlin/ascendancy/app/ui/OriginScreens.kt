@@ -50,6 +50,7 @@ internal fun OriginsPrologueScreen(
     var replacement by remember { mutableStateOf<OriginDraft?>(null) }
     fun updateDraft(transform: (OriginDraft) -> OriginDraft) {
         val next = transform(draft)
+        if (model.busy) return
         if (next.choices.size < draft.choices.size) replacement = next
         else model.saveOriginDraft(next)
     }
@@ -340,6 +341,14 @@ private fun OriginsSetupStep(
     if (draft.template == null) {
     OutlinedTextField(draft.note, { value -> onUpdate { it.copy(note = value.take(400)) } },
         Modifier.fillMaxWidth(), label = { Text("Persönliche Notiz · lokal") })
+    if (draft.catalog == 2 && !draft.track.isClone) {
+        val age = remember(draft) { draft.startFile().chronologicalAge }
+        Caption("Dienstantritt mit $age Jahren · geboren ${22 + age} VSY. Zusätzliche Praxisjahre vor dem Antritt bringen keine Boni.")
+        Row {
+            TextButton({ onUpdate { it.copy(practice = it.practice - 1) } }, enabled = draft.practice > 0) { Text("Ein Jahr weniger") }
+            TextButton({ onUpdate { it.copy(practice = it.practice + 1) } }, enabled = draft.practice < 4) { Text("Ein Jahr mehr") }
+        }
+    }
     RepublicSectionHeader("Laufbahn wählen", "5 SPIELBARE WEGE")
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OriginTrack.entries.forEach { track ->
@@ -384,7 +393,7 @@ private fun OriginsSetupStep(
                     val sys = allSystemsById[sysId]
                     val selected = draft.homeworldId == sysId
                     Surface(
-                        onClick = { onUpdate { it.copy(homeworldId = sysId) } },
+                        onClick = { onUpdate { if (sysId == it.homeworldId) it else it.copy(homeworldId = sysId, choices = emptyMap()) } },
                         modifier = Modifier.weight(1f),
                         shape = Republic.SmallCorner,
                         color = if (selected) Republic.Raised else Republic.Base,
@@ -553,6 +562,13 @@ private fun OriginsSummaryStep(
     RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
         KeyValueRow("Fraktion", preview.playerFaction.name)
         KeyValueRow("Organisation", preview.organizationsById.getValue(outcome.organizationId).name)
+        KeyValueRow("Mandat", when {
+            preview.fleets.any { preview.canCommand(preview.playerId, it) } ->
+                preview.fleets.filter { preview.canCommand(preview.playerId, it) }.joinToString { it.name }
+            preview.groundFormations.any { preview.canCommandGround(preview.playerId, it) } ->
+                preview.groundFormations.filter { preview.canCommandGround(preview.playerId, it) }.joinToString { it.name }
+            else -> "Persönlicher Dienst · kein Verbandskommando"
+        })
         KeyValueRow("Rang", preview.ranksById.getValue(outcome.rankId).name)
         ascendancy.simulation.DutyDesk.current(preview)?.let { KeyValueRow("Erster Auftrag", it.title) }
         KeyValueRow("Mentor", preview.peopleById[outcome.mentorId]?.name ?: "–")
@@ -622,6 +638,7 @@ internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrig
     var pending by remember { mutableStateOf<OriginDraft?>(null) }
     val previous = model.originDraft
     fun choose(draft: OriginDraft) {
+        if (model.busy) return
         if (previous != null) pending = draft.copy(name = previous.name, portrait = previous.portrait,
             pronouns = previous.pronouns, gender = previous.gender, rules = previous.rules, mode = previous.mode)
         else { model.saveOriginDraft(draft); onStartOrigins() }
@@ -638,14 +655,34 @@ internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrig
             subtitle = if (templates) "Eigene Figuren mit festem Werdegang" else "Entscheide selbst oder übernimm einen Posten.",
             eyebrowColor = Republic.Blue)
         if (!templates) {
-            if (previous != null) PrimaryAction("Entwurf fortsetzen", onStartOrigins, Modifier.fillMaxWidth())
+            if (previous != null) {
+                Caption(previous.name.ifBlank { "Unbenannt" } + " · " + previous.track.label)
+                PrimaryAction("Entwurf fortsetzen", onStartOrigins, Modifier.fillMaxWidth(), enabled = !model.busy)
+            }
+            if (previous != null || model.otherDraft != null) {
+                val alternate = model.otherDraft
+                TextButton({ model.switchDrafts() }, enabled = !model.busy) {
+                    Text(if (alternate == null) "Entwurf parken und neu beginnen"
+                        else "Entwurf wechseln · " + alternate.name.ifBlank { alternate.track.label })
+                }
+            }
             PrimaryAction("Eigene Geschichte", { choose(OriginDraft(catalog = 2)) }, Modifier.fillMaxWidth().testTag("own_story"))
             SecondaryAction("Vordefinierte Geschichte", { templates = true }, Modifier.fillMaxWidth().testTag("templates"))
         } else LifePath.entries.forEach { path ->
             val file = remember(path) { path.draft().startFile() }
             SecondaryAction(path.title, { choose(path.draft()) }, Modifier.fillMaxWidth().testTag(path.key))
-            Caption(OpeningScenario.systems.first { it.id == file.startSystemId }.name + " · " +
-                file.factionId.value.substringAfter('.') + " · " + path.role.description.takeIf { path.track == OriginTrack.NAVY }.orEmpty())
+            val (side, label) = when (file.factionId.value) {
+                "faction.cis" -> Allegiance.SEPARATIST to "KUS"
+                "faction.neutral" -> Allegiance.NEUTRAL to "Neutral"
+                else -> Allegiance.REPUBLIC to "Republik"
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FactionEmblem(side)
+                Column {
+                    Caption("$label · " + OpeningScenario.systems.first { it.id == file.startSystemId }.name)
+                    Caption(if (path.track == OriginTrack.NAVY) path.role.description else file.dutyLabel)
+                }
+            }
         }
     }
 }

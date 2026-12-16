@@ -95,6 +95,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                 galaxyFilter = repository.preference("galaxyFilter") ?: "Alle"
                 reportFilter = repository.preference("reportFilter") ?: "Alle"
                 originDraft = repository.loadOriginDraft()
+                otherDraft = repository.loadOriginDraft(other = true)
                 draftPortrait = originDraft?.portrait
                 if (resume.recovered) notice = "Letzter intakter Autospeicher wiederhergestellt."
                 if (resume.unavailable) notice = "Autospeicher nicht lesbar. In den Speicherständen kann ein anderer Stand geladen werden."
@@ -164,6 +165,19 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun dismissNotice() { notice = null }
+
+    var otherDraft by mutableStateOf<ascendancy.model.OriginDraft?>(null)
+        private set
+
+    fun switchDrafts() = perform("Entwurfswechsel fehlgeschlagen.") {
+        draftWrite?.join()
+        repository.switchDrafts()
+        val previous = originDraft
+        originDraft = otherDraft
+        otherDraft = previous
+        draftPortrait = originDraft?.portrait
+        discardPortraitCrop()
+    }
 
     private var draftWrite: Job? = null
 

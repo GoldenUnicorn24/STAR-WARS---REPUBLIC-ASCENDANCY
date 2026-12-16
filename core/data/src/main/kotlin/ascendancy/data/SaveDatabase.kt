@@ -110,6 +110,15 @@ internal class SaveDatabase(context: Context, name: String = "campaign.db") :
         "preferences", arrayOf("value"), "name = ?", arrayOf(name), null, null, null,
     ).use { if (it.moveToFirst()) it.getString(0) else null }
 
+    fun swapPreferences(first: String, second: String) {
+        writableDatabase.transaction {
+            val a = preference(first).orEmpty()
+            val b = preference(second).orEmpty()
+            putPreference(first, b)
+            putPreference(second, a)
+        }
+    }
+
     fun putPreference(name: String, value: String) {
         writableDatabase.insertWithOnConflict(
             "preferences", null, ContentValues().apply { put("name", name); put("value", value) },

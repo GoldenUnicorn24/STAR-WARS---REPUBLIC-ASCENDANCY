@@ -23,6 +23,8 @@ data class Duty(
     val title: String,
     val skill: Skill,
     val fleet: EntityId? = null,
+    val unit: EntityId? = null,
+    val required: Boolean = false,
     val phase: DutyPhase = DutyPhase.OFFER,
     val deadline: Long? = null,
     val ready: Long? = null,

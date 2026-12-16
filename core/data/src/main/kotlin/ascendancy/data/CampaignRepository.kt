@@ -155,8 +155,12 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
 
     suspend fun writePreference(name: String, value: String) = serial { database.putPreference(name, value) }
 
-    suspend fun loadOriginDraft(): ascendancy.model.OriginDraft? = serial {
-        val raw = database.preference(ORIGIN_DRAFT_KEY) ?: return@serial null
+    suspend fun switchDrafts() = serial {
+        database.swapPreferences(ORIGIN_DRAFT_KEY, OTHER_DRAFT_KEY)
+    }
+
+    suspend fun loadOriginDraft(other: Boolean = false): ascendancy.model.OriginDraft? = serial {
+        val raw = database.preference(if (other) OTHER_DRAFT_KEY else ORIGIN_DRAFT_KEY) ?: return@serial null
         if (raw.isBlank()) return@serial null
         try {
             originJson.decodeFromString(ascendancy.model.OriginDraft.serializer(), raw).let { draft ->
@@ -208,6 +212,7 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
 
     private companion object {
         const val CHECKPOINT_MS = 6_000L
+        const val OTHER_DRAFT_KEY = "origin_draft_other"
         const val ORIGIN_DRAFT_KEY = "origin_draft_v1"
         val originJson = kotlinx.serialization.json.Json { encodeDefaults = true; ignoreUnknownKeys = true }
     }
