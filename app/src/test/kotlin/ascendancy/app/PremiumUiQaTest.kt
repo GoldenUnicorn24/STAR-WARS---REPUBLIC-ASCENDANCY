@@ -148,9 +148,9 @@ class PremiumUiQaTest {
         // Shared template entry
         tag("new_campaign").performScrollTo().performClick()
         waitFor("Vordefinierte Geschichte")
+        capture("02-neues-spiel-modus")
         tag("templates").performScrollTo().performClick()
         waitFor("Flottenkapitän · 1. Einsatzverband")
-        capture("02-neues-spiel-modus")
         capture("02b-neues-spiel-rolle")
         tag("v1.COMMANDER").performScrollTo().performClick()
         waitFor("Identität")
@@ -175,8 +175,10 @@ class PremiumUiQaTest {
         waitFor("UNIVERSALE SUCHE")
         captureSheet("29-universale-suche")
         tap("Charaktere")
-        waitFor("Ilyra Vey")
-        tap("Ilyra Vey")
+        // The duty shortcut behind the search sheet also contains the mentor's name.
+        val result = hasText("Ilyra Vey") and hasClickAction()
+        compose.waitUntil(15_000) { compose.onAllNodes(result).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(result).onFirst().performClick()
         waitFor("Personalakte")
         capture("30-personalakte-vey-portrait")
         pressBackButton()
