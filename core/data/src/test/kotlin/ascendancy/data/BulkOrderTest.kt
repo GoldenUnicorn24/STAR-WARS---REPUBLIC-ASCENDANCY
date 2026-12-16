@@ -9,8 +9,7 @@ import org.junit.Test
 class BulkOrderTest {
     private var n = 0
     private fun id() = EntityId("cmd.bulk-test-${++n}")
-    private fun general(creative: Boolean = false) = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander()).let {
-        if (creative) it else it }
+    private fun general() = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander())
     private fun WorldState.rich(credits: Long = 900_000) = copy(account = account.copy(balance = Resources(credits, 90_000, 90_000)))
     private fun WorldState.run(order: Order) = (Simulation.dispatch(this, order) as? OrderResult.Applied ?: throw AssertionError("$order -> ${Simulation.dispatch(this, order)}")).world
     private fun yard(w: WorldState) = w.shipyards.first { w.canCommission(w.playerId, it) }
@@ -80,5 +79,17 @@ class BulkOrderTest {
         assertEquals("a full ship in the list stops the order", OrderResult.Refused(Rejection.INVALID), Simulation.dispatch(crewed, BulkOrder.Maintenance(id(), w.playerId, mine, Care.CREW)))
         assertEquals(w.ships.map { it.id }, crewed.ships.map { it.id })
         SaveCodec.validate(crewed)
+    }
+
+    @Test fun troopsAreRefittedTogetherOrNotAtAll() {
+        val base = general().rich()
+        val w = base.copy(groundFormations = base.groundFormations.map { it.copy(supply = 50, readiness = 60) })
+        val mine = w.groundFormations.filter { w.canCommandGround(w.playerId, it) }
+        assertTrue(mine.isNotEmpty())
+        val single = mine.filter { Simulation.dispatch(w, MilitaryOrder.RefitFormation(id(), w.playerId, it.id)) is OrderResult.Applied }
+        val after = w.run(BulkOrder.Refit(id(), w.playerId, single.map { it.id }.toSet()))
+        assertTrue(single.isNotEmpty() && single.all { unit -> after.formationsById.getValue(unit.id).supply > unit.supply })
+        val foreign = w.groundFormations.first { !w.canCommandGround(w.playerId, it) }
+        assertTrue(Simulation.dispatch(w, BulkOrder.Refit(id(), w.playerId, (single + foreign).map { it.id }.toSet())) is OrderResult.Refused)
     }
 }

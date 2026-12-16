@@ -68,6 +68,7 @@ internal fun TacticalScreen(
     var ranges by rememberSaveable(key) { mutableStateOf(false) }
     var targets by rememberSaveable(key) { mutableStateOf(false) }
     var map by rememberSaveable { mutableStateOf(true) }
+    var meter by rememberSaveable { mutableStateOf(false) }
     var confirm by remember(session.battleId) { mutableStateOf<String?>(null) }
     val timeline = remember(session.battleId) { BattleTimeline(session) }
     var shown by remember(session.battleId) { mutableStateOf(session) }
@@ -109,7 +110,7 @@ internal fun TacticalScreen(
     Box(Modifier.fillMaxSize().background(Republic.Oled).testTag("tactical_screen")) {
         Backdrop(session.systemId)
         Battlefield(world, session, timeline, view, chosen, model.battleSpeed, model.animationsEnabled, header.toFloat(), console + keys,
-            Modifier.fillMaxSize(), { shown = it }, Layers(ranges || aim == Aim.ATTACK && chosen.size == 1, targets), ::toggle) { x, y, unit ->
+            Modifier.fillMaxSize(), { shown = it }, Layers(ranges || aim == Aim.ATTACK && chosen.size == 1, targets, meter), ::toggle) { x, y, unit ->
             when {
                 unit != null -> touch(unit)
                 aim == Aim.MOVE -> order(TacticalOrderKind.MOVE, x, y)
@@ -131,6 +132,10 @@ internal fun TacticalScreen(
                         model.playBattle(if (model.battleSpeed == 0) 1 else 0) }
                 }
             }
+        }
+        if (meter) view.meter?.let { text ->
+            Text(text, Modifier.align(Alignment.TopEnd).padding(top = with(density) { header.toDp() } + 6.dp, end = 8.dp).background(Republic.Oled.copy(alpha = 0.8f)).padding(horizontal = 8.dp, vertical = 4.dp).testTag("battle_meter"),
+                style = MaterialTheme.typography.labelMedium, color = Republic.Paper, textAlign = TextAlign.End)
         }
         if (map && view.moved && !over) MiniMap(session, timeline, view, header.toFloat(), console + keys,
             Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = with(density) { header.toDp() } + 10.dp).size(64.dp, 106.dp))
@@ -154,6 +159,7 @@ internal fun TacticalScreen(
                                 PremiumSwitchRow("Reichweiten der Auswahl", "Gelb: Sektoren der schwersten Batterien. Grün gestrichelt: Nahabwehr.", ranges, { ranges = it }, Modifier.testTag("layer_ranges"))
                                 PremiumSwitchRow("Ziellinien aller Schiffe", "Wer gerade auf wen feuert oder zufliegt.", targets, { targets = it }, Modifier.testTag("layer_targets"))
                                 PremiumSwitchRow("Übersichtskarte", "Erscheint, sobald du die Ansicht verschiebst.", map, { map = it }, Modifier.testTag("layer_map"))
+                                PremiumSwitchRow("Messwerte", "Bilder je Sekunde, Bildzeiten und Speicher, während das Gefecht läuft.", meter, { meter = it; if (!it) view.stopMeter() }, Modifier.testTag("layer_meter"))
                             }
                             Drawer.NONE -> Unit
                         }

@@ -135,4 +135,14 @@ class BattleFlightTest {
         times.sort()
         println("BILDFOLGE | 100 Schiffe | Vorbereitung je Bild Median ${times[150] / 1_000} µs, p95 ${times[285] / 1_000} µs")
     }
+
+    /** The meter of the player shows what the frames really took, the slow ones included. */
+    @Test fun meterCountsSlowFrames() {
+        val meter = FrameMeter()
+        repeat(29) { assertFalse(meter.add(8_300_000)) }
+        repeat(211) { meter.add(if (it % 20 == 0) 33_000_000 else 8_300_000) }
+        val text = meter.text(3, 4)
+        assertTrue(text, "Median 8,3 ms" in text && "p99 33,0 ms" in text && "3 Einheiten" in text && "4 Salven" in text)
+        assertFalse("a pause is not a frame", meter.add(5_000_000_000))
+    }
 }

@@ -8,10 +8,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -54,6 +56,8 @@ internal fun Manage(world: WorldState, model: CampaignViewModel, open: (Detail) 
     val fleetState = rememberSaveable(saver = RegisterState.Saver) { RegisterState() }
     val troopState = rememberSaveable(saver = RegisterState.Saver) { RegisterState() }
     val places = rememberSaveableStateHolder()
+    // Several offices with a command: look at one of them or at all. This filters the view and changes no right.
+    var office by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().background(Republic.Oled).padding(horizontal = Republic.Inset, vertical = 2.dp)) {
@@ -63,27 +67,33 @@ internal fun Manage(world: WorldState, model: CampaignViewModel, open: (Detail) 
         places.SaveableStateProvider(manageTab) { CampaignList(Modifier.weight(1f)) {
             when (manageTab) {
                 "Flotten" -> fleetRegister(world, fleetState, model, military, open)
-                "Truppen" -> troopRegister(world, troopState, open)
+                "Truppen" -> troopRegister(world, troopState, model, open)
                 "Produktion" -> productionRegister(world, open)
                 "Einsätze" -> operationsRegister(world, open)
-                else -> overview(world, duties, military, open) { tab, what -> if (what != null) fleetState.what = what; manageTab = tab }
+                else -> overview(world, duties, military, duties.find { it.post.id.value == office && it.military }, { office = it }, open) { tab, what -> if (what != null) fleetState.what = what; manageTab = tab }
             }
         } }
     }
 }
 
 /** What the player answers for, what needs attention, and the shortest way to it. */
-private fun LazyListScope.overview(world: WorldState, duties: List<Responsibility>, military: Boolean, open: (Detail) -> Unit, show: (String, String?) -> Unit) {
-    val fleets = world.fleets.filter { world.canCommand(world.playerId, it) }
+private fun LazyListScope.overview(world: WorldState, duties: List<Responsibility>, military: Boolean, office: Responsibility?, choose: (String?) -> Unit, open: (Detail) -> Unit, show: (String, String?) -> Unit) {
+    val fleets = world.fleets.filter { world.canCommand(world.playerId, it) && (office == null || office.fleets.any { f -> f.id == it.id }) }
+    val troops = world.groundFormations.filter { world.canCommandGround(world.playerId, it) && (office == null || office.formations.any { f -> f.id == it.id }) }
+    val posts = duties.filter { it.military }
     val ships = fleets.flatMap { world.shipsByFleet[it.id].orEmpty() }
     item(key = "head") {
         Column(verticalArrangement = Arrangement.spacedBy(Os.m)) {
             Text(if (military) "Kommando" else "Dienst", style = MaterialTheme.typography.displayMedium, color = Os.text)
             if (!military) Caption("Du hast keine Befehlsgewalt. Flotten, Truppen und Werften kannst du in den Registern einsehen.")
+            if (posts.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PremiumFilterChip("Alle Ämter", office == null, { choose(null) }, Modifier.testTag("office_all"))
+                posts.forEach { PremiumFilterChip(it.post.name, office == it, { choose(it.post.id.value) }, Modifier.testTag("office_pick_${it.post.id.value}")) }
+            }
             if (ships.isNotEmpty()) KeyFigures(listOf(
                 Triple("Bereitschaft", "${ships.sumOf { it.readiness } / ships.size} %", Os.condition(ships.sumOf { it.readiness } / ships.size)),
                 Triple(if (ships.size == 1) "Schiff" else "Schiffe", "${ships.size}", Os.text),
-                Triple("Soldaten", number(world.groundFormations.filter { world.canCommandGround(world.playerId, it) }.sumOf { it.manpower.toLong() }), Os.text),
+                Triple("Soldaten", number(troops.sumOf { it.manpower.toLong() }), Os.text),
                 Triple("Credits", number(world.account.balance.credits), Os.text)), Modifier.testTag("command_figures"))
         }
     }
@@ -97,7 +107,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
     }
     if (military || world.membershipsByPerson[world.playerId].orEmpty().any { it.organizationId == JointCommand.jediOrder })
         item(key = "areas") { Areas(world, open, show) }
-    val yards = world.shipyards.filter { world.canCommission(world.playerId, it) }
+    val yards = world.shipyards.filter { world.canCommission(world.playerId, it) && (office == null || office.yards.any { y -> y.id == it.id }) }
     if (yards.isNotEmpty()) {
         item(key = "yards") { OsSection("Deine Werften", action = "Produktion") { show("Produktion", null) } }
         items(yards, key = { it.id.value }) { yard -> YardRow(world, yard, open) }

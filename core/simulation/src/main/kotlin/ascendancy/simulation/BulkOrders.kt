@@ -10,6 +10,7 @@ enum class Care(val label: String) { REPAIR("Reparieren"), SUPPLY("Versorgen"), 
  */
 sealed interface BulkOrder : Order {
     data class Maintenance(override val id: EntityId, override val actor: EntityId, val ships: Set<EntityId>, val care: Care) : BulkOrder
+    data class Refit(override val id: EntityId, override val actor: EntityId, val formations: Set<EntityId>) : BulkOrder
     data class Ships(override val id: EntityId, override val actor: EntityId, val yard: EntityId, val hull: EntityId, val count: Int) : BulkOrder
     data class Squadrons(override val id: EntityId, override val actor: EntityId, val yard: EntityId, val craft: EntityId, val count: Int) : BulkOrder
     data class Troops(override val id: EntityId, override val actor: EntityId, val facility: EntityId, val unit: EntityId, val formation: EntityId, val count: Int) : BulkOrder
@@ -36,6 +37,7 @@ object BulkRules {
                     }
                 }
             }
+            is BulkOrder.Refit -> order.formations.sortedBy { it.value }.mapIndexed { i, unit -> MilitaryOrder.RefitFormation(id(i), order.actor, unit) }
             is BulkOrder.Ships -> List(order.count) { Order.Commission(id(it), order.actor, order.yard, order.hull) }
             is BulkOrder.Squadrons -> List(order.count) { MilitaryOrder.BuildSquadron(id(it), order.actor, order.yard, order.craft) }
             is BulkOrder.Troops -> List(order.count) { MilitaryOrder.TrainGroundUnit(id(it), order.actor, order.facility, order.unit, order.formation) }
@@ -44,6 +46,7 @@ object BulkRules {
 
     private fun size(order: BulkOrder) = when (order) {
         is BulkOrder.Maintenance -> order.ships.size
+        is BulkOrder.Refit -> order.formations.size
         is BulkOrder.Ships -> order.count
         is BulkOrder.Squadrons -> order.count
         is BulkOrder.Troops -> order.count
@@ -52,7 +55,7 @@ object BulkRules {
     /** A mandate limits one decision. Twenty small orders in one confirmation are still one decision. */
     private fun overLimit(world: WorldState, order: BulkOrder, cost: Resources): Boolean {
         val limit = when (order) {
-            is BulkOrder.Maintenance -> return false
+            is BulkOrder.Maintenance, is BulkOrder.Refit -> return false
             is BulkOrder.Ships -> world.yardsById[order.yard]?.let { world.orderLimit(order.actor, Permission.COMMISSION_SHIP, it.organizationId, it.id) }
             is BulkOrder.Squadrons -> world.yardsById[order.yard]?.let { world.orderLimit(order.actor, Permission.COMMISSION_SHIP, it.organizationId, it.id) }
             is BulkOrder.Troops -> world.facilitiesById[order.facility]?.let { world.orderLimit(order.actor, Permission.TRAIN_TROOPS, it.organizationId, it.id) }
@@ -62,13 +65,14 @@ object BulkRules {
 
     private fun balance(world: WorldState, order: BulkOrder): Resources = when (order) {
         is BulkOrder.Maintenance -> order.ships.firstOrNull()?.let { id -> world.ships.find { it.id == id } }?.let { world.accountForFaction(world.fleet(it.fleetId).factionId) }
+        is BulkOrder.Refit -> order.formations.firstOrNull()?.let { id -> world.formationsById[id] }?.let { world.accountForFaction(it.factionId) }
         is BulkOrder.Ships -> world.yardsById[order.yard]?.let { world.accountForFaction(it.factionId) }
         is BulkOrder.Squadrons -> world.yardsById[order.yard]?.let { world.accountForFaction(it.factionId) }
         is BulkOrder.Troops -> world.facilitiesById[order.facility]?.let { f -> world.formationsById[order.formation]?.let { world.accountForFaction(it.factionId) } }
     }?.balance ?: Resources(0, 0, 0)
 
     internal fun apply(world: WorldState, order: BulkOrder): OrderResult {
-        if (size(order) !in 1..if (order is BulkOrder.Maintenance) 100 else MOST) return OrderResult.Refused(Rejection.INVALID)
+        if (size(order) !in 1..if (order is BulkOrder.Maintenance || order is BulkOrder.Refit) 100 else MOST) return OrderResult.Refused(Rejection.INVALID)
         val parts = parts(world, order) ?: return OrderResult.Refused(Rejection.INVALID)
         var state = world
         for (part in parts) state = when (val result = Simulation.dispatch(state, part)) {

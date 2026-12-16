@@ -35,6 +35,15 @@ internal class BattleView {
     var busy by mutableStateOf(false)
     var area by mutableStateOf(Size.Zero)
     private var base: BattleCamera? = null
+    private val frames = FrameMeter()
+    var meter by mutableStateOf<String?>(null)
+        private set
+
+    fun frame(nanos: Long, session: TacticalSession, flights: Int) {
+        if (frames.add(nanos)) meter = frames.text(session.units.count { it.active }, flights)
+    }
+
+    fun stopMeter() { meter = null; frames.clear() }
 
     /** The view currently in use. Derived from the size of the free area, never stored with stale bars. */
     fun current(session: TacticalSession, top: Float, bottom: Float): BattleCamera {
@@ -67,7 +76,7 @@ internal class BattleView {
 }
 
 /** What the player chose to see on top of the battle. Everything is off until it is needed. */
-internal data class Layers(val ranges: Boolean = false, val targets: Boolean = false)
+internal data class Layers(val ranges: Boolean = false, val targets: Boolean = false, val meter: Boolean = false)
 
 private class Star(val x: Float, val y: Float, val light: Float, val depth: Float)
 
@@ -88,6 +97,7 @@ internal fun Battlefield(
     val show by rememberUpdatedState(shown)
     val state by rememberUpdatedState(session)
     val bars by rememberUpdatedState(top to bottom)
+    val measure by rememberUpdatedState(layers.meter)
     // Read only while drawing. A moving bolt redraws the canvas and recomposes nothing.
     val frame = remember(session.battleId) { mutableLongStateOf(0L) }
     val running = speed > 0 || session.finished
@@ -101,6 +111,7 @@ internal fun Battlefield(
         var last = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
+            if (measure) view.frame(now - last, state, timeline.flights.size)
             timeline.advance(((now - last) / 1e9f).coerceAtMost(0.1f) * TacticalSession.TICKS_PER_SECOND * speed.coerceAtLeast(1))
             last = now
             frame.longValue++

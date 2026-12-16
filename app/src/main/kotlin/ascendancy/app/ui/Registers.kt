@@ -160,7 +160,7 @@ internal fun LazyListScope.fleetRegister(world: WorldState, state: RegisterState
     val fleets = world.fleets.filter { all || it.factionId == world.player.factionId }.sortedWith(compareByDescending<Fleet> { world.canCommand(world.playerId, it) }.thenBy { it.name })
     item(key = "fleet_what") {
         Column(verticalArrangement = Arrangement.spacedBy(Os.s)) {
-            PremiumSegmentedControl(listOf("Verbände", "Schiffe", "Staffeln"), state.what, { it }, { state.what = it; state.query = ""; state.filter = RegisterState.ALL; state.stop() })
+            PremiumSegmentedControl(listOf("Verbände", "Schiffe", "Staffeln"), state.what, { it }, { state.what = it; state.query = ""; state.filter = RegisterState.ALL; state.sort = "Name"; state.stop() })
             if (!military) Caption("Du hast keine Befehlsgewalt über diese Einheiten. Akten und offene Stellen kannst du einsehen.")
         }
     }
@@ -182,8 +182,15 @@ internal fun LazyListScope.fleetRegister(world: WorldState, state: RegisterState
             }
         }
         else -> {
-            if (fleets.size > 4) item(key = "fleet_tools") { ListTools(state.query, { state.query = it.take(40) }, "Verband oder Ort", emptyList(), "", {}) }
+            fun ready(fleet: Fleet) = world.shipsByFleet[fleet.id].orEmpty().let { list -> if (list.isEmpty()) -1 else list.sumOf { it.readiness } / list.size }
+            fun busy(fleet: Fleet) = world.missions.any { it.fleetId == fleet.id && it.status == MissionStatus.ACTIVE } || world.inBattle(fleet)
+            if (fleets.size > 3) item(key = "fleet_tools") {
+                ListTools(state.query, { state.query = it.take(40) }, "Verband oder Ort", listOf(RegisterState.ALL, "Mein Kommando", "Unterwegs", "Im Einsatz", "Ohne Auftrag"), state.filter, { state.filter = it },
+                    listOf("Name", "Standort", "Bereitschaft", "Schiffe"), state.sort.takeIf { it in setOf("Name", "Standort", "Bereitschaft", "Schiffe") } ?: "Name", { state.sort = it })
+            }
             val shown = fleets.filter { state.query.isBlank() || "${it.name} ${world.location(it)}".contains(state.query.trim(), true) }
+                .filter { when (state.filter) { "Mein Kommando" -> world.canCommand(world.playerId, it); "Unterwegs" -> it.voyage != null; "Im Einsatz" -> busy(it); "Ohne Auftrag" -> !busy(it); else -> true } }
+                .let { list -> when (state.sort) { "Standort" -> list.sortedBy { world.location(it) }; "Bereitschaft" -> list.sortedBy(::ready); "Schiffe" -> list.sortedByDescending { world.shipsByFleet[it.id].orEmpty().size }; else -> list } }
             if (shown.isEmpty()) item(key = "fleet_none") { Caption(if (fleets.isEmpty()) "Es sind keine Flotten registriert." else "Kein Verband passt zur Suche.") }
             items(shown, key = { it.id.value }) { fleet -> FleetRow(world, fleet, open) }
         }
@@ -208,7 +215,7 @@ internal fun FleetRow(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
 
 // ------------------------------------------------------------------ Truppen
 
-internal fun LazyListScope.troopRegister(world: WorldState, state: RegisterState, open: (Detail) -> Unit) {
+internal fun LazyListScope.troopRegister(world: WorldState, state: RegisterState, model: CampaignViewModel, open: (Detail) -> Unit) {
     val mine = world.player.factionId
     val all = world.groundFormations.filter { world.rules.mode == GameMode.CREATIVE || it.factionId == mine }
     fun work(f: GroundFormation) = when {
@@ -228,6 +235,7 @@ internal fun LazyListScope.troopRegister(world: WorldState, state: RegisterState
             Triple("in Ausbildung", number(world.trainingOrders.filter { it.factionId == mine && it.status in setOf(OrderStatus.ACTIVE, OrderStatus.QUEUED) }.sumOf { (GroundUnitCatalog.specs[it.unitTypeId]?.manpower ?: 0).toLong() }), Os.text)))
     }
     item(key = "troop_tools") { ListTools(state.query, { state.query = it.take(40) }, "Verband oder Ort", listOf(RegisterState.ALL, "Einsatz", "Eingeschifft", "Ausbildung", "Reserve"), state.filter, { state.filter = it }) }
+    if (all.any { world.canCommandGround(world.playerId, it) }) item(key = "troop_count") { TroopCare(world, shown, state, model) }
     if (shown.isEmpty()) item(key = "troop_none") { Caption(if (all.isEmpty()) "Im aktuellen Spielstand sind keine Bodentruppen verzeichnet." else "Kein Verband passt zu Suche und Filter.") }
     items(shown, key = { it.id.value }) { f ->
         val task = work(f)
@@ -235,12 +243,41 @@ internal fun LazyListScope.troopRegister(world: WorldState, state: RegisterState
         val place = f.embarkedFleetId?.let { world.fleetsById[it]?.name } ?: world.system(f.systemId).name
         OsRow(f.name, "${f.tier.label} · $place · ${f.commanderId?.let { world.peopleById[it]?.name } ?: "Kommando frei"}\nMoral ${f.morale} · Vorrat ${f.supply}" + (if (f.wounded > 0) " · ${number(f.wounded.toLong())} verwundet" else "") + if (coming > 0) " · +${number(coming.toLong())} Zugang" else "",
             Modifier.testTag("formation_${f.id.value}"), value = "${number((f.manpower - f.wounded).coerceAtLeast(0).toLong())} von ${number(f.manpower.toLong())}", state = "$task · ${f.readiness} %", tint = Os.condition(f.readiness),
-            lead = { f.leadUnitArtwork?.let { UnitThumb(it, f.name) } ?: FactionEmblem(world.factions.first { x -> x.id == f.factionId }.allegiance, size = 38) }) { open(Detail(DetailKind.FORMATION, f.id)) }
+            chosen = if (state.choosing && world.canCommandGround(world.playerId, f)) f.id.value in state.chosen else null,
+            onHold = if (world.canCommandGround(world.playerId, f)) ({ state.choosing = true; state.toggle(f.id.value) }) else null,
+            lead = { f.leadUnitArtwork?.let { UnitThumb(it, f.name) } ?: FactionEmblem(world.factions.first { x -> x.id == f.factionId }.allegiance, size = 38) }) { if (state.choosing && world.canCommandGround(world.playerId, f)) state.toggle(f.id.value) else open(Detail(DetailKind.FORMATION, f.id)) }
     }
     val schools = world.facilities.filter { it.kind in setOf(FacilityKind.ACADEMY, FacilityKind.FOUNDRY) && (world.rules.mode == GameMode.CREATIVE || world.organizationsById[it.organizationId]?.factionId == mine) }
     if (schools.isNotEmpty()) {
         item(key = "school_head") { OsSection("Ausbildung") }
         items(schools, key = { it.id.value }) { SchoolRow(world, it, open) }
+    }
+}
+
+/** Selection of ground units and the refit for all of them at once. */
+@Composable
+private fun TroopCare(world: WorldState, shown: List<GroundFormation>, state: RegisterState, model: CampaignViewModel) {
+    val mine = shown.filter { world.canCommandGround(world.playerId, it) }
+    var sheet by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(if (state.choosing) "${state.chosen.size} ausgewählt" else "${shown.size} ${if (shown.size == 1) "Verband" else "Verbände"}", Modifier.weight(1f), style = Os.title, color = Os.text)
+        if (state.choosing) {
+            TextButton({ state.chosen = if (state.chosen.size == mine.size) emptyList() else mine.map { it.id.value } }, Modifier.heightIn(min = Os.touch).testTag("troops_all")) { Text(if (state.chosen.size == mine.size) "Keine" else "Alle") }
+            TextButton({ sheet = true }, Modifier.heightIn(min = Os.touch).testTag("troops_refit"), enabled = state.chosen.isNotEmpty()) { Text("Auffrischen") }
+        }
+        TextButton({ if (state.choosing) state.stop() else state.choosing = true }, Modifier.heightIn(min = Os.touch).testTag("troops_choose")) { Text(if (state.choosing) "Fertig" else "Auswählen") }
+    }
+    if (!sheet) return
+    val chosen = mine.filter { it.id.value in state.chosen }
+    val single = chosen.associateWith { BulkRules.preview(world, BulkOrder.Refit(EntityId("cmd.preview"), world.playerId, setOf(it.id))) }
+    val fine = single.filterValues { it is Quote.Available }.keys
+    val order = BulkOrder.Refit(EntityId("cmd.preview"), world.playerId, fine.map { it.id }.toSet())
+    val quote = if (fine.isEmpty()) Quote.Blocked(Rejection.INVALID) else BulkRules.preview(world, order)
+    PremiumDecisionSheet("SAMMELBEFEHL", "${fine.size} ${if (fine.size == 1) "Verband" else "Verbände"} auffrischen", { sheet = false }, "Für alle anordnen",
+        { model.submitNaval({ sheet = false; state.stop() }) { id, actor -> order.copy(id = id, actor = actor) } }, quote is Quote.Available && !model.busy,
+        (quote as? Quote.Blocked)?.let { if (fine.isEmpty()) "Keiner der gewählten Verbände kann gerade aufgefrischt werden." else rejectionText(it.reason) }) {
+        (quote as? Quote.Available)?.let { Budget(world, it.value.cost) }
+        single.filterValues { it is Quote.Blocked }.forEach { (unit, why) -> Caption("${unit.name}: ${rejectionText((why as Quote.Blocked).reason)}", color = Os.warning) }
     }
 }
 

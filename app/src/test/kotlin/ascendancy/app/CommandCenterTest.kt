@@ -226,6 +226,37 @@ class CommandCenterTest {
         assertEquals(world.ships.filter { world.fleet(it.fleetId).factionId == world.player.factionId }.minOf { it.condition }, world.ships.single { "ship_row_${it.id.value}" == first }.condition)
     }
 
+    /** A second command beside the first: both are shown, each can be looked at alone, and no right changes. */
+    @Test fun severalOfficesAndCollectiveRefit() {
+        val base = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander())
+        val post = EntityId("position.patrol")
+        val held = base.appointments.first { it.positionId == post }
+        val rank = base.memberships.first { it.personId == held.personId && it.organizationId.value == "org.patrol" }
+        val world = base.copy(appointments = base.appointments - held + held.copy(personId = base.playerId),
+            memberships = base.memberships + rank.copy(id = EntityId("membership.second"), personId = base.playerId),
+            groundFormations = base.groundFormations.map { it.copy(supply = 40, readiness = 60) })
+        val model = vm
+        val catalog = runBlocking { ArtCatalog.load(compose.activity) }
+        compose.runOnUiThread { compose.activity.setContent { RepublicTheme { ProvideArt(catalog) { Manage(world, model) {} } } } }
+        compose.waitForIdle()
+        fun fleets() = compose.onAllNodes(SemanticsMatcher("fleet") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("fleet_card_") == true }).fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.TestTag] }.toSet()
+        val both = fleets()
+        assertEquals(2, both.size)
+        capture("56-zwei-aemter")
+        compose.onNodeWithTag("office_pick_position.patrol").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(1, fleets().size)
+        compose.onNodeWithTag("office_all").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(both, fleets())
+
+        tab("Truppen"); tap("troops_choose"); tap("troops_all"); tap("troops_refit")
+        compose.onNodeWithText("Für alle anordnen").assertIsEnabled()
+        compose.waitForIdle()
+        capture("57-truppen-auffrischen")
+    }
+
     /** Everything that can be touched is large enough and says what it is. Read from the same tree a screen reader uses. */
     private fun audit(screen: String) {
         val density = compose.density.density
