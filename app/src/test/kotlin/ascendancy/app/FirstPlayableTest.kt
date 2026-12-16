@@ -126,10 +126,10 @@ class FirstPlayableTest {
         capture("86-bericht")
         assertEquals(1, world.ledger.count { it.reason == LedgerReason.DAILY_ALLOCATION && it.hour == 24L })
 
-        // From the report straight to the fleet, home, repair and supply.
-        press("report_repair")
-        wait(hasText("Verbandsakte"), "fleet file"); back()
-        while (compose.onAllNodesWithContentDescription("Zurück").fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithTag("nav_TODAY").fetchSemanticsNodes().isEmpty()) back()
+        // From the report straight to the damaged ship or to the fleet.
+        val hurt = world.ships.any { world.canCommand(world.playerId, world.fleet(it.fleetId)) && world.fleet(it.fleetId).id in report.attackerFleetIds && it.damage >= 10 }
+        press(if (hurt) "report_repair" else "report_fleet")
+        wait(hasText(if (hurt) "Schiffsakte" else "Verbandsakte"), "file behind the report")
         nav("TODAY")
         guard = 0
         while (world.service.active?.phase?.terminal == false) {
@@ -144,6 +144,23 @@ class FirstPlayableTest {
         quiet(); capture("87-auftrag-erledigt")
         press("duty_file")
         settle { world.service.active == null }
+
+        // Repair and supply of the whole fleet with one decision each, paid from the same account.
+        for ((care, reason) in listOf("care_REPAIR" to LedgerReason.REPAIR, "care_SUPPLY" to LedgerReason.RESUPPLY)) {
+            val need = world.ships.any { it.fleetId.value == "fleet.first" && !world.inRepair(it) && if (reason == LedgerReason.REPAIR) it.damage > 0 else it.systems.supply < 100 }
+            if (!need) continue
+            nav("MANAGE"); press(hasText("Flotten") and isSelectable(), "Flotten"); press(hasText("Schiffe") and hasClickAction(), "Schiffe")
+            if (compose.onAllNodesWithTag("ships_all").fetchSemanticsNodes().isEmpty()) press("ships_choose")
+            press("ships_all"); press(care)
+            val bookings = world.ledger.count { it.reason == reason }
+            text("Für alle anordnen")
+            settle { world.ledger.count { it.reason == reason } > bookings }
+            if (reason == LedgerReason.REPAIR) { quiet(); capture("87-reparatur") }
+        }
+        assertTrue(world.ledger.any { it.reason == LedgerReason.REPAIR || it.reason == LedgerReason.RESUPPLY })
+        nav("TODAY")
+        guard = 0
+        while (world.orders.any { it.repairOf != null }) { check(guard++ < 12); press("time_jump") }
 
         // The second mission is a choice again, not the end of a chain.
         compose.waitUntil(20_000) { idle(); compose.onAllNodesWithTag("duty_accept").fetchSemanticsNodes().isNotEmpty() }
@@ -183,7 +200,7 @@ class FirstPlayableTest {
         wait(hasTestTag("battle_outcome"), "outcome")
         compose.onNodeWithTag("battle_conclude").performClick()
         settle { model.battle.value == null }
-        wait(hasTestTag("report_repair"), "report")
+        wait(hasTestTag("report_fleet"), "report")
     }
 
     @Test fun captainWithoutHelpIsFreeFromTheStart() {

@@ -82,7 +82,7 @@ internal fun BattleReportFile(world: WorldState, report: BattleReport, open: (De
 @Composable
 private fun Next(world: WorldState, report: BattleReport, fleets: Set<EntityId>, own: List<UnitRecord>, open: (Detail) -> Unit) = Column {
     val hurt = world.ships.filter { it.fleetId in fleets && world.canCommand(world.playerId, world.fleet(it.fleetId)) }
-        .filter { ship -> ship.condition < 70 || ship.systems.weapons < 60 || ship.systems.engines < 60 || ship.systems.supply < 50 }.minByOrNull { it.condition + it.systems.weapons + it.systems.engines + it.systems.supply }
+        .filter { ship -> ship.damage >= 10 || ship.systems.supply < 70 }.minByOrNull { it.condition + it.systems.weapons + it.systems.engines + it.systems.supply }
     val fleet = world.fleets.firstOrNull { it.id in fleets && world.canCommand(world.playerId, it) }
     val mission = world.missions.lastOrNull { it.fleetId in fleets && it.targetSystemId == report.systemId }
     if (hurt != null || fleet != null) Eyebrow("NÄCHSTER SCHRITT", Os.action)
