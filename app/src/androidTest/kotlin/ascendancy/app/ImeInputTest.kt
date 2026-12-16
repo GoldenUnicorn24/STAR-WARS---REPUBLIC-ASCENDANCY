@@ -14,14 +14,27 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Types through Android's InputConnection, with composing text still open when the focus moves. */
+/**
+ * Types through Android's InputConnection, with composing text still open when the focus moves.
+ * The test itself is the keyboard. The system's keyboard is switched off meanwhile, because it would edit
+ * the same field through a second connection whenever the cursor moves.
+ */
 @RunWith(AndroidJUnit4::class)
 class ImeInputTest {
     private val cleanDb = object : org.junit.rules.ExternalResource() {
         override fun before() {
             InstrumentationRegistry.getInstrumentation().targetContext.deleteDatabase("campaign.db")
+            keyboards = shell("ime list -s").lines().map(String::trim).filter(String::isNotEmpty)
+            keyboards.forEach { shell("ime disable $it") }
         }
+
+        override fun after() = keyboards.forEach { shell("ime enable $it") }
     }
+    private var keyboards = emptyList<String>()
+
+    private fun shell(command: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText() }
+
     private val compose = createAndroidComposeRule<MainActivity>()
 
     @get:Rule val chain: org.junit.rules.RuleChain = org.junit.rules.RuleChain.outerRule(cleanDb).around(compose)

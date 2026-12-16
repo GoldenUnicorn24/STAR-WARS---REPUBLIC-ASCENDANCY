@@ -143,7 +143,9 @@ class IntegratedUiTest {
         val reopened = vm
         assertEquals(hour, reopened.world.value!!.hour)
         tag("battle_leave").performClick()
-        compose.waitForIdle()
+        // Leaving returns to the file the battle was opened from.
+        tag("battle_resume").assertExists()
+        compose.onNodeWithContentDescription("Zurück").performClick()
         nav("TODAY")
         tag("campaign_list").performScrollToNode(hasText("Angehalten", substring = true))
         click("Gefecht über Umbara")

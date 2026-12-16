@@ -598,6 +598,8 @@ class PremiumUiQaTest {
         if (listNodes.isNotEmpty()) {
             compose.onNodeWithTag("campaign_list").performScrollToNode(hasText(text, substring = true))
         }
+        // The list may stop with only the upper edge of the row in view.
+        runCatching { compose.onAllNodesWithText(text, substring = true).filter(hasClickAction()).onFirst().performScrollTo() }
         tap(text)
     }
 

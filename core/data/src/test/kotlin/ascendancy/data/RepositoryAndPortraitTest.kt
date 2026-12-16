@@ -8,6 +8,7 @@ import android.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import ascendancy.model.CommanderDraft
 import ascendancy.model.EntityId
+import ascendancy.model.commander
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
