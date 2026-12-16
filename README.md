@@ -1,4 +1,14 @@
-# Republic Ascendancy · 0.3.2
+# Republic Ascendancy · 0.3.3
+
+**Spielbare Alpha in Entwicklung** · versionCode 10 · Save-Format 7
+
+Unter **Neues Spiel** beginnt eine eigene Geschichte mit sieben Kapiteln oder eine von zehn vorbereiteten Biografien. Das Dienstjournal unter **Heute** führt durch Aufträge, Zeitfortschritt und Qualifikationen.
+
+[Implementierungsstand](docs/V0.3.3_IMPLEMENTATION_STATUS.md) · [Spielbericht und Grenzen](docs/V0.3.3_PLAYABILITY_REPORT.md) · [Testbericht](docs/V0.3.3_TEST_REPORT.md)
+
+Das Debug-Artefakt heißt `republic-ascendancy-v0.3.3-debug`. Vor einem Wechsel des Signaturschlüssels Spielstände außerhalb der App sichern.
+
+## Bisheriger Stand 0.3.2
 
 Native, vollständig offline spielbare Android-Grand-Strategy- und Lebenssimulation der Galaktischen Republik in deutscher Sprache (Start 22 VSY).
 
