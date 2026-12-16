@@ -1,7 +1,7 @@
 name: Android Premium Experience
 on:
   push:
-    branches: [main, "codex/**", "gemini/**", "antigravity/**"]
+    branches: [main, "claude/**", "codex/**", "gemini/**", "antigravity/**"]
   pull_request:
   workflow_dispatch:
 
