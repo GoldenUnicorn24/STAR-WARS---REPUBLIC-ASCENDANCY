@@ -30,6 +30,10 @@ android {
             isReturnDefaultValues = true
             all { test ->
                 test.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; events("failed") }
+                // Measured values of balance, tick time, save size and daily tasks belong into the log of the build.
+                test.addTestOutputListener { _, event ->
+                    if (listOf("BALANCE", "KRAFT", "TAKT", "BILDFOLGE", "BEDIENUNG", "SPEICHER").any { event.message.startsWith("$it |") }) print("MESSWERT | " + event.message)
+                }
                 test.systemProperty("captureQa", System.getProperty("captureQa") ?: "false")
                 test.systemProperty(
                     "robolectric.dependency.repo.url",

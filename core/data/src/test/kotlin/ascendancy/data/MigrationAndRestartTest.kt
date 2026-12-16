@@ -135,6 +135,21 @@ class MigrationAndRestartTest {
         assertTrue(session.serial > 50)
     }
 
+    /** A battle of two hundred units in the middle of the fire, saved and read. The limit of a save is sixteen megabytes. */
+    @Test fun aHugeBattleFitsIntoASave() {
+        for (count in listOf(5, 25, 75)) {
+            val (world, begun) = Skirmish.session(Skirmish.Side(List(count) { listOf("venator", "arquitens", "acclamator")[it % 3] }, List(count / 3) { "v-19" }),
+                Skirmish.Side(List(count) { listOf("providence", "munificent", "recusant")[it % 3] }, List(count / 3) { "vulture" }), 5)
+            val session = TacticalEngine.advance(TacticalEngine.delegate(begun), 300)
+            val before = System.nanoTime()
+            val bytes = SaveCodec.encode(world.copy(tactical = session))
+            val written = System.nanoTime()
+            assertEquals(session, SaveCodec.decode(bytes).world.tactical)
+            println("SPEICHER | ${session.units.size} Einheiten, ${session.salvos.size} Salven | ${bytes.size / 1024} KiB, davon Gefecht ${(bytes.size - SaveCodec.encode(world.copy(tactical = null)).size) / 1024} KiB | schreiben ${(written - before) / 1_000_000} ms, lesen ${(System.nanoTime() - written) / 1_000_000} ms")
+            assertTrue(bytes.size < SaveCodec.MAX_BYTES / 4)
+        }
+    }
+
     /** A draft parked in 0.3.4 knows neither age, page, rank nor posting. It still starts the same life. */
     @Test fun draftOfTheVersionBeforeStartsTheSameLife() {
         val draft = LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol", circle = CircleMode.PARTNER, companion = CompanionDraft(name = "Mira Vale", age = 27))

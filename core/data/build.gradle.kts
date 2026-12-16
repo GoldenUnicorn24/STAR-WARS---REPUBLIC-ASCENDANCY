@@ -20,6 +20,10 @@ android {
             isIncludeAndroidResources = true
             all { test ->
                 test.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; events("failed") }
+                // Measured values of balance, tick time, save size and daily tasks belong into the log of the build.
+                test.addTestOutputListener { _, event ->
+                    if (listOf("BALANCE", "KRAFT", "TAKT", "BILDFOLGE", "BEDIENUNG", "SPEICHER").any { event.message.startsWith("$it |") }) print("MESSWERT | " + event.message)
+                }
                 test.systemProperty(
                     "robolectric.dependency.repo.url",
                     "https://maven-central.storage-download.googleapis.com/maven2",
