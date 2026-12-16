@@ -130,7 +130,9 @@ data class Salvo(
 enum class ImpactKind { SHIELD, HULL, MISS, INTERCEPTED, LOST }
 
 @Serializable
-data class Impact(val tick: Int, val salvo: Salvo, val kind: ImpactKind)
+data class Impact(val tick: Int, val salvo: Salvo, val kind: ImpactKind,
+    /** The ship whose close defense shot the torpedo down. */
+    val by: EntityId? = null)
 
 /** What one kind of weapon of one class did for one side. Counted when it happens, so the report invents nothing. */
 @Serializable

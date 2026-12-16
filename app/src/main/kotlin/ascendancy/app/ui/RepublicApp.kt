@@ -166,6 +166,11 @@ fun RepublicApp(model: CampaignViewModel) {
         }
     }
 
+    LaunchedEffect(inBattle) {
+        model.audio.music(if (inBattle) ascendancy.app.audio.Track.BATTLE else ascendancy.app.audio.Track.CAMPAIGN)
+        if (inBattle) model.audio.prepare()
+    }
+
     BackHandler(replay < 0 && page != Page.MENU && page != Page.ORIGINS && overlay == null && quickTarget == null && model.pendingCropBitmap == null) {
         when {
             battle != null && showBattle -> { model.playBattle(0); showBattle = false }
@@ -178,6 +183,7 @@ fun RepublicApp(model: CampaignViewModel) {
     CompositionLocalProvider(
         LocalRepublicMotionEnabled provides model.animationsEnabled,
         LocalRepublicHapticsEnabled provides model.haptics,
+        LocalPressSound provides { model.audio.ui(ascendancy.app.audio.UiSound.TAP) },
         LocalQuickActionOpener provides { target ->
             if (model.haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             quickTarget = target

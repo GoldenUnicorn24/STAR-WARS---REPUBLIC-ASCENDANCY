@@ -55,7 +55,15 @@ class Flight(val salvo: Salvo, val attacker: Boolean, val fleetId: EntityId, val
     }
 }
 
-enum class EffectKind(val ticks: Float) { SHIELD(4f), HULL(5f), EXPLOSION(18f), LOSS(6f), JUMP(7f), INTERCEPT(4f) }
+enum class EffectKind(val ticks: Float) { SHIELD(6f), HULL(6f), EXPLOSION(26f), LOSS(7f), JUMP(7f), INTERCEPT(5f),
+    /** The shield of a ship breaks down. */
+    OVERLOAD(11f),
+    /** Debris and smoke stay for a moment where a ship was. */
+    BLAST(9f) }
+
+/** Something to hear. The place decides about volume and side, see GameAudio. */
+enum class CueKind { HEAVY, TURBOLASER, LASER, FIGHTER, ION, TORPEDO, SHIELD, HULL, OVERLOAD, EXPLOSION, JUMP, LAUNCH }
+class Cue(val kind: CueKind, val x: Float, val y: Float, val weight: Float)
 
 /** [fromX]/[fromY] is where the hit came from, so a shield lights up on the struck side. */
 class Effect(val kind: EffectKind, val unitId: EntityId, val x: Float, val y: Float, val fromX: Float, val fromY: Float, val start: Float, val seed: Int,
@@ -84,6 +92,10 @@ class BattleTimeline(first: TacticalSession) {
     val flights = ArrayList<Flight>().apply { first.salvos.forEach { flight(first, it)?.let(::add) } }
     private val pending = ArrayList<Impact>()
     val effects = ArrayList<Effect>()
+    /** When a ship was lost, in steps. Its wreck drifts from then on. */
+    val losses = HashMap<EntityId, Float>()
+    /** Sounds that became due since the last look. Whoever plays them empties the list. Each event of the simulation sounds once. */
+    val cues = ArrayList<Cue>()
 
     val latest get() = history.last()
 
@@ -151,6 +163,7 @@ class BattleTimeline(first: TacticalSession) {
         for (bolt in bolts) if (bolt.shot.hit && bolt.arrival > before && bolt.arrival <= clock)
             add(Effect(if (bolt.shot.shield) EffectKind.SHIELD else EffectKind.HULL, bolt.shot.to, bolt.endX, bolt.endY, bolt.startX, bolt.startY, bolt.arrival, bolt.shot.tick))
         bolts.removeAll { it.progress(clock) == null && clock >= it.launch }
+        for (flight in flights) if (flight.salvo.launched > before && flight.salvo.launched <= clock) cue(flight)
         flights.removeAll { clock >= it.salvo.launched && it.progress(clock) == null }
         val due = pending.iterator()
         while (due.hasNext()) {
@@ -161,13 +174,18 @@ class BattleTimeline(first: TacticalSession) {
             val target = pose(salvo.to, impact.tick.toFloat()) ?: continue
             val weight = weight(salvo.type)
             when (impact.kind) {
-                ImpactKind.SHIELD, ImpactKind.HULL -> add(Effect(if (impact.kind == ImpactKind.SHIELD) EffectKind.SHIELD else EffectKind.HULL, salvo.to,
+                ImpactKind.SHIELD, ImpactKind.HULL -> {
+                    cue(if (impact.kind == ImpactKind.SHIELD) CueKind.SHIELD else CueKind.HULL, target.first, target.second, weight)
+                    add(Effect(if (impact.kind == ImpactKind.SHIELD) EffectKind.SHIELD else EffectKind.HULL, salvo.to,
                     target.first, target.second, salvo.x.toFloat(), salvo.y.toFloat(), impact.tick.toFloat(), salvo.id, weight))
+                }
                 ImpactKind.INTERCEPTED -> {
                     val part = (impact.tick - salvo.launched).toFloat() / (salvo.arrival - salvo.launched).coerceAtLeast(1)
                     val x = salvo.x + (target.first - salvo.x) * part
                     val y = salvo.y + (target.second - salvo.y) * part
-                    add(Effect(EffectKind.INTERCEPT, salvo.to, x, y, salvo.x.toFloat(), salvo.y.toFloat(), impact.tick.toFloat(), salvo.id, weight))
+                    val gun = impact.by?.let { pose(it, impact.tick.toFloat()) } ?: target
+                    cue(CueKind.LASER, gun.first, gun.second, 0.5f)
+                    add(Effect(EffectKind.INTERCEPT, salvo.to, x, y, gun.first, gun.second, impact.tick.toFloat(), salvo.id, weight))
                 }
                 ImpactKind.MISS, ImpactKind.LOST -> Unit
             }
@@ -177,13 +195,31 @@ class BattleTimeline(first: TacticalSession) {
             if (step.tick <= before || step.tick > clock) continue
             for (unit in step.units) {
                 val old = history[index - 1].unitsById[unit.id] ?: continue
+                if (old.docked && !unit.docked) cue(CueKind.LAUNCH, unit.x.toFloat(), unit.y.toFloat(), 0.5f)
+                if (!unit.squadron && unit.active && old.shields > 0 && unit.shields == 0 && unit.shieldsMax > 0) {
+                    cue(CueKind.OVERLOAD, unit.x.toFloat(), unit.y.toFloat(), 1f)
+                    add(Effect(EffectKind.OVERLOAD, unit.id, unit.x.toFloat(), unit.y.toFloat(), unit.x.toFloat(), unit.y.toFloat(), step.tick.toFloat(), unit.id.value.hashCode()))
+                }
                 if (!old.active || unit.active) continue
+                if (unit.destroyed && !unit.squadron) losses[unit.id] = step.tick.toFloat()
+                cue(if (unit.escaped) CueKind.JUMP else CueKind.EXPLOSION, unit.x.toFloat(), unit.y.toFloat(), if (unit.squadron) 0.35f else 1f)
                 val kind = if (unit.escaped) EffectKind.JUMP else if (unit.squadron) EffectKind.LOSS else EffectKind.EXPLOSION
                 add(Effect(kind, unit.id, unit.x.toFloat(), unit.y.toFloat(), unit.x - unit.headingX.toFloat(), unit.y - unit.headingY.toFloat(), step.tick.toFloat(), unit.id.value.hashCode()))
             }
         }
         effects.removeAll { it.age(clock) == null }
     }
+
+    private fun cue(flight: Flight) = cue(when (flight.salvo.type) {
+        WeaponType.HEAVY_TURBOLASER -> CueKind.HEAVY
+        WeaponType.TURBOLASER, WeaponType.LIGHT_TURBOLASER -> CueKind.TURBOLASER
+        WeaponType.HEAVY_ION, WeaponType.ION -> CueKind.ION
+        WeaponType.TORPEDO, WeaponType.MISSILE -> CueKind.TORPEDO
+        WeaponType.HEAVY_LASER, WeaponType.POINT_DEFENSE -> CueKind.LASER
+        WeaponType.FIGHTER_LASER -> CueKind.FIGHTER
+    }, flight.salvo.x.toFloat(), flight.salvo.y.toFloat(), weight(flight.salvo.type))
+
+    private fun cue(kind: CueKind, x: Float, y: Float, weight: Float) { if (cues.size < MAX_CUES) cues += Cue(kind, x, y, weight) }
 
     /** Weak hits give way first. An explosion is never dropped for a laser. */
     private fun add(effect: Effect) {
@@ -225,7 +261,8 @@ class BattleTimeline(first: TacticalSession) {
     companion object {
         /** Steps between simulation and picture, half a second at normal speed. */
         const val DELAY = 5f
-        const val TAIL = 20f
+        const val TAIL = 28f
+        const val MAX_CUES = 48
         const val BOLT_SPEED = 780f
         const val MAX_BOLTS = 140
         const val MAX_EFFECTS = 90

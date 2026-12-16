@@ -492,7 +492,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         tally(craft, hp.weaponType) { it.copy(bolts = it.bolts + hp.barrels) }
         if (roll(salvo.id, craft.salt, hp.id.hashCode()) < 34) {
             salvos.removeAt(index)
-            impacts += Impact(now, salvo, ImpactKind.INTERCEPTED)
+            impacts += Impact(now, salvo, ImpactKind.INTERCEPTED, craft.unit.id)
             tally(craft, hp.weaponType) { it.copy(hits = it.hits + 1, intercepted = it.intercepted + salvo.bolts) }
         }
     }

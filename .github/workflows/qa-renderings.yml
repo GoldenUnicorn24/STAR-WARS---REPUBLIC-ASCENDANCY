@@ -1,7 +1,7 @@
 name: Commit QA renderings
 on:
   push:
-    branches: ["claude/v0.3.6-first-playable"]
+    branches: ["claude/v0.3.6-living-galaxy-combat-overhaul"]
     paths: ["docs/qa/v0.3.6/RENDER"]
 permissions:
   contents: write
@@ -31,6 +31,7 @@ jobs:
         run: |
           sudo apt-get install -y webp >/dev/null
           cd docs/qa/v0.3.6
+          if [ -d film ]; then img2webp -loop 0 -lossy -q 68 -m 4 -d 50 film/*.png -o 28-gefecht-aufzeichnung.webp; rm -r film; fi
           for image in *.png; do
             height=$(python3 -c 'import struct,sys; print(struct.unpack(">I", open(sys.argv[1],"rb").read(24)[20:24])[0])' "$image")
             if [ "$height" -gt 1400 ]; then resize="-resize 0 1400"; else resize=""; fi

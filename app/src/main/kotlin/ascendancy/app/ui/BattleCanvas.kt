@@ -85,9 +85,6 @@ internal data class Layers(
 
 private class Star(val x: Float, val y: Float, val light: Float, val depth: Float)
 
-private val RepublicBolt = Color(0xFF5CB4FF)
-private val SeparatistBolt = Color(0xFFFF4B3A)
-private val OtherBolt = Color(0xFF7BE38B)
 private val Engine = Color(0xFF8FD0FF)
 private val Fire = Color(0xFFFFA24A)
 
@@ -99,7 +96,7 @@ internal fun Battlefield(
     view: BattleView,
     selected: Set<EntityId>,
     speed: Int,
-    effects: Boolean,
+    quality: BattleQuality,
     top: Float,
     bottom: Float,
     modifier: Modifier,
@@ -109,6 +106,8 @@ internal fun Battlefield(
     inspectedHardpoint: String? = null,
     allowHardpointTap: Boolean = true,
     onHardpointTap: (TacticalUnit, Hardpoint) -> Unit = { _, _ -> },
+    /** Receives every sound of the battle with its side of the picture and how close it is. */
+    sound: (Cue, Float, Float) -> Unit = { _, _, _ -> },
     onTap: (Int, Int, TacticalUnit?) -> Unit,
 ) {
     val tap by rememberUpdatedState(onTap)
@@ -121,6 +120,7 @@ internal fun Battlefield(
     val currentAllowHpTap by rememberUpdatedState(allowHardpointTap)
     val bars by rememberUpdatedState(top to bottom)
     val measure by rememberUpdatedState(layers.meter)
+    val hear by rememberUpdatedState(sound)
     // Read only while drawing. A moving bolt redraws the canvas and recomposes nothing.
     val frame = remember(session.battleId) { mutableLongStateOf(0L) }
     val running = speed > 0 || session.finished
@@ -137,6 +137,19 @@ internal fun Battlefield(
             if (measure) view.frame(now - last, state, timeline.flights.size)
             timeline.advance(((now - last) / 1e9f).coerceAtMost(0.1f) * TacticalSession.TICKS_PER_SECOND * speed.coerceAtLeast(1))
             last = now
+            if (timeline.cues.isNotEmpty()) {
+                if (view.area != Size.Zero) {
+                    val camera = view.current(state, bars.first, bars.second)
+                    for (index in timeline.cues.indices) {
+                        val cue = timeline.cues[index]
+                        val x = camera.screenX(cue.x, cue.y) / view.area.width; val y = camera.screenY(cue.x, cue.y) / view.area.height
+                        // Outside the picture it is still there, only further away.
+                        val off = maxOf(maxOf(-x, x - 1f), maxOf(-y, y - 1f), 0f)
+                        hear(cue, x * 2f - 1f, (1f - off * 1.4f).coerceIn(0.12f, 1f))
+                    }
+                }
+                timeline.cues.clear()
+            }
             frame.longValue++
             view.busy = state.finished && timeline.draining
             show(timeline.shown)
@@ -144,6 +157,7 @@ internal fun Battlefield(
         }
         view.busy = false
     }
+    val vfx = BattleVfx.remembered()
     val sprites = rememberTacticalSprites(remember(session.battleId) { session.units.map { it.classId }.toSet() })
     val currentSprites by rememberUpdatedState(sprites)
     val sides = remember(session.battleId) { session.units.associate { it.fleetId to world.fleetsById[it.fleetId]?.factionId?.value } }
@@ -207,6 +221,7 @@ internal fun Battlefield(
         val clock = timeline.clock
         stars.forEach { star ->
             // Near stars move more than far ones when the view is dragged.
+            if (quality == BattleQuality.LOW && star.light < 0.5f) return@forEach
             val x = (((star.x * size.width - camera.centerX * camera.scale * star.depth) % size.width) + size.width) % size.width
             val y = (((star.y * size.height + camera.centerX * camera.scale * star.depth) % size.height) + size.height) % size.height
             drawCircle(Color.White.copy(alpha = 0.12f + star.light * 0.5f), (0.4f + star.light * 0.9f) * px * 0.7f, Offset(x, y))
@@ -215,9 +230,9 @@ internal fun Battlefield(
         val places = poses.associateBy { it.unit.id }
         fun place(x: Float, y: Float) = Offset(camera.screenX(x, y), camera.screenY(x, y))
         fun tone(fleet: EntityId, attacker: Boolean) = when (sides[fleet]) {
-            "faction.republic" -> RepublicBolt
-            "faction.cis" -> SeparatistBolt
-            else -> if (attacker == session.playerAttacks) RepublicBolt else OtherBolt
+            "faction.republic" -> BoltTone.BLUE
+            "faction.cis" -> BoltTone.RED
+            else -> if (attacker == session.playerAttacks) BoltTone.BLUE else BoltTone.GREEN
         }
         clipRect {
             // Orders & firing-sector arcs: rendered beneath ships so hulls stay crisp.
@@ -253,7 +268,12 @@ internal fun Battlefield(
             }
             session.units.filter { it.destroyed && !it.squadron }.forEach { unit ->
                 val pose = places[unit.id]?.takeIf { it.unit.destroyed } ?: return@forEach
-                debris(place(pose.x, pose.y), shipLength(unit, camera.scale, px), unit.id.value.hashCode(), px)
+                val since = timeline.losses[unit.id]?.let { clock - it } ?: 1_000f
+                val at = place(pose.x, pose.y)
+                val length = shipLength(unit, camera.scale, px)
+                // The hull breaks up inside the explosion instead of vanishing.
+                sprites[unit.classId]?.takeIf { since < 9f }?.let { sprite(it, at, camera.rotation(pose.headingX, pose.headingY), length, 1f - since / 9f, charred(8)) }
+                wreck(vfx, at, length, unit.id.value.hashCode(), since, clock, px, quality)
             }
             poses.filter { it.unit.active }.sortedBy { it.unit.squadron }.forEach { pose ->
                 val unit = pose.unit
@@ -266,15 +286,22 @@ internal fun Battlefield(
                 // Outside the picture nothing needs to be drawn. The rules do not care.
                 if (at.x < -60 * px || at.y < -60 * px || at.x > size.width + 60 * px || at.y > size.height + 60 * px) return@forEach
                 if (unit.squadron) {
-                    squadron(unit, at, turn, tint, picture, loading, camera.scale, px, effects && pose.speed > 1f)
+                    val prey = unit.target?.let(places::get)
+                    val close = prey != null && hypot(prey.x - pose.x, prey.y - pose.y) < 1_900f + UnitSize.of(prey.unit.classId) / 2
+                    wing(vfx, unit, at, turn, tint, picture, loading, camera.scale, px, pose.speed > 1f, close, clock, quality, tone(unit.fleetId, unit.attacker))
                     if (unit.id in selected) drawCircle(Republic.Paper.copy(alpha = 0.8f), 17 * px, at, style = Stroke(1.25f * px))
                 } else {
                     val length = shipLength(unit, camera.scale, px)
-                    if (effects && pose.speed > 0.5f) trail(at, turn, length, (pose.speed / unit.speed.coerceAtLeast(1)).coerceAtMost(1f), clock, px)
+                    val broad = picture?.aspect ?: WeaponCatalog.of(unit.classId).aspect
+                    if (vfx != null) {
+                        val thrust = (pose.speed / unit.speed.coerceAtLeast(1)).coerceAtMost(1f)
+                        val health = if (unit.disrupted > 0) 0f else (100 - unit.engineLoss) / 100f * (0.4f + 0.6f * unit.hullPct / 100f)
+                        for (side in if (length > 46 * px) ENGINES else ONE_ENGINE) energyTrail(vfx, along(at, turn, -length * 0.46f, length * broad * 0.2f * side), along(Offset.Zero, turn, -1f, 0f), turn, length, thrust, health, clock, unit.id.value.hashCode(), tone(unit.fleetId, unit.attacker).let { if (it == BoltTone.RED) BoltTone.AMBER else it }, px)
+                    }
                     if (loading) drawArc(tint.copy(alpha = 0.7f), clock * 20f, 260f, false, at - Offset(9 * px, 9 * px), Size(18 * px, 18 * px), style = Stroke(1.5f * px))
                     else if (picture != null) sprite(picture, at, turn, length, filter = if (unit.hullPct < 60) charred(unit.hullPct) else null)
                     else mark(unit.classId, at, turn, length, tint)
-                    if (effects) wounds(unit, at, turn, length, clock, px)
+                    if (vfx != null) wounds(vfx, unit, at, turn, length, broad, clock, px, quality)
                     if (unit.disrupted > 0) crippled(at, length, unit.id.value.hashCode(), clock, px)
                     if (unit.order == TacticalOrderKind.RETREAT && unit.jump > 0) drawArc(Republic.Amber, -90f, 360f * unit.jump / TacticalSession.JUMP_TICKS, false,
                         at - Offset(length * 0.7f, length * 0.7f), Size(length * 1.4f, length * 1.4f), style = Stroke(2 * px, cap = StrokeCap.Round))
@@ -322,24 +349,30 @@ internal fun Battlefield(
             }
             timeline.bolts.forEach { bolt ->
                 val part = bolt.progress(clock) ?: return@forEach
-                drawBolt(bolt, part, tone(bolt.fleetId, bolt.attacker), ::place, px, effects)
+                if (vfx != null) drawBolt(vfx, bolt, part, tone(bolt.fleetId, bolt.attacker), ::place, px)
             }
             val many = timeline.flights.size > 110
-            timeline.flights.forEach { flight ->
+            val zoom = (camera.scale * 1_400 / (62 * px)).coerceIn(0.62f, 1.25f)
+            if (vfx != null) timeline.flights.forEach { flight ->
                 val part = flight.progress(clock) ?: return@forEach
-                val target = timeline.place(flight.salvo.to) ?: return@forEach
-                val from = place(flight.salvo.x.toFloat(), flight.salvo.y.toFloat())
-                val to = place(target.first, target.second)
+                val goal = places[flight.salvo.to]
+                val target = if (goal != null) null else timeline.place(flight.salvo.to) ?: return@forEach
+                val to = if (goal != null) place(goal.x, goal.y) else place(target!!.first, target.second)
+                var from = place(flight.salvo.x.toFloat(), flight.salvo.y.toFloat())
+                // A squadron fires from several craft, not from its center.
+                if (flight.fromSquadron) from += Offset((flight.salvo.id * 7 % 9 - 4) * 2.6f * px * zoom, (flight.salvo.id * 5 % 7 - 3) * 2.6f * px * zoom)
                 if (maxOf(from.x, to.x) < 0 || maxOf(from.y, to.y) < 0 || minOf(from.x, to.x) > size.width || minOf(from.y, to.y) > size.height) return@forEach
-                // With very many salvos only the glow is left out, never a salvo.
-                volley(flight, part, from, to, places[flight.salvo.to]?.unit?.let { shipLength(it, camera.scale, px) } ?: (22 * px), tone(flight.fleetId, flight.attacker), clock, px, effects && !many, effects, (camera.scale * 1_400 / (62 * px)).coerceIn(0.62f, 1.15f))
+                // With very many salvos only stray light is left out, never a salvo.
+                energyVolley(vfx, flight, part, from, to, goal?.unit?.let { shipLength(it, camera.scale, px) } ?: (22 * px), tone(flight.fleetId, flight.attacker), clock, px, zoom, quality, many)
             }
-            timeline.effects.forEach { effect ->
+            if (vfx != null) timeline.effects.forEach { effect ->
                 val age = effect.age(clock) ?: return@forEach
                 val pose = places[effect.unitId]
                 // A hit is drawn on the ship it struck, an explosion where the ship was lost.
-                val at = if (pose != null && effect.kind in setOf(EffectKind.SHIELD, EffectKind.HULL)) place(pose.x, pose.y) else place(effect.x, effect.y)
-                impact(effect, age, at, place(effect.fromX, effect.fromY), pose?.unit?.let { shipLength(it, camera.scale, px) } ?: (24 * px), px, effects)
+                val at = if (pose != null && (effect.kind == EffectKind.SHIELD || effect.kind == EffectKind.HULL || effect.kind == EffectKind.OVERLOAD)) place(pose.x, pose.y) else place(effect.x, effect.y)
+                val unit = pose?.unit
+                energyImpact(vfx, effect, age, at, place(effect.fromX, effect.fromY), unit?.let { shipLength(it, camera.scale, px) } ?: (24 * px),
+                    unit?.let { sprites[it.classId]?.aspect ?: WeaponCatalog.of(it.classId).aspect } ?: 0.5f, pose?.let { camera.rotation(it.headingX, it.headingY) } ?: 0f, px, quality, unit?.let { tone(it.fleetId, it.attacker) } ?: BoltTone.BLUE)
             }
         }
     }
@@ -359,107 +392,94 @@ private fun DrawScope.along(at: Offset, turn: Float, forward: Float, side: Float
     return Offset(at.x + c * forward - s * side, at.y + s * forward + c * side)
 }
 
-private fun DrawScope.trail(at: Offset, turn: Float, length: Float, thrust: Float, clock: Float, px: Float) {
-    val flicker = 0.9f + 0.1f * sin(clock * 5f)
-    for (side in listOf(-0.09f, 0.09f)) {
-        val start = along(at, turn, -length * 0.46f, length * side)
-        val end = along(at, turn, -length * (0.46f + 0.4f * thrust * flicker), length * side)
-        drawLine(Brush.linearGradient(listOf(Engine.copy(alpha = 0.75f), Color.Transparent), start, end), start, end, maxOf(length * 0.06f, 1.5f * px), StrokeCap.Round)
-        drawCircle(Color.White.copy(alpha = 0.7f), maxOf(length * 0.025f, 0.8f * px), start)
-    }
-}
-
 private fun charred(hull: Int): ColorFilter { val light = 0.55f + hull / 60f * 0.45f; return ColorFilter.tint(Color(light, light * 0.97f, light * 0.94f), BlendMode.Modulate) }
 
-/** Fires on the hull, more of them the worse the damage. Their places belong to the ship and do not jump around. */
-private fun DrawScope.wounds(unit: TacticalUnit, at: Offset, turn: Float, length: Float, clock: Float, px: Float) {
+/** Fires on the hull, more of them the worse the damage, and sparks where a gun was lost. Their places belong to the ship and do not jump around. */
+private fun DrawScope.wounds(vfx: BattleVfx, unit: TacticalUnit, at: Offset, turn: Float, length: Float, broad: Float, clock: Float, px: Float, quality: BattleQuality) {
     val count = when { unit.hullPct >= 70 -> 0; unit.hullPct >= 45 -> 2; unit.hullPct >= 25 -> 4; else -> 6 }
     val seed = unit.id.value.hashCode()
     repeat(count) { i ->
         val forward = (((seed ushr i * 3 and 15) / 15f) - 0.6f) * 0.75f
-        val side = (((seed ushr (i * 2 + 5) and 15) / 15f) - 0.5f) * 0.22f
+        val side = (((seed ushr (i * 2 + 5) and 15) / 15f) - 0.5f) * broad * 0.5f
         val spot = along(at, turn, forward * length, side * length)
-        val glow = 0.6f + 0.4f * sin(clock * 0.9f + i * 2)
-        drawCircle(Fire.copy(alpha = 0.28f * glow), maxOf(length * 0.07f, 2.4f * px), spot)
-        drawCircle(Color(0xFFFFD9A0).copy(alpha = 0.8f * glow), maxOf(length * 0.022f, 0.9f * px), spot)
+        val size = maxOf(length * 0.15f, 7 * px) * (0.85f + 0.15f * sin(clock * 0.9f + i * 2))
+        if (quality == BattleQuality.HIGH) repeat(3) { k ->
+            val drift = (clock * 0.05f + k / 3f + i * 0.21f) % 1f
+            stamp(vfx.smoke, along(spot, turn, -length * 0.38f * drift, 0f), size * (0.8f + 1.3f * drift), size * (0.8f + 1.3f * drift), k * 70f + i * 31f, 0.5f * (1f - drift), add = false)
+        }
+        // Burning: the bright moments of the fire in a loop that is different for every spot.
+        stamp(vfx.fire[2 + ((clock * 0.55f + i * 1.7f).toInt() % 5)], spot, size, size, i * 63f + clock * 2f, 0.9f, add = false)
+        stamp(vfx.glow(BoltTone.AMBER), spot, size * 1.4f, size * 1.4f, 0f, 0.45f + 0.2f * sin(clock * 1.3f + i))
+    }
+    if (length < 40 * px) return
+    val profile = WeaponCatalog.of(unit.classId)
+    unit.weapons.forEachIndexed { i, gun ->
+        if (!gun.out) return@forEachIndexed
+        val hp = profile.byId[gun.id] ?: return@forEachIndexed
+        val spot = hardpointOffset(at, turn, length, broad, hp)
+        val flash = sin(clock * 1.7f + i * 2.1f + seed % 7)
+        stamp(vfx.smoke, spot, 7 * px, 7 * px, i * 50f, 0.5f, add = false)
+        if (flash > 0.72f) stamp(vfx.glow(BoltTone.AMBER), spot, 9 * px, 9 * px, 0f, (flash - 0.72f) * 3.4f)
     }
 }
 
-private fun DrawScope.squadron(unit: TacticalUnit, at: Offset, turn: Float, tint: Color, picture: TacticalSprite?, loading: Boolean, scale: Float, px: Float, moving: Boolean) {
-    // One picture stands for up to four craft.
-    val craft = ((TacticalEngine.crafts(unit) + 3) / 4).coerceIn(1, 5)
-    val length = shipLength(unit, scale, px)
-    repeat(craft) { i ->
+private val ENGINES = floatArrayOf(-1f, 1f)
+private val ONE_ENGINE = floatArrayOf(0f)
+
+/** A squadron in the air. In formation on the way, loose and weaving as soon as it attacks. */
+private fun DrawScope.wing(vfx: BattleVfx?, unit: TacticalUnit, at: Offset, turn: Float, tint: Color, picture: TacticalSprite?, loading: Boolean, scale: Float, px: Float, moving: Boolean, close: Boolean, clock: Float, quality: BattleQuality, tone: BoltTone) {
+    val crafts = TacticalEngine.crafts(unit)
+    // One picture stands for two to four craft, depending on the chosen quality.
+    val shown = when (quality) { BattleQuality.HIGH -> (crafts + 1) / 2; BattleQuality.MEDIUM -> (crafts + 2) / 3; BattleQuality.LOW -> (crafts + 3) / 4 }.coerceIn(1, 8)
+    val length = shipLength(unit, scale, px) * if (shown > 5) 0.86f else 1f
+    val seed = unit.id.value.hashCode()
+    repeat(shown) { i ->
         val row = (i + 1) / 2
-        val spot = along(at, turn, -row * length * 0.85f, (if (i % 2 == 0) 1 else -1) * row * length * 0.95f)
-        if (moving) { val end = along(spot, turn, -length * 0.95f, 0f); drawLine(Brush.linearGradient(listOf(Engine.copy(alpha = 0.6f), Color.Transparent), spot, end), spot, end, px) }
-        if (picture != null) sprite(picture, spot, turn, length) else if (!loading) mark(unit.classId, spot, turn, length * 0.8f, tint)
+        val hand = if (i % 2 == 0) 1 else -1
+        val phase = clock * (if (close) 0.42f else 0.13f) + i * 1.9f + seed % 13
+        val loose = if (close) 0.85f else 0.10f
+        val spot = along(at, turn, (-row * 0.85f + loose * 0.9f * sin(phase)) * length, (hand * row * 0.95f + loose * sin(phase * 0.73f + 1.3f)) * length)
+        // Bank into the turn.
+        val course = turn + (if (close) 24f else 4f) * kotlin.math.cos(phase)
+        if (moving && vfx != null) {
+            val stern = along(spot, course, -length * 0.5f, 0f)
+            stamp(vfx.bolt(if (tone == BoltTone.RED) BoltTone.AMBER else tone), along(stern, course, -length * 0.28f, 0f), length * 0.95f, length * 0.34f, course - 90f, 0.8f)
+        }
+        if (picture != null) sprite(picture, spot, course, length) else if (!loading) mark(unit.classId, spot, course, length * 0.8f, tint)
     }
 }
 
-private fun DrawScope.drawBolt(bolt: Bolt, part: Float, color: Color, place: (Float, Float) -> Offset, px: Float, effects: Boolean) {
-    val length = when (bolt.caliber) { Caliber.HEAVY -> 15f; Caliber.MEDIUM -> 11f; Caliber.LIGHT -> 6f } * px
-    val width = when (bolt.caliber) { Caliber.HEAVY -> 2.6f; Caliber.MEDIUM -> 1.9f; Caliber.LIGHT -> 1.1f } * px
+private fun DrawScope.drawBolt(vfx: BattleVfx, bolt: Bolt, part: Float, tone: BoltTone, place: (Float, Float) -> Offset, px: Float) {
+    val length = when (bolt.caliber) { Caliber.HEAVY -> 34f; Caliber.MEDIUM -> 25f; Caliber.LIGHT -> 14f } * px
+    val width = when (bolt.caliber) { Caliber.HEAVY -> 13f; Caliber.MEDIUM -> 10f; Caliber.LIGHT -> 5.5f } * px
     val start = place(bolt.startX, bolt.startY)
-    val end = place(bolt.endX, bolt.endY)
-    val distance = (end - start).getDistance().coerceAtLeast(1f)
-    val direction = (end - start) / distance
+    val delta = place(bolt.endX, bolt.endY) - start
+    val distance = delta.getDistance().coerceAtLeast(1f)
+    val direction = delta / distance
     val head = start + direction * (distance * part)
     // Short even at point-blank range, and never longer than the way it has already flown.
-    val tail = head - direction * minOf(length, distance * 0.4f, distance * part)
+    val shown = minOf(length, distance * 0.6f, distance * part + width * 0.4f)
     val fade = if (part <= 1f) 1f else 1f - (part - 1f) / (Bolt.MISS_END - 1f)
-    val aside = Offset(-direction.y, direction.x) * if (bolt.caliber == Caliber.HEAVY) width * 1.1f else 0f
-    for (offset in if (bolt.caliber == Caliber.HEAVY) listOf(aside, aside * -1f) else listOf(Offset.Zero)) {
-        if (effects) drawLine(color.copy(alpha = 0.28f * fade), tail + offset, head + offset, width * 3f, StrokeCap.Round)
-        drawLine(color.copy(alpha = 0.95f * fade), tail + offset, head + offset, width, StrokeCap.Round)
-        drawLine(Color.White.copy(alpha = 0.85f * fade), tail + offset + direction * (width * 0.6f), head + offset, width * 0.42f, StrokeCap.Round)
-    }
-    if (effects && part < 0.22f) drawCircle(color.copy(alpha = 0.5f * (1f - part / 0.22f)), width * 2.6f, start)
+    val angle = Math.toDegrees(kotlin.math.atan2(direction.y, direction.x).toDouble()).toFloat()
+    val aside = Offset(-direction.y, direction.x) * (width * 0.3f)
+    if (bolt.caliber == Caliber.HEAVY) for (side in ENGINES) stamp(vfx.bolt(tone), head + aside * side - direction * (shown * 0.36f), shown, width, angle, fade)
+    else stamp(vfx.bolt(tone), head - direction * (shown * 0.36f), shown, width, angle, fade)
+    if (part < 0.22f) stamp(vfx.glow(tone), start, width * 1.6f, width * 1.6f, 0f, 1f - part / 0.22f)
 }
 
-private fun DrawScope.impact(effect: Effect, age: Float, at: Offset, from: Offset, length: Float, px: Float, rich: Boolean) {
-    val fade = 1f - age
-    val delta = from - at
-    val toward = delta / delta.getDistance().coerceAtLeast(1f)
-    when (effect.kind) {
-        EffectKind.INTERCEPT -> {
-            drawCircle(Color.White.copy(alpha = 0.9f * fade), (1.5f + 2f * age) * px, at)
-            drawCircle(Republic.Amber.copy(alpha = 0.8f * fade), (3f + 5f * age) * px, at, style = Stroke(1.2f * px))
-        }
-        EffectKind.SHIELD -> {
-            val radius = length * 0.6f
-            val angle = Math.toDegrees(kotlin.math.atan2(toward.y, toward.x).toDouble()).toFloat()
-            val box = Size(radius * 2, radius * 2)
-            drawArc(Republic.Blue.copy(alpha = (0.35f + 0.4f * effect.weight) * fade), angle - 34 * effect.weight, 68f * effect.weight, false, at - Offset(radius, radius), box, style = Stroke((0.8f + 1.2f * effect.weight) * px, cap = StrokeCap.Round))
-            if (rich && effect.weight > 0.5f) drawArc(Republic.Blue.copy(alpha = 0.22f * fade), angle - 52, 104f, false, at - Offset(radius, radius), box, style = Stroke(6f * px, cap = StrokeCap.Round))
-        }
-        EffectKind.HULL -> {
-            val spot = at + toward * (length * 0.16f) + Offset((effect.seed * 7 % 11 - 5) * length * 0.02f, (effect.seed * 5 % 9 - 4) * length * 0.02f)
-            drawCircle(Fire.copy(alpha = 0.85f * fade), (2f + 3.5f * age) * px * (0.4f + 0.6f * effect.weight), spot)
-            drawCircle(Color.White.copy(alpha = 0.9f * fade * fade), 1.8f * px * (0.4f + 0.6f * effect.weight), spot)
-            if (rich && effect.weight > 0.5f) repeat(5) { i ->
-                val angle = (effect.seed * 37 + i * 73) % 360 * 0.01745f
-                val ray = Offset(kotlin.math.cos(angle), sin(angle))
-                drawLine(Fire.copy(alpha = fade), spot + ray * (3 * px + 7 * px * age), spot + ray * (5 * px + 10 * px * age), px)
-            }
-        }
-        EffectKind.EXPLOSION -> {
-            val radius = length * (0.25f + 0.65f * age)
-            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = fade * fade), Fire.copy(alpha = 0.75f * fade), Color.Transparent), at, radius), radius, at)
-            if (rich) drawCircle(Color(0xFFFFE2B8).copy(alpha = 0.5f * fade), length * (0.3f + 1.1f * age), at, style = Stroke(1.5f * px))
-        }
-        EffectKind.LOSS -> drawCircle(Fire.copy(alpha = fade), (2f + 6f * age) * px, at)
-        EffectKind.JUMP -> {
-            val ahead = toward * -1f
-            drawLine(Brush.linearGradient(listOf(Color.Transparent, Engine.copy(alpha = fade)), at, at + ahead * (length * (1f + 5f * age))), at, at + ahead * (length * (1f + 5f * age)), 2.5f * px * fade + 0.5f * px, StrokeCap.Round)
-            drawCircle(Color.White.copy(alpha = fade), 3f * px * fade, at)
-        }
+/** What is left of a ship: plates that drift apart, glowing at first, and a thin cloud. */
+private fun DrawScope.wreck(vfx: BattleVfx?, at: Offset, length: Float, seed: Int, since: Float, clock: Float, px: Float, quality: BattleQuality) {
+    if (since < 4f) return
+    val drift = 1f - 1f / (1f + since * 0.02f)
+    val hot = (1f - since / 60f).coerceIn(0f, 1f)
+    if (vfx != null && quality == BattleQuality.HIGH && since < 150f) stamp(vfx.smoke, at, length * (1.1f + drift), length * (1.1f + drift), seed % 360f, 0.55f * (1f - since / 150f), add = false)
+    repeat(if (quality == BattleQuality.LOW) 4 else 9) { i ->
+        val x = ((seed ushr i and 15) / 15f - 0.5f); val y = ((seed ushr (i + 6) and 15) / 15f - 0.5f)
+        val spot = at + Offset(x * length * (0.6f + 1.1f * drift), y * length * (0.5f + 1.0f * drift))
+        val angle = (seed % 90 + i * 53 + clock * (0.5f + i % 3 * 0.4f)) * 0.01745f
+        val half = Offset(kotlin.math.cos(angle), sin(angle)) * ((1.2f + i % 4 * 0.9f) * px)
+        drawLine(lerp(Color(0xFF59616E), Fire, hot * 0.7f), spot - half, spot + half, (1f + i % 3 * 0.6f) * px)
     }
-}
-
-private fun DrawScope.debris(at: Offset, length: Float, seed: Int, px: Float) = repeat(7) { i ->
-    val spot = at + Offset(((seed ushr i and 15) / 15f - 0.5f) * length * 0.8f, ((seed ushr (i + 6) and 15) / 15f - 0.5f) * length * 0.6f)
-    drawCircle(Color(0xFF6B7483).copy(alpha = 0.5f), (1f + i % 3 * 0.8f) * px, spot)
 }
 
 private fun DrawScope.meter(at: Offset, width: Float, value: Int, color: Color, px: Float) {
@@ -522,73 +542,6 @@ private fun DrawScope.crippled(at: Offset, length: Float, seed: Int, clock: Floa
 
 private val IonBolt = Color(0xFFB7B0FF)
 private val TorpedoGlow = Color(0xFFFFD9A8)
-
-/**
- * Crisp Star-Wars-style short laser salvos fired directly from each hardpoint's hull muzzle.
- * Heavy batteries fire slower, thicker, punchy bolts; point defense fires rapid micro-bolts;
- * ion cannons pulse pale violet; torpedoes fly deliberate curved glowing arcs.
- */
-private fun DrawScope.volley(flight: Flight, part: Float, from: Offset, to: Offset, size: Float, side: Color, clock: Float, px: Float, glow: Boolean, rich: Boolean, zoom: Float) {
-    val type = flight.salvo.type
-    val color = if (type.ion) IonBolt else if (type.guided) TorpedoGlow else side
-    val length = when (type) {
-        WeaponType.HEAVY_TURBOLASER -> 11.5f
-        WeaponType.TURBOLASER -> 9.2f
-        WeaponType.HEAVY_ION -> 8.2f
-        WeaponType.LIGHT_TURBOLASER -> 7.2f
-        WeaponType.HEAVY_LASER -> 6.2f
-        WeaponType.ION -> 5.4f
-        WeaponType.FIGHTER_LASER -> 4.6f
-        WeaponType.POINT_DEFENSE -> 4.0f
-        WeaponType.TORPEDO -> 4.2f
-        WeaponType.MISSILE -> 3.2f
-    } * px * zoom
-    val width = when (type) {
-        WeaponType.HEAVY_TURBOLASER -> 2.65f
-        WeaponType.HEAVY_ION -> 3.0f
-        WeaponType.TURBOLASER -> 1.95f
-        WeaponType.LIGHT_TURBOLASER -> 1.45f
-        WeaponType.TORPEDO -> 2.4f
-        WeaponType.MISSILE -> 1.65f
-        WeaponType.HEAVY_LASER -> 1.2f
-        WeaponType.ION -> 1.15f
-        else -> 0.85f
-    } * px * zoom * if (flight.barrels > 2) 0.76f else 1f
-    val delta = to - from
-    val distance = delta.getDistance().coerceAtLeast(1f)
-    val direction = delta / distance
-    val normal = Offset(-direction.y, direction.x)
-    val fade = if (part <= 1f) 1f else 1f - (part - 1f) / (Bolt.MISS_END - 1f)
-    for (barrel in 0 until flight.barrels) {
-        val hit = barrel < flight.hits
-        if (hit && part > 1f) continue
-        val lane = (barrel - (flight.barrels - 1) / 2f) * maxOf(width * 1.95f, 1.4f * px)
-        // A miss drifts past the target; a torpedo follows a deliberate slight curve.
-        val drift = if (hit) 0f else (size * 0.6f + 9 * px) * flight.side * part
-        val curve = if (type.guided) sin(part.coerceAtMost(1f) * Math.PI.toFloat()) * minOf(distance * 0.075f, 24 * px) * flight.side else 0f
-        val head = from + direction * (distance * part) + normal * (lane + drift + curve)
-        if (type.guided) {
-            val back = (distance * part).coerceAtMost(24 * px)
-            val tail = head - direction * back
-            if (rich) drawLine(Brush.linearGradient(listOf(Color.Transparent, side.copy(alpha = 0.55f * fade)), tail, head), tail, head, width * 0.7f, StrokeCap.Round)
-            if (glow) drawCircle(color.copy(alpha = 0.32f * fade), width * 2.0f, head)
-            drawCircle(color.copy(alpha = fade), width * 0.85f, head)
-            drawCircle(Color.White.copy(alpha = 0.9f * fade), width * 0.35f, head)
-            continue
-        }
-        // Short, crisp Star Wars blaster/turbolaser bolt — never a continuous arcade beam.
-        val tail = head - direction * minOf(length, distance * 0.24f, distance * part)
-        if (glow) drawLine(color.copy(alpha = 0.28f * fade), tail, head, width * 2.8f, StrokeCap.Round)
-        drawLine(color.copy(alpha = 0.96f * fade), tail, head, width, StrokeCap.Round)
-        if (width > 1.25f * px) drawLine(Color.White.copy(alpha = 0.88f * fade), tail + direction * (width * 0.45f), head, width * 0.44f, StrokeCap.Round)
-    }
-    // Crisp muzzle flash right on the hardpoint when firing.
-    val since = clock - flight.salvo.launched
-    if (rich && since < 1.6f) {
-        val flashRadius = if (type.antiShip) width * 2.4f else width * 1.6f
-        drawCircle(color.copy(alpha = 0.55f * (1f - since / 1.6f)), flashRadius, from)
-    }
-}
 
 /** The whole field in the corner. Shown when the view was moved, a touch leads there. */
 @Composable

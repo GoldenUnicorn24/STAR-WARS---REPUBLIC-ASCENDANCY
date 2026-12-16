@@ -38,9 +38,10 @@ class BattleGalleryTest {
 
     /** Runs until [until] holds and draws that very moment. */
     private fun scene(name: String, start: TacticalSession, selected: Set<EntityId> = emptySet(), layers: Layers = Layers(), focus: Set<EntityId> = emptySet(),
-        frames: List<Float> = listOf(0f), until: (TacticalSession, BattleTimeline) -> Boolean): TacticalSession {
+        frames: List<Float> = listOf(0f), quality: BattleQuality = BattleQuality.HIGH, until: (TacticalSession, BattleTimeline) -> Boolean): TacticalSession {
         var session = start
         val timeline = BattleTimeline(session)
+        BattleVfx.shared
         var steps = 0
         while (!until(session, timeline)) { check(steps++ < 2_500) { "$name never happened" }; session = TacticalEngine.advance(session, 1); timeline.push(session); timeline.advance(1f) }
         val catalog = runBlocking { ArtCatalog.load(compose.activity) }
@@ -49,7 +50,7 @@ class BattleGalleryTest {
             repeat((skip * 10).toInt()) { if (it % 10 == 0) { session = TacticalEngine.advance(session, 1); timeline.push(session) }; timeline.advance(0.1f) }
             val view = BattleView()
             compose.runOnUiThread { compose.activity.setContent { RepublicTheme { ProvideArt(catalog) {
-                Battlefield(world, session, timeline, view, selected, 0, true, 0f, 0f, Modifier.fillMaxSize(), {}, layers, {}, onTap = { _, _, _ -> })
+                Battlefield(world, session, timeline, view, selected, 0, quality, 0f, 0f, Modifier.fillMaxSize(), {}, layers, {}, onTap = { _, _, _ -> })
             } } } }
             repeat(12) { Thread.sleep(60); compose.waitForIdle() }
             if (focus.isNotEmpty()) { compose.runOnUiThread { view.focus(timeline, focus, 1_100f) }; compose.waitForIdle() }
@@ -95,6 +96,56 @@ class BattleGalleryTest {
         scene("21-salve", TestFleet.session(*units), focus = setOf(EntityId("v"), EntityId("p")), frames = listOf(0f, 3f, 3f, 4f)) { s, line -> s.tick > 20 && flying(line) >= 6 }
         scene("22-huellentreffer", TestFleet.session(*units.map { it.copy(shields = 0) }.toTypedArray()), focus = setOf(EntityId("p"))) { _, line -> line.effects.count { it.kind == ascendancy.app.battle.EffectKind.HULL } >= 3 }
         scene("23-zerstoerung", TestFleet.session(units[0], units[1].copy(shields = 0, hull = 1_500, canJump = false)), focus = setOf(EntityId("v"), EntityId("p"))) { _, line -> line.effects.any { it.kind == ascendancy.app.battle.EffectKind.EXPLOSION && (it.age(line.clock) ?: 0f) > 0.2f } }
+    }
+
+    /** Fighters meet, bombers launch torpedoes, close defense answers. */
+    @Test fun squadronsAndTorpedoes() {
+        val units = arrayOf(TestFleet.ship("venator", true, 5_200, 4_500, id = "v"), TestFleet.ship("arquitens", true, 6_100, 6_200, id = "a"), TestFleet.ship("munificent", false, 10_200, 4_300, id = "m"),
+            TestFleet.ship("v-19", true, 7_000, 4_200, hull = 1_400, carrier = "v", id = "w1"), TestFleet.ship("arc-170", true, 7_100, 5_000, hull = 1_900, carrier = "v", id = "w2"),
+            TestFleet.ship("vulture", false, 8_300, 4_400, hull = 1_700, carrier = "m", id = "w3"), TestFleet.ship("hyena", false, 8_500, 5_100, hull = 1_300, carrier = "m", id = "w4"))
+        scene("25-staffeln", TestFleet.session(*units), focus = units.map { it.id }.toSet(), frames = listOf(0f, 4f, 4f)) { s, line -> s.tick > 12 && line.flights.any { it.salvo.type.guided && it.progress(line.clock) != null } }
+        scene("26-sparsam", TestFleet.session(*units), focus = units.map { it.id }.toSet(), quality = BattleQuality.LOW) { s, line -> s.tick > 12 && flying(line) >= 5 }
+    }
+
+    /** The moment the shield of a ship breaks. */
+    @Test fun shieldsBreakDown() {
+        val weak = TestFleet.ship("providence", false, 9_200, 4_700, id = "p").let { it.copy(shields = it.shieldsMax / 12, weapons = it.weapons.mapIndexed { i, gun -> gun.copy(out = i % 3 == 0) }) }
+        scene("27-schildueberlastung", TestFleet.session(TestFleet.ship("venator", true, 5_500, 4_500, id = "v"), weak), focus = setOf(EntityId("v"), EntityId("p"))) { _, line ->
+            line.effects.any { it.kind == ascendancy.app.battle.EffectKind.OVERLOAD && (it.age(line.clock) ?: 0f) > 0.15f } }
+    }
+
+    /** A recording: eight seconds of a battle between two small fleets, frame by frame from the running drawing code. */
+    @Test fun recordingOfABattle() {
+        if (System.getProperty("captureQa") != "true") return
+        BattleVfx.shared
+        val units = arrayOf(TestFleet.ship("venator", true, 4_900, 3_900, id = "v"), TestFleet.ship("arquitens", true, 6_000, 6_300, id = "a"),
+            TestFleet.ship("providence", false, 10_300, 4_300, id = "p").let { it.copy(shields = it.shieldsMax / 3) }, TestFleet.ship("munificent", false, 9_700, 6_600, id = "m").copy(shields = 0, hull = 4_200, canJump = false),
+            TestFleet.ship("v-19", true, 6_600, 4_600, hull = 1_400, carrier = "v", id = "w1"), TestFleet.ship("arc-170", true, 6_500, 5_300, hull = 1_900, carrier = "v", id = "w2"),
+            TestFleet.ship("vulture", false, 8_700, 4_900, hull = 1_700, carrier = "p", id = "w3"), TestFleet.ship("hyena", false, 8_800, 5_500, hull = 1_300, carrier = "p", id = "w4"))
+        var session = TestFleet.session(*units)
+        val timeline = BattleTimeline(session)
+        repeat(26) { session = TacticalEngine.advance(session, 1); timeline.push(session); timeline.advance(1f) }
+        val catalog = runBlocking { ArtCatalog.load(compose.activity) }
+        val world = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander())
+        val view = BattleView()
+        val shown = androidx.compose.runtime.mutableStateOf(session)
+        compose.runOnUiThread { compose.activity.setContent { RepublicTheme { ProvideArt(catalog) {
+            Battlefield(world, shown.value, timeline, view, emptySet(), 0, BattleQuality.HIGH, 0f, 0f, Modifier.fillMaxSize(), {}, Layers(), {}, onTap = { _, _, _ -> })
+        } } } }
+        repeat(14) { Thread.sleep(60); compose.waitForIdle() }
+        compose.runOnUiThread { view.focus(timeline, units.map { it.id }.toSet(), 1_100f) }
+        val folder = File("../docs/qa/v0.3.6/film").canonicalFile.apply { mkdirs() }
+        repeat(160) { frame ->
+            if (frame % 2 == 0) { session = TacticalEngine.advance(session, 1); timeline.push(session) }
+            timeline.advance(0.5f)
+            compose.runOnUiThread { shown.value = session.copy(log = listOf("$frame")) }
+            compose.waitForIdle()
+            val image = compose.runOnIdle {
+                val root = compose.activity.window.decorView.rootView
+                Bitmap.createBitmap(root.width / 3, root.height / 3, Bitmap.Config.ARGB_8888).also { val c = Canvas(it); c.scale(1 / 3f, 1 / 3f); root.draw(c) }
+            }
+            File(folder, "%03d.png".format(frame)).outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
     }
 
     /** Fifty against fifty: nothing is left out of the rules, only the glow is reduced. */

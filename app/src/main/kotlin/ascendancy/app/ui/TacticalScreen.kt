@@ -126,6 +126,7 @@ internal fun TacticalScreen(
         }
     }
 
+    DisposableEffect(model.battleSpeed > 0) { model.audio.engines(model.battleSpeed > 0); onDispose { model.audio.engines(false) } }
     val density = LocalDensity.current
     var header by remember { mutableIntStateOf(0) }
     var console by remember { mutableIntStateOf(0) }
@@ -141,7 +142,8 @@ internal fun TacticalScreen(
             view = view,
             selected = chosen,
             speed = model.battleSpeed,
-            effects = model.animationsEnabled,
+            quality = if (model.animationsEnabled) model.battleQuality else ascendancy.app.battle.BattleQuality.LOW,
+            sound = model.audio::battle,
             top = header.toFloat(),
             bottom = console + keys,
             modifier = Modifier.fillMaxSize(),
@@ -241,6 +243,10 @@ internal fun TacticalScreen(
                                 PremiumSwitchRow("Reichweiten der Auswahl", "Gelb: Sektoren der schwersten Batterien. Grün gestrichelt: Nahabwehr.", ranges, { ranges = it }, Modifier.testTag("layer_ranges"))
                                 PremiumSwitchRow("Ziellinien aller Schiffe", "Wer gerade auf wen feuert oder zufliegt.", targets, { targets = it }, Modifier.testTag("layer_targets"))
                                 PremiumSwitchRow("Übersichtskarte", "Erscheint, sobald du die Ansicht verschiebst.", map, { map = it }, Modifier.testTag("layer_map"))
+                                Eyebrow("EFFEKTE", Republic.Subtle)
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    ascendancy.app.battle.BattleQuality.entries.forEach { level -> PremiumFilterChip(level.label, model.battleQuality == level, { model.chooseQuality(level) }, Modifier.testTag("quality_${level.name}")) } }
+                                Caption(model.battleQuality.note)
                                 PremiumSwitchRow("Messwerte", "Bilder je Sekunde, Bildzeiten und Speicher, während das Gefecht läuft.", meter, { meter = it; if (!it) view.stopMeter() }, Modifier.testTag("layer_meter"))
                             }
                             Drawer.NONE -> Unit

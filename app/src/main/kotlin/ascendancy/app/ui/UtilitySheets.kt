@@ -4,6 +4,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -168,6 +170,13 @@ internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {
                 modifier = Modifier.testTag("animations_toggle").semantics { contentDescription = "Animationen" },
             )
         }
+
+        SoundSettings(model)
+        Text("Gefechtsdarstellung", style = Os.title, color = Os.text)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ascendancy.app.battle.BattleQuality.entries.forEach { level -> PremiumFilterChip(level.label, model.battleQuality == level, { model.chooseQuality(level) }, Modifier.testTag("settings_quality_${level.name}")) }
+        }
+        Caption(model.battleQuality.note)
 
         Text("Hilfe", style = Os.title, color = Os.text)
         OsRow("Einführung erneut ansehen", "Fünf kurze Seiten. Deine Spielstände bleiben unberührt.", Modifier.testTag("intro_replay"),
@@ -869,5 +878,28 @@ internal fun EntityQuickActionSheet(
                 onDismiss = onDismiss,
             )
         }
+    }
+}
+
+/** Three volumes, independent of each other. Zero switches a group off completely. */
+@Composable
+private fun SoundSettings(model: CampaignViewModel) {
+    Text("Ton", style = Os.title, color = Os.text)
+    Column(Modifier.fillMaxWidth().testTag("sound_settings")) {
+        VolumeRow("Musik", "Ruhige Begleitung, im Gefecht treibend.", model.musicVolume, "volume_music") { model.volumes(music = it) }
+        VolumeRow("Effekte", "Geschütze, Schilde, Explosionen und Triebwerke.", model.effectVolume, "volume_effects") { model.volumes(effects = it) }
+        VolumeRow("Bedienung", "Leise Töne bei Befehlen, Warnungen und Nachrichten.", model.uiVolume, "volume_ui") { model.volumes(ui = it) }
+    }
+}
+
+@Composable
+private fun VolumeRow(title: String, note: String, value: Int, tag: String, change: (Int) -> Unit) {
+    var moving by remember(value) { mutableFloatStateOf(value.toFloat()) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleSmall, color = Os.text); Text(note, style = Os.note, color = Os.quiet) }
+            Text(if (moving < 1f) "Aus" else "${moving.toInt()} %", style = MaterialTheme.typography.labelLarge, color = if (moving < 1f) Os.quiet else Os.action)
+        }
+        Slider(moving, { moving = it }, Modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = "$title, Lautstärke" }, valueRange = 0f..100f, onValueChangeFinished = { change(moving.toInt()) })
     }
 }

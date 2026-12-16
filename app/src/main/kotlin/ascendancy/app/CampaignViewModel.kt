@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -57,6 +58,11 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         private set
     var crisisPause by mutableStateOf(true)
         private set
+    val audio = ascendancy.app.audio.GameAudio(application)
+    var musicVolume by mutableIntStateOf(audio.music); private set
+    var effectVolume by mutableIntStateOf(audio.effects); private set
+    var uiVolume by mutableIntStateOf(audio.ui); private set
+    var battleQuality by mutableStateOf(ascendancy.app.battle.BattleQuality.HIGH); private set
     var animationsEnabled by mutableStateOf(true)
         private set
     var favorites by mutableStateOf(emptySet<String>())
@@ -117,6 +123,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     var foreground = false
         set(value) {
             field = value
+            audio.foreground(value)
             if (!value) {
                 pendingAdvance?.cancel()
                 playBattle(0)
@@ -141,6 +148,9 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                 haptics = repository.preference("haptics") != "false"
                 crisisPause = repository.preference("crisisPause") != "false"
                 animationsEnabled = repository.preference("animationsEnabled") != "false"
+                suspend fun volume(name: String, usual: Int) = repository.preference(name)?.toIntOrNull()?.coerceIn(0, 100) ?: usual
+                volumes(volume("musicVolume", musicVolume), volume("effectVolume", effectVolume), volume("uiVolume", uiVolume), store = false)
+                battleQuality = repository.preference("battleQuality")?.let { name -> ascendancy.app.battle.BattleQuality.entries.find { it.name == name } } ?: battleQuality
                 favorites = readKeys("favorites").toSet()
                 recent = readKeys("recent")
                 readDispatches = world.value?.service?.readReports.orEmpty()
@@ -215,6 +225,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun onCleared() {
+        audio.release()
         discardPortraitCrop()
         // The ViewModel scope is already cancelled. Finish the serialized checkpoint and close
         // SQLite off the main thread, without retaining this ViewModel in the closing job.
@@ -363,9 +374,10 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                     is TacticalOrder -> notice
                     else -> "Auftrag erteilt"
                 }
+                audio.ui(ascendancy.app.audio.UiSound.CONFIRM)
                 done()
             }
-            is OrderResult.Refused -> notice = rejectionText(result.reason)
+            is OrderResult.Refused -> { audio.ui(ascendancy.app.audio.UiSound.ALERT); notice = rejectionText(result.reason) }
             OrderResult.AlreadyApplied -> done()
         }
     }
@@ -530,6 +542,17 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun toggleCrisisPause(value: Boolean) {
         crisisPause = value
         preference("crisisPause", value.toString())
+    }
+
+    fun volumes(music: Int = musicVolume, effects: Int = effectVolume, ui: Int = uiVolume, store: Boolean = true) {
+        musicVolume = music; effectVolume = effects; uiVolume = ui
+        audio.volumes(music, effects, ui)
+        if (store) { preference("musicVolume", music.toString()); preference("effectVolume", effects.toString()); preference("uiVolume", ui.toString()) }
+    }
+
+    fun chooseQuality(value: ascendancy.app.battle.BattleQuality) {
+        battleQuality = value
+        preference("battleQuality", value.name)
     }
 
     fun toggleAnimations(value: Boolean) {

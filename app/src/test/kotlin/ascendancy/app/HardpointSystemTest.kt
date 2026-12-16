@@ -234,7 +234,7 @@ class HardpointSystemTest {
                             view = view,
                             selected = setOf(EntityId("v1")),
                             speed = 0,
-                            effects = true,
+                            quality = ascendancy.app.battle.BattleQuality.HIGH,
                             top = 0f,
                             bottom = 260f,
                             modifier = Modifier.fillMaxSize(),

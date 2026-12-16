@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.sp
  */
 val LocalRepublicMotionEnabled = staticCompositionLocalOf { true }
 val LocalRepublicHapticsEnabled = staticCompositionLocalOf { true }
+/** Called for every accepted press of a main control. The app decides whether it is heard. */
+val LocalPressSound = staticCompositionLocalOf<() -> Unit> { {} }
 
 enum class ButtonVisualState {
     NORMAL,
@@ -64,6 +66,7 @@ fun rememberDebouncedAction(
     val hapticsEnabled = LocalRepublicHapticsEnabled.current
     val hapticFeedback = LocalHapticFeedback.current
     val currentOnClick by rememberUpdatedState(onClick)
+    val sound by rememberUpdatedState(LocalPressSound.current)
     var lastTapMs by remember { mutableLongStateOf(0L) }
     return remember(cooldownMs, haptic, hapticsEnabled, hapticFeedback) {
         {
@@ -73,6 +76,7 @@ fun rememberDebouncedAction(
                 if (haptic && hapticsEnabled) {
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 }
+                sound()
                 currentOnClick()
             }
         }
