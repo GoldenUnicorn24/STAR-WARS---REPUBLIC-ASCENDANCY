@@ -229,7 +229,7 @@ class CommandCenterTest {
         assertTrue(count(), count().startsWith("10 von") || count().startsWith("11 von"))
         compose.onNodeWithTag("filter_Vorrat knapp").performScrollTo().performClick()
         compose.waitForIdle()
-        val low = ships.count { it.hullId.value == "hull.venator" && it.systems.supply < 40 && !(it.condition < 70) }
+        val low = ships.count { it.hullId.value == "hull.venator" && it.stock < 40 && !(it.condition < 70) }
         assertTrue("${count()} of $low", count().substringBefore(' ').toInt() in 1..10)
         compose.onNodeWithTag("ships_choose").performClick()
         compose.onNodeWithTag("ships_all").performClick()
@@ -339,7 +339,7 @@ class CommandCenterTest {
     private fun capture(name: String) {
         repeat(3) { Thread.sleep(80); compose.waitForIdle() }
         if (System.getProperty("captureQa") != "true") return
-        val folder = File("../docs/qa/v0.3.5.1").canonicalFile.apply { mkdirs() }
+        val folder = File("../docs/qa/v0.3.6").canonicalFile.apply { mkdirs() }
         val image = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { target ->

@@ -244,7 +244,7 @@ class FirstPlayableTest {
     private fun capture(name: String) {
         repeat(3) { Thread.sleep(80); compose.waitForIdle() }
         if (System.getProperty("captureQa") != "true") return
-        val folder = File("../docs/qa/v0.3.5.1").canonicalFile.apply { mkdirs() }
+        val folder = File("../docs/qa/v0.3.6").canonicalFile.apply { mkdirs() }
         val image = compose.runOnIdle { compose.activity.window.decorView.rootView.let { root -> Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) } } }
         File(folder, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }

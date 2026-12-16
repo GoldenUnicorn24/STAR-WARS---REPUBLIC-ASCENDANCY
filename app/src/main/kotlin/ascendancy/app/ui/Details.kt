@@ -225,7 +225,7 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
     if (ships.isEmpty()) Caption("Keine Schiffe zugewiesen") else KeyFigures(listOf(
         Triple("bereit", "${ships.sumOf { it.readiness } / ships.size} %", Os.condition(ships.sumOf { it.readiness } / ships.size)),
         Triple("Hülle im Mittel", "$avgCondition %", Os.condition(avgCondition)),
-        Triple("kleinster Vorrat", "${ships.minOf { it.systems.supply }} %", Os.condition(ships.minOf { it.systems.supply })),
+        Triple("kleinster Vorrat", "${ships.minOf { it.stock }} %", Os.condition(ships.minOf { it.stock })),
         Triple("Staffeln", "${world.fleetSquadrons(fleet.id).size}", Os.text)), Modifier.testTag("fleet_figures"))
 
     if (transit != null) {
@@ -288,6 +288,7 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
                 // The whole list with search and collective orders is one tab further.
                 ships.sortedByDescending { it.profile.strength }.take(6).forEach { ship -> FleetShip(world, ship, null, open) }
                 if (ships.size > 6) TextButton({ tab = "Schiffe" }, Modifier.heightIn(min = Os.touch)) { Text("Alle ${ships.size} Schiffe") }
+                FleetSupply(world, fleet, model)
                 OsSection("Befehle")
                 Column(verticalArrangement = Arrangement.spacedBy(Os.s)) {
                     StrategicMissionControl(world, fleet, model)
@@ -312,7 +313,7 @@ private fun FleetShip(world: WorldState, ship: Ship, state: RegisterState?, open
     val quick = LocalQuickActionOpener.current
     val (word, tint) = world.shipState(ship)
     val officer = world.peopleById[ship.commanderId]
-    OsRow(ship.name, "${world.hull(ship.hullId).name} · ${officer?.name ?: "Kein Kommandant"}\nHülle ${ship.condition} · Waffen ${ship.systems.weapons} · Vorrat ${ship.systems.supply}",
+    OsRow(ship.name, "${world.hull(ship.hullId).name} · ${officer?.name ?: "Kein Kommandant"}\nHülle ${ship.condition} · Waffen ${ship.systems.weapons} · Vorrat ${ship.stock}",
         Modifier.testTag("fleet_ship_${ship.id.value}"), state = word, tint = tint, chosen = if (state?.choosing == true) ship.id.value in state.chosen else null,
         onHold = { if (state != null) { state.choosing = true; state.toggle(ship.id.value) } else quick(QuickTarget.ShipTarget(ship.id)) },
         lead = if (state?.choosing == true) null else ({ ClassThumb(world.hull(ship.hullId).artwork) })) {
@@ -367,7 +368,7 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit, mode
         Triple("Hülle", "${ship.condition} %", Os.condition(ship.condition)),
         Triple("Schilde", "${ship.systems.shields} %", Os.condition(ship.systems.shields)),
         Triple("Waffen", "${ship.systems.weapons} %", Os.condition(ship.systems.weapons)),
-        Triple("Vorrat", "${ship.systems.supply} %", Os.condition(ship.systems.supply)),
+        Triple("Vorrat", "${ship.stock} %", Os.condition(ship.stock)),
     ), Modifier.testTag("ship_figures"))
     Column {
         FactLine("Standort", world.location(fleet))
@@ -423,6 +424,7 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit, mode
                 )
             }
 
+            ShipStores(ship)
             SquadronRosterSection(world, ship, model)
         }
 
@@ -444,13 +446,15 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit, mode
                 ShipSystemsReadinessPanel(hull.name, listOf(
                     "Hülle" to ship.condition, "Schilde" to shields, "Antrieb" to engines,
                     "Hyperantrieb" to hyperdrive, "Bewaffnung" to weapons, "Sensoren" to sensors,
-                    "Hangar" to hangar, "Vorrat" to supply,
+                    "Hangar" to hangar, "Vorräte" to supply, "Munition" to ammo, "Treibstoff" to fuel,
                 ))
                 Caption("Besatzung $crew / ${ship.profile.crew} · Bereitschaft ist der Mittelwert aus Systemen, Besetzung und Vorrat.")
             }
         }
 
         "Verlauf" -> {
+            DamageFile(world, ship, open)
+            OsSection("Dienstweg")
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
                 RepublicRow("Indienststellung", galacticDate(ship.commissionedHour), icon = Glyphs.History)
                 val shipReports = world.dispatches.filter { it.subjectId == ship.id || ship.id in it.participants }.asReversed()

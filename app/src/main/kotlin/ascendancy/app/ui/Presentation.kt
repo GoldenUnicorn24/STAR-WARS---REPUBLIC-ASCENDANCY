@@ -65,6 +65,7 @@ internal fun rejectionText(reason: Rejection): String = when (reason) {
     Rejection.QUEUE_FULL -> "Die Warteschlange hat ihre maximale Auslastung erreicht."
     Rejection.FACILITY_OCCUPIED -> "Alle Ausbildungs- oder Fertigungsplätze dieser Anlage sind belegt."
     Rejection.MANDATE_LIMIT -> "Der Auftrag übersteigt den Rahmen, den dein Mandat pro Auftrag erlaubt."
+    Rejection.SUPPORT_ONLY -> "Dieser Verband besteht nur aus Versorgungsschiffen. Für Kampfaufträge braucht er Kriegsschiffe."
     Rejection.COMMITTED -> "Die Person ist bereits gebunden."
     Rejection.NOT_ADULT -> "Eine Partnerschaft setzt voraus, dass beide nach Lebensjahren erwachsen sind."
 }

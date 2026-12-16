@@ -429,6 +429,9 @@ class PremiumUiQaTest {
         assertTrue(world().ships.single { it.id == ship.id }.fleetId == target)
         pressBackButton()
         openFleet(target.value)
+        // The manual order is only offered while the automatic supply is switched off.
+        clickTag("supply_auto"); settle()
+        assertTrue(!world().fleet(target).autoSupply)
         fun travel(system: String) {
             val fuel = world().account.balance.fuel
             clickTag("course")
@@ -446,7 +449,7 @@ class PremiumUiQaTest {
         compose.onNodeWithText("Schiffe").performScrollTo().performClick()
         clickTag("fleet_ship_${ship.id.value}")
         waitFor("Schiff verlegen")
-        assertTrue(world().ships.single { it.id == ship.id }.systems.supply < 100)
+        assertTrue(world().ships.single { it.id == ship.id }.stock < 100)
         clickTag("supply")
         captureSheet("35-versorgung")
         tap("Vorrat auffüllen")
@@ -800,7 +803,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.5.1").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.6").canonicalFile.apply { mkdirs() }
         val bitmap = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
@@ -817,7 +820,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.5.1").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.6").canonicalFile.apply { mkdirs() }
         lateinit var drawn: Bitmap
         compose.activityRule.scenario.onActivity { activity ->
             val root = activity.window.decorView.rootView
@@ -848,7 +851,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.5.1").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.6").canonicalFile.apply { mkdirs() }
         val bitmap = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }

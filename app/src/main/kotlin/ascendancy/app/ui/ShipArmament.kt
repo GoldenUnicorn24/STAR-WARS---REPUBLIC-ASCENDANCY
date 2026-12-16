@@ -47,14 +47,15 @@ internal fun ShipArmament(world: WorldState, ship: Ship) {
         }
     }
 
+    if (ship.tender) Caption("Versorgungsschiff. Die Pelta bleibt im Spiel hinter der Linie und nimmt an keinem Raumgefecht teil. Die Bewaffnung ist nur zur Einordnung der Klasse aufgeführt.", color = Os.action)
     KeyFigures(listOf(
         Triple("Waffenzustand", "${ship.systems.weapons} %", Os.condition(ship.systems.weapons)),
         Triple("Hardpoints", "${profile.hardpoints.size}", Os.text),
         Triple("Reichweite", number(profile.mainRange.toLong()), Os.text),
         Triple(
             "Munition",
-            if (profile.hardpoints.any { it.ammo > 0 }) "${ship.systems.supply} %" else "Energie",
-            if (profile.hardpoints.any { it.ammo > 0 }) Os.condition(ship.systems.supply) else Os.quiet,
+            if (profile.hardpoints.any { it.ammo > 0 }) "${ship.systems.ammo} %" else "Energie",
+            if (profile.hardpoints.any { it.ammo > 0 }) Os.condition(ship.systems.ammo) else Os.quiet,
         ),
     ))
     Caption("${profile.role.label} · ${profile.variant}. Tippe direkt auf einen Hardpoint am Rumpf oder in der Liste, um Feuersektor und Reichweite zu prüfen.")
@@ -77,7 +78,7 @@ internal fun ShipArmament(world: WorldState, ship: Ship) {
     if (activeHardpoint != null) {
         HardpointInspectorCard(
             hardpoint = activeHardpoint,
-            supplyPct = ship.systems.supply,
+            supplyPct = ship.systems.ammo,
             onClose = { picked = null },
         )
     }
@@ -103,7 +104,7 @@ internal fun ShipArmament(world: WorldState, ship: Ship) {
     val visibleHardpoints = if (selectedCategory == null) profile.hardpoints else profile.hardpoints.filter { it.category == selectedCategory }
     Column {
         visibleHardpoints.forEach { hp ->
-            val load = hp.ammo * ship.systems.supply / 100
+            val load = hp.ammo * ship.systems.ammo / 100
             val cadence = "%.1f".format(Locale.GERMANY, hp.cooldown / 10f)
             val placement = if (hp.sectorLabel().startsWith(hp.mountPosition.label)) hp.sectorLabel() else "${hp.mountPosition.label} · ${hp.sectorLabel()}"
             OsRow(

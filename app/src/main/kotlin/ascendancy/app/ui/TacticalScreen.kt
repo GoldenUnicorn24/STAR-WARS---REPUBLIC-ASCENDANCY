@@ -222,6 +222,7 @@ internal fun TacticalScreen(
                             Drawer.ORDERS -> Orders(session, group, modern, formation, { formation = it },
                                 { kind -> order(kind, units = when (kind) { TacticalOrderKind.RECALL -> chosen - ships; else -> chosen }); drawer = Drawer.NONE },
                                 { order(null, stance = it) }, { order(null, point = it) },
+                                { ward -> order(TacticalOrderKind.ESCORT, target = ward, units = chosen - ships); drawer = Drawer.NONE },
                                 { model.playBattle(0); confirm = "delegate" })
                             Drawer.WEAPONS -> singleShip?.let { unit ->
                                 HardpointDrawerList(
@@ -341,7 +342,7 @@ private fun Roster(session: TacticalSession, shown: TacticalSession, chosen: Set
 @Composable
 private fun Orders(
     session: TacticalSession, group: List<TacticalUnit>, modern: Boolean, formation: Formation, form: (Formation) -> Unit,
-    order: (TacticalOrderKind) -> Unit, behave: (Stance) -> Unit, aim: (AimPoint) -> Unit, delegate: () -> Unit,
+    order: (TacticalOrderKind) -> Unit, behave: (Stance) -> Unit, aim: (AimPoint) -> Unit, escort: (EntityId) -> Unit, delegate: () -> Unit,
 ) {
     val ships = group.filter { !it.squadron }
     val wings = group.filter { it.squadron }
@@ -350,6 +351,7 @@ private fun Orders(
         if (modern && group.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Key(if (ships.isEmpty()) "Starten und jagen" else "Feuer frei", "order_free", modifier = Modifier.weight(1f)) { order(TacticalOrderKind.FREE) }
+                if (wings.isNotEmpty() && ships.isEmpty() && session.rules >= TacticalSession.HANGARS) Key("Abfangen", "order_intercept", modifier = Modifier.weight(1f)) { order(TacticalOrderKind.INTERCEPT) }
                 if (wings.isNotEmpty()) Key("Zurückrufen", "order_recall", modifier = Modifier.weight(1f)) { order(TacticalOrderKind.RECALL) }
             }
             if (ships.isNotEmpty()) {
@@ -361,7 +363,15 @@ private fun Orders(
                 Choice("ZIELPUNKT", AimPoint.entries, point, { it.label }, "aim", aim)
                 if (point != null && point != AimPoint.HULL) Caption("Weniger Schaden am Rumpf. ${if (point == AimPoint.WEAPONS) "Batterien fallen aus." else "Das Ziel wird langsamer und kann ab 70 % Schaden nicht mehr springen."}")
             }
-            if (wings.isNotEmpty()) Caption(wings.joinToString(" · ") { "${it.name}: ${TacticalEngine.crafts(it)} Maschinen${if (it.docked) " im Hangar" else ""}" })
+            if (wings.isNotEmpty()) Caption(wings.joinToString(" · ") { "${it.name}: ${TacticalEngine.crafts(it)} Maschinen, ${errand(it)}" })
+            if (wings.isNotEmpty() && ships.isEmpty() && session.rules >= TacticalSession.HANGARS) {
+                Eyebrow("BEGLEITSCHUTZ FÜR", Republic.Subtle)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    session.units.filter { it.attacker == session.playerAttacks && it.active && it !in group }.sortedBy { it.squadron }.forEach { ward ->
+                        PremiumFilterChip(ward.name, wings.all { it.order == TacticalOrderKind.ESCORT && it.target == ward.id }, { escort(ward.id) }, Modifier.testTag("escort_${ward.id.value}")) }
+                }
+                Caption("Staffeln kehren von selbst zum Tanken und Aufmunitionieren zurück. Danach setzen sie ihren Auftrag fort.")
+            }
         }
         if (!modern) Caption("Dieses Gefecht begann vor der Umstellung auf Batterien. Es läuft nach den alten Regeln zu Ende.")
         Key("Gefecht an die Offiziere übergeben", "battle_delegate", enabled = !session.finished, modifier = Modifier.fillMaxWidth(), onClick = delegate)
@@ -426,7 +436,11 @@ private fun condition(unit: TacticalUnit): String? = when {
 }
 
 private fun errand(unit: TacticalUnit) = when {
+    unit.docked && unit.service > 0 -> "wird versorgt, noch ${unit.service / TacticalSession.TICKS_PER_SECOND + 1} s"
     unit.docked -> "im Hangar"
+    unit.resume != null -> "kehrt zum Versorgen zurück"
+    unit.order == TacticalOrderKind.INTERCEPT -> "fängt ab"
+    unit.order == TacticalOrderKind.ESCORT -> "deckt"
     unit.order == TacticalOrderKind.RECALL -> "auf dem Rückweg"
     unit.target != null -> "im Angriff"
     else -> "in der Luft"

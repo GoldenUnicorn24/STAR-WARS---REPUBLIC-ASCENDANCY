@@ -74,6 +74,8 @@ val Ship.tender get() = hullId == Logistics.TENDER
 /** Takes a place in the line of battle. Supply ships stay behind it. */
 val Ship.combatant get() = !tender
 val Ship.hold: Stores get() = stores ?: if (tender) Logistics.CAPACITY else Logistics.EMPTY
+/** The scarcest of provisions, munition and fuel on board, in percent. */
+val Ship.stock get() = with(systems) { minOf(supply, ammo, fuel) }
 val Ship.weight get() = profile.supplyPerLeg
 
 fun WorldState.warships(fleetId: EntityId): List<Ship> = shipsByFleet[fleetId].orEmpty().filter { it.combatant }

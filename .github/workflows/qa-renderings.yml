@@ -1,8 +1,8 @@
 name: Commit QA renderings
 on:
   push:
-    branches: ["claude/v0.3.5.1-first-playable"]
-    paths: ["docs/qa/v0.3.5.1/RENDER"]
+    branches: ["claude/v0.3.6-first-playable"]
+    paths: ["docs/qa/v0.3.6/RENDER"]
 permissions:
   contents: write
 concurrency:
@@ -30,7 +30,7 @@ jobs:
       - name: Commit renderings
         run: |
           sudo apt-get install -y webp >/dev/null
-          cd docs/qa/v0.3.5.1
+          cd docs/qa/v0.3.6
           for image in *.png; do
             height=$(python3 -c 'import struct,sys; print(struct.unpack(">I", open(sys.argv[1],"rb").read(24)[20:24])[0])' "$image")
             if [ "$height" -gt 1400 ]; then resize="-resize 0 1400"; else resize=""; fi
@@ -39,5 +39,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
-          git commit -m "Add V0.3.5.1 renderings from the UI tests" || exit 0
+          git commit -m "Add V0.3.6 renderings from the UI tests" || exit 0
           git push

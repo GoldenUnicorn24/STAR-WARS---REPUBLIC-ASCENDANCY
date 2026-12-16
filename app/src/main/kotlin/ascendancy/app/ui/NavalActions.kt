@@ -75,8 +75,8 @@ internal fun FormationActions(world: WorldState, fleet: Fleet, model: CampaignVi
 @Composable
 internal fun ShipMaintenance(world: WorldState, ship: Ship, model: CampaignViewModel) {
     val fleet = world.fleet(ship.fleetId)
-    Caption("Bereitschaft ${ship.readiness} % · Vorrat ${ship.systems.supply} % · ${ship.rangeInLegs} Etappen")
-    if (ship.rangeInLegs < 3) Caption("Vorrat knapp · Nothilfe kostet 2 Treibstoff je zusätzlicher Etappe.", color = Republic.Amber)
+    Caption("Bereitschaft ${ship.readiness} % · Vorrat ${ship.stock} % · ${ship.rangeInLegs} Etappen")
+    if (ship.rangeInLegs < 3 && world.tenders(ship.fleetId).none { it.hold.fuel > 0 }) Caption("Tank fast leer · Nothilfe kostet 2 Treibstoff je zusätzlicher Etappe.", color = Republic.Amber)
     val pending = world.orders.firstOrNull { it.repairOf == ship.id }
     if (pending != null) {
         Caption("Reparatur bis ${timestamp(pending.readyHour)}")
@@ -89,7 +89,7 @@ internal fun ShipMaintenance(world: WorldState, ship: Ship, model: CampaignViewM
         if (yard != null) PremiumSecondaryButton("Reparatur planen", { repair = true }, Modifier.fillMaxWidth().testTag("repair"))
         else Caption("Reparatur an einer eigenen Werft möglich.")
     }
-    if (ship.systems.supply < 100) PremiumSecondaryButton("Nachversorgen", { repair = false }, Modifier.fillMaxWidth().testTag("supply"))
+    if (ship.stock < 100 && !fleet.autoSupply) PremiumSecondaryButton("Nachversorgen", { repair = false }, Modifier.fillMaxWidth().testTag("supply"))
     if (ship.missingCrew > 0) {
         val crewQuote = NavalRules.crewQuote(world, world.playerId, ship.id)
         PremiumSecondaryButton(

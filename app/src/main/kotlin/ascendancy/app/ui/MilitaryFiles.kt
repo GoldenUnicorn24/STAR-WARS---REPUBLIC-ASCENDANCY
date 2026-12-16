@@ -59,7 +59,7 @@ internal fun SquadronRosterSection(
             onboard.forEach { group ->
                 val spec = group.spec
                 val art = catalog.resolveCraft(spec.artwork, variant = "cutout")
-                val replenishQuote = if (group.strength < group.maxStrength) {
+                val replenishQuote = if (group.missing > 0) {
                     MilitaryRules.replenishSquadron(world, world.playerId, group.id)
                 } else null
                 RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
@@ -83,7 +83,7 @@ internal fun SquadronRosterSection(
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(group.name, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
-                            Caption("${spec.role} · ${group.strength}/${group.maxStrength} Maschinen · ${spec.hangarSlots} Hangarplatz")
+                            Caption("${spec.duty.label} · ${spec.hangarSlots} ${if (spec.hangarSlots == 1) "Hangarplatz" else "Hangarplätze"}")
                             if (spec.troopCapacity > 0) {
                                 Caption(
                                     "Transport +${spec.troopCapacity}" + if (spec.heavyLift) " · Schwerlast (AT-TE)" else "",
@@ -93,10 +93,12 @@ internal fun SquadronRosterSection(
                         }
                         StatusBadge("${group.readiness} %", conditionColor(group.readiness))
                     }
+                    SquadronState(group)
                     if (canCommand && (replenishQuote != null)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PremiumSecondaryButton(
-                                label = if (replenishQuote is Quote.Available) "Auffüllen (${replenishQuote.value.label()})" else "Auffüllen",
+                                label = (replenishQuote as? Quote.Available)?.value.let { plan ->
+                                    if (plan == null) "Ersatz bestellen" else if (plan.hours == 0) "Maschinen aus dem Depot" else "Ersatz bauen · ${plan.cost.label()} · ${duration(plan.hours.toLong())}" },
                                 onClick = {
                                     model.submitNaval({}) { id, actor ->
                                         MilitaryOrder.ReplenishSquadron(id, actor, group.id)
@@ -104,7 +106,8 @@ internal fun SquadronRosterSection(
                                 },
                                 modifier = Modifier.weight(1f),
                                 enabled = replenishQuote is Quote.Available && !model.busy,
-                                disabledReason = (replenishQuote as? Quote.Blocked)?.let { rejectionText(it.reason) },
+                                disabledReason = (replenishQuote as? Quote.Blocked)?.let { when (it.reason) {
+                                    Rejection.COMMITTED -> "Ersatz ist schon in Arbeit."; Rejection.NOT_PRESENT -> "Ersatz gibt es nur an einer eigenen Werft."; else -> rejectionText(it.reason) } },
                             )
                         }
                     }

@@ -45,7 +45,7 @@ internal fun WorldState.shipState(ship: Ship): Pair<String, androidx.compose.ui.
         inRepair(ship) -> "In Reparatur" to Os.action
         fleet.voyage != null -> "Unterwegs" to Os.action
         ship.condition < 70 || ship.systems.weapons < 60 || ship.systems.engines < 60 -> "Beschädigt" to Os.condition(minOf(ship.condition, ship.systems.weapons, ship.systems.engines))
-        ship.systems.supply < 40 -> "Vorrat knapp" to Os.warning
+        ship.stock < 40 -> "Vorrat knapp" to Os.warning
         else -> "Einsatzbereit" to Os.good
     }
 }
@@ -53,11 +53,11 @@ internal fun WorldState.shipState(ship: Ship): Pair<String, androidx.compose.ui.
 internal fun WorldState.filterShips(ships: List<Ship>, state: RegisterState): List<Ship> {
     val text = state.query.trim()
     return ships.filter { ship -> text.isEmpty() || "${ship.name} ${hull(ship.hullId).name} ${fleet(ship.fleetId).name}".contains(text, true) }
-        .filter { ship -> when (state.filter) { RegisterState.ALL -> true; "Vorrat knapp" -> ship.systems.supply < 40; else -> shipState(ship).first == state.filter } }
+        .filter { ship -> when (state.filter) { RegisterState.ALL -> true; "Vorrat knapp" -> ship.stock < 40; else -> shipState(ship).first == state.filter } }
         .let { list -> when (state.sort) {
             "Klasse" -> list.sortedWith(compareByDescending<Ship> { it.profile.strength }.thenBy { it.name })
             "Zustand" -> list.sortedBy { it.condition }
-            "Vorrat" -> list.sortedBy { it.systems.supply }
+            "Vorrat" -> list.sortedBy { it.stock }
             "Kampfkraft" -> list.sortedByDescending { it.profile.strength * it.condition * it.systems.weapons }
             else -> list.sortedBy { it.name }
         } }
@@ -99,7 +99,7 @@ internal fun ShipRow(world: WorldState, ship: Ship, state: RegisterState, open: 
     val (word, tint) = world.shipState(ship)
     val mine = world.canCommand(world.playerId, world.fleet(ship.fleetId))
     OsRow(
-        ship.name, "${world.hull(ship.hullId).name} · ${world.fleet(ship.fleetId).name}\nHülle ${ship.condition} · Waffen ${ship.systems.weapons} · Vorrat ${ship.systems.supply}",
+        ship.name, "${world.hull(ship.hullId).name} · ${world.fleet(ship.fleetId).name}\nHülle ${ship.condition} · Waffen ${ship.systems.weapons} · Vorrat ${ship.stock}",
         Modifier.testTag("ship_row_${ship.id.value}"), state = word, tint = tint, chosen = if (state.choosing && mine) ship.id.value in state.chosen else null,
         onHold = if (mine) ({ state.choosing = true; state.toggle(ship.id.value) }) else null, lead = if (state.choosing) null else ({ ClassThumb(world.hull(ship.hullId).artwork) }),
     ) { if (state.choosing && mine) state.toggle(ship.id.value) else open(Detail(DetailKind.SHIP, ship.id)) }
@@ -118,7 +118,7 @@ private fun ShipCare(world: WorldState, ships: List<Ship>, state: RegisterState,
     }
     if (chosen.isEmpty()) Caption("Wähle Schiffe aus. Danach gilt ein Befehl für alle zugleich.")
     care?.let { kind ->
-        fun needs(ship: Ship) = when (kind) { Care.SUPPLY -> ship.systems.supply < 100; Care.REPAIR -> ship.damage > 0; Care.CREW -> ship.missingCrew > 0 }
+        fun needs(ship: Ship) = when (kind) { Care.SUPPLY -> ship.stock < 100; Care.REPAIR -> ship.damage > 0; Care.CREW -> ship.missingCrew > 0 }
         val single = chosen.associateWith { ship -> if (!needs(ship)) null else BulkRules.preview(world, BulkOrder.Maintenance(EntityId("cmd.preview"), world.playerId, setOf(ship.id), kind)) }
         val able = single.filterValues { it is Quote.Available }.keys
         val fine = remember(world, chosen.map { it.id }, kind) { BulkRules.fitting(world, able, kind) }
@@ -207,7 +207,7 @@ internal fun FleetRow(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
     val hull = world.flagshipHull(fleet)
     val fighting = world.inBattle(fleet)
     val mission = world.missions.lastOrNull { it.fleetId == fleet.id && it.status == MissionStatus.ACTIVE }
-    val supply = ships.minOfOrNull { it.systems.supply } ?: 0
+    val supply = ships.minOfOrNull { it.stock } ?: 0
     OsRow(
         fleet.name, "${ships.size} ${if (ships.size == 1) "Schiff" else "Schiffe"} · ${world.location(fleet)}\n" + (mission?.let { "${it.kind.label} ${world.system(it.targetSystemId).name}" } ?: if (fighting) "Im Gefecht" else "Kein Einsatzbefehl") + if (supply < 40 && ships.isNotEmpty()) " · Vorrat knapp" else "",
         Modifier.testTag("fleet_card_${fleet.id.value}"), value = if (ships.isEmpty()) "leer" else "${ships.sumOf { it.readiness } / ships.size} %",

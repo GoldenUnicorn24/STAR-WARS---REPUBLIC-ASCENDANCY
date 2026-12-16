@@ -59,7 +59,7 @@ class BattleGalleryTest {
             }
             assertTrue(image.height > image.width)
             if (System.getProperty("captureQa") == "true") {
-                val folder = File("../docs/qa/v0.3.5.1").canonicalFile.apply { mkdirs() }
+                val folder = File("../docs/qa/v0.3.6").canonicalFile.apply { mkdirs() }
                 File(folder, "$name${if (frames.size > 1) "-$index" else ""}.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
         }

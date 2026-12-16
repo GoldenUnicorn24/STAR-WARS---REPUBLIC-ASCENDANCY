@@ -72,7 +72,10 @@ internal fun BattleReportFile(world: WorldState, report: BattleReport, open: (De
         if (report.damagedShips.isNotEmpty()) FactLine("Beschädigt", report.damagedShips.joinToString(), tint = Os.warning)
         if (report.squadronLosses > 0) FactLine("Verlorene Maschinen", "${report.squadronLosses}", tint = Os.warning)
         Caption(if (report.led) "Dieses Gefecht wurde nach den Regeln vor 0.3.5 geführt. Trefferwerte je Waffe gab es dort nicht." else "Vom Stab nach deiner Direktive entschieden. Einzelne Schüsse werden dabei nicht erfasst.")
+        if (report.staff.isNotEmpty()) for (side in listOf(true, false)) Units(if (side) "Angreifer im Einzelnen" else "Verteidiger im Einzelnen", report.staff.filter { it.attacker == side }, if (side) "report_staff_attacker" else "report_staff_defender",
+            report.staff.any { unit -> unit.attacker == side && world.ships.any { it.id == unit.id && world.fleet(it.fleetId).factionId == world.player.factionId } }, world, open)
     }
+    if (report.rear.isNotEmpty()) { OsSection("Versorgungsschiffe hinter der Linie"); report.rear.forEach { Text(it, style = Os.body, color = Os.quiet) } }
     Disclosure("Gefechtsprotokoll", "${report.roundLog.size} Einträge", "report_log") {
         report.roundLog.forEach { Text(it, style = Os.body, color = Os.quiet) }
     }
@@ -82,11 +85,11 @@ internal fun BattleReportFile(world: WorldState, report: BattleReport, open: (De
 @Composable
 private fun Next(world: WorldState, report: BattleReport, fleets: Set<EntityId>, own: List<UnitRecord>, open: (Detail) -> Unit) = Column {
     val hurt = world.ships.filter { it.fleetId in fleets && world.canCommand(world.playerId, world.fleet(it.fleetId)) }
-        .filter { ship -> ship.damage >= 10 || ship.systems.supply < 70 }.minByOrNull { it.condition + it.systems.weapons + it.systems.engines + it.systems.supply }
+        .filter { ship -> ship.damage >= 10 || ship.stock < 70 }.minByOrNull { it.condition + it.systems.weapons + it.systems.engines + it.stock }
     val fleet = world.fleets.firstOrNull { it.id in fleets && world.canCommand(world.playerId, it) }
     val mission = world.missions.lastOrNull { it.fleetId in fleets && it.targetSystemId == report.systemId }
     if (hurt != null || fleet != null) Eyebrow("NÄCHSTER SCHRITT", Os.action)
-    if (hurt != null) FileLink("${hurt.name} instand setzen", "Hülle ${hurt.condition} % · Waffen ${hurt.systems.weapons} % · Antrieb ${hurt.systems.engines} % · Vorrat ${hurt.systems.supply} %",
+    if (hurt != null) FileLink("${hurt.name} instand setzen", "Hülle ${hurt.condition} % · Waffen ${hurt.systems.weapons} % · Antrieb ${hurt.systems.engines} % · Vorrat ${hurt.stock} %",
         Glyphs.Construction, Modifier.testTag("report_repair"), Os.warning) { open(Detail(DetailKind.SHIP, hurt.id)) }
     if (fleet != null) FileLink(fleet.name, (mission?.let { "${it.kind.label}: ${it.status.label} · " } ?: "") + "Versorgung, Kurs und neue Befehle", Glyphs.Hub, Modifier.testTag("report_fleet")) { open(Detail(DetailKind.FLEET, fleet.id)) }
     FileLink(world.system(report.systemId).name, "Kontrolle und Einrichtungen des Systems", Glyphs.Public) { open(Detail(DetailKind.SYSTEM, report.systemId)) }
@@ -100,8 +103,8 @@ private fun Costs(report: BattleReport, record: BattleRecord, own: List<UnitReco
     val craft = own.filter { it.carrier != null }
     OsSection("Preis des Gefechts")
     FactLine("Besatzung verloren", number(ships.sumOf { it.crewLost }.toLong()))
-    FactLine("Maschinen verloren", "${craft.sumOf { it.before - it.after }} von ${craft.sumOf { it.before }}")
-    ships.filter { !it.lost }.let { left -> if (left.isNotEmpty()) FactLine("Vorräte verbraucht", "im Schnitt ${left.sumOf { it.supplySpent } / left.size} Punkte je Schiff") }
+    FactLine("Maschinen verloren", "${craft.sumOf { it.before - it.after - it.damaged }} von ${craft.sumOf { it.before }}")
+    ships.filter { !it.lost }.let { left -> if (left.isNotEmpty()) FactLine("Munition verbraucht", "im Schnitt ${left.sumOf { it.supplySpent } / left.size} Punkte je Schiff") }
     FactLine("Deine Erfahrung", "+${record.experience}", tint = Os.good)
     FactLine("Deine Belastung", "+${record.stress}", tint = Os.warning)
     FactLine("Befehle", "${record.commands} in ${record.seconds / 60}:${"%02d".format(record.seconds % 60)} min")
@@ -119,7 +122,7 @@ private fun Units(title: String, units: List<UnitRecord>, tag: String, files: Bo
                 unit.silenced.takeIf { it > 0 }?.let { "$it ${if (it == 1) "Batterie" else "Batterien"} ausgefallen" },
                 unit.enginesLost.takeIf { it > 0 }?.let { "Antrieb −$it %" }, unit.weaponsLost.takeIf { it > 0 }?.let { "Waffen −$it %" })
             val status = when { unit.lost -> if (wing) "aufgerieben" else "zerstört"; unit.escaped -> "abgesetzt"; else -> null }
-            val note = if (wing) "${SquadronCatalog.specs[unit.classId]?.name ?: "Staffel"} · ${unit.before} → ${unit.after} Maschinen"
+            val note = if (wing) "${SquadronCatalog.specs[unit.classId]?.name ?: "Staffel"} · ${unit.before} → ${unit.after} Maschinen" + (if (unit.damaged > 0) " · ${unit.damaged} beschädigt" else "") + (if (unit.sorties > 1) " · ${unit.sorties} Einsätze" else "")
                 else listOf("Hülle ${unit.before} → ${unit.after} %", "Schilde ${unit.shields} %").plus(damage).joinToString(" · ")
             val known = files && !wing && world.ships.any { it.id == unit.id }
             OsRow(unit.name, note, state = status, tint = if (unit.lost) Os.danger else Os.warning) { if (known) open(Detail(DetailKind.SHIP, unit.id)) }
