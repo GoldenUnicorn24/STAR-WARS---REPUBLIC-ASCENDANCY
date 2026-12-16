@@ -29,6 +29,11 @@ android {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
             all { test ->
+                test.testLogging {
+                    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                    events("failed", "passed")
+                    showStackTraces = true
+                }
                 test.systemProperty("captureQa", System.getProperty("captureQa") ?: "false")
                 test.systemProperty(
                     "robolectric.dependency.repo.url",

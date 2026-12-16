@@ -184,8 +184,16 @@ class DraftInputTest {
     }
 
     private fun openForm(template: Boolean) {
-        compose.waitUntil(20_000) {
-            compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        try {
+            compose.waitUntil(20_000) {
+                compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (error: ComposeTimeoutException) {
+            val model = ViewModelProvider(compose.activity)[CampaignViewModel::class.java]
+            val stacks = Thread.getAllStackTraces().filterKeys { it.name.contains("Dispatcher") || it.name.contains("ain") }
+                .map { (t, s) -> t.name + " " + t.state + "\n" + s.take(14).joinToString("\n") }.joinToString("\n\n")
+            throw AssertionError("busy=${model.busy} notice=${model.notice} slots=${model.slots.size} state=${compose.activity.lifecycle.currentState}\n$stacks\n" +
+                compose.onAllNodes(isRoot()).onFirst().printToString(4), error)
         }
         tag("new_campaign").performScrollTo().performClick()
         if (template) {
