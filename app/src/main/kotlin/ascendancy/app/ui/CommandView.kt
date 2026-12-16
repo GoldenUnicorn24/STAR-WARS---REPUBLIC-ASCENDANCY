@@ -293,7 +293,7 @@ internal fun Manage(world: WorldState, wide: Boolean, open: (Detail) -> Unit) {
                 item {
                     ViewHeading(if (military) "Kommando" else "Dienst", if (military) "Flotten, Fertigung und Dienstkonto" else "Dein Posten, offene Stellen und öffentliche Register")
                 }
-                if (!military) item { NoCommand() }
+                if (!military) item { Caption("Du hast keine Befehlsgewalt. Flotten, Truppen und Werften kannst du in den Registern einsehen.") }
                 item { Offices(world, duties, open) }
                 if (military || world.membershipsByPerson[world.playerId].orEmpty().any { it.organizationId == JointCommand.jediOrder })
                     item { Areas(world, open) { manageTab = it } }
@@ -325,6 +325,7 @@ internal fun Manage(world: WorldState, wide: Boolean, open: (Detail) -> Unit) {
                         }
                     }
                 }
+                if (!military) item { Vacancies(world, open) }
                 if (military) item { BalanceStrip(world.account.balance, showDailyAllocation = true) { open(Detail(DetailKind.LEDGER)) } }
                 val fleets = world.fleets.filter { world.canCommand(world.playerId, it) }
                 if (fleets.isNotEmpty()) {
@@ -363,6 +364,21 @@ private fun Offices(world: WorldState, duties: List<Responsibility>, open: (Deta
             leading = org?.let { { OrganizationEmblem(it, world, size = 40) } }, icon = Glyphs.Badge,
             onClick = { open(Detail(DetailKind.POSITION, duty.post.id)) }, trailing = { RowArrow() })
         RepublicHairline()
+    }
+}
+
+/** Posts that are free in the organizations the player already belongs to. */
+@Composable
+private fun Vacancies(world: WorldState, open: (Detail) -> Unit) {
+    val own = world.membershipsByPerson[world.playerId].orEmpty().map { it.organizationId }.toSet()
+    val free = world.positions.filter { it.organizationId in own && it.id !in world.appointmentsByPosition }
+    Column {
+        RepublicSectionHeader("Offene Stellen bei dir")
+        if (free.isEmpty()) Caption("In deiner Organisation ist derzeit keine Stelle frei.")
+        free.take(4).forEach { post ->
+            FileLink(post.name, listOfNotNull(world.organizationsById[post.organizationId]?.name, post.requiredRankId?.let { world.ranksById[it]?.name }?.let { "ab $it" }).joinToString(" · "), Glyphs.Badge) {
+                open(Detail(DetailKind.POSITION, post.id)) }
+        }
     }
 }
 

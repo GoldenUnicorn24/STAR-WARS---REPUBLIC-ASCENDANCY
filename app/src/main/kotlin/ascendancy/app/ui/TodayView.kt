@@ -74,7 +74,7 @@ private fun MatterPanel(leads: Boolean, place: EntityId?, eyebrow: String, title
         if (art != null) {
             Artwork(art, Modifier.matchParentSize(), alignment = Alignment.TopEnd)
             Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                0f to Republic.Oled.copy(alpha = 0.12f), 0.3f to Republic.Oled.copy(alpha = 0.78f), 0.62f to Republic.Base)))
+                0f to Republic.Oled.copy(alpha = 0.10f), 0.22f to Republic.Oled.copy(alpha = 0.82f), 0.5f to Republic.Base)))
         }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = if (art != null) 64.dp else 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -308,7 +308,6 @@ private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: Campai
                 Caption((if (job.required) "Dienstbefehl" else "Freiwillig") + " · " + (if (job.steps.isEmpty()) "120 h ab Annahme" else "Frist nach Reiseweg") +
                     " · Erfolg +${if (job.steps.isEmpty() || job.kind == DutyKind.SHIFT) 3 else 4} Ruf, Teilerfolg +1, Scheitern −2")
                 LeadAction(leads, "Annehmen", { act(DutyAction.ACCEPT) }, full.testTag("duty_accept"), enabled = !model.busy)
-                TextButton({ act(DutyAction.DECLINE) }, enabled = !model.busy) { Text(if (job.required) "Verweigern · −2 Ruf, 24 h Pause" else "Ablehnen · 24 h Pause") }
             }
             DutyPhase.ASSIGNED -> {
                 Caption("Noch ${(job.deadline ?: world.hour) - world.hour} h · ${if (job.fleet != null) "zzgl. Flugzeit" else "inkl. Auswertung"}")
@@ -331,16 +330,23 @@ private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: Campai
             }
             else -> LeadAction(leads, "Bericht abgeben", { act(DutyAction.FILE) }, full.testTag("duty_file"), enabled = !model.busy)
         }
-        if (!job.phase.terminal && job.phase != DutyPhase.OFFER)
-            TextButton({ act(DutyAction.ABORT) }, enabled = !model.busy) { Text(if (job.required) "Abbrechen · −2 Ruf" else "Abbrechen · −1 Ruf") }
-        TextButton({ open(Detail(DetailKind.PERSON, job.issuer)) }) { Text("Kontakt · ${world.peopleById[job.issuer]?.name.orEmpty()}") }
-        ServiceRecord(world, model, job)
+        ServiceRecord(world, model, job) {
+            if (job.phase == DutyPhase.OFFER) QuietAction(if (job.required) "Verweigern · −2 Ruf, 24 h Pause" else "Ablehnen · 24 h Pause", !model.busy) { act(DutyAction.DECLINE) }
+            else if (!job.phase.terminal) QuietAction(if (job.required) "Abbrechen · −2 Ruf" else "Abbrechen · −1 Ruf", !model.busy) { act(DutyAction.ABORT) }
+            QuietAction("Kontakt · ${world.peopleById[job.issuer]?.name.orEmpty()}") { open(Detail(DetailKind.PERSON, job.issuer)) }
+        }
     }
 }
 
-/** Progress of the service. A promotion that can be requested now is always visible, conditions on request. */
+/** Side actions share lines instead of filling the page, aligned with the text above and still 48 dp high. */
 @Composable
-private fun ServiceRecord(world: WorldState, model: CampaignViewModel, job: Duty? = null) {
+private fun QuietAction(label: String, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    TextButton(onClick, modifier.heightIn(min = 48.dp), enabled, contentPadding = PaddingValues(end = 18.dp)) { Text(label) }
+
+/** Progress of the service. A promotion that can be requested now is always visible, conditions on request. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ServiceRecord(world: WorldState, model: CampaignViewModel, job: Duty? = null, side: @Composable () -> Unit = {}) {
     val service = world.service
     val reviews = remember(world) { ServiceReview.all(world) }
     reviews.filter { it.reason == null }.forEach { review ->
@@ -348,7 +354,10 @@ private fun ServiceRecord(world: WorldState, model: CampaignViewModel, job: Duty
             Modifier.fillMaxWidth(), Glyphs.TrendingUp, !model.busy)
     }
     var shown by rememberSaveable { mutableStateOf(false) }
-    TextButton({ shown = !shown }, Modifier.testTag("service_record")) { Text(if (shown) "Dienstjournal schließen" else "Dienstjournal · ${service.successes} Erfolge") }
+    FlowRow {
+        side()
+        QuietAction(if (shown) "Dienstjournal schließen" else "Dienstjournal · ${service.successes} Erfolge", modifier = Modifier.testTag("service_record")) { shown = !shown }
+    }
     if (!shown) return
     Caption(when {
         job?.kind == DutyKind.SHIFT -> "Persönlicher Dienst ohne Aufstiegszwang"

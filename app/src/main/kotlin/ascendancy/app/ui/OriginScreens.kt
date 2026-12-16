@@ -323,22 +323,8 @@ private fun IdentityPage(model: CampaignViewModel, draft: OriginDraft, onUpdate:
         singleLine = true,
         modifier = Modifier.fillMaxWidth().testTag("origins_name_input"),
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedTextField(
-            value = draft.pronouns,
-            onValueChange = { value -> onUpdate { it.copy(pronouns = value.take(24)) } },
-            label = { Text("Pronomen (optional)") },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-        )
-        OutlinedTextField(
-            value = draft.gender,
-            onValueChange = { value -> onUpdate { it.copy(gender = value.take(24)) } },
-            label = { Text("Geschlecht (optional)") },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-        )
-    }
+    OutlinedTextField(draft.pronouns, { value -> onUpdate { it.copy(pronouns = value.take(24)) } }, Modifier.fillMaxWidth(), label = { Text("Pronomen (optional)") }, singleLine = true)
+    OutlinedTextField(draft.gender, { value -> onUpdate { it.copy(gender = value.take(24)) } }, Modifier.fillMaxWidth(), label = { Text("Geschlecht (optional)") }, singleLine = true)
     val suggestion = remember(draft.template, draft.track, draft.homeworldId, draft.choices, draft.practice) { StartAge.suggested(draft) }
     val limits = remember(draft.template, draft.track) { StartAge.limits(draft) }
     val problem = remember(draft) { StartAge.problem(draft) }

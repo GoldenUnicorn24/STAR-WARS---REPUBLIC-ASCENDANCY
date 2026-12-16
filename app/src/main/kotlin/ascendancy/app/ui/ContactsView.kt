@@ -115,7 +115,7 @@ internal fun CloseContact(world: WorldState, person: Person, open: (Detail) -> U
             }
             RowArrow()
         }
-        KeyValueRow("Persönlich", kind?.let(::relationshipTypeLabel) ?: "noch nicht näher bekannt")
+        KeyValueRow("Persönlich", kind?.let(::relationshipTypeLabel) ?: if (person.id in world.unmet) "noch nicht begegnet" else "Bekanntschaft aus dem Dienst")
         if (bond != null) CompactMetricStrip(listOf(
             Triple("Vertrauen", "${bond.trust}", Republic.Paper), Triple("Zuneigung", "${bond.affection}", Republic.Paper), Triple("Respekt", "${bond.respect}", Republic.Paper)))
         RepublicHairline()

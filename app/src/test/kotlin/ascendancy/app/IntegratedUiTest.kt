@@ -386,7 +386,17 @@ class IntegratedUiTest {
         val folder = File("../docs/qa/v0.3.4.1").canonicalFile.apply { mkdirs() }
         val image = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
-            Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
+            Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { target ->
+                val canvas = Canvas(target)
+                root.draw(canvas)
+                // Sheets live in a window of their own.
+                org.robolectric.shadows.ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView?.rootView?.let { sheet ->
+                    if (sheet.width == 0 || sheet.height == 0) return@let
+                    canvas.drawColor(0x99000000.toInt())
+                    canvas.translate(0f, (root.height - sheet.height).coerceAtLeast(0).toFloat())
+                    sheet.draw(canvas)
+                }
+            }
         }
         File(folder, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
