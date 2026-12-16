@@ -16,7 +16,7 @@ import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 
-/** One real battle operated by touch on Android, including rotation to landscape and the process-safe checkpoint. */
+/** One real battle operated by touch on Android, upright, with gestures and the process-safe checkpoint. */
 @RunWith(AndroidJUnit4::class)
 class TacticalFlowTest {
     private val cleanDb = object : ExternalResource() {
@@ -48,9 +48,18 @@ class TacticalFlowTest {
         press("duty_battle")
         tag("battle_lead").performScrollTo().performClick()
         settle { vm.battle.value != null }
+        val orientation = compose.activity.resources.configuration.orientation
+        assertEquals(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, compose.activity.requestedOrientation)
+        // Pan and zoom are gestures, not commands.
+        compose.onNodeWithTag("battlefield").performTouchInput {
+            pinch(Offset(width * 0.45f, height * 0.4f), Offset(width * 0.3f, height * 0.3f), Offset(width * 0.55f, height * 0.5f), Offset(width * 0.7f, height * 0.6f))
+            swipe(Offset(width * 0.5f, height * 0.5f), Offset(width * 0.6f, height * 0.4f))
+        }
+        assertEquals(0, vm.battle.value!!.commands)
+        tag("battle_overview").performClick()
         tag("battle_all").performClick()
         tag("battle_move").performClick()
-        compose.onNodeWithTag("battlefield").performTouchInput { click(Offset(width * 0.5f, height * 0.5f)) }
+        compose.onNodeWithTag("battlefield").performTouchInput { click(Offset(width * 0.5f, height * 0.45f)) }
         compose.waitUntil(10_000) { vm.battle.value!!.commands == 1 }
         val frames = mutableListOf<Long>()
         val counter = object : android.view.Choreographer.FrameCallback {
@@ -68,6 +77,7 @@ class TacticalFlowTest {
         Log.i("RepublicOS", "BATTLE_PROFILE units=${session.units.size} ticks=${session.tick - firstTick} seconds=%.1f frames=${frames.size} fps=%.1f p95_ms=%.1f"
             .format(seconds, frames.size / seconds, gaps.getOrElse(gaps.size * 95 / 100) { 0.0 }))
         assertTrue(session.units.filter { it.commanded && !it.squadron }.any { it.x > 3_000 })
+        assertEquals("the battle does not turn the phone", orientation, compose.activity.resources.configuration.orientation)
         tag("battle_all").performClick()
         tag("battle_retreat").performClick()
         tag("battle_confirm").performClick()
@@ -75,6 +85,7 @@ class TacticalFlowTest {
         tag("battle_fast").performClick()
         compose.waitUntil(120_000) { vm.battle.value?.finished == true }
         settle()
+        // The result appears after the last effect.
         tag("battle_conclude").performClick()
         settle { vm.battle.value == null }
         val world = vm.world.value!!

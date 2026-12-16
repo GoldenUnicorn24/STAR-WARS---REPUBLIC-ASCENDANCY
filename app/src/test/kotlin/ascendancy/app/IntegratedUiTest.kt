@@ -125,29 +125,39 @@ class IntegratedUiTest {
         settle { model.battle.value != null }
         val hour = world().hour
         wait("Gefecht über Umbara")
-        capture("13b-gefecht-hochformat")
-        turn("w915dp-h412dp-land-xxhdpi")
-        wait("Gefecht über Umbara")
+        assertEquals(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, compose.activity.requestedOrientation)
+        assertTrue(compose.activity.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT)
+        val screen = compose.onNodeWithTag("tactical_screen").fetchSemanticsNode().size
+        val console = compose.onNodeWithTag("battle_expand").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("$console of ${screen.height}", console > screen.height * 0.7f)
         tag("battle_all").performClick()
         capture("14-auswahl")
         tag("battle_move").performClick()
-        compose.onNodeWithTag("battlefield").performTouchInput { click(Offset(width * 0.5f, height * 0.5f)) }
+        compose.onNodeWithTag("battlefield").performTouchInput { click(Offset(width * 0.5f, height * 0.45f)) }
         settle { model.battle.value!!.commands == 1 }
         assertTrue(model.battle.value!!.units.filter { it.commanded && !it.squadron }.all { it.order == TacticalOrderKind.MOVE })
         run(model, 6)
         capture("15-bewegung")
+        capture("15a-flug", settled = false)
         tag("battle_attack").performClick()
+        tag("battle_expand").performClick()
+        capture("15b-schiffsliste")
         tag("unit_ship.cis-shadow").performClick()
         settle { model.battle.value!!.commands == 2 }
-        run(model, 25)
+        tag("battle_expand").performClick()
+        run(model, 22)
         assertTrue(model.battle.value!!.units.any { it.shields < it.shieldsMax })
-        capture("16-gefecht")
+        // Consecutive moments of the same exchange of fire.
+        repeat(4) { step -> run(model, 0, ticks = 2); capture("16-gefecht-$step") }
+        tag("battle_focus").performClick()
+        run(model, 1)
+        capture("16-gefecht-nah")
+        tag("battle_overview").performClick()
         compose.activityRule.scenario.recreate()
         wait("Gefecht über Umbara")
         val reopened = vm
         assertEquals(hour, reopened.world.value!!.hour)
         tag("battle_leave").performClick()
-        turn("w412dp-h915dp-xxhdpi")
         // Leaving returns to the file the battle was opened from.
         tag("battle_resume").assertExists()
         compose.onNodeWithContentDescription("Zurück").performClick()
@@ -155,15 +165,19 @@ class IntegratedUiTest {
         tag("campaign_list").performScrollToNode(hasText("Angehalten", substring = true))
         click("Gefecht über Umbara")
         tag("battle_resume").performScrollTo().performClick()
+        // Turning the device is allowed and changes nothing but the view.
         turn("w915dp-h412dp-land-xxhdpi")
+        wait("Gefecht über Umbara")
+        capture("16-gefecht-querformat")
+        turn("w412dp-h915dp-xxhdpi")
+        wait("Gefecht über Umbara")
         tag("battle_fast").performClick()
         compose.waitUntil(120_000) { ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS); reopened.battle.value?.finished == true }
         settle()
-        compose.onNodeWithTag("battle_outcome").assertIsDisplayed()
+        compose.waitUntil(30_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); compose.onAllNodesWithTag("battle_outcome").fetchSemanticsNodes().isNotEmpty() }
         capture("17-ergebnis")
         tag("battle_conclude").performClick()
         settle { reopened.battle.value == null }
-        turn("w412dp-h915dp-xxhdpi")
         val after = reopened.world.value!!
         assertEquals(1, after.battleReports.size)
         assertTrue(after.battleReports.single().led)
@@ -179,8 +193,8 @@ class IntegratedUiTest {
         compose.waitForIdle()
     }
 
-    private fun run(model: CampaignViewModel, seconds: Int) {
-        val goal = (model.battle.value!!.tick + seconds * TacticalSession.TICKS_PER_SECOND)
+    private fun run(model: CampaignViewModel, seconds: Int, ticks: Int = 0) {
+        val goal = (model.battle.value!!.tick + seconds * TacticalSession.TICKS_PER_SECOND + ticks)
         tag("battle_pause").performClick()
         compose.waitUntil(60_000) {
             ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS)
@@ -248,8 +262,8 @@ class IntegratedUiTest {
         return compose.onNodeWithTag(value)
     }
 
-    private fun capture(name: String) {
-        repeat(3) { Thread.sleep(80); compose.waitForIdle() }
+    private fun capture(name: String, settled: Boolean = true) {
+        if (settled) repeat(3) { Thread.sleep(80); compose.waitForIdle() }
         if (System.getProperty("captureQa") != "true") return
         val folder = File("../docs/qa/v0.3.4").canonicalFile.apply { mkdirs() }
         val image = compose.runOnIdle {
