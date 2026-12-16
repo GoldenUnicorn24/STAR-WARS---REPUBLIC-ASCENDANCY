@@ -88,7 +88,12 @@ fun RepublicApp(model: CampaignViewModel) {
     val world by model.world.collectAsStateWithLifecycle()
     val battle by model.battle.collectAsStateWithLifecycle()
     var showBattle by rememberSaveable { mutableStateOf(true) }
-    LaunchedEffect(battle?.battleId) { if (battle != null) showBattle = true }
+    // Only a battle that has just begun opens by itself. Turning the phone must not reopen one the player left.
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(battle?.battleId) {
+        val id = battle?.battleId?.value ?: return@LaunchedEffect
+        if (id != opened) { opened = id; showBattle = true }
+    }
     var page by rememberSaveable { mutableStateOf(Page.MENU) }
     var tab by rememberSaveable { mutableStateOf(Destination.TODAY) }
     var fullMap by rememberSaveable { mutableStateOf(false) }
