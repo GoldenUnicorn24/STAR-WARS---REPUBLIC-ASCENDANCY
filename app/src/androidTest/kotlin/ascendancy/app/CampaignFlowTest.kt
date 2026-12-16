@@ -106,7 +106,10 @@ class CampaignFlowTest {
         tag("campaign_list").performScrollToIndex(0)
         waitFor("Flotten, Fertigung und Dienstkonto")
         tag("campaign_list").performScrollToNode(hasTestTag("fleet_card_fleet.first"))
-        tag("fleet_card_fleet.first").performScrollTo().performClick()
+        noticeGone()
+        tag("fleet_card_fleet.first").performScrollTo()
+        // The name, not the middle of the card, where its own order button may lie.
+        compose.onAllNodesWithText("1. Einsatzverband", useUnmergedTree = true).filter(hasAnyAncestor(hasTestTag("fleet_card_fleet.first"))).onFirst().performTouchInput { click() }
         waitFor("Verbandsakte")
         waitFor("Stationiert")
         capture("11-flotte-querformat")
@@ -160,10 +163,14 @@ class CampaignFlowTest {
         if (listNodes.isNotEmpty()) {
             compose.onNodeWithTag("campaign_list").performScrollToNode(hasText(text, substring = true))
         }
-        // A notice can lie over the row for a few seconds.
+        noticeGone()
+        tap(text)
+    }
+
+    /** A notice can lie over the last row for a few seconds. */
+    private fun noticeGone() {
         runCatching { compose.waitUntil(10_000) {
             compose.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.Dismiss)).fetchSemanticsNodes().isEmpty() } }
-        tap(text)
     }
 
     private fun tag(value: String): SemanticsNodeInteraction {

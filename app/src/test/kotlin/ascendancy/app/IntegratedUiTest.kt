@@ -222,6 +222,13 @@ class IntegratedUiTest {
         capture("20-partner-zuteilung")
         tag("posting_reasons").performScrollTo().performClick()
         capture("21-partner-gruende")
+        // To the dossier and back again, right after other touches: no tap may get lost.
+        repeat(12) {
+            tag("posting_reasons").performScrollTo().performClick()
+            tag("origins_begin").performClick()
+            tag("origins_launch_campaign").assertIsEnabled()
+            tag("origins_back").performClick()
+        }
         tag("origins_begin").performClick()
         wait("1. Landungsregiment")
         capture("22-partner-startakte")

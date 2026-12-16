@@ -38,7 +38,7 @@ class BattleGalleryTest {
         val separatists = listOf("hull.lucrehulk", "hull.providence", "hull.munificent", "hull.recusant")
         val wings = mapOf(true to listOf("craft.arc-170", "craft.v-19", "craft.v-wing", "craft.laat-i", "craft.laat-c"), false to listOf("craft.vulture", "craft.hyena"))
         fun side(attacker: Boolean, classes: List<String>): List<TacticalUnit> {
-            val fleet = EntityId(if (attacker) "fleet.first" else "fleet.cis-raiders")
+            val fleet = EntityId(if (attacker) "fleet.first" else "fleet.cis-umbara")
             val facing = if (attacker) 1 else -1
             val ships = classes.mapIndexed { i, kind ->
                 TacticalUnit(EntityId("ship.$kind"), fleet, EntityId(kind), kind.substringAfter('.'), attacker, attacker, null,
