@@ -160,6 +160,9 @@ class CampaignFlowTest {
         if (listNodes.isNotEmpty()) {
             compose.onNodeWithTag("campaign_list").performScrollToNode(hasText(text, substring = true))
         }
+        // A notice can lie over the row for a few seconds.
+        runCatching { compose.waitUntil(10_000) {
+            compose.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.Dismiss)).fetchSemanticsNodes().isEmpty() } }
         tap(text)
     }
 

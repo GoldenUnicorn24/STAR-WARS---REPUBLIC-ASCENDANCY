@@ -376,7 +376,12 @@ class IntegratedUiTest {
     }
 
     private fun tag(value: String): SemanticsNodeInteraction {
-        compose.waitUntil(20_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); compose.onAllNodesWithTag(value).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            compose.waitUntil(20_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); compose.onAllNodesWithTag(value).fetchSemanticsNodes().isNotEmpty() }
+        } catch (error: ComposeTimeoutException) {
+            val seen = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes().flatMap { it.config[SemanticsProperties.Text] }.joinToString(" | ")
+            throw AssertionError("Missing '$value', draft step ${vm.originDraft?.stepIndex} page ${vm.originDraft?.page} notice ${vm.notice}. On screen: ${seen.take(900)}", error)
+        }
         return compose.onNodeWithTag(value)
     }
 

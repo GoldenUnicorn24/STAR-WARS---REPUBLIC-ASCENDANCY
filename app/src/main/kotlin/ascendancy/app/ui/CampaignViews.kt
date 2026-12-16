@@ -543,7 +543,8 @@ internal fun CampaignList(
 ) {
     LazyColumn(
         modifier.fillMaxSize().testTag("campaign_list"),
-        contentPadding = PaddingValues(start = Republic.Inset, end = Republic.Inset, top = 16.dp, bottom = 24.dp),
+        // Room below, so that the last row can be moved clear of a notice.
+        contentPadding = PaddingValues(start = Republic.Inset, end = Republic.Inset, top = 16.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         content = content,
     )
