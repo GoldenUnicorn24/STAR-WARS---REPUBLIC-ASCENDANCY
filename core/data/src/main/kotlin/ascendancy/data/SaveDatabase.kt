@@ -49,6 +49,7 @@ internal class SaveDatabase(context: Context, name: String = "campaign.db") :
         kind: SaveKind,
         previous: StoredSave? = null,
         previousName: String = "Sicherung vor Formatmigration",
+        clearPreference: String? = null,
     ): SaveSlot {
         val bytes = SaveCodec.encode(world)
         return writableDatabase.transaction {
@@ -61,6 +62,7 @@ internal class SaveDatabase(context: Context, name: String = "campaign.db") :
                 }
             }
             val saved = insert(name, kind, world.hour, bytes)
+            if (clearPreference != null) delete("preferences", "name = ?", arrayOf(clearPreference))
             if (kind == SaveKind.AUTO) pruneAutosaves()
             saved
         }

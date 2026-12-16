@@ -97,13 +97,13 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
     @OptIn(ExperimentalLayoutApi::class)
     val briefingHero: @Composable () -> Unit = {
         val heroArt = when {
-            phase == CorridorStatus.DISRUPTED && hasArtwork(AssetId("system.vulpter")) -> AssetId("system.vulpter")
+            !isStaffOfficer && phase == CorridorStatus.DISRUPTED && hasArtwork(AssetId("system.vulpter")) -> AssetId("system.vulpter")
             isStaffOfficer && hasArtwork(AssetId("system.coruscant")) -> AssetId("system.coruscant")
             hasArtwork(AssetId("system.kuat")) -> AssetId("system.kuat")
             else -> ArtCatalog.Opening
         }
         val statusColor = when {
-            phase == CorridorStatus.DISRUPTED -> Republic.Amber
+            !isStaffOfficer && phase == CorridorStatus.DISRUPTED -> Republic.Amber
             isStaffOfficer -> Republic.Blue
             phase == CorridorStatus.SECURED -> Republic.Mint
             else -> Republic.Blue
@@ -120,7 +120,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
             ) {
                 Text(
                     when {
-                        phase == CorridorStatus.DISRUPTED -> "Krise · Vulpter"
+                        !isStaffOfficer && phase == CorridorStatus.DISRUPTED -> "Krise · Vulpter"
                         isStaffOfficer -> player.originTrack?.let { "Laufbahn · $it" } ?: "Persönliche Laufbahn"
                         isHighCommand -> "Sektorlage · Oberkommando"
                         else -> "Korridor Vulpter"
@@ -129,7 +129,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                 )
                 Text(
                     when {
-                        phase == CorridorStatus.DISRUPTED -> "Versorgung unterbrochen"
+                        !isStaffOfficer && phase == CorridorStatus.DISRUPTED -> "Versorgung unterbrochen"
                         isStaffOfficer -> player.duty.ifBlank { "Dienstposten & Aufstieg" }
                         phase == CorridorStatus.SECURED -> "Korridor gesichert"
                         isHighCommand -> "Bereit für den Einsatz"
@@ -140,7 +140,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                 )
                 Caption(
                     when {
-                        phase == CorridorStatus.DISRUPTED -> "Separatistische Störsignale blockieren Vulpter. Ein Verband vor Ort sichert den Transit."
+                        !isStaffOfficer && phase == CorridorStatus.DISRUPTED -> "Separatistische Störsignale blockieren Vulpter. Ein Verband vor Ort sichert den Transit."
                         isStaffOfficer && player.originTrack == OriginTrack.JEDI.label ->
                             "Trainiere Disziplin und Diplomatie, pflege die Verbindung zu deiner Mentorin und erfülle die Voraussetzungen für den Ritterrang."
                         isStaffOfficer && player.isClone ->
@@ -183,7 +183,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, o
                             onClick = { open(showFleet?.let { Detail(DetailKind.FLEET, it.id) } ?: destination) },
                             icon = Icons.AutoMirrored.Outlined.ArrowForward,
                         )
-                        if (phase == CorridorStatus.DISRUPTED && flagshipFleet != null && flagshipFleet.voyage == null) {
+                        if (!isStaffOfficer && phase == CorridorStatus.DISRUPTED && flagshipFleet != null && flagshipFleet.voyage == null) {
                             SecondaryAction(
                                 label = "Kurs setzen",
                                 onClick = { open(Detail(DetailKind.COURSE, flagshipFleet.id, target = operation.systemId)) },
@@ -1445,7 +1445,7 @@ private fun DutyPanel(world: WorldState, model: CampaignViewModel, open: (Detail
             }
             DutyPhase.WORK, DutyPhase.WAIT -> {
                 val left = ((job.ready ?: world.hour) - world.hour).coerceIn(1,100).toInt()
-                PrimaryAction("Vorspulen · bis zu $left h", { model.nextDuty(left) }, modifier.testTag("duty_time"))
+                key(world.hour) { PrimaryAction("Vorspulen · bis zu $left h", { model.nextDuty(left) }, modifier.testTag("duty_time")) }
             }
             else -> PrimaryAction("Bericht abgeben", { act(DutyAction.FILE) }, modifier.testTag("duty_file"))
         }
@@ -1457,6 +1457,12 @@ private fun DutyPanel(world: WorldState, model: CampaignViewModel, open: (Detail
             else -> "Fachprüfung · ${service.passed.size}/3 verschiedene Aufgaben erfolgreich"
         })
         Caption("${service.successes} Erfolge · ${service.last}")
+        ascendancy.simulation.ServiceReview.next(world)?.let { review ->
+            Caption("${review.rank.name} · ${review.position.name}")
+            if (review.reason == null) SecondaryAction("Beförderung beantragen", {
+                model.submit { id, actor -> SocietyOrder.Review(id, actor, review.position.id) }
+            }, modifier) else Caption(review.reason.orEmpty())
+        }
         TextButton({ open(Detail(DetailKind.PERSON, job.issuer)) }) {
             Text("Kontakt · ${world.peopleById[job.issuer]?.name}")
         }

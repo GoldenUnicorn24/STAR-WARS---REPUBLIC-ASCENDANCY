@@ -47,6 +47,27 @@ class ServiceTest {
         }
     }
 
+    @Test fun promotion() {
+        var w = start(LifePath.PADAWAN)
+        val original = w.appointmentsByPerson.getValue(w.playerId).single()
+        val cmd = SocietyOrder.Review(EntityId("cmd.review"), w.playerId, EntityId("position.jedi-knight"))
+        assertTrue(Simulation.dispatch(w, cmd) is OrderResult.Refused)
+        repeat(24) {
+            w = act(act(w, DutyAction.ACCEPT), DutyAction.CAREFUL)
+            w = act(Simulation.advance(w, 100, false).world, DutyAction.FILE)
+            if (ServiceReview.next(w)?.reason == null) {
+                val result = (Simulation.dispatch(w, cmd) as OrderResult.Applied).world
+                SaveCodec.validate(result)
+                assertFalse(original in result.appointments)
+                assertEquals(cmd.position, result.appointmentsByPerson.getValue(w.playerId).single().positionId)
+                assertTrue(result.hasMandate(w.playerId, EntityId("org.jedi"), Permission.RECOMMEND))
+                println("Ritterprüfung bei ${result.hour} h")
+                return
+            }
+        }
+        fail(ServiceReview.next(w).toString())
+    }
+
     @Test fun controlAndDeadline() {
         val w = act(start(LifePath.WATCH), DutyAction.ACCEPT)
         val d = w.service.active!!

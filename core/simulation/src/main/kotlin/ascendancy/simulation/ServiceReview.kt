@@ -1,0 +1,56 @@
+package ascendancy.simulation
+
+import ascendancy.model.*
+
+/** A single transaction through the ordinary recommendation, application and transfer checks. */
+object ServiceReview {
+    data class Review(val position: Position, val rank: Rank, val supervisor: EntityId?, val source: Appointment,
+        val reason: String?)
+
+    fun next(w: WorldState): Review? {
+        val source = w.appointmentsByPerson[w.playerId].orEmpty().firstOrNull { it.active(w.hour) } ?: return null
+        val org = w.positionsById[source.positionId]?.organizationId ?: return null
+        val membership = CareerRules.membership(w, w.playerId, org) ?: return null
+        val held = w.ranksById[membership.rankId] ?: return null
+        val next = w.ranks.find { it.track == held.track && it.level == held.level + 1 } ?: return null
+        val post = w.positions.filter { it.organizationId == org && it.kind != PositionKind.LEAD && it.requiredRankId == next.id }
+            .minByOrNull { if (it.id in w.appointmentsByPosition) 1 else 0 } ?: return null
+        val boss = w.people.firstOrNull { it.id != w.playerId && it.factionId == w.player.factionId &&
+            w.hasAuthority(it.id, org, Permission.APPOINT) && w.hasAuthority(it.id, org, Permission.RECOMMEND) }?.id
+        val trust = w.relationships.firstOrNull { it.to == w.playerId && it.id.value == "rel.origin.mentor-player" }?.trust
+        val reason = when {
+            post.id in w.appointmentsByPosition -> "Stelle besetzt"
+            boss == null -> "Keine Ernennungsbefugnis verfügbar"
+            !w.service.instructor -> "Ausbilderqualifikation fehlt"
+            w.hour - membership.joinedHour < next.serviceHours -> "Dienstzeit: ${w.hour - membership.joinedHour}/${next.serviceHours} h"
+            membership.assessment < next.assessment -> "Beurteilung: ${membership.assessment}/${next.assessment}"
+            w.player.condition.experience < next.experience -> "Erfahrung: ${w.player.condition.experience}/${next.experience}"
+            w.player.condition.reputation < 15 -> "Mindestens 15 Ruf nötig"
+            trust != null && trust < 25 -> "Vertrauen unter 25"
+            w.service.active != null -> "Erst Bericht abgeben"
+            else -> null
+        }
+        return Review(post, next, boss, source, reason)
+    }
+
+    internal fun apply(w: WorldState, command: SocietyOrder.Review): OrderResult {
+        val denied = OrderResult.Refused(Rejection.QUALIFICATIONS)
+        val review = next(w) ?: return denied
+        val post = review.position
+        val boss = review.supervisor ?: return denied
+        if (review.reason != null || command.actor != w.playerId || command.position != post.id) return denied
+        var state = w
+        fun execute(order: SocietyOrder): Boolean {
+            val result = SocietyChange(state, order).apply() as? OrderResult.Applied ?: return false
+            state = result.world
+            return true
+        }
+        if (review.rank.recommendations > 0 && w.recommendations.none {
+                it.positionId == post.id && it.candidateId == w.playerId && it.authorId == boss
+            } && !execute(SocietyOrder.Recommend(command.id, boss, w.playerId, post.id))) return denied
+        if (w.applications.none { it.personId == w.playerId && it.positionId == post.id } &&
+            !execute(SocietyOrder.Apply(command.id, w.playerId, post.id))) return denied
+        if (!execute(SocietyOrder.Appoint(command.id, boss, w.playerId, post.id, transferFrom = review.source.id))) return denied
+        return OrderResult.Applied(state.copy(people = state.people.map { if (it.id == w.playerId) it.copy(duty = post.name) else it }))
+    }
+}

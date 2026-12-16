@@ -20,6 +20,7 @@ internal object SocietyScenario {
         Permission.RECOMMEND, Permission.GRANT_MANDATE,
     ))
     private val sectorRole = Role(EntityId("role.sector-command"), "Sektorkommando", Permission.entries.toSet())
+    private val adviserRole = Role(EntityId("role.adviser"), "Fachaufsicht", setOf(Permission.RECOMMEND))
     private val staffRole = Role(EntityId("role.staff"), "Stabsdienst", emptySet())
     private val directorRole = Role(EntityId("role.director"), "Leitung", setOf(
         Permission.APPOINT, Permission.RECOMMEND, Permission.ADMIT_MEMBER,
@@ -72,9 +73,15 @@ internal object SocietyScenario {
         Posting("gar-officer", "Zugführer · 1. Republikanische Einsatzlegion", army, staffRole, PositionKind.STAFF, null, ranks[4]),
         Posting("jedi-master", "Ausbildungsleitung · Jedi-Orden", org("jedi"), directorRole, PositionKind.LEAD, "jedi-mentor", ranks[12]),
         Posting("jedi-padawan", "Padawan · Jedi-Orden", org("jedi"), staffRole, PositionKind.STAFF, null, ranks[10]),
-        Posting("jedi-knight", "Jedi-Ritter · Ordensdienst", org("jedi"), staffRole, PositionKind.DEPUTY, null, ranks[11]),
+        Posting("jedi-knight", "Jedi-Ritter · Ordensdienst", org("jedi"), adviserRole, PositionKind.DEPUTY, null, ranks[11]),
         Posting("cis-officer", "Stabsoffizier · Separatistische Sektorflotte", org("cis-fleet"), staffRole, PositionKind.STAFF, null, ranks[0]),
         Posting("trade-officer", "Korridorreferent · Korridoraufsicht Vulpter", org("trade"), staffRole, PositionKind.STAFF, null, ranks[5]),
+        Posting("gar-captain", "Kompanieführung", army, adviserRole, PositionKind.DEPUTY, null, ranks[7]),
+        Posting("militia-captain", "Einsatzleitung Heimatschutz", org("militia"), adviserRole, PositionKind.DEPUTY, null, ranks[7]),
+        Posting("cis-watch", "Wachleitung der Vorhut", org("cis-fleet"), adviserRole, PositionKind.DEPUTY, null, ranks[1]),
+        Posting("trade-lead", "Korridorleitung", org("trade"), directorRole, PositionKind.LEAD, "bex", ranks[13]),
+        Posting("trade-envoy", "Transitgesandtschaft", org("trade"), adviserRole, PositionKind.DEPUTY, null, ranks[13]),
+        Posting("kdy-lead", "Abnahmeleitung", org("kdy"), adviserRole, PositionKind.DEPUTY, null, ranks[14]),
         Posting("kdy-specialist", "Werftkoordinator · Kuat Drive Yards", org("kdy"), staffRole, PositionKind.STAFF, null, ranks[6]),
     )
     private val startKeys = mapOf(
@@ -337,6 +344,17 @@ internal object SocietyScenario {
         val relationships = buildList {
             addAll(world.relationships)
             val mentorId = originOutcome?.mentorId
+            if (fresh && originOutcome != null) {
+                memberships.filter { it.organizationId == primary.organization &&
+                    it.personId != world.playerId && it.personId != mentorId &&
+                    people.first { p -> p.id == it.personId }.factionId == originOutcome.factionId
+                }.take(2).forEachIndexed { index, member ->
+                    val contact = member.personId
+                    add(Relationship(EntityId("rel.origin.contact-$index"), world.playerId, contact,
+                        trust = if (index == 0) 24 else 12, sympathy = 20, respect = 22,
+                        types = setOf(if (index == 0) RelationshipType.FRIEND else RelationshipType.COLLEAGUE)))
+                }
+            }
             if (fresh && originOutcome != null && mentorId != null && people.any { it.id == mentorId }) {
                 add(
                     Relationship(
@@ -408,7 +426,7 @@ internal object SocietyScenario {
             contentVersion = OpeningScenario.CONTENT_VERSION, rules = rules, organizations = organizations,
             service = ServiceRecord(story = originOutcome?.story, promise = originOutcome?.flags?.find { it.startsWith("promise.") }),
             memberships = memberships, positions = postings.map(Posting::position), appointments = appointments,
-            roles = listOf(fleetRole, sectorRole, staffRole, directorRole), ranks = ranks, people = people,
+            roles = listOf(fleetRole, sectorRole, staffRole, directorRole, adviserRole), ranks = ranks, people = people,
             relationships = relationships,
             accounts = accounts,
             account = primaryAccount,

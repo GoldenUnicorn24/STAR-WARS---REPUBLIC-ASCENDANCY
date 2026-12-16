@@ -165,34 +165,29 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
 
     fun dismissNotice() { notice = null }
 
+    private var draftWrite: Job? = null
+
     fun saveOriginDraft(draft: ascendancy.model.OriginDraft) {
         originDraft = draft
         draftPortrait = draft.portrait
-        viewModelScope.launch {
+        val previous = draftWrite
+        draftWrite = viewModelScope.launch {
+            previous?.join()
+            if (originDraft !== draft) return@launch
             try {
                 repository.saveOriginDraft(draft)
             } catch (error: Exception) {
-                Log.w(TAG, "Prolog-Entwurf konnte nicht gespeichert werden", error)
-            }
-        }
-    }
-
-    fun clearOriginDraft() {
-        originDraft = null
-        viewModelScope.launch {
-            try {
-                repository.clearOriginDraft()
-            } catch (error: Exception) {
-                Log.w(TAG, "Prolog-Entwurf konnte nicht gelöscht werden", error)
+                showError(error, "Entwurf konnte nicht gespeichert werden.")
             }
         }
     }
 
     fun start(draft: CommanderDraft, done: () -> Unit) = perform("Kampagne konnte nicht erstellt werden.") {
+        draftWrite?.join()
         repository.start(draft)
         if (draft.originOutcome != null) {
             originDraft = null
-            repository.clearOriginDraft()
+            draftWrite = null
         }
         speed = 0
         draftPortrait = null

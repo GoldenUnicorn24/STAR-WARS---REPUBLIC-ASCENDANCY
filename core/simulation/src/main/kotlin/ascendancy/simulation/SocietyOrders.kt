@@ -3,6 +3,7 @@ package ascendancy.simulation
 import ascendancy.model.*
 
 sealed interface SocietyOrder : Order {
+    data class Review(override val id: EntityId, override val actor: EntityId, val position: EntityId) : SocietyOrder
     data class Service(override val id: EntityId, override val actor: EntityId, val serial: Long, val action: DutyAction) : SocietyOrder
     data class Train(override val id: EntityId, override val actor: EntityId, val skill: Skill) : SocietyOrder
     data class Apply(override val id: EntityId, override val actor: EntityId, val position: EntityId) : SocietyOrder
@@ -83,6 +84,7 @@ internal class SocietyChange(private val initial: WorldState, private val order:
     fun apply(): OrderResult {
         val actor = actor ?: return OrderResult.Refused(Rejection.INVALID)
         val rejection = when (order) {
+            is SocietyOrder.Review -> return ServiceReview.apply(world, order)
             is SocietyOrder.Service -> return DutyDesk.execute(world, order)
             is SocietyOrder.Train -> train(actor, order.skill)
             is SocietyOrder.Apply -> applyFor(actor, order.position)

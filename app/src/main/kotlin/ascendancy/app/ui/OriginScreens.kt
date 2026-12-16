@@ -50,7 +50,7 @@ internal fun OriginsPrologueScreen(
     var replacement by remember { mutableStateOf<OriginDraft?>(null) }
     fun updateDraft(transform: (OriginDraft) -> OriginDraft) {
         val next = transform(draft)
-        if (draft.choices.isNotEmpty() && next.choices.isEmpty()) replacement = next
+        if (next.choices.size < draft.choices.size) replacement = next
         else model.saveOriginDraft(next)
     }
     replacement?.let { next ->
@@ -192,7 +192,7 @@ internal fun OriginsPrologueScreen(
                         selectedChoiceId = selectedChoiceId,
                         onSelect = { choiceId ->
                             updateDraft {
-                                it.copy(choices = it.choices.filterKeys { id -> scenes.take(draft.stepIndex).any { s -> s.id == id } } + (currentScene.id to choiceId))
+                                if (it.choices[currentScene.id] == choiceId) it else it.copy(choices = it.choices.filterKeys { id -> scenes.take(draft.stepIndex).any { s -> s.id == id } } + (currentScene.id to choiceId))
                             }
                         },
                     )
@@ -556,6 +556,10 @@ private fun OriginsSummaryStep(
         KeyValueRow("Rang", preview.ranksById.getValue(outcome.rankId).name)
         ascendancy.simulation.DutyDesk.current(preview)?.let { KeyValueRow("Erster Auftrag", it.title) }
         KeyValueRow("Mentor", preview.peopleById[outcome.mentorId]?.name ?: "–")
+        preview.relationships.filter { it.from == preview.playerId && it.to != outcome.mentorId }.forEach {
+            KeyValueRow(if (RelationshipType.FRIEND in it.types) "Freundschaft" else "Dienstkontakt",
+                preview.peopleById.getValue(it.to).name)
+        }
         KeyValueRow("Vertrauen / Respekt", "${outcome.mentorTrust} / ${outcome.mentorRespect}")
         KeyValueRow("Laufbahn", outcome.track.label)
         KeyValueRow("Alter", ageText)

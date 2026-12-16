@@ -76,7 +76,8 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
         SaveCodec.validate(world)
         flushDirty()
         val previous = database.slots(SaveKind.AUTO).firstOrNull { !it.damaged }?.let { database.read(it.id) }
-        database.write(world, "Autospeicher", SaveKind.AUTO, previous, "Sicherung vor Kampagnenwechsel")
+        database.write(world, "Autospeicher", SaveKind.AUTO, previous, "Sicherung vor Kampagnenwechsel",
+            clearPreference = ORIGIN_DRAFT_KEY.takeIf { draft.originOutcome != null })
         publishSaved(world)
     }
 
@@ -151,8 +152,17 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
         val raw = database.preference(ORIGIN_DRAFT_KEY) ?: return@serial null
         if (raw.isBlank()) return@serial null
         try {
-            originJson.decodeFromString(ascendancy.model.OriginDraft.serializer(), raw)
+            originJson.decodeFromString(ascendancy.model.OriginDraft.serializer(), raw).let { draft ->
+                require(draft.catalog in 1..2)
+                val preset = draft.template
+                if (preset != null) require(ascendancy.model.LifePath.entries.any { it.key == preset })
+                val scenes = if (preset == null) ascendancy.model.OriginsEngine.scenesFor(draft) else emptyList()
+                val missing = scenes.indexOfFirst { scene -> scene.choices.none { it.id == draft.choices[scene.id] } }
+                val limit = if (missing == -1) scenes.size + 1 else missing + 1
+                draft.copy(stepIndex = draft.stepIndex.coerceIn(0, limit))
+            }
         } catch (_: Exception) {
+            database.putPreference("origin_draft_recovery", raw)
             null
         }
     }

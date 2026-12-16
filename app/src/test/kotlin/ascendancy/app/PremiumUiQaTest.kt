@@ -145,7 +145,7 @@ class PremiumUiQaTest {
         waitForArtLoaded()
         capture("01-hauptmenue")
 
-        // 5-Step Guided New Campaign Wizard
+        // Shared template entry
         tag("new_campaign").performScrollTo().performClick()
         waitFor("Vordefinierte Geschichte")
         tag("templates").performScrollTo().performClick()
@@ -681,12 +681,12 @@ class PremiumUiQaTest {
     @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
     fun v032OriginsDemographicsAndRefinementQa() {
         waitForTag("new_campaign")
-        tag("start_origins").assertDoesNotExist()
+        compose.onNodeWithTag("start_origins").assertDoesNotExist()
         compose.onAllNodesWithTag("new_campaign").assertCountEquals(1)
         waitForArtLoaded()
         captureV032("v032-01-hauptmenue")
 
-        // 1. Play full 4-chapter Origins Prologue (Jedi track) -> real playable campaign
+        // 1. Play full 7-chapter Origins Prologue (Jedi track) -> real playable campaign
         tag("new_campaign").performScrollTo().performClick()
         waitForTag("own_story")
         tag("own_story").performScrollTo().performClick()
