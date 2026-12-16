@@ -385,10 +385,7 @@ class PremiumUiQaTest {
         }
         fun clickTag(id: String) {
             waitForTag(id)
-            tag(id).performScrollTo()
-            // At the lower edge a notice can cover the button for a few seconds.
-            compose.mainClock.advanceTimeBy(5_000)
-            tag(id).performClick()
+            tag(id).performScrollTo().performClick()
             settle()
         }
         scrollListAndTap("Einsatzverband öffnen")

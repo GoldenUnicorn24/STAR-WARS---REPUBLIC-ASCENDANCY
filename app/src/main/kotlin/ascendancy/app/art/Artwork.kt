@@ -307,5 +307,8 @@ fun Artwork(
             alignment = alignment,
             contentScale = contentScale,
         )
-    } ?: fallback()
+    } ?: run {
+        // The place is taken from the start. Otherwise the page jumps when the picture arrives and a tap meets the wrong button.
+        androidx.compose.foundation.layout.Box(modifier) { fallback() }
+    }
 }
