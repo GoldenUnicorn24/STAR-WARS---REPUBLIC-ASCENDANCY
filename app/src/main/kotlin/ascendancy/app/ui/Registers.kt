@@ -120,7 +120,9 @@ private fun ShipCare(world: WorldState, ships: List<Ship>, state: RegisterState,
     care?.let { kind ->
         fun needs(ship: Ship) = when (kind) { Care.SUPPLY -> ship.systems.supply < 100; Care.REPAIR -> ship.damage > 0; Care.CREW -> ship.missingCrew > 0 }
         val single = chosen.associateWith { ship -> if (!needs(ship)) null else BulkRules.preview(world, BulkOrder.Maintenance(EntityId("cmd.preview"), world.playerId, setOf(ship.id), kind)) }
-        val fine = single.filterValues { it is Quote.Available }.keys
+        val able = single.filterValues { it is Quote.Available }.keys
+        val fine = remember(world, chosen.map { it.id }, kind) { BulkRules.fitting(world, able, kind) }
+        val later = able.filter { ship -> fine.none { it.id == ship.id } }
         val order = BulkOrder.Maintenance(EntityId("cmd.preview"), world.playerId, fine.map { it.id }.toSet(), kind)
         val quote = if (fine.isEmpty()) Quote.Blocked(Rejection.INVALID) else BulkRules.preview(world, order)
         val plan = (quote as? Quote.Available)?.value
@@ -134,6 +136,7 @@ private fun ShipCare(world: WorldState, ships: List<Ship>, state: RegisterState,
                     plan.finish?.let { FactLine("Alle fertig", timestamp(it)) }
                 }
             }
+            if (later.isNotEmpty()) Caption((if (kind == Care.REPAIR) "Werft oder Dienstkonto reichen gerade nicht für alle. Später an der Reihe: " else "Das Dienstkonto reicht gerade nicht für alle. Später an der Reihe: ") + later.joinToString { it.name }, color = Os.warning)
             single.filterValues { it == null }.keys.let { if (it.isNotEmpty()) Caption("Nicht nötig bei: ${it.joinToString { s -> s.name }}") }
             single.filterValues { it is Quote.Blocked }.forEach { (ship, why) -> Caption("${ship.name}: ${rejectionText((why as Quote.Blocked).reason)}", color = Os.warning) }
         }

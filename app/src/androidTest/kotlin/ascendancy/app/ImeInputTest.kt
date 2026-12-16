@@ -44,6 +44,11 @@ class ImeInputTest {
 
     @Test fun template() = typeIdentity("templates", "v1.PADAWAN")
 
+    /** A real keyboard keeps the connection it was given for a field. The tests above ask for a new one per letter, which is harder than reality. */
+    @Test fun oneConnectionPerField() { steady = true; typeIdentity("own_story") }
+
+    private var steady = false
+
     private fun typeIdentity(vararg path: String) {
         compose.waitUntil(45_000) {
             compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
@@ -74,13 +79,18 @@ class ImeInputTest {
         val before = value(label)
         field(label).performClick()
         field(label).assertIsFocused()
+        var connection: InputConnection? = null
         type(before) {
+            connection = it
             // The system keyboard marks the word under the cursor as composing. Replacing must not stop at that word.
             it.finishComposingText()
             it.setSelection(0, before.length)
             it.commitText("", 1)
         }
-        for (end in 1..text.length) type(text.take(end - 1)) { it.setComposingText(text.take(end), 1) }
+        if (steady) for (end in 1..text.length) {
+            compose.waitForIdle()
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { connection!!.setComposingText(text.take(end), 1) }
+        } else for (end in 1..text.length) type(text.take(end - 1)) { it.setComposingText(text.take(end), 1) }
         compose.waitForIdle()
         assertEquals(text, value(label))
     }

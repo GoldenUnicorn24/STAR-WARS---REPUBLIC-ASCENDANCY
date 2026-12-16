@@ -119,6 +119,19 @@ object BulkRules {
         return done
     }
 
+    /**
+     * The ships out of [wanted] that one order can really serve, the worst first. A yard has a limited queue and the account a limit,
+     * so six damaged ships must not block each other. The others are named and can follow later.
+     */
+    fun fitting(world: WorldState, wanted: Collection<Ship>, care: Care): List<Ship> {
+        fun order(ships: List<Ship>) = BulkOrder.Maintenance(EntityId("cmd.preview"), world.playerId, ships.map { it.id }.toSet(), care)
+        if (wanted.isEmpty() || preview(world, order(wanted.toList())) is Quote.Available) return wanted.toList()
+        val chosen = mutableListOf<Ship>()
+        for (ship in wanted.sortedWith(compareByDescending<Ship> { when (care) { Care.REPAIR -> it.damage; Care.SUPPLY -> 100 - it.systems.supply; Care.CREW -> it.missingCrew } }.thenBy { it.id.value }))
+            if (preview(world, order(chosen + ship)) is Quote.Available) chosen += ship
+        return chosen
+    }
+
     /** How many more of the same kind would go through right now, at most [MOST]. */
     fun most(world: WorldState, order: (Int) -> BulkOrder): Int = (1..MOST).takeWhile { preview(world, order(it)) is Quote.Available }.size
 }

@@ -92,4 +92,18 @@ class BulkOrderTest {
         val foreign = w.groundFormations.first { !w.canCommandGround(w.playerId, it) }
         assertTrue(Simulation.dispatch(w, BulkOrder.Refit(id(), w.playerId, (single + foreign).map { it.id }.toSet())) is OrderResult.Refused)
     }
+
+    /** Seven damaged ships, five places in the yard: the five worst are taken, nothing is refused. */
+    @Test fun aFullYardTakesTheWorstShipsFirst() {
+        val base = general().rich()
+        val first = base.ships.first { it.fleetId.value == "fleet.first" }
+        val w = base.copy(nextId = 100, ships = base.ships.filter { it.fleetId.value != "fleet.first" } + List(7) { first.copy(id = EntityId("ship.run.${it + 1}"), name = "RS $it", condition = 90 - it * 5) })
+        val hurt = w.ships.filter { it.fleetId.value == "fleet.first" }
+        val all = BulkOrder.Maintenance(id(), w.playerId, hurt.map { it.id }.toSet(), Care.REPAIR)
+        assertTrue(BulkRules.preview(w, all) is Quote.Blocked)
+        val fit = BulkRules.fitting(w, hurt, Care.REPAIR)
+        assertEquals(w.yardsById.getValue(EntityId("facility.kuat")).maxQueue, fit.size)
+        assertEquals(hurt.sortedBy { it.condition }.take(fit.size).map { it.id }, fit.map { it.id })
+        assertTrue(BulkRules.preview(w, all.copy(ships = fit.map { it.id }.toSet())) is Quote.Available)
+    }
 }
