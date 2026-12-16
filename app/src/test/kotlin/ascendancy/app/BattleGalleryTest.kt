@@ -8,7 +8,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import ascendancy.app.art.ArtCatalog
 import ascendancy.app.art.ProvideArt
+import ascendancy.app.battle.BattleQuality
 import ascendancy.app.battle.BattleTimeline
+import ascendancy.app.battle.BattleVfx
 import ascendancy.app.ui.BattleView
 import ascendancy.app.ui.Battlefield
 import ascendancy.app.ui.Layers
