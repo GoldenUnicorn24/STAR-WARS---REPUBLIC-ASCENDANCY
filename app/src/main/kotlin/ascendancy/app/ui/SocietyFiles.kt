@@ -158,6 +158,8 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                 }
             }
 
+            PostingSection(world, person, model)
+
             // Dedicated Partnership card if active
             if (partner != null) {
                 val pRel = world.relationshipsByPerson[person.id].orEmpty().find { it.to == partner.id }

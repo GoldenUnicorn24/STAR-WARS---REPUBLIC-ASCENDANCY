@@ -52,7 +52,7 @@ class CampaignFlowTest {
         waitFor("71 Systeme · Hyperraumkorridore")
         capture("04-galaxis")
         nav("TODAY")
-        tap("Einsatzverband öffnen")
+        tapInList("Einsatzverband öffnen")
         waitFor("Stationiert")
         capture("05-flotte")
         tap("RS Vigilanz")
@@ -135,6 +135,7 @@ class CampaignFlowTest {
     private fun nav(destination: String) {
         tag("nav_$destination").performClick()
         compose.waitForIdle()
+        if (destination == "HOLONET") { tag("contacts_HoloNet").performClick(); compose.waitForIdle() }
     }
 
     private fun tap(text: String) {

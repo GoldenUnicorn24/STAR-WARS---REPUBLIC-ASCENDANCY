@@ -254,7 +254,7 @@ fun RepublicApp(model: CampaignViewModel) {
                             ) {
                                 stateHolder.SaveableStateProvider(tab) {
                                     when (tab) {
-                                        Destination.TODAY -> Today(snapshot, wide, model, ::open)
+                                        Destination.TODAY -> Today(snapshot, wide, model, { detailStack = emptyList(); tab = it }, ::open)
                                         Destination.GALAXY -> Galaxy(
                                             snapshot, model, wide, detail?.id, ::open, fullMap,
                                             toggleFullMap = { fullMap = !fullMap },
@@ -262,7 +262,7 @@ fun RepublicApp(model: CampaignViewModel) {
                                             closeSelection = { detailStack = emptyList() },
                                         )
                                         Destination.MANAGE -> Manage(snapshot, wide, ::open)
-                                        Destination.HOLONET -> HoloNet(snapshot, model, ::open)
+                                        Destination.HOLONET -> Contacts(snapshot, model, ::open)
                                         Destination.PROFILE -> Profile(
                                             world = snapshot,
                                             model = model,

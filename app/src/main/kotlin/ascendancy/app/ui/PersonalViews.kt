@@ -23,7 +23,10 @@ internal fun PersonalCircleStep(
     draft: OriginDraft,
     onUpdate: ((OriginDraft) -> OriginDraft) -> Unit,
 ) {
-    RepublicSectionHeader("Persönliches Umfeld", "FREIWILLIG")
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text("Persönliches Umfeld", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+        Caption("Freiwillig. Du kannst diesen Schritt überspringen.")
+    }
     FilterLine(CircleMode.entries.map { it.label }, draft.circle.label) { label ->
         onUpdate { it.copy(circle = CircleMode.entries.first { mode -> mode.label == label }) }
     }
@@ -35,7 +38,9 @@ internal fun PersonalCircleStep(
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) model.loadCompanionPortrait(uri)
     }
-    RepublicPanel(Modifier.fillMaxWidth().testTag("companion_form"), color = Republic.Base) {
+    CompanionNotes(draft)
+    Column(Modifier.fillMaxWidth().testTag("companion_form"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        RepublicSectionHeader("Person")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Portrait(person.portrait, person.name.ifBlank { "?" }, 64, Republic.Mint)
             TextButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
@@ -51,14 +56,9 @@ internal fun PersonalCircleStep(
             OutlinedTextField(person.gender, { value -> edit { it.copy(gender = value.take(24)) } },
                 Modifier.weight(1f), label = { Text("Geschlecht der Person") }, singleLine = true)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${person.age} Jahre · geboren ${22 + person.age} VSY", Modifier.weight(1f), color = Republic.Paper)
-            TextButton({ edit { it.copy(age = (it.age - 1).coerceAtLeast(18)) } }, enabled = person.age > 18) { Text("Jünger") }
-            TextButton({ edit { it.copy(age = (it.age + 1).coerceAtMost(80)) } }, enabled = person.age < 80) { Text("Älter") }
-        }
-        Eyebrow("WERDEGANG")
-        FilterLine(CompanionCareer.entries.map { it.label }, person.career.label) { label ->
-            edit { it.copy(career = CompanionCareer.entries.first { c -> c.label == label }) } }
+        AgeField("Alter der Person", "companion_age", person.age.takeIf { it > 0 }, null, listOf(20, 23, 27, 35, 45), 
+            if (person.age in 18..80) null else "Die Person muss zum Kampagnenbeginn zwischen 18 und 80 Jahre alt sein.", null, "geboren ${22 + person.age} VSY") { value ->
+            edit { it.copy(age = value ?: 0) } }
         Eyebrow("HEIMATWELT")
         val worlds = remember(draft.homeworldId, draft.template) {
             val own = draft.startFile().homeworldId.value
@@ -67,23 +67,59 @@ internal fun PersonalCircleStep(
         }
         FilterLine(worlds.map { it.name }, worlds.find { it.id.value == person.homeworldId }?.name.orEmpty()) { name ->
             edit { it.copy(homeworldId = worlds.first { w -> w.name == name }.id.value) } }
-        Eyebrow("WESEN")
-        FilterLine(CompanionNature.entries.map { it.label }, person.nature.label) { label ->
-            edit { it.copy(nature = CompanionNature.entries.first { n -> n.label == label }) } }
-        Eyebrow("STÄRKE")
-        FilterLine(Skill.entries.map { it.label }, person.strength.label) { label ->
-            edit { it.copy(strength = Skill.entries.first { s -> s.label == label }) } }
-        Eyebrow("ZIEL")
-        val goals = mapOf(GoalKind.CONNECTION to "Menschen nah sein", GoalKind.ADVANCE to "Aufsteigen", GoalKind.TRAIN to "Sich verbessern")
-        FilterLine(goals.values.toList(), goals.getValue(person.goal)) { label -> edit { it.copy(goal = goals.entries.first { g -> g.value == label }.key) } }
-        Eyebrow("ERSTE BEGEGNUNG")
+
+        RepublicSectionHeader("Dienst")
+        Eyebrow("WERDEGANG")
+        FilterLine(CompanionCareer.entries.map { it.label }, person.career.label) { label ->
+            edit { it.copy(career = CompanionCareer.entries.first { c -> c.label == label }, rank = null) } }
+        Eyebrow("RANG")
+        FilterLine(person.career.grades.map { it.label }, person.grade.label) { label ->
+            edit { it.copy(rank = it.career.grades.first { g -> g.label == label }.rank) } }
+        Eyebrow("ZUTEILUNG ZU BEGINN")
+        val options = remember(draft.template, draft.track, draft.homeworldId, draft.choices, person.career, person.rank) {
+            ServicePosting.entries.map { it to Encounters.posting(draft, it) } }
+        options.filter { (posting, answer) -> answer !is Encounters.Availability.No || posting == person.posting }.forEach { (posting, answer) ->
+            val active = posting == person.posting
+            Surface(onClick = { edit { it.copy(posting = posting) } }, modifier = Modifier.fillMaxWidth().testTag("posting_${posting.name}"),
+                shape = Republic.SmallCorner, color = if (active) Republic.BlueDim else Republic.Base) {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(posting.label, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
+                        Text(if (answer is Encounters.Availability.Later) "Vorgemerkt, bis du ein Kommando hast" else posting.description,
+                            style = MaterialTheme.typography.bodySmall, color = if (answer is Encounters.Availability.Later) Republic.Amber else Republic.Muted)
+                    }
+                    if (active) Icon(Glyphs.Check, "Gewählt", Modifier.size(18.dp), tint = Republic.Blue)
+                }
+            }
+        }
+        val missing = options.filter { (_, answer) -> answer is Encounters.Availability.No }
+        if (missing.isNotEmpty()) {
+            var explain by rememberSaveable { mutableStateOf(false) }
+            TextButton({ explain = !explain }, Modifier.testTag("posting_reasons")) { Text(if (explain) "Gründe ausblenden" else "${missing.size} weitere passen nicht · Warum?") }
+            if (explain) missing.forEach { (posting, answer) -> Caption("${posting.label}: ${(answer as Encounters.Availability.No).reason}") }
+        }
+
+        RepublicSectionHeader("Wie ihr euch kennt")
         FilterLine(MeetingKind.entries.map { it.label }, person.meeting.label) { label ->
             edit { it.copy(meeting = MeetingKind.entries.first { m -> m.label == label }) } }
         Caption(person.meeting.description)
-        OutlinedTextField(person.note, { value -> edit { it.copy(note = value.take(400)) } },
-            Modifier.fillMaxWidth(), label = { Text("Notiz zur Person · lokal") })
+
+        var character by rememberSaveable { mutableStateOf(false) }
+        SecondaryAction(if (character) "Wesen und Notiz schließen" else "Wesen, Stärke, Ziel und Notiz", { character = !character }, Modifier.fillMaxWidth().testTag("companion_character"))
+        if (character) {
+            Eyebrow("WESEN")
+            FilterLine(CompanionNature.entries.map { it.label }, person.nature.label) { label ->
+                edit { it.copy(nature = CompanionNature.entries.first { n -> n.label == label }) } }
+            Eyebrow("STÄRKE")
+            FilterLine(Skill.entries.map { it.label }, person.strength.label) { label ->
+                edit { it.copy(strength = Skill.entries.first { s -> s.label == label }) } }
+            Eyebrow("ZIEL")
+            val goals = mapOf(GoalKind.CONNECTION to "Menschen nah sein", GoalKind.ADVANCE to "Aufsteigen", GoalKind.TRAIN to "Sich verbessern")
+            FilterLine(goals.values.toList(), goals.getValue(person.goal)) { label -> edit { it.copy(goal = goals.entries.first { g -> g.value == label }.key) } }
+            OutlinedTextField(person.note, { value -> edit { it.copy(note = value.take(400)) } },
+                Modifier.fillMaxWidth(), label = { Text("Notiz zur Person · lokal") })
+        }
     }
-    CompanionNotes(draft)
 }
 
 @Composable
@@ -97,47 +133,6 @@ internal fun CompanionNotes(draft: OriginDraft) {
             problems.forEach { Caption(it, color = Republic.Paper) }
         }
         hints.forEach { Caption(it) }
-    }
-}
-
-/** Things on Today that concern the person, not the service. */
-@Composable
-internal fun PersonalSection(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
-    val journey = world.journeys.find { it.personId == world.playerId }
-    if (journey != null) RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-        Eyebrow("UNTERWEGS", Republic.Mint)
-        Text("Nach ${world.system(journey.legs.last()).name}", style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-        RepublicProgressBar((world.hour - journey.departureHour).toFloat() / (journey.arrivalHour - journey.departureHour).coerceAtLeast(1))
-        val left = (journey.arrivalHour - world.hour).coerceIn(1, 100).toInt()
-        key(world.hour) { PrimaryAction("Weiterreisen · $left h", { model.nextDuty(left) }, Modifier.fillMaxWidth().testTag("journey_time"), enabled = !model.busy) }
-    }
-    EncounterDesk.open(world)?.let { encounter ->
-        RepublicPanel(Modifier.fillMaxWidth().testTag("encounter"), color = Republic.Base) {
-            Eyebrow("BEGEGNUNG · ${world.systemsById[encounter.systemId]?.name?.uppercase().orEmpty()}", Republic.Mint)
-            Text(EncounterDesk.opening(world, encounter), style = MaterialTheme.typography.bodyLarge, color = Republic.Paper)
-            MeetingAnswer.entries.forEach { answer ->
-                val act = { model.submit { id, actor -> SocietyOrder.Meet(id, actor, encounter.id, answer) } }
-                val modifier = Modifier.fillMaxWidth().testTag("meet_${answer.name}")
-                if (answer == MeetingAnswer.OPEN) PrimaryAction(answer.label, act, modifier, enabled = !model.busy)
-                else SecondaryAction(answer.label, act, modifier, enabled = !model.busy)
-            }
-        }
-    }
-    CommissionBoard.offer(world)?.let { offer ->
-        if (offer.reason != null) return@let
-        RepublicPanel(Modifier.fillMaxWidth().testTag("commission"), color = Republic.Base) {
-            Eyebrow("ANGEBOT · MILITÄRISCHES MANDAT", Republic.Amber)
-            Text(offer.post.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-            Caption("${world.peopleById[offer.issuer]?.name.orEmpty()} bietet dir den Dienst als ${offer.rank.name} an. Dein Rang im Orden bleibt bestehen. Du kannst ablehnen oder das Amt später niederlegen.")
-            PrimaryAction("Mandat annehmen", { model.submit { id, actor -> SocietyOrder.Commission(id, actor, offer.post.id, true) } },
-                Modifier.fillMaxWidth().testTag("commission_accept"), enabled = !model.busy)
-            SecondaryAction("Im Orden bleiben", { model.submit { id, actor -> SocietyOrder.Commission(id, actor, offer.post.id, false) } },
-                Modifier.fillMaxWidth(), enabled = !model.busy)
-        }
-    }
-    world.tactical?.let { session ->
-        FileLink("Gefecht über ${world.system(session.systemId).name}", "Angehalten. Die Galaxis wartet, bis du es beendest.", Glyphs.Crosshair, Republic.Red) {
-            open(Detail(DetailKind.BATTLE, session.battleId)) }
     }
 }
 
@@ -241,17 +236,16 @@ internal fun ResponsibilityPanel(world: WorldState, open: (Detail) -> Unit) {
 
 /** People the player actually knows, above the message archive. */
 @Composable
-internal fun ContactList(world: WorldState, open: (Detail) -> Unit) {
-    val bonds = remember(world.relationships, world.encounters) {
-        world.relationshipsByPerson[world.playerId].orEmpty().filter { it.to !in world.unmet }
+internal fun ContactList(world: WorldState, open: (Detail) -> Unit, except: EntityId? = null) {
+    val bonds = remember(world.relationships, world.encounters, except) {
+        world.relationshipsByPerson[world.playerId].orEmpty().filter { it.to !in world.unmet && it.to != except }
             .sortedByDescending { it.trust + it.sympathy + it.affection + if (RelationshipType.PARTNER in it.types) 200 else 0 }
     }
-    RepublicSectionHeader("Menschen", "${bonds.size} KONTAKTE")
+    RepublicSectionHeader("Bekannte", "${bonds.size} ${if (bonds.size == 1) "KONTAKT" else "KONTAKTE"}")
     if (bonds.isEmpty()) Caption("Du kennst hier noch niemanden näher.")
     bonds.take(6).forEach { bond ->
         val person = world.peopleById[bond.to] ?: return@forEach
-        val kind = bond.types.maxByOrNull { listOf(RelationshipType.ACQUAINTANCE, RelationshipType.COLLEAGUE, RelationshipType.SUPERVISOR,
-            RelationshipType.FRIEND, RelationshipType.CLOSE_FRIEND, RelationshipType.PARTNER, RelationshipType.SPOUSE).indexOf(it) }
+        val kind = bond.types.maxByOrNull(::closeness)
         RepublicRow(person.name, listOfNotNull(kind?.let(::relationshipTypeLabel),
             if (world.together(world.playerId, person.id)) "im selben System" else if (world.travelling(person.id)) "auf Reisen" else world.system(person.locationId).name,
             "Vertrauen ${bond.trust}").joinToString(" · "),
@@ -263,7 +257,7 @@ internal fun ContactList(world: WorldState, open: (Detail) -> Unit) {
 
 /** The running assignment: what is done, what is next, and the order that moves it on. */
 @Composable
-internal fun DutyChainView(world: WorldState, job: Duty, model: CampaignViewModel, open: (Detail) -> Unit, act: (DutyAction) -> Unit) {
+internal fun DutyChainView(world: WorldState, job: Duty, model: CampaignViewModel, open: (Detail) -> Unit, leads: Boolean, act: (DutyAction) -> Unit) {
     val modifier = Modifier.fillMaxWidth()
     val full = Modifier.fillMaxWidth()
     job.steps.forEachIndexed { index, step ->
@@ -285,7 +279,7 @@ internal fun DutyChainView(world: WorldState, job: Duty, model: CampaignViewMode
     val waiting = world.travelling(world.playerId) || fleet?.voyage != null || battle != null || job.ready != null ||
         job.unit?.let { world.activeGroundOpFor(it) } != null
     if (battle != null) {
-        PrimaryAction("Zum Gefecht über ${world.system(battle.systemId).name}", { open(Detail(DetailKind.BATTLE, battle.id)) }, full.testTag("duty_battle"), Glyphs.Crosshair)
+        LeadAction(leads, "Zum Gefecht über ${world.system(battle.systemId).name}", { open(Detail(DetailKind.BATTLE, battle.id)) }, full.testTag("duty_battle"), Glyphs.Crosshair)
     }
     if (!waiting) {
         val here = world.player.locationId == step.system
@@ -304,12 +298,12 @@ internal fun DutyChainView(world: WorldState, job: Duty, model: CampaignViewMode
                         else -> "Kolleginnen und Kollegen einbeziehen"
                     }
                     val text = "$label · ${DutyDesk.hours(job, choice)} h · ${outlook(DutyDesk.score(world, job, choice))}"
-                    if (choice == DutyAction.CAREFUL) PrimaryAction(text, { act(choice) }, full.testTag("duty_careful"), enabled = here)
+                    if (choice == DutyAction.CAREFUL) LeadAction(leads, text, { act(choice) }, full.testTag("duty_careful"), enabled = here)
                     else SecondaryAction(text, { act(choice) }, full, enabled = here)
                 }
             }
             StepKind.HOLD -> Caption("Der Verband hält Position. Die Zeit läuft, sobald du vorspulst.")
-            else -> PrimaryAction(when (step.kind) {
+            else -> LeadAction(leads, when (step.kind) {
                 StepKind.EMBARK -> "Truppen einschiffen"
                 StepKind.DEPLOY -> "Verband entsenden"
                 StepKind.LAND -> "Landung befehlen"

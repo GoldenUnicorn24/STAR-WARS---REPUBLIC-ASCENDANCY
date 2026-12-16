@@ -32,9 +32,8 @@ import ascendancy.model.*
 /**
  * RepublicOS 5.0 Interactive Origins Prologue ("Meine Geschichte beginnen").
  *
- * Step 0: Identity, Career Track (5 playable tracks), Homeworld & Rules
- * Steps 1..8: Chapters A (Kindheit), B (Jugend), C (Berufseinstieg), D (Dienstantritt 22 VSY)
- * Step 9: Complete Dossier & Biography Summary before deterministic campaign creation
+ * Step 0: the setup form with its pages identity, career (own story only), personal circle and rules.
+ * Following steps: the scenes of the own story. Last step: the dossier before the campaign is created.
  */
 @Composable
 internal fun OriginsPrologueScreen(
@@ -64,20 +63,29 @@ internal fun OriginsPrologueScreen(
         ConfirmReset({ replacement = null }) { model.updateOriginDraft(change); replacement = null }
     }
 
-    LaunchedEffect(draft.stepIndex) {
+    val page = draft.page.takeIf { it in draft.pages } ?: SetupPage.IDENTITY
+    val pageIndex = draft.pages.indexOf(page)
+    LaunchedEffect(draft.stepIndex, page) {
         scroll.scrollTo(0)
     }
-
-    BackHandler {
-        if (draft.stepIndex > 0) {
-            updateDraft { it.copy(stepIndex = draft.stepIndex - 1) }
-        } else {
-            onCancel()
+    val back = {
+        when {
+            draft.stepIndex > 0 -> updateDraft { it.copy(stepIndex = draft.stepIndex - 1) }
+            pageIndex > 0 -> updateDraft { it.copy(page = draft.pages[pageIndex - 1]) }
+            else -> onCancel()
         }
     }
 
+    BackHandler(onBack = back)
+
     val validName = draft.name.trim().length in 2..40 && draft.name.none(Char::isISOControl)
     val circleReady = remember(draft) { Encounters.problems(draft).isEmpty() }
+    val ageProblem = remember(draft) { StartAge.problem(draft) }
+    val blocked = when {
+        !validName -> "Gib deiner Figur einen Namen mit 2 bis 40 Zeichen."
+        ageProblem != null -> "Das Alter passt noch nicht. Den Grund findest du unter Identität."
+        else -> null
+    }
     val currentScene = if (draft.stepIndex in 1..scenes.size) scenes[draft.stepIndex - 1] else null
     val selectedChoiceId = currentScene?.let { draft.choices[it.id] }
     val allSystemsById = remember { OpeningScenario.systems.associateBy { it.id.value } }
@@ -98,10 +106,7 @@ internal fun OriginsPrologueScreen(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             IconButton(
-                onClick = {
-                    if (draft.stepIndex > 0) updateDraft { it.copy(stepIndex = draft.stepIndex - 1) }
-                    else onCancel()
-                },
+                onClick = back,
                 modifier = Modifier.testTag("origins_back"),
             ) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Zurück", tint = Republic.Paper)
@@ -113,7 +118,7 @@ internal fun OriginsPrologueScreen(
                     color = Republic.Paper,
                 )
                 val subtitle = when {
-                    draft.stepIndex == 0 -> "Prolog-Auftakt · Herkunft & Laufbahn"
+                    draft.stepIndex == 0 -> LifePath.entries.find { it.key == draft.template }?.title ?: "Eigene Geschichte"
                     currentScene != null -> "Kapitel ${currentScene.chapter.code} · ${currentScene.chapter.label} (${draft.stepIndex}/${scenes.size})"
                     else -> "Abschluss · Dienstantritt 22 VSY"
                 }
@@ -127,7 +132,8 @@ internal fun OriginsPrologueScreen(
             }
         }
 
-        if (!preset) Row(
+        if (draft.stepIndex == 0) SetupSteps(draft.pages, page, validName && ageProblem == null, circleReady) { next -> updateDraft { it.copy(page = next) } }
+        else if (!preset) Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = Republic.Inset, vertical = 6.dp),
@@ -181,16 +187,12 @@ internal fun OriginsPrologueScreen(
             ) {
                 when {
                     draft.stepIndex == 0 -> {
-                        PortraitEditor(model, draft)
-                        OriginsSetupStep(
-                        model = model,
-                        draft = draft,
-                        allSystemsById = allSystemsById,
-                        onUpdate = updateDraft,
-                        onResetDraft = {
-                            replacement = { it.copy(choices = emptyMap()) }
-                        },
-                        )
+                        when (page) {
+                            SetupPage.IDENTITY -> IdentityPage(model, draft, updateDraft) { replacement = { it.copy(choices = emptyMap()) } }
+                            SetupPage.CAREER -> CareerPage(draft, allSystemsById, updateDraft)
+                            SetupPage.CIRCLE -> PersonalCircleStep(model, draft, updateDraft)
+                            SetupPage.RULES -> RulesPage(draft, updateDraft)
+                        }
                     }
 
                     currentScene != null -> OriginsSceneStep(
@@ -225,18 +227,18 @@ internal fun OriginsPrologueScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (draft.stepIndex == 0) {
-                    PrimaryAction(
-                        label = if (preset) "Zur Startakte" else "Prolog beginnen",
-                        onClick = {
-                            if (validName) {
-                                val normalizedHome = OriginsEngine.effectiveHomeworld(draft).value
-                                updateDraft { it.copy(homeworldId = normalizedHome, stepIndex = 1) }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth().testTag("origins_begin"),
-                        enabled = validName,
-                        icon = Icons.AutoMirrored.Outlined.ArrowForward,
-                    )
+                    val last = page == draft.pages.last()
+                    // The dossier is one touch away from every page. Nobody has to walk through all of them.
+                    val begin = {
+                        if (blocked == null) updateDraft { it.copy(homeworldId = OriginsEngine.effectiveHomeworld(it).value, stepIndex = 1) }
+                    }
+                    val label = if (preset) "Zur Startakte" else "Zum Prolog"
+                    if (last) PrimaryAction(label, begin, Modifier.fillMaxWidth().testTag("origins_begin"), Icons.AutoMirrored.Outlined.ArrowForward, blocked == null, blocked)
+                    else {
+                        SecondaryAction(label, begin, Modifier.weight(0.5f).testTag("origins_begin"), enabled = blocked == null)
+                        PrimaryAction("Weiter", { updateDraft { it.copy(page = draft.pages[pageIndex + 1]) } }, Modifier.weight(0.5f).testTag("origins_next_page"),
+                            Icons.AutoMirrored.Outlined.ArrowForward)
+                    }
                 } else if (currentScene != null) {
                     SecondaryAction(
                         label = "Zurück",
@@ -265,13 +267,13 @@ internal fun OriginsPrologueScreen(
                     PrimaryAction(
                         label = if (model.busy) "Erstelle Welt …" else "Kampagne starten",
                         onClick = {
-                            if (!model.busy && validName && circleReady) {
+                            if (!model.busy && blocked == null && circleReady) {
                                 model.startFromDraft(onComplete)
                             }
                         },
                         modifier = Modifier.weight(0.58f).testTag("origins_launch_campaign"),
-                        enabled = !model.busy && validName && circleReady,
-                        disabledReason = if (circleReady) null else "Die Angaben zur eigenen Figur passen noch nicht zusammen. Unter Überarbeiten kannst du sie ändern.",
+                        enabled = !model.busy && blocked == null && circleReady,
+                        disabledReason = blocked ?: if (circleReady) null else "Die Angaben zur eigenen Figur passen noch nicht zusammen. Unter Überarbeiten kannst du sie ändern.",
                         icon = Icons.AutoMirrored.Outlined.ArrowForward,
                     )
                 }
@@ -280,82 +282,114 @@ internal fun OriginsPrologueScreen(
     }
 }
 
+/** Where the player is in the form. Every page can be opened directly; a dot marks a page with an open question. */
 @Composable
-private fun OriginsSetupStep(
-    model: CampaignViewModel,
-    draft: OriginDraft,
-    allSystemsById: Map<String, StarSystem>,
-    onUpdate: ((OriginDraft) -> OriginDraft) -> Unit,
-    onResetDraft: () -> Unit,
+private fun SetupSteps(pages: List<SetupPage>, current: SetupPage, identity: Boolean, circle: Boolean, open: (SetupPage) -> Unit) = Row(
+    Modifier.fillMaxWidth().padding(horizontal = Republic.Inset), horizontalArrangement = Arrangement.spacedBy(6.dp),
 ) {
-    val homeArt = AssetId(OriginsEngine.effectiveHomeworld(draft).value)
-    HeroArtworkBanner(
-        assetId = if (hasArtwork(homeArt)) homeArt else ArtCatalog.Opening,
-        eyebrow = if (draft.template != null) "VORLAGE · EIGENE FIGUR" else "INTERAKTIVER PROLOG",
-        title = LifePath.entries.find { it.key == draft.template }?.title ?: "Eigene Vorgeschichte prägen",
-        subtitle = if (draft.template != null) "Identität anpassen und Startakte prüfen." else "Deine Entscheidungen in Kindheit, Jugend und Berufseinstieg bestimmen Startwerte, Mentor, Dienstposten und Biografie.",
-        eyebrowColor = Republic.Blue,
+    pages.forEach { page ->
+        val active = page == current
+        val fine = when (page) { SetupPage.IDENTITY -> identity; SetupPage.CIRCLE -> circle; else -> true }
+        Column(
+            Modifier.weight(1f).heightIn(min = 48.dp).clip(Republic.SmallCorner).clickable(onClickLabel = "Seite ${page.label} öffnen") { open(page) }.testTag("setup_${page.name}"),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Box(Modifier.fillMaxWidth().height(3.dp).clip(Republic.Pill).background(if (active) Republic.Blue else if (fine) Republic.Elevated else Republic.Amber))
+            Spacer(Modifier.height(7.dp))
+            Text(page.label, style = MaterialTheme.typography.labelMedium, color = if (active) Republic.Paper else if (fine) Republic.Subtle else Republic.Amber,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun IdentityPage(model: CampaignViewModel, draft: OriginDraft, onUpdate: ((OriginDraft) -> OriginDraft) -> Unit, onResetDraft: () -> Unit) {
+    if (draft.template == null && draft.choices.isNotEmpty()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Caption("${draft.choices.size} von ${OriginsEngine.scenesFor(draft).size} Szenen beantwortet", Modifier.weight(1f))
+        TextButton(onClick = onResetDraft, modifier = Modifier.testTag("origins_reset_draft")) { Text("Neu starten", color = Republic.Amber) }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text("Identität", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+        Caption(if (draft.template == null) "Eigene Vorgeschichte prägen" else "Die Vorgeschichte passt sich deinen Angaben an.")
+    }
+    PortraitEditor(model, draft)
+    OutlinedTextField(
+        value = draft.name,
+        onValueChange = { value -> onUpdate { it.copy(name = value.take(40)) } },
+        label = { Text("Name") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().testTag("origins_name_input"),
     )
-
-    if (draft.template == null && draft.choices.isNotEmpty()) {
-        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Raised) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Eyebrow("GESPEICHERTER ENTWURF", Republic.Mint)
-                    Caption("${draft.choices.size} von ${OriginsEngine.scenesFor(draft).size} Kapitelszenen bereits beantwortet.")
-                }
-                TextButton(onClick = onResetDraft, modifier = Modifier.testTag("origins_reset_draft")) {
-                    Text("Neu starten", color = Republic.Amber)
-                }
-            }
-        }
-    }
-
-    RepublicSectionHeader("Identität", "STAMMDATEN")
-    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(
-            value = draft.name,
-            onValueChange = { value -> onUpdate { it.copy(name = value.take(40)) } },
-            label = { Text("Name") },
-            placeholder = { Text("z. B. Kaelen Ordo oder Mira Vale") },
+            value = draft.pronouns,
+            onValueChange = { value -> onUpdate { it.copy(pronouns = value.take(24)) } },
+            label = { Text("Pronomen (optional)") },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().testTag("origins_name_input"),
+            modifier = Modifier.weight(1f),
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(
-                value = draft.pronouns,
-                onValueChange = { value -> onUpdate { it.copy(pronouns = value.take(24)) } },
-                label = { Text("Pronomen (optional)") },
-                placeholder = { Text("er/ihm, sie/ihr") },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedTextField(
-                value = draft.gender,
-                onValueChange = { value -> onUpdate { it.copy(gender = value.take(24)) } },
-                label = { Text("Geschlecht (optional)") },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Caption("Keine pauschalen Boni nach Geschlecht, Pronomen oder Spezies. Alle Startwerte entstehen ausschließlich durch deine Entscheidungen.")
+        OutlinedTextField(
+            value = draft.gender,
+            onValueChange = { value -> onUpdate { it.copy(gender = value.take(24)) } },
+            label = { Text("Geschlecht (optional)") },
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
     }
-
-    if (draft.template == null) {
-    OutlinedTextField(draft.note, { value -> onUpdate { it.copy(note = value.take(400)) } },
+    val suggestion = remember(draft.template, draft.track, draft.homeworldId, draft.choices, draft.practice) { StartAge.suggested(draft) }
+    val limits = remember(draft.template, draft.track) { StartAge.limits(draft) }
+    val problem = remember(draft) { StartAge.problem(draft) }
+    val age = draft.age ?: suggestion
+    AgeField(
+        label = "Alter beim Dienstantritt", tag = "age_input", value = draft.age, suggestion = suggestion,
+        quick = if (limits.clone) limits.career.toList() else listOf(20, 23, 30, 40, 55, 70).filter { it in limits.career },
+        problem = problem, remark = remember(draft) { StartAge.remark(draft) },
+        detail = if (limits.clone) "$age Lebensjahre, körperlich etwa ${age * 2} · Kamino ${22 + age} VSY" else "geboren ${22 + age} VSY",
+    ) { value -> onUpdate { it.copy(age = value) } }
+    if (draft.template == null) OutlinedTextField(draft.note, { value -> onUpdate { it.copy(note = value.take(400)) } },
         Modifier.fillMaxWidth(), label = { Text("Persönliche Notiz · lokal") })
-    if (draft.catalog == 2 && !draft.track.isClone) {
-        val age = remember(draft) { draft.startFile().chronologicalAge }
-        Caption("Dienstantritt mit $age Jahren · geboren ${22 + age} VSY. Zusätzliche Praxisjahre vor dem Antritt bringen keine Boni.")
-        Row {
-            TextButton({ onUpdate { it.copy(practice = it.practice - 1) } }, enabled = draft.practice > 0) { Text("Ein Jahr weniger") }
-            TextButton({ onUpdate { it.copy(practice = it.practice + 1) } }, enabled = draft.practice < 4) { Text("Ein Jahr mehr") }
-        }
+    Caption("Alter, Geschlecht und Pronomen bringen weder Vorteile noch Nachteile.", color = Republic.Subtle)
+}
+
+/**
+ * A number the player can type, step or pick. While it is being typed it may be empty or out of range:
+ * nothing is corrected under the keyboard, the reason stands below the field instead.
+ */
+@Composable
+internal fun AgeField(
+    label: String, tag: String, value: Int?, suggestion: Int?, quick: List<Int>, problem: String?, remark: String?, detail: String, change: (Int?) -> Unit,
+) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val age = value ?: suggestion ?: 0
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = value?.toString().orEmpty(),
+            onValueChange = { text -> change(text.filter(Char::isDigit).take(3).toIntOrNull()) },
+            label = { Text(label) },
+            placeholder = suggestion?.let { { Text("$it") } },
+            suffix = { Text("Jahre") },
+            singleLine = true, isError = problem != null,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+            modifier = Modifier.weight(1f).testTag(tag),
+        )
+        Stepper(Glyphs.Remove, "Ein Jahr jünger", "${tag}_less", age > 1) { change(age - 1) }
+        Stepper(Glyphs.Add, "Ein Jahr älter", "${tag}_more", age < 120) { change(age + 1) }
     }
+    FilterLine(quick.map { "$it" } + listOfNotNull(suggestion?.let { "Vorschlag · $it" }), if (value == null && suggestion != null) "Vorschlag · $suggestion" else "$value") { label ->
+        change(if (label.startsWith("Vorschlag")) null else label.toInt()) }
+    when {
+        problem != null -> Caption(problem, Modifier.testTag("${tag}_problem"), color = Republic.Amber)
+        remark != null -> Caption("$detail. $remark")
+        else -> Caption(detail)
+    }
+}
+
+@Composable
+private fun Stepper(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tag: String, enabled: Boolean, onClick: () -> Unit) = Surface(
+    onClick = onClick, enabled = enabled, modifier = Modifier.size(52.dp).testTag(tag), shape = Republic.SmallCorner, color = Republic.Raised,
+) { Box(contentAlignment = Alignment.Center) { Icon(icon, label, Modifier.size(20.dp), tint = if (enabled) Republic.Paper else Republic.Subtle) } }
+
+@Composable
+private fun CareerPage(draft: OriginDraft, allSystemsById: Map<String, StarSystem>, onUpdate: ((OriginDraft) -> OriginDraft) -> Unit) {
     RepublicSectionHeader("Laufbahn wählen", "5 SPIELBARE WEGE")
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OriginTrack.entries.forEach { track ->
@@ -417,8 +451,10 @@ private fun OriginsSetupStep(
         }
     }
 
-    }
-    PersonalCircleStep(model, draft, onUpdate)
+}
+
+@Composable
+private fun RulesPage(draft: OriginDraft, onUpdate: ((OriginDraft) -> OriginDraft) -> Unit) {
     RepublicSectionHeader("Spielmodus", "REGELWERK")
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         GameMode.entries.forEach { gameMode ->
@@ -607,9 +643,14 @@ private fun OriginsSummaryStep(
             Portrait(draft.companion.portrait, draft.companion.name.ifBlank { "?" }, 56, Republic.Mint)
             Column {
                 Text(draft.companion.name.trim(), style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-                Caption("${draft.companion.career.label} · ${draft.companion.age} Jahre · ${draft.companion.meeting.label}")
+                Caption("${draft.companion.grade.label} · ${draft.companion.career.label} · ${draft.companion.age} Jahre")
             }
         }
+        val post = ServicePosts.current(preview, Encounters.companion)
+        KeyValueRow("Posten", post?.name ?: if (preview.wish != null) "vorgemerkt: ${draft.companion.posting.label}" else "am eigenen Standort")
+        preview.ships.find { it.commanderId == Encounters.companion }?.let { KeyValueRow("Schiff", it.name) }
+        preview.groundFormations.find { it.commanderId == Encounters.companion }?.let { KeyValueRow("Verband", it.name) }
+        KeyValueRow("Zu Beginn", if (Encounters.companion in preview.unmet) "noch unbekannt · ${draft.companion.meeting.label}" else draft.companion.meeting.label)
     } else Caption(draft.circle.description)
     CompanionNotes(draft)
 
@@ -672,7 +713,7 @@ internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrig
         val previous = model.originDraft
         if (previous != null) pending = draft.copy(id = previous.id, name = previous.name, portrait = previous.portrait,
             pronouns = previous.pronouns, gender = previous.gender, rules = previous.rules, mode = previous.mode,
-            note = previous.note, circle = previous.circle, companion = previous.companion)
+            note = previous.note, circle = previous.circle, companion = previous.companion, age = previous.age)
         else { leaving = true; model.replaceOriginDraft(draft); onStartOrigins() }
     }
     pending?.let { next ->

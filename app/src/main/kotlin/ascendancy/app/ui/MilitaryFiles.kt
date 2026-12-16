@@ -466,6 +466,12 @@ internal fun GroundFormationFile(
     }
     Caption("Transportgewicht ${formation.transportWeight}" + if (formation.needsHeavyLift) " · Erfordert Schwerlast (LAAT/c oder Angriffstransporter)" else "")
 
+    val leader = formation.commanderId?.let { world.peopleById[it] }
+    RepublicRow(leader?.name ?: "Kommando unbesetzt",
+        if (leader == null) "Derzeit führt niemand diesen Verband vor Ort." else "Kommando · " + (ServicePosts.rank(world, leader.id)?.name ?: leader.duty),
+        Modifier.testTag("formation_commander"), icon = Glyphs.Badge, leading = leader?.let { { PersonPortrait(world, it.id, 40) } },
+        onClick = leader?.takeIf { it.id !in world.hidden }?.let { { open(Detail(DetailKind.PERSON, it.id)) } }, trailing = leader?.let { { RowArrow() } })
+
     if (world.canCommandGround(world.playerId, formation)) {
         val refit = MilitaryRules.refitFormation(world, world.playerId, formation.id)
         PremiumSecondaryButton(

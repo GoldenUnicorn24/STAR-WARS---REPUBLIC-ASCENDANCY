@@ -91,7 +91,7 @@ object JointCommand {
     }
 
     /** Second, compatible office next to the holder's own service. Used by the prepared file and by a later commission. */
-    internal fun commission(world: WorldState, person: EntityId, post: EntityId, office: EntityId, membership: EntityId): WorldState {
+    fun commission(world: WorldState, person: EntityId, post: EntityId, office: EntityId, membership: EntityId): WorldState {
         val position = world.positionsById.getValue(post)
         val existing = world.membershipsByPerson[person].orEmpty().find { it.organizationId == position.organizationId }
         return world.copy(

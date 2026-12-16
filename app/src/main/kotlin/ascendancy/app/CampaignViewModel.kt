@@ -17,7 +17,9 @@ import ascendancy.data.SaveSlot
 import ascendancy.model.CommanderDraft
 import ascendancy.model.CommanderPortrait
 import ascendancy.model.EntityId
+import ascendancy.model.Encounters
 import ascendancy.model.OriginDraft
+import ascendancy.model.StartAge
 import ascendancy.model.TacticalOrderKind
 import ascendancy.model.commander
 import ascendancy.simulation.EncounterDesk
@@ -247,6 +249,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     /** Starts from the newest input, including edits made since the last recomposition. */
     fun startFromDraft(done: () -> Unit) {
         val draft = originDraft ?: return
+        (StartAge.problem(draft) ?: Encounters.problems(draft).firstOrNull())?.let { notice = it; return }
         start(draft.commander(), done)
     }
 

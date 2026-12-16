@@ -91,7 +91,15 @@ data class OriginDraft(
     val companion: CompanionDraft = CompanionDraft(),
     /** Age at the start of the campaign. Null: the story's own suggestion. See [StartAge]. */
     val age: Int? = null,
+    /** Page of the setup form that is open, so a parked draft comes back where it was left. */
+    val page: SetupPage = SetupPage.IDENTITY,
 )
+
+@Serializable
+enum class SetupPage(val label: String) { IDENTITY("Identität"), CAREER("Laufbahn"), CIRCLE("Umfeld"), RULES("Regeln") }
+
+/** A prepared life already has its career. */
+val OriginDraft.pages get() = SetupPage.entries.filter { it != SetupPage.CAREER || template == null }
 
 data class OriginChoice(
     val id: String,

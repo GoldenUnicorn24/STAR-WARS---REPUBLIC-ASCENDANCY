@@ -41,17 +41,33 @@ class IntegratedUiTest {
     fun bothIdentitiesStayApartWhileTypingAndReachTheCampaign() {
         open("templates", "v1.CITIZEN")
         text("Name", "Ari Sol")
+        fun page(name: String) { tag("setup_$name").performClick(); compose.waitForIdle() }
+        fun fast(vararg values: Pair<String, String>) {
+            // Several fields without a frame in between.
+            val sets = values.map { (label, value) -> checkNotNull(field(label).fetchSemanticsNode().config[SemanticsActions.SetText].action) to value }
+            compose.runOnUiThread { sets.forEach { (set, value) -> set(AnnotatedString(value)) } }
+        }
+        page("CIRCLE")
         click("Eigene Figur")
-        val person = mapOf("Name der Person" to "Mira Vale", "Pronomen der Person" to "sie/ihr", "Geschlecht der Person" to "weiblich", "Notiz zur Person · lokal" to "Mag alte Frachter")
-        val player = mapOf("Pronomen (optional)" to "er/ihm", "Geschlecht (optional)" to "männlich")
-        (person + player).forEach { (label, value) -> text(label, value) }
-        // The same again without a frame in between, crossing from one person to the other.
-        val fast = listOf("Name" to "Ari Ren", "Name der Person" to "Mira Voss", "Pronomen (optional)" to "they", "Geschlecht der Person" to "offen")
-            .map { (label, value) -> checkNotNull(field(label).fetchSemanticsNode().config[SemanticsActions.SetText].action) to value }
-        compose.runOnUiThread { fast.forEach { (set, value) -> set(AnnotatedString(value)) } }
-        val expected = mapOf("Name" to "Ari Ren", "Pronomen (optional)" to "they", "Geschlecht (optional)" to "männlich", "Name der Person" to "Mira Voss",
-            "Pronomen der Person" to "sie/ihr", "Geschlecht der Person" to "offen", "Notiz zur Person · lokal" to "Mag alte Frachter")
-        expected.forEach { (label, value) -> assertEquals(label, value, read(label)) }
+        mapOf("Name der Person" to "Mira Vale", "Pronomen der Person" to "sie/ihr", "Geschlecht der Person" to "weiblich").forEach { (label, value) -> text(label, value) }
+        tag("companion_character").performScrollTo().performClick()
+        text("Notiz zur Person · lokal", "Mag alte Frachter")
+        page("IDENTITY")
+        text("Pronomen (optional)", "er/ihm")
+        text("Geschlecht (optional)", "männlich")
+        fast("Name" to "Ari Ren", "Pronomen (optional)" to "they", "Alter beim Dienstantritt" to "31")
+        page("CIRCLE")
+        fast("Name der Person" to "Mira Voss", "Geschlecht der Person" to "offen", "Alter der Person" to "29")
+        val mineExpected = mapOf("Name" to "Ari Ren", "Pronomen (optional)" to "they", "Geschlecht (optional)" to "männlich", "Alter beim Dienstantritt" to "31")
+        val theirsExpected = mapOf("Name der Person" to "Mira Voss", "Pronomen der Person" to "sie/ihr", "Geschlecht der Person" to "offen", "Alter der Person" to "29")
+        fun check() {
+            page("IDENTITY")
+            mineExpected.forEach { (label, value) -> assertEquals(label, value, read(label)) }
+            page("CIRCLE")
+            theirsExpected.forEach { (label, value) -> assertEquals(label, value, read(label)) }
+            assertEquals("Mag alte Frachter", vm.originDraft!!.companion.note)
+        }
+        check()
 
         val model = vm
         fun picture(color: Int, companion: Boolean) {
@@ -71,9 +87,11 @@ class IntegratedUiTest {
         assertNotNull(mine); assertNotNull(theirs); assertNotEquals(mine, theirs)
         click("Dynamische Begegnungen")
         click("Eigene Figur")
-        expected.forEach { (label, value) -> assertEquals(label, value, read(label)) }
+        check()
         tag("companion_form").performScrollTo()
         capture("01-umfeld")
+        page("IDENTITY")
+        capture("00-identitaet")
         tag("origins_begin").performClick()
         capture("02-startakte")
         tag("origins_launch_campaign").performClick()
@@ -82,11 +100,14 @@ class IntegratedUiTest {
         assertEquals("Ari Ren", world.player.name)
         assertEquals("Mira Voss", world.peopleById.getValue(Encounters.companion).name)
         assertEquals("offen", world.peopleById.getValue(Encounters.companion).gender)
+        assertEquals(31, world.player.age)
+        assertEquals(29, world.peopleById.getValue(Encounters.companion).age)
         assertEquals(mine, world.portrait)
         assertEquals(theirs, world.portraits[Encounters.companion])
         assertTrue(Encounters.companion in world.unmet)
         nav("HOLONET")
         compose.onAllNodesWithText("Mira Voss", substring = true).assertCountEquals(0)
+        tag("contacts_HoloNet").performClick()
         nav("PROFILE")
         compose.onAllNodesWithTag("post_position.harbor-hand").assertCountEquals(1)
         nav("MANAGE")
@@ -187,6 +208,62 @@ class IntegratedUiTest {
         capture("18-bericht")
     }
 
+    /** Every area a general is offered opens something. Areas without a mandate are no buttons. */
+    @Test
+    fun generalWithPartnerInCommandFindsEveryArea() {
+        open("templates", "v1.JEDI_GENERAL")
+        text("Name", "Ari Sol")
+        tag("setup_CIRCLE").performClick()
+        click("Eigene Figur")
+        text("Name der Person", "Mira Vale")
+        click("Grand Army")
+        click("Commander")
+        tag("posting_FORMATION").performScrollTo().performClick()
+        capture("20-partner-zuteilung")
+        tag("posting_reasons").performScrollTo().performClick()
+        capture("21-partner-gruende")
+        tag("origins_begin").performClick()
+        wait("1. Landungsregiment")
+        capture("22-partner-startakte")
+        tag("origins_launch_campaign").performClick()
+        val model = vm
+        settle { model.world.value != null }
+        val start = model.world.value!!
+        assertEquals(Encounters.companion, start.formationsById.getValue(EntityId("gar.expedition-1")).commanderId)
+        nav("MANAGE")
+        capture("23-kommando")
+        for (area in ascendancy.simulation.CommandDesk.entries(start)) {
+            val tags = compose.onAllNodesWithTag("area_${area.area.name}")
+            if (area.missing != null) { tags.assertCountEquals(0); continue }
+            tag("campaign_list").performScrollToNode(hasTestTag("area_${area.area.name}"))
+            tag("area_${area.area.name}").performScrollTo().performClick()
+            compose.waitForIdle()
+            assertTrue("${area.area} opens nothing", compose.onAllNodesWithTag("area_${area.area.name}").fetchSemanticsNodes().isEmpty())
+            nav2("MANAGE")
+        }
+        nav("HOLONET")
+        tag("close_contact").assertIsDisplayed()
+        capture("24-kontakte")
+        compose.onAllNodesWithText("Akte und Treffen").onFirst().performClick()
+        tag("posting_open").performScrollTo()
+        capture("25-partner-akte")
+        tag("posting_open").performClick()
+        tag("post_to_INDEPENDENT").performClick()
+        capture("26-posten-aendern")
+        compose.onNode(hasText("Vom Posten entbinden") and hasClickAction() and !hasTestTag("post_to_INDEPENDENT")).performClick()
+        settle { model.world.value!!.formationsById.getValue(EntityId("gar.expedition-1")).commanderId == null }
+        assertFalse(model.world.value!!.canCommandGround(Encounters.companion, model.world.value!!.formationsById.getValue(EntityId("gar.expedition-1"))))
+    }
+
+    /** Back to the first page of a tab, whether a file or a register is open. */
+    private fun nav2(destination: String) {
+        if (compose.onAllNodesWithTag("nav_$destination").fetchSemanticsNodes().isEmpty()) compose.onNodeWithContentDescription("Zurück").performClick()
+        compose.waitForIdle()
+        val overview = compose.onAllNodes(hasText("Übersicht") and hasClickAction())
+        if (overview.fetchSemanticsNodes().isNotEmpty()) overview.onFirst().performClick()
+        compose.waitForIdle()
+    }
+
     private fun turn(qualifiers: String) {
         RuntimeEnvironment.setQualifiers(qualifiers)
         compose.activityRule.scenario.recreate()
@@ -265,7 +342,7 @@ class IntegratedUiTest {
     private fun capture(name: String, settled: Boolean = true) {
         if (settled) repeat(3) { Thread.sleep(80); compose.waitForIdle() }
         if (System.getProperty("captureQa") != "true") return
-        val folder = File("../docs/qa/v0.3.4").canonicalFile.apply { mkdirs() }
+        val folder = File("../docs/qa/v0.3.4.1").canonicalFile.apply { mkdirs() }
         val image = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }

@@ -96,7 +96,8 @@ class PremiumUiQaTest {
         checkColor(green)
         pressBackButton()
         nav("MANAGE")
-        tag("manage_organizations").performClick()
+        tag("campaign_list").performScrollToNode(hasTestTag("manage_organizations"))
+        tag("manage_organizations").performScrollTo().performClick()
         scrollDetailAndTap("1. Einsatzverband")
         waitFor("Führung & Stellvertretung")
         checkColor(green)
@@ -106,7 +107,7 @@ class PremiumUiQaTest {
         pressBackButton()
         pressBackButton()
         nav("TODAY")
-        tap("Einsatzverband öffnen")
+        scrollListAndTap("Einsatzverband öffnen")
         waitFor("Stationiert")
         checkColor(green)
         scrollDetailAndTap("RS Vigilanz")
@@ -194,7 +195,8 @@ class PremiumUiQaTest {
 
         // Organizations 4.0 + Kommando authority badges
         nav("MANAGE")
-        tag("manage_organizations").assertIsDisplayed().performClick()
+        tag("campaign_list").performScrollToNode(hasTestTag("manage_organizations"))
+        tag("manage_organizations").performScrollTo().assertIsDisplayed().performClick()
         waitFor("Organisationsverzeichnis")
         capture("18-organisationshierarchie")
         scrollDetailAndTap("1. Einsatzverband")
@@ -207,8 +209,7 @@ class PremiumUiQaTest {
 
         // Fleet & Ship 4.0 (incl. V0.3-ready ShipSystemsReadinessPanel)
         nav("TODAY")
-        waitFor("Einsatzverband öffnen")
-        tap("Einsatzverband öffnen")
+        scrollListAndTap("Einsatzverband öffnen")
         waitFor("Stationiert")
         capture("05-flotte")
 
@@ -386,7 +387,7 @@ class PremiumUiQaTest {
             tag(id).performScrollTo().performClick()
             settle()
         }
-        tap("Einsatzverband öffnen")
+        scrollListAndTap("Einsatzverband öffnen")
         clickTag("reform")
         compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("formation_name"))).performTextInput("Aurora")
         captureSheet("33-flottille")
@@ -577,6 +578,7 @@ class PremiumUiQaTest {
     private fun nav(destination: String) {
         tag("nav_$destination").performClick()
         compose.waitForIdle()
+        if (destination == "HOLONET") { tag("contacts_HoloNet").performClick(); compose.waitForIdle() }
     }
 
     private fun tap(text: String) {
@@ -633,7 +635,7 @@ class PremiumUiQaTest {
         waitForArtLoaded()
 
         // 1. Fleet + Strategic Mission Sheet with live CombatForecast uncertainty range
-        tap("Einsatzverband öffnen")
+        scrollListAndTap("Einsatzverband öffnen")
         waitFor("Stationiert")
         capture("v031-01-flotte-412dp")
         tag("strategic_mission").performScrollTo().performClick()
@@ -706,6 +708,7 @@ class PremiumUiQaTest {
         tag("own_story").performScrollTo().performClick()
         waitFor("Eigene Vorgeschichte prägen")
         tag("origins_name_input").performScrollTo().performTextInput("Lyra Ken")
+        tag("setup_CAREER").performClick()
         tag("origin_track_jedi").performScrollTo().performClick()
         captureV032("v032-02-origins-auftakt")
 
@@ -730,13 +733,12 @@ class PremiumUiQaTest {
         captureV032("v032-04-origins-lebenslauf")
 
         tag("origins_launch_campaign").performClick()
-        waitFor("Laufbahn · Jedi-Orden")
+        scrollListTo("Laufbahn · Jedi-Orden")
         captureV032("v032-05-origins-heute")
 
         // Execute live playable Jedi training action on Today, then open Character File
-        tap("Disziplin trainieren")
-        waitFor("Personalakte öffnen")
-        tap("Personalakte öffnen")
+        scrollListAndTap("Disziplin trainieren")
+        scrollListAndTap("Personalakte öffnen")
         waitFor("Vorgeschichte & Lebenslauf")
         captureV032("v032-06-personalakte-lebenslauf")
         pressBackButton()
@@ -765,11 +767,13 @@ class PremiumUiQaTest {
 
         // 3. Open Manage -> Flotten, Werft, Bodenkräfte
         nav("MANAGE")
-        waitFor("Flotten, Fertigung und Dienstkonto")
+        waitFor("Du hast keine Befehlsgewalt")
+        tap("Schiffbau")
         scrollListAndTap("Orbitalwerft Kuat")
         waitFor("Werftplatz frei")
         captureV032("v032-09-werft-kuat")
         pressBackButton()
+        tap("Flotten")
         scrollListAndTap("1. Einsatzverband")
         waitFor("Stationiert")
         captureV032("v032-10-flotte")
@@ -785,7 +789,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.4").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.4.1").canonicalFile.apply { mkdirs() }
         val bitmap = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
@@ -802,7 +806,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.4").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.4.1").canonicalFile.apply { mkdirs() }
         lateinit var drawn: Bitmap
         compose.activityRule.scenario.onActivity { activity ->
             val root = activity.window.decorView.rootView
@@ -833,7 +837,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.4").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.4.1").canonicalFile.apply { mkdirs() }
         val bitmap = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }

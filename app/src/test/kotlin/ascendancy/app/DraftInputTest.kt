@@ -71,7 +71,9 @@ class DraftInputTest {
         assertField(PRONOUNS, "sie/ihr")
         field(PRONOUNS).performTextClearance()
         type(GENDER, "offen")
+        tag("setup_RULES").performClick()
         compose.onNodeWithText("Sandbox").performScrollTo().performClick()
+        tag("setup_IDENTITY").performClick()
         compose.waitForIdle()
         assertField(NAME, "Ari Ren")
         assertField(PRONOUNS, "")
@@ -162,6 +164,64 @@ class DraftInputTest {
         check()
     }
 
+    @Test
+    fun ageStaysEditableAndReachesTheCampaign() {
+        for (template in listOf(true, false)) {
+            if (template) openForm(template = true) else {
+                tag("origins_pause_draft").performClick(); settle()
+                click("Entwurf parken und neu beginnen"); settle()
+                click("Eigene Geschichte")
+            }
+            type(NAME, "Ari Sol")
+            type(PRONOUNS, "sie/ihr")
+            // Digit by digit, through values that are not allowed, and empty in between.
+            field(AGE).performTextInput("4")
+            assertField(AGE, "4")
+            tag("age_input_problem").performScrollTo()
+            tag("origins_begin").assertIsNotEnabled()
+            field(AGE).performTextInput("7")
+            assertField(AGE, "47")
+            compose.onAllNodesWithTag("age_input_problem").assertCountEquals(0)
+            field(AGE).performTextClearance()
+            assertField(AGE, "")
+            assertEquals(null, vm.originDraft!!.age)
+            tag("origins_begin").assertIsEnabled()
+            field(AGE).performTextInput("46")
+            tag("age_input_more").performScrollTo().performClick()
+            assertField(AGE, "47")
+            // Letters and signs are not a number.
+            field(AGE).performTextReplacement("-5x2")
+            assertField(AGE, "52")
+            tag("setup_RULES").performClick()
+            compose.onNodeWithText("Sandbox").performScrollTo().performClick()
+            tag("setup_CIRCLE").performClick()
+            click("Eigene Figur")
+            tag("setup_IDENTITY").performClick()
+            assertField(AGE, "52")
+            assertField(NAME, "Ari Sol")
+            assertField(PRONOUNS, "sie/ihr")
+            compose.activityRule.scenario.recreate()
+            compose.waitForIdle()
+            assertField(AGE, "52")
+            tag("setup_CIRCLE").performClick()
+            click("Dynamische Begegnungen")
+        }
+        tag("origins_pause_draft").performClick(); settle()
+        click("Entwurf wechseln"); settle()
+        click("Entwurf fortsetzen")
+        tag("origins_begin").performClick()
+        val model = vm
+        tag("origins_launch_campaign").performClick()
+        compose.waitUntil(20_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); model.world.value != null && !model.busy }
+        val world = model.world.value!!
+        assertEquals(52, ascendancy.model.GalacticCalendar.age(world.player, world.hour))
+        compose.runOnIdle { model.save("Alter") {} }
+        settle()
+        compose.runOnIdle { model.restore(model.slots.first { it.name == "Alter" }) {} }
+        settle()
+        assertEquals(52, model.world.value!!.player.age)
+    }
+
     private fun fillInOrder(withNote: Boolean) {
         "Ari".forEach { field(NAME).performTextInput(it.toString()) }
         type(PRONOUNS, "sie/ihr")
@@ -233,6 +293,7 @@ class DraftInputTest {
         const val NAME = "Name"
         const val PRONOUNS = "Pronomen (optional)"
         const val GENDER = "Geschlecht (optional)"
+        const val AGE = "Alter beim Dienstantritt"
         const val NOTE = "Persönliche Notiz · lokal"
     }
 }
