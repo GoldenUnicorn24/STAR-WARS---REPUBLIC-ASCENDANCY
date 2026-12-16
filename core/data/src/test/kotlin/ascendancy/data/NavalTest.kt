@@ -92,7 +92,7 @@ class NavalTest {
 
     @Test
     fun wearShortageRepairAndPause() {
-        val worn = ship.copy(systems = ship.systems.copy(supply = 0, fuel = 0))
+        val worn = ship.copy(systems = ship.systems.copy(supply = 0, fuel = 30), wear = 60)
         // With automatic supply the base would fill the ship by itself.
         val world = apply(start.copy(ships = listOf(worn) + start.ships.drop(1)), Order.SetSupply(EntityId("cmd.manual"), actor, fleet, false))
         val flight = Rules.flight(world, actor, fleet, anaxes, ship.id) as Quote.Available
@@ -114,7 +114,7 @@ class NavalTest {
         assertEquals(1, done.dispatches.count { it.detail?.contains("Reparatur abgeschlossen") == true })
         val supplied = apply(done, Maintain(EntityId("cmd.stock"), actor, ship.id))
         assertEquals(100, supplied.ships.first().readiness)
-        assertEquals(done.account.balance.fuel - 200, supplied.account.balance.fuel)
+        assertEquals(done.account.balance.fuel - 170, supplied.account.balance.fuel)
         assertThrows(IllegalArgumentException::class.java) {
             SaveCodec.validate(world.copy(ships = listOf(ship.copy(systems = ship.systems.copy(supply = -1))) + world.ships.drop(1)))
         }
