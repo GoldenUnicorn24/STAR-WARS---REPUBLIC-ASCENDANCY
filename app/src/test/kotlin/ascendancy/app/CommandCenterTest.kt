@@ -45,13 +45,28 @@ class CommandCenterTest {
     private fun wait(matcher: SemanticsMatcher) = compose.waitUntil(20_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
     private fun visible(node: SemanticsNodeInteraction) = runCatching { node.assertIsDisplayed() }.isSuccess
 
+    /** A row that scrolls sideways inside a page that scrolls down: the first call only moves the inner one. */
+    private fun reach(node: SemanticsNodeInteraction) {
+        node.performScrollTo()
+        compose.waitForIdle()
+        fun middle() = node.fetchSemanticsNode().let { it.positionInRoot.y + it.size.height / 2 }
+        val height = compose.onRoot().fetchSemanticsNode().size.height
+        repeat(20) {
+            if (middle() in height * 0.15f..height * 0.8f) return
+            val down = middle() > height / 2
+            compose.onNodeWithTag("campaign_list").performTouchInput { if (down) swipe(center, center.copy(y = center.y - height * 0.25f), 400) else swipe(center, center.copy(y = center.y + height * 0.25f), 400) }
+            compose.waitForIdle()
+        }
+    }
+    private fun texts() = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes().joinToString(" | ") { n -> n.config[SemanticsProperties.Text].joinToString { it.text } }
+
     /** One tap. If the target is not on the screen, the scroll before it is counted as well. */
     private fun tap(matcher: SemanticsMatcher) {
         wait(hasTestTag("campaign_list") or matcher)
         if (compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) { compose.onNodeWithTag("campaign_list").performScrollToNode(matcher); scrolls++ }
         val node = compose.onAllNodes(matcher).onFirst()
         val whole = node.fetchSemanticsNode().let { it.boundsInRoot.width >= it.size.width - 1 && it.boundsInRoot.height >= it.size.height / 2 }
-        if (!visible(node) || !whole) { node.performScrollTo(); scrolls++ }
+        if (!visible(node) || !whole) { reach(node); scrolls++ }
         node.performClick()
         taps++
         compose.waitForIdle()
@@ -310,7 +325,10 @@ class CommandCenterTest {
         settle(model) { model.world.value!!.service.active != null }
         tap("fleet_card_fleet.first")
         tap(hasText("RS Vigilanz")); tab("Bewaffnung")
-        compose.onNodeWithTag("battery_heavy.port").performScrollTo().assertIsDisplayed()
+        assertTrue(texts(), compose.onAllNodesWithTag("battery_heavy.port").fetchSemanticsNodes().isNotEmpty())
+        val battery = compose.onNodeWithTag("battery_heavy.port")
+        reach(battery)
+        battery.assertIsDisplayed()
         capture("64-schrift200-bewaffnung")
     }
 
