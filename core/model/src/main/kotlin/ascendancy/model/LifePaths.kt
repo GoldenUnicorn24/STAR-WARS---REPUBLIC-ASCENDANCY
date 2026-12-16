@@ -13,7 +13,10 @@ enum class LifePath(
     YARD("Kuat · Werftkoordination", OriginTrack.CIS_CIVIL, "system.kuat", allegiance = "allegiance_kdy"),
     TRANSIT("Vulpter · Korridoraufsicht", OriginTrack.CIS_CIVIL, allegiance = "allegiance_neutral"),
     SECTOR("Sektoradmiral · Kernkorridor", OriginTrack.NAVY, role = StartingRole.ADMIRAL),
-    SUPREME("Oberbefehl · Republik", OriginTrack.NAVY, "system.coruscant", StartingRole.SUPREME);
+    SUPREME("Oberbefehl · Republik", OriginTrack.NAVY, "system.coruscant", StartingRole.SUPREME),
+    JEDI_GENERAL("Jedi-General · Gemeinsames Einsatzkommando", OriginTrack.JEDI, "system.coruscant"),
+    TROOPER("Klonsoldat · Einfacher Dienst", OriginTrack.CLONE),
+    CITIZEN("Corellia · Hafenarbeit", OriginTrack.MILITIA);
 
     val key get() = "v1.$name"
 
@@ -35,6 +38,7 @@ fun OriginDraft.startFile(): OriginOutcome {
     if (path == null) return if (note.isBlank()) result else result.copy(
         biography = result.biography + BiographyEntry("22 VSY", "", "Persönlich", "Eigene Notiz", note.take(400))
     )
+    personalFile(path, result)?.let { return it }
     if (path.role == StartingRole.OFFICER) return result.copy(
         biography = result.biography.filterIndexed { i, _ -> i in listOf(0, 2, 4, 5, 7) }
     )
@@ -64,10 +68,55 @@ fun OriginDraft.startFile(): OriginOutcome {
     )
 }
 
+/** Prepared lives that do not end in one of the five officer careers. */
+private fun personalFile(path: LifePath, result: OriginOutcome): OriginOutcome? {
+    fun life(age: Int, chapter: String, vararg stations: Triple<Int, String, String>) = stations.map { (years, title, text) ->
+        BiographyEntry("${22 + age - years} VSY", "$years Jahre", chapter, title, text)
+    }
+    return when (path) {
+        LifePath.JEDI_GENERAL -> result.copy(
+            chronologicalAge = 34, dutyLabel = "Jedi-Ritter · General der Republik",
+            positionId = JointCommand.knight, rankId = EntityId("rank.jedi.knight"), startSystemId = EntityId("system.kuat"),
+            skills = result.skills.copy(scores = result.skills.scores + mapOf(
+                Skill.LEADERSHIP to 62, Skill.STRATEGY to 58, Skill.TACTICS to 60, Skill.DISCIPLINE to 64, Skill.DIPLOMACY to 56, Skill.COMBAT to 60)),
+            condition = result.condition.copy(experience = 58, reputation = 32),
+            biography = life(34, "Jedi-Orden",
+                Triple(4, "Aufnahme in den Tempel", "Der Orden erkennt die Machtbegabung. Die Kindheit gehört dem Tempel auf Coruscant."),
+                Triple(13, "Padawan von Talia Orin", "Erste Reisen mit der Meisterin. Auf Naboo endet ein Schlichtungsversuch ohne Ergebnis."),
+                Triple(24, "Ritterprüfung", "Der Rat erkennt die Prüfungen an. Es folgen eigene Aufträge im Mittleren Rand."),
+                Triple(31, "Evakuierung von Bothawui", "Gemeinsam mit Oren Dar bringt der Ritter zwei Frachter durch eine Blockade."),
+                Triple(34, "Ernennung zum General", "Nach der Schlacht von Geonosis überträgt das Sektorkommando dem Ritter das Gemeinsame Einsatzkommando bei Kuat."),
+            ),
+        )
+        LifePath.TROOPER -> result.copy(
+            dutyLabel = "Klonsoldat · 1. Einsatzlegion", positionId = EntityId("position.gar-trooper"),
+            rankId = EntityId("rank.enlisted.trooper"),
+            biography = life(10, "Kamino",
+                Triple(0, "Produktionsreihe Kamino", "Beschleunigte Reifung. Die Nummer kommt vor dem Namen."),
+                Triple(4, "Erste Formationsübung", "Der Trupp besteht die Übung erst im dritten Anlauf und gemeinsam."),
+                Triple(8, "Waffenausbildung", "Solide Ergebnisse, keine Auswahl für die Offizierslinie."),
+                Triple(10, "Dienstantritt", "Zuweisung als Soldat zur 1. Republikanischen Einsatzlegion. Kein eigenes Kommando."),
+            ),
+        )
+        LifePath.CITIZEN -> result.copy(
+            chronologicalAge = 24, dutyLabel = "Hafenarbeit · Corellia", positionId = EntityId("position.harbor-hand"),
+            organizationId = JointCommand.harbor, rankId = EntityId("rank.work.hand"), mentorId = JointCommand.harborMaster,
+            biography = life(24, "Zivil",
+                Triple(7, "Wohnblock am Frachthafen", "Nachts starten die Frachter, morgens wartet die Schule."),
+                Triple(16, "Erste Schicht", "Ein Ferienjob im Lager wird zur festen Stelle."),
+                Triple(21, "Der Unfall an Rampe neun", "Eine gelöste Ladung verletzt zwei Kollegen. Seitdem prüft die Schicht jede Klammer doppelt."),
+                Triple(24, "Krieg im Außenring", "Die Rekrutierer stehen am Tor. Der eigene Platz bleibt vorerst im Hafen."),
+            ),
+        )
+        else -> null
+    }
+}
+
 fun OriginDraft.commander() = startFile().let {
     CommanderDraft(name.trim(), it.homeworldId, it.chronologicalAge, pronouns.trim(),
         portrait = portrait, gender = gender.trim(), rules = rules,
-        role = LifePath.entries.find { p -> p.key == template }?.role ?: StartingRole.OFFICER, originOutcome = it.copy(story = template, originChoices = choices, catalog = catalog))
+        role = LifePath.entries.find { p -> p.key == template }?.role ?: StartingRole.OFFICER, originOutcome = it.copy(story = template, originChoices = choices, catalog = catalog),
+        circle = circle, companion = companion.takeIf { circle == CircleMode.PARTNER })
 }
 
 internal fun OriginDraft.directions() = listOf(track) + OriginTrack.entries.filter {

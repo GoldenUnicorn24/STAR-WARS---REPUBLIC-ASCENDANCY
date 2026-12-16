@@ -8,7 +8,7 @@ import java.security.MessageDigest
 import java.util.Base64
 
 object SaveCodec {
-    const val VERSION = 7
+    const val VERSION = 8
     const val MAX_BYTES = 16 * 1024 * 1024
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
@@ -32,7 +32,10 @@ object SaveCodec {
         require(envelope.sha256 == digest(envelope.payload)) { "Die Prüfsumme des Spielstands stimmt nicht." }
         val original = json.decodeFromString(WorldState.serializer(), envelope.payload)
         // Only recover optional image data after authenticating the complete envelope.
-        val world = if (original.portrait?.let { !validPortrait(it) } == true) original.copy(portrait = null) else original
+        val world = original.copy(
+            portrait = original.portrait?.takeIf(::validPortrait),
+            portraits = original.portraits.filterValues(::validPortrait),
+        )
         val upgraded = if (envelope.version < 3) {
             require(world.contentVersion == 1) { "Das alte Speicherformat enthält eine unbekannte Szenarioversion." }
             validateCore(world)
@@ -40,7 +43,9 @@ object SaveCodec {
         } else world
         val roster = PortraitAssignments.initialize(upgraded)
         val naval = if (envelope.version < 5) NavalCatalog.upgrade(roster) else roster
-        val demographic = GalaxyDemographics.normalizeWorld(naval)
+        // Format 8: command rights became explicit, the joint command exists as a vacant post. Nobody is appointed.
+        val joint = if (envelope.version < 8) PortraitAssignments.initialize(JointCommand.install(naval)) else naval
+        val demographic = GalaxyDemographics.normalizeWorld(joint)
         val sanitized = if (envelope.version < 6) sanitizeLegacyOrders(demographic) else demographic
         validate(sanitized)
         return Decoded(sanitized, envelope.version, envelope.version != VERSION || sanitized != original)
@@ -132,7 +137,9 @@ object SaveCodec {
             require(job.serial == service.serial && job.system in world.systemsById && job.issuer in world.peopleById)
             require(job.organization in world.organizationsById && job.title.length <= 160)
             require(job.phase != DutyPhase.OFFER && (job.phase.terminal || job.deadline != null))
-            if (job.phase == DutyPhase.WAIT || job.phase == DutyPhase.WORK) require(job.ready != null)
+            if (job.steps.isEmpty() && (job.phase == DutyPhase.WAIT || job.phase == DutyPhase.WORK)) require(job.ready != null)
+            require(job.done in 0..job.steps.size && job.steps.size <= 12 && job.log.size <= 24)
+            require(job.steps.all { it.system in world.systemsById && it.title.length <= 200 && it.hours in 0..1000 })
         }
         require(world.contentVersion == OpeningScenario.CONTENT_VERSION) { "Unbekannte Szenarioversion." }
         validateCore(world)
@@ -191,6 +198,9 @@ object SaveCodec {
             addAll(world.trainingOrders.map { it.id })
             addAll(world.groundOperations.map { it.id })
             addAll(world.groundReports.map { it.id })
+            addAll(world.encounters.map { it.id })
+            addAll(world.journeys.map { it.id })
+            addAll(world.standingOrders.map { it.id })
         }
         require(ids.all { it.value.matches(ID) } && ids.toSet().size == ids.size) { "Entitäts-IDs sind ungültig." }
         require(ids.all {
@@ -280,6 +290,7 @@ object SaveCodec {
             it.value.startsWith("cmd.ai-${world.hour / GalacticCalendar.DAY}-")
         })
         world.portrait?.let { require(validPortrait(it)) }
+        require(world.portraits.all { (id, picture) -> id in people && validPortrait(picture) })
     }
 
     private fun validPortrait(portrait: CommanderPortrait): Boolean {

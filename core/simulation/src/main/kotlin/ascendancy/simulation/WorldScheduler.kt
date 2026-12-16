@@ -46,8 +46,18 @@ internal object WorldScheduler {
         return world
     }
 
+    /** Troops with supplies on friendly ground train and rest. Without supplies nothing recovers. */
+    private fun recover(world: WorldState): WorldState {
+        if (world.groundFormations.none { it.readiness < 90 || it.morale < 85 }) return world
+        return world.copy(groundFormations = world.groundFormations.map {
+            if (it.supply < 50 || it.readiness >= 90 && it.morale >= 85 || it.embarkedFleetId != null || world.activeGroundOpFor(it.id) != null ||
+                world.systemsById[it.systemId]?.controllerId != it.factionId) it
+            else it.copy(readiness = maxOf(it.readiness, (it.readiness + 1).coerceAtMost(90)), morale = maxOf(it.morale, (it.morale + 1).coerceAtMost(85)))
+        })
+    }
+
     fun day(start: WorldState): WorldState {
-        var world = start
+        var world = RoutineDesk.day(TravelRules.wander(recover(start)))
         val day = world.hour / GalacticCalendar.DAY
         if (day == 1L) {
             for (fleet in world.fleets) {

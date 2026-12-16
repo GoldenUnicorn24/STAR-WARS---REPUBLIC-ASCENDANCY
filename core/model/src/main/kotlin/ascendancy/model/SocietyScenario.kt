@@ -120,7 +120,9 @@ internal object SocietyScenario {
     ): WorldState {
         val organizations = organizations()
         val primary = if (originOutcome != null) {
-            postings.first { it.position().id == originOutcome.positionId }
+            postings.firstOrNull { it.position().id == originOutcome.positionId }
+                ?: Posting(originOutcome.positionId.value.removePrefix("position."), originOutcome.dutyLabel, originOutcome.organizationId,
+                    staffRole, PositionKind.STAFF, null, JointCommand.ranks.first { it.id == originOutcome.rankId })
         } else {
             postings.first { it.key == startKeys.getValue(role) }
         }
@@ -151,7 +153,7 @@ internal object SocietyScenario {
                 else p
             }
         } else rawSeeds
-        val assignments = postings.mapNotNull { posting ->
+        val assignments = (postings + primary).distinct().mapNotNull { posting ->
             val occupant = if (posting == primary) world.playerId else posting.officer?.let(::person)
             occupant?.let { posting to it }
         }
@@ -164,7 +166,7 @@ internal object SocietyScenario {
         val memberships = buildList {
             assignments.forEach { (posting, occupant) ->
                 val rank = if (occupant == world.playerId && originOutcome != null) {
-                    ranks.firstOrNull { it.id == originOutcome.rankId } ?: posting.rank
+                    (ranks + JointCommand.ranks).firstOrNull { it.id == originOutcome.rankId } ?: posting.rank
                 } else posting.rank
                 add(membership(occupant, posting.organization, rank, world.hour, established = occupant != world.playerId || originOutcome == null))
             }
@@ -336,7 +338,8 @@ internal object SocietyScenario {
             )
         }
         // A company-sized element is reassigned at scenario creation, never duplicated on promotion.
-        if (fresh && originOutcome != null && originOutcome.track in setOf(OriginTrack.MILITIA, OriginTrack.CLONE)) {
+        if (fresh && originOutcome != null && originOutcome.track in setOf(OriginTrack.MILITIA, OriginTrack.CLONE) &&
+            originOutcome.positionId.value in setOf("position.gar-officer", "position.militia-officer")) {
             val legion = groundFormations.first { it.id.value == "gar.legion-1" }
             val element = EntityId("unit.clone-p1")
             val count = legion.units.getValue(element)

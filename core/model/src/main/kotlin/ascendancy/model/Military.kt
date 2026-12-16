@@ -317,6 +317,11 @@ data class BattleReport(
     val orbitalControlChanged: Boolean = false,
     val summary: String,
     val roundLog: List<String> = emptyList(),
+    /** Fought on the tactical view instead of being resolved by the staff. */
+    val led: Boolean = false,
+    val durationHours: Int = 0,
+    val attackerFleetIds: Set<EntityId> = emptySet(),
+    val defenderFleetIds: Set<EntityId> = emptySet(),
 )
 
 fun WorldState.activeBattleForFleet(fleetId: EntityId): SpaceBattle? =
@@ -554,6 +559,8 @@ data class TrainingOrder(
     val readyHour: Long,
     val status: OrderStatus = OrderStatus.ACTIVE,
     val accountId: EntityId? = null,
+    /** Training plus transfer to the formation. Zero in saves before format 8: training time only. */
+    val totalHours: Int = 0,
 )
 
 @Serializable

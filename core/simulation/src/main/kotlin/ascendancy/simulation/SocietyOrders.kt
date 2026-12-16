@@ -30,6 +30,15 @@ sealed interface SocietyOrder : Order {
     data class RenameOrganization(
         override val id: EntityId, override val actor: EntityId, val organization: EntityId, val name: String,
     ) : SocietyOrder
+    data class Travel(override val id: EntityId, override val actor: EntityId, val destination: EntityId) : SocietyOrder
+    data class Board(override val id: EntityId, override val actor: EntityId, val fleet: EntityId?) : SocietyOrder
+    data class Meet(override val id: EntityId, override val actor: EntityId, val encounter: EntityId, val answer: MeetingAnswer) : SocietyOrder
+    data class Commission(override val id: EntityId, override val actor: EntityId, val position: EntityId, val accept: Boolean) : SocietyOrder
+    data class Assign(
+        override val id: EntityId, override val actor: EntityId, val deputy: EntityId, val fleet: EntityId,
+        val kind: RoutineKind, val limit: Resources, val days: Int,
+    ) : SocietyOrder
+    data class Revoke(override val id: EntityId, override val actor: EntityId, val routine: EntityId) : SocietyOrder
     data class Interact(override val id: EntityId, override val actor: EntityId, val other: EntityId, val interaction: Interaction) : SocietyOrder
 }
 
@@ -76,6 +85,9 @@ internal fun WorldState.recordEvent(
     return copy(chronicle = chronicle.append(event), nextId = nextId + 1)
 }
 
+val DELEGABLE = setOf(Permission.ISSUE_FLIGHT_ORDERS, Permission.COMMAND_GROUND, Permission.COMMISSION_SHIP,
+    Permission.TRAIN_TROOPS, Permission.RECOMMEND)
+
 internal class SocietyChange(private val initial: WorldState, private val order: SocietyOrder) {
     private var world = initial
     private val now = world.hour
@@ -86,6 +98,19 @@ internal class SocietyChange(private val initial: WorldState, private val order:
         val rejection = when (order) {
             is SocietyOrder.Review -> return ServiceReview.apply(world, order)
             is SocietyOrder.Service -> return DutyDesk.execute(world, order)
+            is SocietyOrder.Meet -> return EncounterDesk.answer(world, order)
+            is SocietyOrder.Commission -> return CommissionBoard.answer(world, order)
+            is SocietyOrder.Assign -> return RoutineDesk.assign(world, order)
+            is SocietyOrder.Revoke -> return RoutineDesk.revoke(world, order)
+            is SocietyOrder.Travel -> when (val trip = TravelRules.quote(world, actor.id, order.destination)) {
+                is Quote.Blocked -> trip.reason
+                is Quote.Available -> {
+                    world = TravelRules.depart(world, actor.id, trip.value)
+                    event(EventKind.PERSONNEL_RECORD, "Reise", "Abreise nach ${world.system(order.destination).name}", listOf(actor))
+                    null
+                }
+            }
+            is SocietyOrder.Board -> board(actor, order.fleet)
             is SocietyOrder.Train -> train(actor, order.skill)
             is SocietyOrder.Apply -> applyFor(actor, order.position)
             is SocietyOrder.Recommend -> recommend(actor, order.candidate, order.position)
@@ -115,6 +140,14 @@ internal class SocietyChange(private val initial: WorldState, private val order:
         world = world.recordEvent(
             kind, order.id, cause, effect, participants.map { it.id }.toSet(), setOfNotNull(organization), location,
         )
+    }
+
+    private fun board(actor: Person, fleet: EntityId?): Rejection? {
+        TravelRules.board(world, actor.id, fleet)?.let { return it }
+        world = world.copy(people = world.people.map { if (it.id == actor.id) it.copy(aboard = fleet) else it })
+        val text = if (fleet == null) "Von Bord gegangen" else "An Bord: ${world.fleet(fleet).name}"
+        event(EventKind.PERSONNEL_RECORD, "Dienstort", text, listOf(actor))
+        return null
     }
 
     private fun train(actor: Person, skill: Skill): Rejection? {
@@ -280,7 +313,7 @@ internal class SocietyChange(private val initial: WorldState, private val order:
         val organization = world.organizationsById[command.organization] ?: return Rejection.INVALID
         val deputy = world.peopleById[command.deputy] ?: return Rejection.INVALID
         if (deputy == actor || command.hours !in 24..720 ||
-            command.permission !in setOf(Permission.ISSUE_FLIGHT_ORDERS, Permission.COMMISSION_SHIP, Permission.RECOMMEND)
+            command.permission !in DELEGABLE
         ) return Rejection.INVALID
         if (!world.hasMandate(actor.id, command.organization, Permission.GRANT_MANDATE) ||
             !world.hasMandate(actor.id, command.organization, command.permission)
@@ -308,8 +341,14 @@ internal class SocietyChange(private val initial: WorldState, private val order:
         val shared = world.membershipsByPerson[actor.id].orEmpty().any { membership ->
             CareerRules.membership(world, other.id, membership.organizationId) != null
         }
-        val together = actor.locationId == other.locationId
-        if (interaction in setOf(Interaction.TIME_TOGETHER, Interaction.PARTNERSHIP) && !together) return Rejection.NOT_PRESENT
+        val together = world.together(actor.id, other.id)
+        if (other.id in world.unmet || actor.id in world.unmet) return Rejection.RELATIONSHIP_REQUIRED
+        if (interaction == Interaction.PARTNERSHIP) {
+            if (world.circle == CircleMode.NONE && world.playerId in setOf(actor.id, otherId)) return Rejection.INVALID
+            // Years lived, for clones too. Accelerated growth is not adulthood.
+            if (GalacticCalendar.age(actor, now) < 18 || GalacticCalendar.age(other, now) < 18) return Rejection.NOT_ADULT
+        }
+        if (interaction in setOf(Interaction.TIME_TOGETHER, Interaction.PARTNERSHIP, Interaction.TRAIN) && !together) return Rejection.NOT_PRESENT
         if (!together && !shared && outgoing == null) return Rejection.NOT_PRESENT
         if (interaction !in setOf(Interaction.CONTACT, Interaction.TALK) && outgoing == null) return Rejection.RELATIONSHIP_REQUIRED
         val types = incoming?.types.orEmpty()
@@ -321,7 +360,7 @@ internal class SocietyChange(private val initial: WorldState, private val order:
         val change = when (interaction) {
             Interaction.CONTACT, Interaction.TALK -> RelationshipType.ACQUAINTANCE
             Interaction.FRIENDSHIP -> if (RelationshipType.FRIEND in types) RelationshipType.CLOSE_FRIEND else RelationshipType.FRIEND
-            Interaction.TIME_TOGETHER, Interaction.SUPPORT -> null
+            Interaction.TIME_TOGETHER, Interaction.SUPPORT, Interaction.TRAIN -> null
             Interaction.PARTNERSHIP -> RelationshipType.PARTNER
             Interaction.COOPERATE -> RelationshipType.COLLEAGUE
         }
@@ -330,7 +369,7 @@ internal class SocietyChange(private val initial: WorldState, private val order:
             Interaction.FRIENDSHIP -> if (RelationshipType.FRIEND in types) 108 else 65
             Interaction.PARTNERSHIP -> 142
             Interaction.COOPERATE -> if (shared) 45 else 83
-            Interaction.TIME_TOGETHER, Interaction.SUPPORT -> 29
+            Interaction.TIME_TOGETHER, Interaction.SUPPORT, Interaction.TRAIN -> 29
         }
         if (change in types) {
             if (interaction != Interaction.CONTACT && interaction != Interaction.TALK) return Rejection.ALREADY_EXISTS
@@ -344,7 +383,7 @@ internal class SocietyChange(private val initial: WorldState, private val order:
             return base.copy(
                 trust = (base.trust + delta).coerceIn(0, 100),
                 sympathy = (base.sympathy + delta).coerceIn(0, 100),
-                respect = (base.respect + if (accepted && interaction in setOf(Interaction.COOPERATE, Interaction.SUPPORT)) delta else 0).coerceAtMost(100),
+                respect = (base.respect + if (accepted && interaction in setOf(Interaction.COOPERATE, Interaction.SUPPORT, Interaction.TRAIN)) delta else 0).coerceAtMost(100),
                 loyalty = (base.loyalty + if (accepted && interaction == Interaction.SUPPORT) delta else 0).coerceAtMost(100),
                 affection = (base.affection + if (accepted && interaction in setOf(Interaction.TIME_TOGETHER, Interaction.FRIENDSHIP, Interaction.PARTNERSHIP)) delta else 0).coerceAtMost(100),
                 rivalry = (base.rivalry + if (accepted) -1 else 2).coerceIn(0, 100),
@@ -362,16 +401,39 @@ internal class SocietyChange(private val initial: WorldState, private val order:
                 val memory = CharacterMemory(now, partner, kind, delta)
                 it.copy(
                     memories = (it.memories + memory).takeLast(if (it.important) 16 else 4),
+                    skills = if (accepted && interaction == Interaction.TRAIN) it.skills.improve(Skill.COMBAT, 1) else it.skills,
                     condition = if (accepted && interaction == Interaction.SUPPORT && it.id == otherId) {
                         it.condition.copy(stress = (it.condition.stress - 8).coerceAtLeast(0))
                     } else it.condition,
                 )
             },
         )
+        if (accepted && interaction == Interaction.PARTNERSHIP) bondConsequences(actor, other)
         if (actor.id == world.playerId || other.id == world.playerId || change != null && change !in types) {
             event(kind, interaction.label, if (accepted) "${other.name} stimmt zu" else "${other.name} lehnt ab", listOf(actor, other))
         }
         return null
+    }
+
+    /** Nobody is separated by the rules. But the Order and a service at war do take notice. */
+    private fun bondConsequences(actor: Person, other: Person) {
+        val player = listOf(actor, other).find { it.id == world.playerId } ?: return
+        val jedi = CareerRules.membership(world, player.id, JointCommand.jediOrder)
+        if (jedi != null) {
+            world = world.copy(
+                memberships = world.memberships.map { if (it.id == jedi.id) it.copy(assessment = (it.assessment - 8).coerceAtLeast(0)) else it },
+                relationships = world.relationships.map {
+                    if (it.to == player.id && it.id.value == "rel.origin.mentor-player") it.copy(trust = (it.trust - 10).coerceAtLeast(0)) else it
+                },
+            )
+            event(EventKind.CONFLICT, "Jedi-Orden", "Der Orden missbilligt die Bindung von ${player.name}.", listOf(player), JointCommand.jediOrder)
+        }
+        if (MilitaryRules.isHostileFaction(world, actor.factionId, other.factionId)) {
+            world = world.copy(people = world.people.map {
+                if (it.id == player.id) it.copy(condition = it.condition.copy(reputation = (it.condition.reputation - 8).coerceAtLeast(0))) else it
+            })
+            event(EventKind.CONFLICT, "Loyalität", "Die Verbindung über die Front hinweg kostet ${player.name} Ansehen.", listOf(player))
+        }
     }
 
     private fun editPerson(actor: Person, command: SocietyOrder.EditPerson): Rejection? {

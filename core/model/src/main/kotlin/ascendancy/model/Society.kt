@@ -38,7 +38,12 @@ data class Organization(
 )
 
 @Serializable
-enum class ServiceTrack { NAVY, ARMY, CIVIL, CORPORATE, JEDI }
+enum class ServiceTrack {
+    NAVY, ARMY, CIVIL, CORPORATE, JEDI,
+    /** Wartime command held next to the rank of the person's own service, e.g. a Jedi Knight serving as General. */
+    COMMAND,
+    ENLISTED, WORK,
+}
 
 @Serializable
 data class Rank(
@@ -75,6 +80,12 @@ data class Position(
     val requiredRankId: EntityId? = null,
     val coversChildren: Boolean = false,
     val exclusive: Boolean = true,
+    /** Limits fleet and ground command to these units. Empty: every unit of the organization. */
+    val units: Set<EntityId> = emptySet(),
+    /** Shipyards and academies outside the organization that were released to this post. */
+    val sites: Set<EntityId> = emptySet(),
+    /** Credits a single production order may cost under this mandate. */
+    val orderLimit: Long? = null,
 )
 
 @Serializable
@@ -166,6 +177,15 @@ enum class Interaction(val label: String, val cooldown: Long) {
     CONTACT("Kontakt aufnehmen", 48), TALK("Gespräch führen", 24), FRIENDSHIP("Freundschaft vertiefen", 96),
     TIME_TOGETHER("Gemeinsame Zeit verbringen", 48), SUPPORT("Unterstützung anbieten", 96),
     PARTNERSHIP("Partnerschaft vorschlagen", 168), COOPERATE("Zusammenarbeit vereinbaren", 72),
+    TRAIN("Gemeinsam trainieren", 72);
+
+    /** Time the two of you spend on it. The campaign clock moves on by this much. */
+    val hours get() = when (this) {
+        CONTACT -> 1
+        TALK, SUPPORT, PARTNERSHIP -> 2
+        FRIENDSHIP, COOPERATE -> 3
+        TIME_TOGETHER, TRAIN -> 5
+    }
 }
 
 @Serializable

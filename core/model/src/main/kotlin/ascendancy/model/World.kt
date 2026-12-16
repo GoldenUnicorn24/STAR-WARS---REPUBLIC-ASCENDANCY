@@ -13,6 +13,7 @@ value class AssetId(val value: String)
 @Serializable
 enum class Permission {
     ISSUE_FLIGHT_ORDERS, COMMISSION_SHIP, APPOINT, RECOMMEND, ADMIT_MEMBER, ESTABLISH_ORGANIZATION, GRANT_MANDATE,
+    COMMAND_GROUND, TRAIN_TROOPS,
 }
 
 @Serializable
@@ -72,6 +73,8 @@ data class Person(
     val isClone: Boolean = false,
     val originTrack: String? = null,
     val biography: List<BiographyEntry> = emptyList(),
+    /** Fleet the person travels with. Their location follows that fleet. */
+    val aboard: EntityId? = null,
 )
 
 @Serializable
@@ -217,7 +220,7 @@ data class BuildOrder(
 @Serializable
 enum class DispatchKind {
     NAVAL, BRIEFING, DEPARTURE, ARRIVAL, ORDER, COMMISSIONED, DISRUPTION, RELIEF, COMMERCE,
-    BATTLE, GROUND_OP, SQUADRON, TRAINING, MISSION,
+    BATTLE, GROUND_OP, SQUADRON, TRAINING, MISSION, ENCOUNTER, ROUTINE,
 }
 
 @Serializable
@@ -297,6 +300,13 @@ data class WorldState(
     val trainingOrders: List<TrainingOrder> = emptyList(),
     val groundOperations: List<GroundOperation> = emptyList(),
     val groundReports: List<GroundReport> = emptyList(),
+    val circle: CircleMode = CircleMode.DYNAMIC,
+    val encounters: List<Encounter> = emptyList(),
+    val journeys: List<Journey> = emptyList(),
+    /** Imported pictures of people other than the player. Local to this campaign. */
+    val portraits: Map<EntityId, CommanderPortrait> = emptyMap(),
+    val standingOrders: List<StandingOrder> = emptyList(),
+    val tactical: TacticalSession? = null,
 ) {
     val peopleById by lazy { people.associateBy { it.id } }
     val organizationsById by lazy { organizations.associateBy { it.id } }
@@ -340,13 +350,10 @@ data class WorldState(
                 assignment.active(hour) && positionsById[assignment.positionId]?.organizationId == formation.organizationId &&
                     assignment.positionId?.value in setOf("position.gar-officer", "position.militia-officer",
                         "position.gar-captain", "position.militia-captain")
-            }) ||
-        hasAuthority(actorId, formation.organizationId, Permission.ISSUE_FLIGHT_ORDERS) ||
-            hasAuthority(actorId, formation.organizationId, Permission.APPOINT)
+            }) || authorize(actorId, Permission.COMMAND_GROUND, formation.organizationId, formation.id).granted
 
     fun canTrainAt(actorId: EntityId, facility: Facility): Boolean =
-        hasAuthority(actorId, facility.organizationId, Permission.COMMISSION_SHIP) ||
-            hasAuthority(actorId, facility.organizationId, Permission.APPOINT)
+        authorize(actorId, Permission.TRAIN_TROOPS, facility.organizationId, facility.id).granted
 
     val player get() = peopleById.getValue(playerId)
     val playerFaction get() = factions.first { it.id == player.factionId }
@@ -366,39 +373,17 @@ data class WorldState(
     }
 
     /** Direct authority. A grant cannot extend the authority of the appointment issuing it. */
-    fun hasMandate(actorId: EntityId, organizationId: EntityId, permission: Permission): Boolean {
-        if (actorId !in peopleById || organizationId !in organizationsById) return false
-        return appointmentsByPerson[actorId].orEmpty().any { appointment ->
-            val position = positionsById[appointment.positionId] ?: return@any false
-            appointment.active(hour) && permission in rolesById[appointment.roleId]?.permissions.orEmpty() &&
-                membershipsByPerson[actorId].orEmpty().any { membership ->
-                    val required = ranksById[position.requiredRankId]
-                    val held = ranksById[membership.rankId]
-                    membership.organizationId == position.organizationId &&
-                        (required == null || held?.track == required.track && held.level >= required.level)
-                } &&
-                (position.organizationId == organizationId ||
-                    position.coversChildren && withinOrganization(organizationId, position.organizationId))
-        }
-    }
+    fun hasMandate(actorId: EntityId, organizationId: EntityId, permission: Permission): Boolean =
+        mandate(actorId, permission, organizationId, null).granted
 
     fun hasAuthority(actorId: EntityId, organizationId: EntityId, permission: Permission): Boolean =
-        hasMandate(actorId, organizationId, permission) || delegations.any {
-            it.granteeId == actorId && it.organizationId == organizationId && it.permission == permission &&
-                hour in it.startsHour until it.endsHour && hasMandate(it.grantorId, organizationId, permission) &&
-                hasMandate(it.grantorId, organizationId, Permission.GRANT_MANDATE) &&
-                appointmentsByPerson[actorId].orEmpty().any { assignment ->
-                    val position = positionsById[assignment.positionId]
-                    assignment.active(hour) && position?.organizationId == organizationId &&
-                        position.kind == PositionKind.DEPUTY
-                }
-        }
+        authorize(actorId, permission, organizationId).granted
 
     fun canCommand(actorId: EntityId, fleet: Fleet) =
-        fleet.organizationId?.let { hasAuthority(actorId, it, Permission.ISSUE_FLIGHT_ORDERS) } == true
+        authorize(actorId, Permission.ISSUE_FLIGHT_ORDERS, fleet.organizationId, fleet.id).granted
 
     fun canCommission(actorId: EntityId, yard: Shipyard) =
-        yard.organizationId?.let { hasAuthority(actorId, it, Permission.COMMISSION_SHIP) } == true
+        authorize(actorId, Permission.COMMISSION_SHIP, yard.organizationId, yard.id).granted
 
 }
 
@@ -412,4 +397,6 @@ data class CommanderDraft(
     val rules: RuleProfile = RuleProfile(),
     val gender: String = "",
     val originOutcome: OriginOutcome? = null,
+    val circle: CircleMode = CircleMode.DYNAMIC,
+    val companion: CompanionDraft? = null,
 )

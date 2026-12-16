@@ -1,0 +1,262 @@
+package ascendancy.simulation
+
+import ascendancy.model.*
+
+/**
+ * Assignments with several stages. A stage is complete when the world shows it: the ships are supplied, the fleet
+ * is in orbit, the report of the battle exists. The ordinary screens count just as much as the shortcut on Today.
+ */
+internal object DutyChains {
+    private fun WorldState.flight(fleet: EntityId, kind: MissionKind, target: EntityId): FlightPlan? =
+        (MilitaryRules.issueMission(this, playerId, fleet, kind, target) as? Quote.Available)?.value
+
+    private fun ready(ship: Ship, w: WorldState) = ship.canJump && ship.systems.supply >= 50 && ship.condition >= 50 &&
+        ship.systems.crew * 2 >= ship.profile.crew && !w.inRepair(ship)
+
+    private fun fit(unit: GroundFormation) = unit.totalElements >= 2 && unit.supply >= 40 && unit.readiness >= 50
+
+    /** What still has to be done before the READY stage counts. */
+    fun deficits(w: WorldState, d: Duty): List<String> = buildList {
+        w.shipsByFleet[d.fleet].orEmpty().forEach { ship ->
+            when {
+                w.inRepair(ship) -> add("${ship.name}: in der Werft")
+                !ship.canJump || ship.condition < 50 -> add("${ship.name}: Reparatur nötig")
+                ship.systems.supply < 50 -> add("${ship.name}: Vorrat ${ship.systems.supply} von 50")
+                ship.systems.crew * 2 < ship.profile.crew -> add("${ship.name}: Besatzung unter der Hälfte")
+            }
+        }
+        w.formationsById[d.unit]?.let { unit ->
+            if (unit.totalElements < 2) add("${unit.name}: mindestens zwei Einheiten, Ausbildung beauftragen")
+            if (unit.supply < 40) add("${unit.name}: Versorgung ${unit.supply} von 40")
+            if (unit.readiness < 50) add("${unit.name}: Bereitschaft ${unit.readiness} von 50")
+        }
+    }
+
+    private fun chain(w: WorldState, org: EntityId, issuer: EntityId, kind: DutyKind, title: String, skill: Skill, target: EntityId,
+                      steps: List<DutyStep>, fleet: EntityId? = null, unit: EntityId? = null) =
+        Duty(w.service.serial, org, issuer, target, w.system(target).controllerId, kind, title, skill, fleet, unit, steps = steps)
+
+    /** Blockades and landings come from the actual front, not from a list. */
+    fun military(w: WorldState, org: EntityId, issuer: EntityId): Duty? {
+        val faction = w.player.factionId
+        val fleets = w.fleets.filter { w.canCommand(w.playerId, it) && it.voyage == null && !w.inBattle(it) && !w.shipsByFleet[it.id].isNullOrEmpty() }
+        val fleet = fleets.maxByOrNull { f -> w.shipsByFleet.getValue(f.id).sumOf { it.profile.strength } } ?: return null
+        val home = fleet.systemId
+        // Headquarters does not send ships it cannot fuel. Until stocks recover there is other work.
+        val missing = w.shipsByFleet.getValue(fleet.id).filter { it.systems.supply < 50 }.sumOf { 100L - it.systems.supply }
+        if (missing > (w.accountForFaction(fleet.factionId)?.balance?.fuel ?: 0) && !w.rules.unlimitedResources) return null
+        val hostile = w.systems.filter { MilitaryRules.isHostileFaction(w, faction, it.controllerId) }
+        fun enemyOrbit(system: EntityId) = w.fleets.filter { it.systemId == system && it.voyage == null &&
+            MilitaryRules.isHostileFaction(w, faction, it.factionId) && !w.shipsByFleet[it.id].isNullOrEmpty() }
+        val unit = w.groundFormations.filter { w.canCommandGround(w.playerId, it) && w.activeGroundOpFor(it.id) == null &&
+            (it.embarkedFleetId == fleet.id || it.embarkedFleetId == null && it.systemId == home) && it.totalElements > 0 }
+            .maxByOrNull { it.totalElements }
+        val blockade = hostile.filter { it.ownerId == faction }.firstNotNullOfOrNull { system ->
+            val enemy = enemyOrbit(system.id)
+            if (enemy.isEmpty() || w.flight(fleet.id, MissionKind.ATTACK, system.id) == null) null
+            else system.takeIf { CombatEngine.forecast(w, setOf(fleet.id), enemy.map { it.id }.toSet(), system.id).maxWinPct >= 45 }
+        }
+        val strike = blockade?.takeIf { w.service.serial % 2 == 0L }
+        if (strike == null && unit != null && (unit.embarkedFleetId == fleet.id || MilitaryRules.embarkFormation(w, w.playerId, unit.id, fleet.id) == null)) {
+            fun promising(system: EntityId): Boolean {
+                val defenders = w.groundFormations.filter { it.systemId == system && it.embarkedFleetId == null && it.factionId != faction && it.totalElements > 0 }
+                return defenders.isEmpty() || GroundEngine.formationPower(w, setOf(unit.id)) * 4 >= GroundEngine.formationPower(w, defenders.map { it.id }.toSet()) * 3
+            }
+            val landing = hostile.filter { enemyOrbit(it.id).isEmpty() && promising(it.id) && (it.id == home || w.flight(fleet.id, MissionKind.ATTACK, it.id) != null) }
+                .maxByOrNull { (if (it.ownerId == faction) 1000 else 0) + it.strategicValue }
+            if (landing != null) return chain(w, org, issuer, DutyKind.LANDING, "Landung auf ${landing.name}", Skill.TACTICS, landing.id, listOf(
+                DutyStep(StepKind.READY, "Regiment und Transportverband einsatzbereit", home),
+                DutyStep(StepKind.EMBARK, "${unit.name} einschiffen", home),
+                DutyStep(StepKind.DEPLOY, "Orbit von ${landing.name} erreichen", landing.id),
+                DutyStep(StepKind.LAND, "Bodenoperation bis zur Entscheidung", landing.id),
+                DutyStep(StepKind.RETURN, "Verband zurück nach ${w.system(home).name}", home)), fleet.id, unit.id)
+        }
+        if (strike != null) return chain(w, org, issuer, DutyKind.STRIKE, "Blockade brechen · ${strike.name}", Skill.STRATEGY,
+            strike.id, listOf(
+                DutyStep(StepKind.READY, "${fleet.name} versorgt und einsatzbereit", home),
+                DutyStep(StepKind.DEPLOY, "Anflug auf ${strike.name}", strike.id),
+                DutyStep(StepKind.HOLD, "Orbit freikämpfen", strike.id),
+                DutyStep(StepKind.RETURN, "Rückkehr nach ${w.system(home).name}", home)), fleet.id)
+        val friendly = w.systems.filter { it.controllerId == faction && it.id != home }
+        val port = (friendly.drop((w.service.serial % friendly.size.coerceAtLeast(1)).toInt()) + friendly)
+            .firstOrNull { (w.flight(fleet.id, MissionKind.ESCORT, it.id)?.hours ?: Int.MAX_VALUE) <= 96 } ?: return null
+        return chain(w, org, issuer, DutyKind.ESCORT, "Geleitschutz nach ${port.name}", Skill.TACTICS, port.id, listOf(
+            DutyStep(StepKind.READY, "${fleet.name} versorgt und einsatzbereit", home),
+            DutyStep(StepKind.DEPLOY, "Geleit nach ${port.name}", port.id),
+            DutyStep(StepKind.HOLD, "Korridor über ${port.name} sichern", port.id, 24),
+            DutyStep(StepKind.RETURN, "Rückkehr nach ${w.system(home).name}", home)), fleet.id)
+    }
+
+    fun inquiry(w: WorldState, org: EntityId, issuer: EntityId): Duty? {
+        val base = w.organizationsById[org]?.systemId ?: return null
+        val here = w.player.locationId
+        val targets = w.systems.filter { it.controllerId == w.player.factionId && it.id != base && it.id != here }
+        val place = (targets.drop((w.service.serial * 3 % targets.size.coerceAtLeast(1)).toInt()) + targets)
+            .firstOrNull { (Rules.shortestPath(w, w.player.factionId, base, it.id)?.hours ?: Int.MAX_VALUE) <= 60 } ?: return null
+        val cases = listOf("Verschwundene Zeugin", "Streit um ein Flüchtlingslager", "Sabotage am Verteilerknoten", "Ein Kind mit Begabung")
+        val case = cases[(w.service.serial % cases.size).toInt()]
+        return chain(w, org, issuer, DutyKind.INQUIRY, "$case · ${place.name}", if (w.service.serial % 2 == 0L) Skill.DIPLOMACY else Skill.INTELLIGENCE, place.id, listOf(
+            DutyStep(StepKind.TRAVEL, "Im Tempel auf ${w.system(base).name} melden", base),
+            DutyStep(StepKind.BRIEF, "Einweisung im Tempel", base, 8),
+            DutyStep(StepKind.TRAVEL, "Reise nach ${place.name}", place.id),
+            DutyStep(StepKind.DECIDE, "Vor Ort entscheiden, wie du vorgehst", place.id, 18),
+            DutyStep(StepKind.RETURN, "Rückkehr nach ${w.system(base).name}", base)))
+    }
+
+    fun shift(w: WorldState, org: EntityId, issuer: EntityId): Duty {
+        val here = w.organizationsById[org]?.systemId ?: w.player.locationId
+        val soldier = org.value == "org.gar"
+        val titles = if (soldier) listOf("Wache am Landefeld", "Waffenkammer inventarisieren", "Neue Rekruten einweisen", "Nachtübung im Regen")
+            else listOf("Frachtklammern an Rampe neun prüfen", "Medizinische Lieferung umladen", "Sicherheitsrunde im Ringlager", "Sonderschicht für ein Hilfsschiff")
+        val round = w.service.serial
+        val errand = round % 3 == 0L
+        val neighbor = if (!errand) null else w.routesBySystem[here].orEmpty().map { if (it.from == here) it.to else it.from }
+            .filter { w.system(it).controllerId == w.player.factionId }.minByOrNull { id -> w.routesBySystem[here].orEmpty().first { it.from == id || it.to == id }.hours }
+        val title = if (neighbor != null) (if (soldier) "Kurierdienst nach " else "Fracht begleiten nach ") + w.system(neighbor).name
+            else titles[(round % titles.size).toInt()]
+        val steps = if (neighbor == null) listOf(
+            DutyStep(StepKind.TRAVEL, "Am Dienstort melden", here),
+            DutyStep(StepKind.DECIDE, "Schicht einteilen und durchziehen", here, 10))
+        else listOf(DutyStep(StepKind.TRAVEL, "Reise nach ${w.system(neighbor).name}", neighbor),
+            DutyStep(StepKind.DECIDE, "Übergabe abwickeln", neighbor, 6), DutyStep(StepKind.RETURN, "Zurück zum Dienstort", here))
+        return chain(w, org, issuer, DutyKind.SHIFT, title, if (soldier) Skill.DISCIPLINE else Skill.ADMINISTRATION, neighbor ?: here, steps)
+    }
+
+    fun deadline(w: WorldState, d: Duty): Long {
+        val travel = when {
+            d.fleet != null -> 3L * (Rules.shortestPath(w, w.player.factionId, w.fleet(d.fleet!!).systemId, d.system, true)?.hours ?: 72)
+            else -> d.steps.zipWithNext().sumOf { (a, b) -> (Rules.shortestPath(w, w.player.factionId, a.system, b.system)?.hours ?: 0).toLong() } +
+                (Rules.shortestPath(w, w.player.factionId, w.player.locationId, d.steps.first().system)?.hours ?: 0)
+        }
+        return w.hour + 96 + travel * 2 + d.steps.sumOf { it.hours } + if (d.fleet != null) 120 else 0
+    }
+
+    /** Runs the game order behind the current stage. Every check is the one of that order. */
+    fun act(w: WorldState, d: Duty, id: EntityId, choice: DutyAction): OrderResult {
+        val step = d.step ?: return OrderResult.Refused(Rejection.INVALID)
+        val invalid = OrderResult.Refused(Rejection.INVALID)
+        fun personal() = w.player.locationId == step.system && !w.travelling(w.playerId)
+        fun running(next: Duty, base: WorldState = w) = OrderResult.Applied(base.copy(service = base.service.copy(active = next)))
+        val deciding = choice in setOf(DutyAction.DIRECT, DutyAction.CAREFUL, DutyAction.TEACH)
+        return when (step.kind) {
+            StepKind.BRIEF, StepKind.SHIFT -> when {
+                choice != DutyAction.STEP || d.ready != null -> invalid
+                !personal() -> OrderResult.Refused(Rejection.NOT_PRESENT)
+                else -> running(d.copy(ready = w.hour + step.hours, phase = DutyPhase.WORK))
+            }
+            StepKind.DECIDE -> when {
+                !deciding || d.ready != null -> invalid
+                !personal() -> OrderResult.Refused(Rejection.NOT_PRESENT)
+                choice == DutyAction.TEACH && !DutyDesk.canLeadTeam(w, d) -> OrderResult.Refused(Rejection.QUALIFICATIONS)
+                else -> running(d.copy(approach = choice.name, thorough = choice != DutyAction.DIRECT, phase = DutyPhase.WORK,
+                    ready = w.hour + step.hours + DutyDesk.extraHours(choice)))
+            }
+            else -> {
+                if (choice != DutyAction.STEP) return invalid
+                val fleet = d.fleet
+                val order: Order = when (step.kind) {
+                    StepKind.TRAVEL -> SocietyOrder.Travel(id, w.playerId, step.system)
+                    StepKind.EMBARK -> MilitaryOrder.EmbarkFormation(id, w.playerId, d.unit ?: return invalid, fleet ?: return invalid)
+                    StepKind.DEPLOY -> MilitaryOrder.IssueMission(id, w.playerId, fleet ?: return invalid, when (d.kind) {
+                        DutyKind.ESCORT -> MissionKind.ESCORT
+                        else -> MissionKind.ATTACK
+                    }, step.system)
+                    StepKind.LAND -> MilitaryOrder.StartGroundOp(id, w.playerId, d.unit ?: return invalid, step.system)
+                    StepKind.RETURN -> if (fleet != null) Order.Move(id, w.playerId, fleet, step.system) else SocietyOrder.Travel(id, w.playerId, step.system)
+                    else -> return invalid
+                }
+                val result = Simulation.dispatch(w, order)
+                if (result !is OrderResult.Applied) return result
+                // The wrapping order keeps the command id. Booking it twice would mark it as already done.
+                val world = result.world.copy(acceptedCommands = result.world.acceptedCommands - id)
+                val mission = if (step.kind == StepKind.DEPLOY) world.missions.lastOrNull { it.fleetId == fleet }?.id ?: d.mission else d.mission
+                // Some stages are complete the moment the order is given. Then the next one is already open.
+                val active = checkNotNull(world.service.active)
+                running(active.copy(phase = if (active.done == d.done) DutyPhase.WAIT else active.phase, mission = mission), world)
+            }
+        }
+    }
+
+    private fun battleReport(w: WorldState, d: Duty) = w.battleReports.lastOrNull {
+        it.endHour >= d.startHour && it.systemId == d.system && (d.fleet in it.attackerFleetIds || d.fleet in it.defenderFleetIds)
+    }
+
+    private fun groundReport(w: WorldState, d: Duty) = w.groundReports.lastOrNull { it.startHour >= d.startHour && it.systemId == d.system &&
+        it.attackerFactionId == w.player.factionId }
+
+    /** Moves through all stages the world already fulfils. */
+    fun progress(start: WorldState): WorldState {
+        var w = start
+        while (true) {
+            val d = w.service.active ?: return w
+            if (d.phase.terminal || d.phase == DutyPhase.OFFER) return w
+            val step = d.step ?: return DutyDesk.finish(w, d, d.outcome ?: DutyPhase.SUCCESS)
+            val fleet = d.fleet?.let { w.fleetsById[it] }
+            val due = d.ready?.let { w.hour >= it } == true
+            val stationed = fleet != null && fleet.voyage == null && fleet.systemId == step.system && !w.inBattle(fleet)
+            fun advance(next: Duty) { w = w.copy(service = w.service.copy(active = next.copy(done = d.done + 1, ready = null, phase = DutyPhase.ASSIGNED,
+                log = (next.log + "${stamp(w.hour)} · ${step.title}").takeLast(12)))) }
+            when (step.kind) {
+                StepKind.READY -> if (w.shipsByFleet[d.fleet].orEmpty().let { it.isNotEmpty() && it.all { ship -> ready(ship, w) } } &&
+                    (d.unit == null || w.formationsById[d.unit]?.let(::fit) == true)) advance(d) else return w
+                StepKind.EMBARK -> if (w.formationsById[d.unit]?.embarkedFleetId == d.fleet) advance(d) else return w
+                StepKind.DEPLOY -> {
+                    // Arriving can mean a battle. It belongs to the next stage.
+                    if (fleet == null || fleet.voyage != null || fleet.systemId != step.system && battleReport(w, d) == null) return w
+                    advance(d)
+                }
+                StepKind.HOLD -> {
+                    if (fleet != null && w.inBattle(fleet)) return w
+                    val report = battleReport(w, d)
+                    if (report != null) {
+                        val own = w.player.factionId
+                        val lost = d.fleet?.let { id -> w.shipsByFleet[id].isNullOrEmpty() } == true
+                        val result = when {
+                            lost || report.victorFactionId != null && report.victorFactionId != own -> DutyPhase.FAILURE
+                            report.victorFactionId == own && report.destroyedShips.none { it.startsWith("RS") == (w.playerFaction.allegiance == Allegiance.REPUBLIC) } -> DutyPhase.SUCCESS
+                            else -> DutyPhase.PARTIAL
+                        }
+                        advance(d.copy(outcome = result, log = d.log + report.summary))
+                    } else if (d.kind == DutyKind.STRIKE) {
+                        if (!stationed) return w
+                        // Nobody was there any more. The orbit is free, but nobody was beaten either.
+                        advance(d.copy(outcome = DutyPhase.PARTIAL, log = d.log + "Der Gegner hat den Orbit vor dem Eintreffen verlassen."))
+                    } else {
+                        if (!stationed) return w
+                        if (d.ready == null) { w = w.copy(service = w.service.copy(active = d.copy(ready = w.hour + step.hours, phase = DutyPhase.WORK))); return w }
+                        if (!due) return w
+                        val condition = w.shipsByFleet[d.fleet].orEmpty().map { it.readiness }.average()
+                        advance(d.copy(outcome = if (condition >= 65) DutyPhase.SUCCESS else DutyPhase.PARTIAL))
+                    }
+                }
+                StepKind.LAND -> {
+                    val report = groundReport(w, d) ?: return if (w.system(d.system).controllerId == w.player.factionId && w.activeGroundOpFor(d.unit ?: return w) == null) {
+                        advance(d.copy(outcome = DutyPhase.PARTIAL, log = d.log + "Das Ziel war bereits unter eigener Kontrolle.")); progress(w)
+                    } else w
+                    advance(d.copy(log = d.log + report.summary, outcome = when {
+                        report.victorFactionId != w.player.factionId -> DutyPhase.FAILURE
+                        report.attackerLosses >= 2 -> DutyPhase.PARTIAL
+                        else -> DutyPhase.SUCCESS
+                    }))
+                }
+                StepKind.TRAVEL -> if (w.player.locationId == step.system && !w.travelling(w.playerId)) advance(d) else return w
+                StepKind.BRIEF, StepKind.SHIFT -> if (due) advance(d) else return w
+                StepKind.DECIDE -> {
+                    if (!due) return w
+                    advance(d.copy(outcome = DutyDesk.judge(w, d)))
+                }
+                StepKind.RETURN -> {
+                    val back = if (d.fleet != null) fleet != null && fleet.voyage == null && fleet.systemId == step.system && !w.inBattle(fleet)
+                        else w.player.locationId == step.system && !w.travelling(w.playerId)
+                    if (!back) {
+                        if (d.fleet != null && w.shipsByFleet[d.fleet].isNullOrEmpty()) return DutyDesk.finish(w, d, DutyPhase.FAILURE)
+                        return w
+                    }
+                    advance(d)
+                }
+            }
+        }
+    }
+
+    private fun stamp(hour: Long) = GalacticCalendar.date(hour).let { "${it.day}.${it.month}. ${it.hour} Uhr" }
+}

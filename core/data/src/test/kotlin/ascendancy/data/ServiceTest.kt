@@ -38,12 +38,23 @@ class ServiceTest {
                 assertFalse(w.canCommand(w.playerId, w.fleet(EntityId("fleet.patrol"))))
             }
             val long = path == LifePath.COMMANDER || path == LifePath.PADAWAN
+            // Since 0.3.4 an experienced officer also receives assignments with several stages. The pilot plays
+            // them through the same orders as the screens. The introductory part still runs step by step here.
             val results = mutableListOf<String>()
-            while (if (long) w.hour < 2160 else !w.service.instructor) {
+            val plain = path in setOf(LifePath.TROOPER, LifePath.CITIZEN, LifePath.JEDI_GENERAL)
+            while (if (long) w.hour < 2160 else if (plain) w.service.successes < 12 else !w.service.instructor) {
                 check(w.service.serial < 80) { "$path $results" }
                 val job = requireNotNull(DutyDesk.current(w))
+                if (job.steps.isNotEmpty()) {
+                    val pilot = CampaignPilot(w) { d, state -> if (DutyDesk.canLeadTeam(state, d)) DutyAction.TEACH else DutyAction.CAREFUL }
+                    pilot.sequence = job.serial.toInt() * 1_000
+                    results += "${job.kind}:${pilot.play()}@${pilot.w.hour}"
+                    pilot.check()
+                    w = pilot.w
+                    continue
+                }
                 w = act(w, DutyAction.ACCEPT)
-                w = act(w, if (job.serial == 2L) DutyAction.DIRECT else if (w.service.instructor) DutyAction.TEACH else DutyAction.CAREFUL)
+                w = act(w, if (job.serial == 2L) DutyAction.DIRECT else if (DutyDesk.canLeadTeam(w, job)) DutyAction.TEACH else DutyAction.CAREFUL)
                 if (job.serial == 1L || job.kind == DutyKind.PATROL) {
                     val loaded = SaveCodec.decode(SaveCodec.encode(w)).world
                     assertEquals(w.service, loaded.service)
@@ -54,8 +65,8 @@ class ServiceTest {
                 w = act(w, DutyAction.FILE)
             }
             println("$path ${w.hour}h ${w.service.successes} Erfolge · ${SaveCodec.encode(w).size} B · $results")
-            assertTrue(w.service.instructor)
-            assertTrue(w.service.qualified)
+            if (plain) assertTrue(w.service.successes >= 12)
+            else { assertTrue(w.service.instructor); assertTrue(w.service.qualified) }
         }
     }
 
@@ -65,8 +76,15 @@ class ServiceTest {
         val cmd = SocietyOrder.Review(EntityId("cmd.review"), w.playerId, EntityId("position.jedi-knight"))
         assertTrue(Simulation.dispatch(w, cmd) is OrderResult.Refused)
         repeat(24) {
-            w = act(act(w, DutyAction.ACCEPT), DutyAction.CAREFUL)
-            w = act(Simulation.advance(w, 100, false).world, DutyAction.FILE)
+            if (requireNotNull(DutyDesk.current(w)).steps.isNotEmpty()) {
+                val pilot = CampaignPilot(w) { _, _ -> DutyAction.CAREFUL }
+                pilot.sequence = w.service.serial.toInt() * 1_000
+                pilot.play()
+                w = pilot.w
+            } else {
+                w = act(act(w, DutyAction.ACCEPT), DutyAction.CAREFUL)
+                w = act(Simulation.advance(w, 100, false).world, DutyAction.FILE)
+            }
             if (ServiceReview.next(w)?.reason == null) {
                 val result = (Simulation.dispatch(w, cmd) as OrderResult.Applied).world
                 SaveCodec.validate(result)

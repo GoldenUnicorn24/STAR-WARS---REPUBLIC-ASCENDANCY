@@ -86,6 +86,9 @@ data class OriginDraft(
     val seed: Long = OpeningScenario.SEED,
     /** Stable handle for asynchronous work such as the portrait import. Empty in drafts before 0.3.4. */
     val id: String = "",
+    val circle: CircleMode = CircleMode.DYNAMIC,
+    /** Kept while another mode is selected, so trying the options never deletes what was written. */
+    val companion: CompanionDraft = CompanionDraft(),
 )
 
 data class OriginChoice(

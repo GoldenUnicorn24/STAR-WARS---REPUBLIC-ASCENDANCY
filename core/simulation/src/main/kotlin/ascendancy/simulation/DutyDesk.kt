@@ -2,7 +2,7 @@ package ascendancy.simulation
 
 import ascendancy.model.*
 
-enum class DutyAction { ACCEPT, DECLINE, DIRECT, CAREFUL, TEACH, ABORT, FILE }
+enum class DutyAction { ACCEPT, DECLINE, DIRECT, CAREFUL, TEACH, ABORT, FILE, STEP }
 
 object DutyDesk {
     private data class Brief(val skill: Skill, val drill: String, val dispute: String, val review: String)
@@ -21,13 +21,24 @@ object DutyDesk {
         val record = w.service
         record.active?.let { return it }
         if (w.hour < record.available) return null
-        val org = w.appointmentsByPerson[w.playerId].orEmpty().filter { it.active(w.hour) }
-            .mapNotNull { w.positionsById[it.positionId]?.organizationId }
-            .firstOrNull { w.organizationsById[it]?.factionId == w.player.factionId } ?: return null
+        // Several offices take turns, so neither the Order nor the command disappears behind the other.
+        val posts = w.appointmentsByPerson[w.playerId].orEmpty().filter { it.active(w.hour) }
+            .mapNotNull { w.positionsById[it.positionId] }.filter { w.organizationsById[it.organizationId]?.factionId == w.player.factionId }
+        val commands = posts.filter { post -> w.responsibilities(w.playerId).any { it.post == post && it.fleets.isNotEmpty() } }
+        val post = when {
+            posts.isEmpty() -> return null
+            posts.size > 1 && commands.isNotEmpty() && posts.size > commands.size ->
+                if (record.serial % 3 != 0L) commands[(record.serial % commands.size).toInt()] else (posts - commands.toSet()).first()
+            else -> posts[(record.serial % posts.size).toInt()]
+        }
+        val org = post.organizationId
         val issuer = w.relationships.find { it.from == w.playerId && RelationshipType.SUPERVISOR in it.types &&
             w.peopleById[it.to]?.factionId == w.player.factionId }?.to
             ?: w.memberships.firstOrNull { it.organizationId == org && it.personId != w.playerId }?.personId
             ?: w.people.firstOrNull { it.factionId == w.player.factionId && it.id != w.playerId }?.id ?: return null
+        if (post.id.value in SIMPLE) return DutyChains.shift(w, org, issuer)
+        if (record.qualified && post in commands && (record.serial % 4 != 2L || posts.size > 1)) DutyChains.military(w, org, issuer)?.let { return it }
+        if (record.qualified && org == JointCommand.jediOrder && (record.serial % 2 == 1L || posts.size > 1)) DutyChains.inquiry(w, org, issuer)?.let { return it }
         val b = brief(org)
         val systems = w.systems.filter { it.controllerId == w.player.factionId }
         val remote = systems.getOrNull((record.serial % systems.size.coerceAtLeast(1)).toInt())
@@ -60,13 +71,23 @@ object DutyDesk {
         }
     }
 
+    private val SIMPLE = setOf("position.gar-trooper", "position.gar-sergeant", "position.harbor-hand", "position.harbor-lead")
+
     private fun valid(w: WorldState, d: Duty): Boolean {
-        if (w.systemsById[d.system]?.controllerId != d.control ||
+        val chain = d.steps.isNotEmpty()
+        val controller = w.systemsById[d.system]?.controllerId ?: return false
+        // A front may move during a campaign. A civil destination that falls to the enemy can no longer be entered.
+        val open = if (chain) d.fleet != null || !MilitaryRules.isHostileFaction(w, w.player.factionId, controller) else controller == d.control
+        if (!open ||
             w.peopleById[d.issuer]?.factionId != w.player.factionId ||
             w.organizationsById[d.organization]?.factionId != w.player.factionId ||
             w.appointmentsByPerson[w.playerId].orEmpty().none {
                 it.active(w.hour) && w.positionsById[it.positionId]?.organizationId == d.organization
             }) return false
+        if (chain && d.fleet != null) {
+            val fleet = w.fleetsById[d.fleet] ?: return false
+            return w.canCommand(w.playerId, fleet) && (d.unit == null || w.formationsById[d.unit]?.let { w.canCommandGround(w.playerId, it) } == true)
+        }
         if (d.unit != null) {
             val team = w.formationsById[d.unit] ?: return false
             return team.systemId == d.system && team.supply >= 5 && team.totalElements > 0 &&
@@ -83,10 +104,45 @@ object DutyDesk {
         DutyKind.PATROL -> 24
         DutyKind.AUDIT -> 48
         DutyKind.MEDIATION -> 24
+        else -> d.steps.sumOf { it.hours }
     } + if (careful) 24 else 0
 
-    fun difficulty(w: WorldState, d: Duty) = 48 + (d.serial % 5).toInt() * 2 +
-        if (w.system(d.system).economy?.shortage == true) 4 else 0
+    /** Preparation costs a day. Leading a team costs half a day and needs a team. */
+    internal fun extraHours(choice: DutyAction) = when (choice) { DutyAction.CAREFUL -> 24; DutyAction.TEACH -> 12; else -> 0 }
+
+    fun hours(d: Duty, choice: DutyAction) = hours(d, false) + extraHours(choice)
+
+    /** An instructor still needs someone to instruct: a unit on this job or colleagues on site. */
+    fun canLeadTeam(w: WorldState, d: Duty) = w.service.instructor && (d.unit != null || d.fleet != null ||
+        w.memberships.any { m -> m.organizationId == d.organization && m.personId != w.playerId && m.personId != d.issuer && m.personId !in w.unmet &&
+            w.together(w.playerId, m.personId) })
+
+    /** People with a name for solving problems are sent the harder ones. Circumstances differ per assignment and are known beforehand. */
+    fun difficulty(w: WorldState, d: Duty): Int {
+        val local = w.system(d.system).economy
+        val experience = if (d.serial <= 8) 0 else (w.service.successes / 3).coerceAtMost(16)
+        val circumstances = if (d.serial <= 8) 0 else kotlin.random.Random(w.seed xor d.serial * 7919L).nextInt(-8, 13)
+        return 48 + (d.serial % 5).toInt() * 2 + (if (local?.shortage == true) 4 else 0) + experience + circumstances +
+            if (d.serial > 8 && (local?.security ?: 100) < 45) 4 else 0
+    }
+
+    fun score(w: WorldState, d: Duty, choice: DutyAction): Int {
+        val readiness = w.formationsById[d.unit]?.let { (it.readiness - 75) / 5 } ?: 0
+        val strain = if (d.serial <= 8) 0 else (w.player.condition.stress - 50).coerceAtLeast(0) / 5
+        return readiness + w.player.skills[d.skill] - strain + (if (w.service.qualified) 5 else 0) - difficulty(w, d) +
+            when (choice) {
+                // Real assignments offer less room to prepare away every risk than the introductory exercises.
+                DutyAction.CAREFUL -> if (d.steps.isEmpty()) 22 else 14
+                DutyAction.TEACH -> if (d.steps.isEmpty()) 14 else 10
+                else -> 0
+            }
+    }
+
+    internal fun judge(w: WorldState, d: Duty): DutyPhase {
+        val choice = DutyAction.entries.find { it.name == d.approach } ?: if (d.thorough) DutyAction.CAREFUL else DutyAction.DIRECT
+        val score = score(w, d, choice)
+        return when { score >= 0 -> DutyPhase.SUCCESS; score >= -8 -> DutyPhase.PARTIAL; else -> DutyPhase.FAILURE }
+    }
 
     internal fun execute(w: WorldState, cmd: SocietyOrder.Service): OrderResult {
         val invalid = OrderResult.Refused(Rejection.INVALID)
@@ -98,19 +154,27 @@ object DutyDesk {
             DutyAction.FILE -> if (!d.phase.terminal) invalid else OrderResult.Applied(w.copy(service = record.copy(
                 active = null, serial = record.serial + 1, last = "${d.title} · ${d.phase.label}",
                 available = if (d.phase == DutyPhase.CANCELLED) w.hour + 24 else w.hour)))
-            DutyAction.ACCEPT -> if (d.phase != DutyPhase.OFFER || !valid(w, d)) invalid else save(
-                d.copy(phase = DutyPhase.ASSIGNED, deadline = w.hour + 120))
+            DutyAction.ACCEPT -> if (d.phase != DutyPhase.OFFER || !valid(w, d)) invalid else if (d.steps.isEmpty()) save(
+                d.copy(phase = DutyPhase.ASSIGNED, deadline = w.hour + 120, startHour = w.hour)) else {
+                val accepted = d.copy(phase = DutyPhase.ASSIGNED, deadline = DutyChains.deadline(w, d), startHour = w.hour)
+                OrderResult.Applied(DutyChains.progress(w.copy(service = record.copy(active = accepted))))
+            }
             DutyAction.DECLINE, DutyAction.ABORT -> {
                 if (d.phase.terminal || (cmd.action == DutyAction.DECLINE) != (d.phase == DutyPhase.OFFER)) invalid
                 else OrderResult.Applied(finish(w, d, DutyPhase.CANCELLED))
             }
             else -> {
-                if (d.phase != DutyPhase.ASSIGNED || !valid(w, d)) return invalid
+                if (d.phase.terminal || d.phase == DutyPhase.OFFER || !valid(w, d)) return invalid
+                if (d.steps.isNotEmpty()) return when (val result = DutyChains.act(w, d, cmd.id, cmd.action)) {
+                    is OrderResult.Applied -> OrderResult.Applied(DutyChains.progress(result.world))
+                    else -> result
+                }
+                if (d.phase != DutyPhase.ASSIGNED || cmd.action == DutyAction.STEP) return invalid
                 val teach = cmd.action == DutyAction.TEACH
-                if (teach && !record.instructor) return invalid
+                if (teach && !canLeadTeam(w, d)) return OrderResult.Refused(Rejection.QUALIFICATIONS)
                 val careful = cmd.action != DutyAction.DIRECT
                 var base = w
-                var ready = w.hour + hours(d, careful && !teach)
+                var ready = w.hour + hours(d, cmd.action)
                 var mission: EntityId? = null
                 if (d.fleet != null) {
                     val fleet = requireNotNull(d.fleet)
@@ -122,44 +186,44 @@ object DutyDesk {
                     ready += (base.fleet(fleet).voyage?.arrivalHour ?: w.hour) - w.hour
                 }
                 save(d.copy(phase = if (mission == null) DutyPhase.WORK else DutyPhase.WAIT,
-                    ready = ready, thorough = careful, mission = mission), base)
+                    ready = ready, thorough = careful, approach = cmd.action.name, mission = mission), base)
             }
         }
     }
+
+    internal fun observe(w: WorldState): WorldState =
+        if (w.service.active?.let { it.steps.isNotEmpty() && !it.phase.terminal && valid(w, it) } == true) DutyChains.progress(w) else w
 
     internal fun tick(w: WorldState): WorldState {
         val d = w.service.active ?: return w
         if (d.phase.terminal) return w
         if (!valid(w, d)) return finish(w, d, DutyPhase.INVALID)
-        if (w.hour > (d.deadline ?: Long.MAX_VALUE)) return finish(w, d, DutyPhase.FAILURE)
+        if (w.hour > (d.deadline ?: Long.MAX_VALUE)) return finish(w, d, if (d.outcome == DutyPhase.SUCCESS || d.outcome == DutyPhase.PARTIAL) DutyPhase.PARTIAL else DutyPhase.FAILURE)
+        if (d.steps.isNotEmpty()) return DutyChains.progress(w)
         if (w.hour < (d.ready ?: Long.MAX_VALUE)) return w
         if (d.fleet != null && w.fleetsById[d.fleet]?.let {
                 it.voyage != null || it.systemId != d.system || w.inBattle(it)
             } != false) return finish(w, d, DutyPhase.FAILURE)
-        val readiness = w.formationsById[d.unit]?.let { (it.readiness - 75) / 5 } ?: 0
-        val score = readiness + w.player.skills[d.skill] + (if (d.thorough) 22 else 0) +
-            (if (w.service.qualified) 5 else 0) - difficulty(w, d)
-        return finish(w, d, when {
-            score >= 0 -> DutyPhase.SUCCESS
-            score >= -8 -> DutyPhase.PARTIAL
-            else -> DutyPhase.FAILURE
-        })
+        return finish(w, d, judge(w, d))
     }
 
-    private fun finish(w: WorldState, d: Duty, result: DutyPhase): WorldState {
+    internal fun finish(w: WorldState, d: Duty, result: DutyPhase): WorldState {
+        val chain = d.steps.isNotEmpty()
         val gain = when (result) {
-            DutyPhase.SUCCESS -> 3
+            DutyPhase.SUCCESS -> if (chain && d.kind != DutyKind.SHIFT) 4 else 3
             DutyPhase.PARTIAL -> 1
             DutyPhase.FAILURE -> -2
             DutyPhase.CANCELLED -> if (d.required) -2 else if (d.phase == DutyPhase.OFFER) 0 else -1
             else -> 0
         }
         val success = result == DutyPhase.SUCCESS
-        val learned = gain > 0 && d.kind == DutyKind.TRAINING
+        val learned = gain > 0 && (d.kind == DutyKind.TRAINING || chain)
         val record = w.service
         val condition = w.player.condition
         val updated = w.player.copy(
-            skills = if (learned) w.player.skills.improve(d.skill, gain) else w.player.skills,
+            skills = if (learned) w.player.skills.improve(d.skill,
+                // Routine teaches less and less. Past 70 only the demanding assignments still do.
+                if (!chain) gain else if (w.player.skills[d.skill] < 60 || w.player.skills[d.skill] < 85 && d.serial % 3 == 0L) 1 else 0) else w.player.skills,
             condition = condition.copy(experience = (condition.experience + gain.coerceAtLeast(0)).coerceAtMost(10000),
                 reputation = (condition.reputation + gain).coerceIn(0,100)))
         val report = Dispatch(EntityId("dispatch.run.${w.nextId}"), w.hour, DispatchKind.MISSION,
@@ -176,7 +240,7 @@ object DutyDesk {
             relationships = w.relationships.map { if (it.from == d.issuer && it.to == w.playerId)
                 it.copy(trust = (it.trust + gain).coerceIn(0,100)) else it },
             groundFormations = w.groundFormations.map { unit ->
-                if (d.unit == unit.id && result in setOf(DutyPhase.SUCCESS, DutyPhase.PARTIAL, DutyPhase.FAILURE))
+                if (chain) unit else if (d.unit == unit.id && result in setOf(DutyPhase.SUCCESS, DutyPhase.PARTIAL, DutyPhase.FAILURE))
                     unit.copy(supply = (unit.supply - 5).coerceAtLeast(0), morale = (unit.morale + gain).coerceIn(0,100))
                 else if (learned && unit.commanderId == w.playerId && unit.organizationId == d.organization && unit.systemId == d.system &&
                     unit.embarkedFleetId == null && w.activeGroundOpFor(unit.id) == null)
@@ -189,12 +253,18 @@ object DutyDesk {
                     DutyKind.MEDIATION -> s.copy(economy = economy.copy(security = (economy.security + 1).coerceAtMost(100)))
                     DutyKind.TRAINING -> if (d.unit == null) s else s.copy(economy = economy.copy(security = (economy.security + 2).coerceAtMost(100)))
                     DutyKind.AUDIT -> s.copy(economy = economy.copy(infrastructure = (economy.infrastructure + 1).coerceAtMost(100)))
+                    DutyKind.INQUIRY, DutyKind.ESCORT, DutyKind.STRIKE -> s.copy(economy = economy.copy(security = (economy.security + 2).coerceAtMost(100)))
+                    DutyKind.SHIFT -> s.copy(economy = economy.copy(infrastructure = (economy.infrastructure + if (d.serial % 4 == 0L) 1 else 0).coerceAtMost(100)))
                     else -> s
                 }
+            },
+            accounts = if (d.kind != DutyKind.SHIFT || gain <= 0) w.accounts else w.accounts.map {
+                // Wages are private money and never touch the military account.
+                if (it.id == w.player.accountId) it.copy(balance = it.balance + Resources(if (success) 60 else 30, 0, 0)) else it
             },
             missions = w.missions.map { if (it.id == d.mission && it.status == MissionStatus.ACTIVE)
                 it.copy(status = if (gain > 0) MissionStatus.COMPLETED else MissionStatus.CANCELLED) else it },
         ).recordEvent(EventKind.READINESS, EntityId("duty.${d.serial}"), d.title, "${result.label} · Ruf $gain",
-            setOf(w.playerId, d.issuer), setOf(d.organization), d.system)
+            setOf(w.playerId, d.issuer), setOf(d.organization), d.system).let { EncounterDesk.afterDuty(it, d.copy(phase = result)) }
     }
 }

@@ -10,7 +10,14 @@ enum class DutyPhase(val label: String) {
 }
 
 @Serializable
-enum class DutyKind { TRAINING, MEDIATION, AUDIT, REUNION, PATROL }
+enum class DutyKind { TRAINING, MEDIATION, AUDIT, REUNION, PATROL, STRIKE, ESCORT, LANDING, INQUIRY, SHIFT }
+
+/** A step is finished by what happened in the world, not by pressing a button. */
+@Serializable
+enum class StepKind { BRIEF, READY, EMBARK, DEPLOY, HOLD, LAND, TRAVEL, DECIDE, SHIFT, RETURN }
+
+@Serializable
+data class DutyStep(val kind: StepKind, val title: String, val system: EntityId, val hours: Int = 0)
 
 @Serializable
 data class Duty(
@@ -30,7 +37,16 @@ data class Duty(
     val ready: Long? = null,
     val thorough: Boolean = false,
     val mission: EntityId? = null,
-)
+    val steps: List<DutyStep> = emptyList(),
+    val done: Int = 0,
+    val startHour: Long = 0,
+    val approach: String? = null,
+    /** Fixed at the decisive step. Only the way back can still lower it. */
+    val outcome: DutyPhase? = null,
+    val log: List<String> = emptyList(),
+) {
+    val step: DutyStep? get() = steps.getOrNull(done)
+}
 
 @Serializable
 data class ServiceRecord(
@@ -45,6 +61,8 @@ data class ServiceRecord(
     val originChoices: Map<String, String> = emptyMap(),
     val catalog: Int = 1,
     val promise: String? = null,
+    /** A declined commission is not offered again before this hour. */
+    val commissionAfter: Long = 0,
 ) {
     val qualified get() = successes >= 3 && passed.size >= 3
     val instructor get() = qualified && successes >= 8 && DutyKind.REUNION in passed

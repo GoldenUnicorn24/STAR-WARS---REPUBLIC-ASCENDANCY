@@ -86,7 +86,7 @@ internal fun validateLivingWorld(world: WorldState) {
         it.grantorId in people && it.granteeId in people && it.grantorId != it.granteeId &&
             it.organizationId in organizations && it.startsHour in 0..now && it.endsHour > now &&
             it.endsHour - it.startsHour in 24..720 &&
-            it.permission in setOf(Permission.ISSUE_FLIGHT_ORDERS, Permission.COMMISSION_SHIP, Permission.RECOMMEND)
+            it.permission in ascendancy.simulation.DELEGABLE
     })
     require(world.relationships.distinctBy { it.from to it.to }.size == world.relationships.size)
     require(world.relationships.all {
@@ -158,4 +158,33 @@ internal fun validateLivingWorld(world: WorldState) {
         op.systemId in systems && op.attackerFactionId in factions && op.defenderFactionId in factions &&
             op.startHour in 0..now && op.nextPhaseHour > now
     }) { "Ungültige Bodenoperation." }
+
+    // V0.3.4: personal movement, first meetings, routine jobs and the battle being led
+    require(world.people.all { it.aboard == null || world.fleetsById[it.aboard]?.let { fleet -> fleet.systemId == it.locationId } == true }) {
+        "Eine Person ist an zwei Orten gemeldet."
+    }
+    require(world.journeys.distinctBy { it.personId }.size == world.journeys.size && world.journeys.all {
+        val traveller = people[it.personId] ?: return@all false
+        it.legs.size >= 2 && it.legs.all { leg -> leg in systems } && it.legs.first() == traveller.locationId &&
+            traveller.aboard == null && it.departureHour in 0..now && it.arrivalHour > now
+    }) { "Ungültige Reise." }
+    require(world.encounters.size <= 8 && world.encounters.all {
+        it.personId in people && it.personId != world.playerId && it.opensHour >= 0 && (it.systemId == null || it.systemId in systems) &&
+            (it.phase != EncounterPhase.ELIGIBLE || it.systemId != null) && (it.metHour == null || it.metHour in 0..now)
+    }) { "Ungültige Begegnung." }
+    require(world.unmet.none { hidden -> world.relationships.any { it.from == world.playerId && it.to == hidden } }) {
+        "Eine unbekannte Person ist bereits als Kontakt geführt."
+    }
+    require(world.standingOrders.size <= 64 && world.standingOrders.all {
+        it.grantorId in people && it.deputyId in people && it.limit.covers(it.spent) && it.spent.covers(zero) && it.startHour in 0..now
+    }) { "Ungültiger Routineauftrag." }
+    world.tactical?.let { session ->
+        val battle = world.battles.singleOrNull { it.id == session.battleId }
+        require(battle != null && battle.systemId == session.systemId && session.tick in 0..TacticalSession.MAX_TICKS) { "Ungültiges Gefecht." }
+        val fleets = battle.attackerFleetIds + battle.defenderFleetIds
+        require(session.units.distinctBy { it.id }.size == session.units.size && session.units.all {
+            it.fleetId in fleets && it.hull in 0..it.hullMax && it.shields in 0..it.shieldsMax && it.hullMax > 0 &&
+                (if (it.squadron) it.id in world.squadronsById else it.id in shipIds)
+        }) { "Ungültige Gefechtsteilnehmer." }
+    }
 }

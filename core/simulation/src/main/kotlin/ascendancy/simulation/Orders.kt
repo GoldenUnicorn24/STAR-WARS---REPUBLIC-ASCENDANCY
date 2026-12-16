@@ -9,6 +9,7 @@ enum class Rejection {
     COOLDOWN, NOT_PRESENT, RELATIONSHIP_REQUIRED, ALREADY_EXISTS,
     IN_BATTLE, SYSTEM_DAMAGED, CREW_SHORTAGE, HANGAR_FULL, ERA_LOCKED,
     TRANSPORT_REQUIRED, ORBIT_CONTESTED, QUEUE_FULL, FACILITY_OCCUPIED,
+    MANDATE_LIMIT, COMMITTED, NOT_ADULT,
 }
 
 data class FlightPlan(val legs: List<EntityId>, val hours: Int, val fuel: Long)
@@ -172,6 +173,9 @@ object Rules {
         val queued = activeCount >= yard.slots
         val free = world.rules.unlimitedResources && yard.factionId == world.account.factionId
         if (!free && !account.balance.covers(hull.cost)) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
+        if (!free && MilitaryRules.exceeds(world, actor, Permission.COMMISSION_SHIP, yard.organizationId, yard.id, hull.cost)) {
+            return Quote.Blocked(Rejection.MANDATE_LIMIT)
+        }
         return Quote.Available(BuildPlan(if (free) Resources(0, 0, 0) else hull.cost, hull.buildHours, queued))
     }
 }

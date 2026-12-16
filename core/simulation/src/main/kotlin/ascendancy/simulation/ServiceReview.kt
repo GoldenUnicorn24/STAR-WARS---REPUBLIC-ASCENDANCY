@@ -21,7 +21,8 @@ object ServiceReview {
         val reason = when {
             post.id in w.appointmentsByPosition -> "Stelle besetzt"
             boss == null -> "Keine Ernennungsbefugnis verfügbar"
-            !w.service.instructor -> "Ausbilderqualifikation fehlt"
+            next.track in setOf(ServiceTrack.ENLISTED, ServiceTrack.WORK) && w.service.successes < 8 -> "Erfolgreiche Dienste: ${w.service.successes}/8"
+            next.track !in setOf(ServiceTrack.ENLISTED, ServiceTrack.WORK) && !w.service.instructor -> "Ausbilderqualifikation fehlt"
             w.hour - membership.joinedHour < next.serviceHours -> "Dienstzeit: ${w.hour - membership.joinedHour}/${next.serviceHours} h"
             membership.assessment < next.assessment -> "Beurteilung: ${membership.assessment}/${next.assessment}"
             w.player.condition.experience < next.experience -> "Erfahrung: ${w.player.condition.experience}/${next.experience}"

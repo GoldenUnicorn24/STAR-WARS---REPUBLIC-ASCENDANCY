@@ -80,7 +80,11 @@ object OpeningScenario {
         val prepared = GalaxyScenario.expand(world, originalSystems)
         return SocietyScenario.populate(
             prepared, draft.role, draft.rules, draft.gender.trim(), fresh = true, originOutcome = draft.originOutcome,
-        ).let(PortraitAssignments::initialize).let(NavalCatalog::upgrade)
+        ).let(JointCommand::install)
+            .let { if (draft.originOutcome?.story == LifePath.JEDI_GENERAL.key) JointCommand.preparedGeneral(it) else it }
+            .let { JointCommand.simpleLife(it, draft.originOutcome?.story) }
+            .let { Encounters.prepare(it, draft) }
+            .let(PortraitAssignments::initialize).let(NavalCatalog::upgrade)
     }
 
     /** Format 1 and 2 shared the same simulation shape. Runtime entities win over scenario defaults. */

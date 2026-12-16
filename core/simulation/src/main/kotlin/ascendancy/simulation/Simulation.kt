@@ -28,8 +28,16 @@ object Simulation {
                 result.world.copy(acceptedCommands = world.acceptedCommands + order.id)
             })
         }
+        // While a battle is led in person, it owns the clock and its ships. Only the battle itself goes on.
+        if (world.tactical != null && order !is TacticalOrder) return OrderResult.Refused(Rejection.IN_BATTLE)
         val change = Change(world)
         when (order) {
+            is TacticalOrder.Begin -> change.beginBattle(order)?.let { return OrderResult.Refused(it) }
+            is TacticalOrder.Conclude -> {
+                val hours = change.concludeBattle(order) ?: return OrderResult.Refused(Rejection.INVALID)
+                val later = advance(change.world, hours, pauseAtCrisis = false).world
+                return OrderResult.Applied(later.copy(acceptedCommands = world.acceptedCommands + order.id))
+            }
             is Reform -> {
                 NavalRules.check(world, order)?.let { return OrderResult.Refused(it) }
                 change.reform(order)
@@ -77,15 +85,14 @@ object Simulation {
             }
             is SocietyOrder -> error("Society orders are handled before fleet orders")
         }
-        return OrderResult.Applied(if (automated) {
-            change.world.copy(dailyNpcCommands = world.dailyNpcCommands + order.id)
-        } else {
-            change.world.copy(acceptedCommands = world.acceptedCommands + order.id)
-        })
+        if (automated) return OrderResult.Applied(change.world.copy(dailyNpcCommands = world.dailyNpcCommands + order.id))
+        // A supply order or an embarkation can complete a stage of the running assignment at once.
+        return OrderResult.Applied(DutyDesk.observe(change.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
     }
 
     fun advance(world: WorldState, hours: Int, pauseAtCrisis: Boolean = true): AdvanceResult {
         require(hours in 0..100)
+        if (world.tactical != null) return AdvanceResult(world, crisis = false)
         val change = Change(world)
         val end = Math.addExact(world.hour, hours.toLong())
         while (change.world.hour < end) {
@@ -148,6 +155,36 @@ object Simulation {
             )
         }
 
+        fun beginBattle(order: TacticalOrder.Begin): Rejection? {
+            val battle = world.battles.singleOrNull { it.id == order.battleId } ?: return Rejection.INVALID
+            if (world.tactical != null || order.actor != world.playerId) return Rejection.INVALID
+            TacticalEngine.obstacle(world, order.actor, battle)?.let { return it }
+            world = world.copy(tactical = TacticalEngine.begin(world, battle, order.actor))
+            return null
+        }
+
+        /** Returns the campaign hours the battle took, or null if there is nothing to conclude. */
+        fun concludeBattle(order: TacticalOrder.Conclude): Int? {
+            val session = world.tactical?.takeIf { it.battleId == order.battleId && it.finished } ?: return null
+            if (order.actor != world.playerId) return null
+            val before = world
+            val (state, report) = TacticalEngine.conclude(world, session, ::id)
+            val victory = report.victorFactionId == state.player.factionId
+            world = state.copy(people = state.people.map {
+                if (it.id == state.playerId) it.copy(condition = it.condition.copy(
+                    experience = (it.condition.experience + if (victory) 6 else 3).coerceAtMost(10_000),
+                    stress = (it.condition.stress + 6).coerceAtMost(100))) else it
+            })
+            publish(before, report)
+            return TacticalEngine.hours(session)
+        }
+
+        private fun publish(before: WorldState, report: BattleReport) {
+            post(DispatchKind.BATTLE, report.id, report.systemId, report.summary, report.battleId)
+            world = world.recordEvent(EventKind.CONFLICT, report.battleId, "Gefechtsbericht", report.summary, systemId = report.systemId)
+            world = EncounterDesk.afterBattle(before, world, report)
+        }
+
         fun reform(order: Reform) {
             val source = world.fleet(order.source)
             val destination = when (order.kind) {
@@ -162,6 +199,7 @@ object Simulation {
             if (order.kind == ReformKind.MERGE) {
                 world = world.copy(
                     fleets = world.fleets - source,
+                    people = world.people.map { if (it.aboard == source.id) it.copy(aboard = destination.id) else it },
                     missions = world.missions.map { if (it.fleetId == source.id) it.copy(fleetId = destination.id) else it },
                     groundFormations = world.groundFormations.map { if (it.embarkedFleetId == source.id) it.copy(embarkedFleetId = destination.id) else it },
                     dispatches = world.dispatches.map {
@@ -445,6 +483,7 @@ object Simulation {
                             readyHour = world.hour + plan.hours,
                             status = status,
                             accountId = world.accountForFaction(org.factionId)?.id,
+                            totalHours = plan.hours,
                         )
                         world = world.copy(trainingOrders = world.trainingOrders + job)
                         bookFor(org.factionId, Resources(0, 0, 0) - plan.cost, LedgerReason.GROUND_TRAINING, order.id)
@@ -511,12 +550,24 @@ object Simulation {
                 null
             }
 
+            is MilitaryOrder.RefitFormation -> when (val quote = MilitaryRules.refitFormation(world, order.actor, order.formationId)) {
+                is Quote.Blocked -> quote.reason
+                is Quote.Available -> {
+                    val formation = world.formationsById.getValue(order.formationId)
+                    world = world.copy(groundFormations = world.groundFormations.map {
+                        if (it.id == formation.id) it.copy(supply = 100, wounded = 0, readiness = (it.readiness + 8).coerceAtMost(95)) else it
+                    })
+                    bookFor(formation.factionId, Resources(0, 0, 0) - quote.value, LedgerReason.RESUPPLY, order.id)
+                    post(DispatchKind.GROUND_OP, formation.id, formation.systemId, "${formation.name} versorgt", order.id)
+                    null
+                }
+            }
+
             is MilitaryOrder.GroundDirective -> {
                 val op = world.groundOperations.singleOrNull { it.id == order.operationId } ?: return Rejection.INVALID
                 val authorized = op.attackerFormationIds.any { fid ->
                     val f = world.formationsById[fid] ?: return@any false
-                    world.canCommandGround(order.actor, f) ||
-                        (f.embarkedFleetId?.let { fl -> world.fleetsById[fl]?.let { world.canCommand(order.actor, it) } } == true)
+                    world.canCommandGround(order.actor, f)
                 }
                 if (!authorized) return Rejection.AUTHORITY
                 world = world.copy(groundOperations = world.groundOperations.map {
@@ -555,7 +606,7 @@ object Simulation {
             if (toPromote.isEmpty()) return
             world = world.copy(trainingOrders = world.trainingOrders.map { t ->
                 if (t.id in toPromote) {
-                    val dur = GroundUnitCatalog.specs[t.unitTypeId]?.trainingHours ?: 24
+                    val dur = if (t.totalHours > 0) t.totalHours else GroundUnitCatalog.specs[t.unitTypeId]?.trainingHours ?: 24
                     t.copy(status = OrderStatus.ACTIVE, startHour = world.hour, readyHour = world.hour + dur)
                 } else t
             })
@@ -613,6 +664,7 @@ object Simulation {
             world.trainingOrders.filter { it.status == OrderStatus.ACTIVE }.forEach { next = minOf(next, it.readyHour) }
             world.battles.forEach { next = minOf(next, it.nextPhaseHour) }
             world.groundOperations.forEach { next = minOf(next, it.nextPhaseHour) }
+            world.journeys.forEach { next = minOf(next, it.arrivalHour) }
             world.appointments.forEach { it.endsHour?.let { hour -> next = minOf(next, hour) } }
             world.delegations.forEach { next = minOf(next, it.endsHour) }
             world.contracts.forEach { next = minOf(next, it.endsHour) }
@@ -668,7 +720,7 @@ object Simulation {
                     post(DispatchKind.ARRIVAL, fleet.id, destination, cause = voyage.id)
                     val commanders = world.shipsByFleet[fleet.id].orEmpty().mapNotNull { it.commanderId }.toSet()
                     world = world.copy(people = world.people.map {
-                        if (it.id in commanders) it.copy(locationId = destination) else it
+                        if (it.id in commanders || it.aboard == fleet.id) it.copy(locationId = destination) else it
                     })
                     world = world.recordEvent(
                         EventKind.FLEET_MOVEMENT, voyage.id, "Ankunft", "${fleet.name} erreicht ${world.system(destination).name}",
@@ -684,15 +736,10 @@ object Simulation {
                 finishTraining(training)
             }
             for (battle in world.battles.filter { it.nextPhaseHour <= hour }) {
+                val before = world
                 val (updated, report, _) = CombatEngine.stepBattle(world, battle, ::id)
                 world = updated
-                if (report != null) {
-                    post(DispatchKind.BATTLE, report.id, report.systemId, report.summary, battle.id)
-                    world = world.recordEvent(
-                        EventKind.CONFLICT, battle.id, "Gefechtsbericht", report.summary,
-                        systemId = report.systemId,
-                    )
-                }
+                if (report != null) publish(before, report)
             }
             for (op in world.groundOperations.filter { it.nextPhaseHour <= hour }) {
                 val (updated, report) = GroundEngine.stepOperation(world, op, ::id)
@@ -715,9 +762,13 @@ object Simulation {
             if (hour % GalacticCalendar.DAY == 0L) {
                 world = WorldScheduler.day(world.copy(dailyNpcCommands = emptySet()))
             }
-            val beforeDuty = world
+            world = EncounterDesk.tick(TravelRules.arrive(world))
+            val beforeDuty = world.service.active
+            val openBefore = EncounterDesk.open(world)
             world = DutyDesk.tick(world)
-            if (world !== beforeDuty) return true
+            // A finished stage or assignment needs the player. A changed timer does not.
+            if (world.service.active?.done != beforeDuty?.done || world.service.active?.phase != beforeDuty?.phase) return true
+            if (EncounterDesk.open(world) != openBefore) return true
             return (crisis && world.corridor.status == CorridorStatus.DISRUPTED) || battleStarted
         }
 
