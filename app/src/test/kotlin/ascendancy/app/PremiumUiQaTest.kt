@@ -739,6 +739,7 @@ class PremiumUiQaTest {
 
         // Execute live playable Jedi training action on Today, then open Character File
         scrollListAndTap("Disziplin trainieren")
+        scrollListTo("Personalakte öffnen")
         scrollListAndTap("Personalakte öffnen")
         waitFor("Vorgeschichte & Lebenslauf")
         captureV032("v032-06-personalakte-lebenslauf")
