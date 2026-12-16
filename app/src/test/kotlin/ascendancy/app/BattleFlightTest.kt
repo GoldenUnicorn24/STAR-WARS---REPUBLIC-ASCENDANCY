@@ -87,6 +87,17 @@ class BattleFlightTest {
         assertTrue(line.flights.all { it.progress(line.clock)!! in 0f..1f })
     }
 
+    @Test fun theEndDoesNotWaitForStrayTorpedoes() {
+        for (seed in 1L..4L) {
+            var state = TestFleet.session(TestFleet.ship("venator", true, 5_000, 4_500, id = "a"), TestFleet.ship("providence", false, 9_500, 4_700, hull = 6_000, shields = 0, id = "b"), seed = seed)
+            val line = BattleTimeline(state)
+            while (!state.finished) { state = TacticalEngine.advance(state, 1); line.push(state); line.advance(1f) }
+            var steps = 0
+            while (line.draining) { line.advance(1f); check(steps++ < 60) { "never comes to rest" } }
+            assertTrue(line.flights.isEmpty() && line.shown.finished)
+        }
+    }
+
     @Test fun muzzlesTurnWithTheShip() {
         for (heading in listOf(0, 900, 1_800, 2_700)) {
             val dx = listOf(1, 0, -1, 0)[heading / 900]

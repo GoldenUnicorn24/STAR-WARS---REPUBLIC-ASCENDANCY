@@ -105,6 +105,8 @@ class BattleTimeline(first: TacticalSession) {
                 flights += it
             }
             known = maxOf(known, session.serial)
+            // What is still flying when the battle ends does no harm any more. It fades out instead of keeping the result waiting.
+            if (session.finished) flights.forEach { it.cut = minOf(it.cut ?: Float.MAX_VALUE, session.tick + TAIL / 2) }
             for (impact in session.impacts) if (impact.tick > seen) {
                 pending += impact
                 if (impact.kind == ImpactKind.INTERCEPTED) flights.find { it.salvo.id == impact.salvo.id }?.cut = impact.tick.toFloat()

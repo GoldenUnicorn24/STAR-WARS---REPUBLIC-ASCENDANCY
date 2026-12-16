@@ -30,8 +30,10 @@ object Simulation {
         }
         // While a battle is led in person, it owns the clock and its ships. Only the battle itself goes on.
         if (world.tactical != null && order !is TacticalOrder) return OrderResult.Refused(Rejection.IN_BATTLE)
+        if (order is BulkOrder) return BulkRules.apply(world, order)
         val change = Change(world)
         when (order) {
+            is BulkOrder -> error("Collective orders are split before")
             is TacticalOrder.Begin -> change.beginBattle(order)?.let { return OrderResult.Refused(it) }
             is TacticalOrder.Conclude -> {
                 val hours = change.concludeBattle(order) ?: return OrderResult.Refused(Rejection.INVALID)

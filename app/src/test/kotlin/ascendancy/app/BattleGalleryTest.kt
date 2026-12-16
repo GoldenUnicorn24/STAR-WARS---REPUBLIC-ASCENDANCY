@@ -75,7 +75,7 @@ class BattleGalleryTest {
         }
         val units = side(true, republic, listOf("arc-170", "v-19", "v-wing", "laat-i", "laat-c")) + side(false, separatists, listOf("vulture", "hyena"))
         assertEquals((NavalCatalog.profiles.keys + SquadronCatalog.specs.keys).map { it.value }.toSet(), units.map { it.classId.value }.toSet())
-        val end = scene("19-alle-klassen", TestFleet.session(*units.toTypedArray())) { _, line -> flying(line) >= 14 }
+        val end = scene("19-alle-klassen", TestFleet.session(*units.toTypedArray())) { s, line -> flying(line) >= 14 && s.units.any { it.shields < it.shieldsMax } }
         assertTrue(end.units.any { it.shields < it.shieldsMax })
     }
 
