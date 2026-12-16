@@ -205,28 +205,25 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
     val fleetAllegiance = world.factions.find { it.id == fleet.factionId }?.allegiance ?: Allegiance.REPUBLIC
     var tab by rememberSaveable { mutableStateOf("Übersicht") }
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FactionEmblem(fleetAllegiance, size = 24, showMedallion = false)
-            Text(if (transit == null) "Stationiert" else "Im Transit", style = MaterialTheme.typography.labelLarge,
-                color = if (transit == null) Republic.Mint else Republic.Blue)
-            Text(world.location(fleet), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Republic.Muted)
-        }
-        Text(fleet.name, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
-        if (flagship != null && hasArtwork(flagship.artwork, variant = "cutout")) {
-            Artwork(flagship.artwork, Modifier.fillMaxWidth().height(132.dp), variant = "cutout", contentScale = ContentScale.Fit)
-        }
-        Text(world.compositionSummary(fleet), style = MaterialTheme.typography.bodyMedium, color = Republic.Paper)
-        Caption(if (ships.isEmpty()) "Keine Schiffe zugewiesen" else "${ships.size} Schiffe · Mittlerer Zustand $avgCondition %")
-    }
     val commander = world.fleetCommander(fleet)
-    if (commander != null) {
-        RepublicRow(
-            title = commander.name, subtitle = "Verbandskommando",
-            leading = { PersonPortrait(world, commander.id, 44) },
-            onClick = { open(Detail(DetailKind.PERSON, commander.id)) }, trailing = { RowArrow() },
-        )
+    Row(horizontalArrangement = Arrangement.spacedBy(Os.m), verticalAlignment = Alignment.CenterVertically) {
+        if (flagship != null && hasArtwork(flagship.artwork, variant = "cutout"))
+            Artwork(flagship.artwork, Modifier.size(112.dp, 72.dp), variant = "cutout", contentScale = ContentScale.Fit)
+        Column(Modifier.weight(1f)) {
+            Text(fleet.name, style = MaterialTheme.typography.headlineSmall, color = Os.text)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FactionEmblem(fleetAllegiance, size = 16, showMedallion = false)
+                Text(if (transit == null) "Stationiert" else "Im Transit", style = MaterialTheme.typography.labelLarge, color = if (transit == null) Os.good else Os.action)
+                Text(world.location(fleet), style = Os.body, color = Os.quiet)
+            }
+            Text("${fleet.tier.label} · ${world.compositionSummary(fleet)}", style = Os.note, color = Os.quiet)
+        }
     }
+    if (ships.isEmpty()) Caption("Keine Schiffe zugewiesen") else KeyFigures(listOf(
+        Triple("bereit", "${ships.sumOf { it.readiness } / ships.size} %", Os.condition(ships.sumOf { it.readiness } / ships.size)),
+        Triple("Hülle im Mittel", "$avgCondition %", Os.condition(avgCondition)),
+        Triple("kleinster Vorrat", "${ships.minOf { it.systems.supply }} %", Os.condition(ships.minOf { it.systems.supply })),
+        Triple("Staffeln", "${world.fleetSquadrons(fleet.id).size}", Os.text)), Modifier.testTag("fleet_figures"))
 
     if (transit != null) {
         val progress = ((world.hour - transit.departureHour).toFloat() /
@@ -246,7 +243,11 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
         }
     }
 
-    PremiumPrimaryButton(
+    // One main button, and it follows the situation: a fight first, then the course.
+    val activeBattle = world.activeBattleForFleet(fleet.id)
+    if (activeBattle != null) PremiumPrimaryButton("Gefecht über ${world.system(activeBattle.systemId).name} öffnen", { open(Detail(DetailKind.BATTLE, activeBattle.id)) },
+        Modifier.fillMaxWidth().testTag("fleet_battle"), Glyphs.Crosshair)
+    else PremiumPrimaryButton(
         label = "Kurs setzen",
         onClick = { open(Detail(DetailKind.COURSE, fleet.id)) },
         modifier = Modifier.fillMaxWidth().testTag("course"),
@@ -260,40 +261,7 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
             else -> null
         },
     )
-    FleetStaffSection(world, fleet, model)
 
-    val activeBattle = world.activeBattleForFleet(fleet.id)
-    if (activeBattle != null) {
-        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.RedDim) {
-            Eyebrow("AKTIVES RAUMGEFECHT · ${activeBattle.phase.label.uppercase()}", Republic.Red)
-            Text("Im Gefecht über ${world.system(activeBattle.systemId).name}", style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-            PremiumPrimaryButton(
-                label = "Gefechtsführung öffnen",
-                onClick = { open(Detail(DetailKind.BATTLE, activeBattle.id)) },
-                icon = Glyphs.Shield,
-            )
-        }
-    }
-
-    if (ships.isNotEmpty()) {
-        val troopCap = world.fleetTroopCapacity(fleet.id)
-        val sqCount = world.fleetSquadrons(fleet.id).size
-        Caption(
-            "${fleet.tier.label} · Bereitschaft ${ships.map { it.readiness }.average().toInt()} % · " +
-                "Vorrat ${ships.map { it.systems.supply }.average().toInt()} % · " +
-                "$sqCount Staffeln · Transport $troopCap" + if (world.fleetHasHeavyLift(fleet.id)) " (Schwerlast)" else "",
-        )
-    }
-    val embarked = world.groundFormations.filter { it.embarkedFleetId == fleet.id }
-    if (embarked.isNotEmpty()) {
-        embarked.forEach { formation ->
-            FileLink(formation.name, "Eingeschifft · ${formation.totalElements} Elemente", Glyphs.Flag, Republic.Crimson) {
-                open(Detail(DetailKind.FORMATION, formation.id))
-            }
-        }
-    }
-    StrategicMissionControl(world, fleet, model)
-    if (canMove && transit == null && activeBattle == null) FormationActions(world, fleet, model, close)
     SubNavigation(listOf("Übersicht", "Schiffe", "Verlauf"), tab, { tab = it })
 
     when (tab) {
@@ -311,23 +279,24 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
             }
         }
         else -> {
-            if (tab == "Übersicht") {
-                val place = world.system(fleet.systemId)
-                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
-                    RepublicRow(
-                        title = if (transit == null) "Standort · ${place.name}" else "Abflugort · ${place.name}",
-                        subtitle = "${place.region} · ${allegianceLabel(world.allegiance(place))}",
-                        leading = { FactionEmblem(world.allegiance(place), size = 36) },
-                        onClick = { open(Detail(DetailKind.SYSTEM, place.id)) },
-                        onLongClick = { openQuick(QuickTarget.SystemTarget(place.id)) },
-                        trailing = { RowArrow() },
-                    )
-                }
-            }
             if (tab == "Übersicht") Column {
                 // The whole list with search and collective orders is one tab further.
                 ships.sortedByDescending { it.profile.strength }.take(6).forEach { ship -> FleetShip(world, ship, null, open) }
                 if (ships.size > 6) TextButton({ tab = "Schiffe" }, Modifier.heightIn(min = Os.touch)) { Text("Alle ${ships.size} Schiffe") }
+                OsSection("Befehle")
+                Column(verticalArrangement = Arrangement.spacedBy(Os.s)) {
+                    StrategicMissionControl(world, fleet, model)
+                    if (canMove && transit == null && activeBattle == null) FormationActions(world, fleet, model, close)
+                    FleetStaffSection(world, fleet, model)
+                }
+                OsSection("An Bord und vor Ort")
+                if (commander != null) RepublicRow(commander.name, "Verbandskommando", leading = { PersonPortrait(world, commander.id, 40) },
+                    onClick = { open(Detail(DetailKind.PERSON, commander.id)) }, trailing = { RowArrow() })
+                FactLine("Transportkapazität", "${world.fleetTroopCapacity(fleet.id)}" + if (world.fleetHasHeavyLift(fleet.id)) " · Schwerlast" else "")
+                world.groundFormations.filter { it.embarkedFleetId == fleet.id }.forEach { formation ->
+                    FileLink(formation.name, "Eingeschifft · ${number(formation.manpower.toLong())} Personal", Glyphs.Flag, Republic.Crimson) { open(Detail(DetailKind.FORMATION, formation.id)) } }
+                val place = world.system(fleet.systemId)
+                FileLink(if (transit == null) "Standort ${place.name}" else "Abflugort ${place.name}", "${place.region} · ${allegianceLabel(world.allegiance(place))}", Glyphs.Public) { open(Detail(DetailKind.SYSTEM, place.id)) }
             } else FleetShips(world, ships, model, open)
         }
     }

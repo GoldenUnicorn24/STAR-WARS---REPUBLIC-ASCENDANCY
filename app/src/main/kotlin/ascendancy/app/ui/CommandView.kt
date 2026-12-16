@@ -43,7 +43,7 @@ import ascendancy.simulation.DutyAction
 import ascendancy.simulation.SocietyOrder
 import ascendancy.simulation.CommandDesk
 
-private val commandTabs = listOf("Übersicht", "Flotten", "Truppen", "Produktion", "Operationen")
+private val commandTabs = listOf("Übersicht", "Flotten", "Truppen", "Produktion", "Einsätze")
 
 /** Dienst for everyone, Kommando for those with a mandate. One row of registers, and each of them keeps its search, its filter and its place. */
 @Composable
@@ -65,7 +65,7 @@ internal fun Manage(world: WorldState, model: CampaignViewModel, open: (Detail) 
                 "Flotten" -> fleetRegister(world, fleetState, model, military, open)
                 "Truppen" -> troopRegister(world, troopState, open)
                 "Produktion" -> productionRegister(world, open)
-                "Operationen" -> operationsRegister(world, open)
+                "Einsätze" -> operationsRegister(world, open)
                 else -> overview(world, duties, military, open) { tab, what -> if (what != null) fleetState.what = what; manageTab = tab }
             }
         } }
@@ -83,6 +83,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
             if (ships.isNotEmpty()) KeyFigures(listOf(
                 Triple("Bereitschaft", "${ships.sumOf { it.readiness } / ships.size} %", Os.condition(ships.sumOf { it.readiness } / ships.size)),
                 Triple(if (ships.size == 1) "Schiff" else "Schiffe", "${ships.size}", Os.text),
+                Triple("Soldaten", number(world.groundFormations.filter { world.canCommandGround(world.playerId, it) }.sumOf { it.manpower.toLong() }), Os.text),
                 Triple("Credits", number(world.account.balance.credits), Os.text)), Modifier.testTag("command_figures"))
         }
     }
@@ -158,55 +159,21 @@ private fun Vacancies(world: WorldState, open: (Detail) -> Unit) {
     }
 }
 
-private fun icon(area: CommandDesk.Area): ImageVector = when (area) {
-    CommandDesk.Area.ORDER -> Glyphs.Orbit
-    CommandDesk.Area.FLEETS -> Glyphs.Hub
-    CommandDesk.Area.GROUND -> Glyphs.Flag
-    CommandDesk.Area.YARDS -> Glyphs.Construction
-    CommandDesk.Area.SQUADRONS -> Glyphs.Bolt
-    CommandDesk.Area.TRAINING -> Glyphs.TrendingUp
-    CommandDesk.Area.PERSONNEL -> Glyphs.Badge
-    CommandDesk.Area.SUPPLY -> Glyphs.Fuel
-    CommandDesk.Area.BUDGET -> Glyphs.AccountBalance
-    CommandDesk.Area.OPERATIONS -> Glyphs.Crosshair
-    CommandDesk.Area.BATTLES -> Glyphs.Shield
-}
-
-/** Quick way into every area the player may direct. Areas without a mandate are named with the reason, not offered as a button. */
+/** What has no register of its own: order, personnel, supplies and budget. Everything else is one tap away in the row above and is not repeated here. */
 @Composable
-private fun Areas(world: WorldState, open: (Detail) -> Unit, show: (String, String?) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun Areas(world: WorldState, open: (Detail) -> Unit, show: (String, String?) -> Unit) = Column {
     val entries = remember(world) { CommandDesk.entries(world) }
+    val extra = entries.filter { it.missing == null && it.area in setOf(CommandDesk.Area.ORDER, CommandDesk.Area.PERSONNEL, CommandDesk.Area.SUPPLY, CommandDesk.Area.BUDGET) }
     OsSection("Zuständigkeiten")
-    entries.filter { it.missing == null }.chunked(2).forEach { pair ->
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            pair.forEach { entry ->
-                fun file(kind: DetailKind, register: String) = entry.subject?.let { open(Detail(kind, it)) } ?: show(register, if (register == "Flotten") "Verbände" else null)
-                Surface({
-                    when (entry.area) {
-                        CommandDesk.Area.ORDER -> file(DetailKind.ORGANIZATION, "Übersicht")
-                        CommandDesk.Area.FLEETS -> file(DetailKind.FLEET, "Flotten")
-                        CommandDesk.Area.GROUND -> file(DetailKind.FORMATION, "Truppen")
-                        CommandDesk.Area.YARDS -> file(DetailKind.YARD, "Produktion")
-                        CommandDesk.Area.SQUADRONS -> show("Flotten", "Staffeln")
-                        CommandDesk.Area.TRAINING -> file(DetailKind.TRAINING, "Truppen")
-                        CommandDesk.Area.PERSONNEL -> open(Detail(DetailKind.ORGANIZATIONS))
-                        CommandDesk.Area.BUDGET -> open(Detail(DetailKind.LEDGER))
-                        CommandDesk.Area.BATTLES -> show("Operationen", null)
-                        // Supplies and missions are handled in the file of the fleet.
-                        CommandDesk.Area.SUPPLY, CommandDesk.Area.OPERATIONS ->
-                            entries.first { it.area == CommandDesk.Area.FLEETS }.subject?.let { open(Detail(DetailKind.FLEET, it)) } ?: show("Flotten", "Verbände")
-                    }
-                }, Modifier.weight(1f).fillMaxHeight().heightIn(min = 60.dp).testTag("area_${entry.area.name}"), shape = Republic.SmallCorner, color = Republic.Base) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Icon(icon(entry.area), null, Modifier.size(20.dp), tint = if (entry.urgent) Republic.Amber else Republic.Blue)
-                        Column(Modifier.weight(1f)) {
-                            Text(entry.area.label, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
-                            Text(entry.summary, style = MaterialTheme.typography.bodySmall, color = if (entry.urgent) Republic.Amber else Republic.Muted)
-                        }
-                    }
-                }
+    extra.forEach { entry ->
+        OsRow(entry.area.label, entry.summary, Modifier.testTag("area_${entry.area.name}"), state = if (entry.urgent) "Offen" else null, tint = Os.warning,
+            lead = { Icon(icon(entry.area), null, Modifier.size(22.dp), tint = if (entry.urgent) Os.warning else Os.action) }) {
+            when (entry.area) {
+                CommandDesk.Area.ORDER -> open(Detail(DetailKind.ORGANIZATION, entry.subject))
+                CommandDesk.Area.PERSONNEL -> open(Detail(DetailKind.ORGANIZATIONS))
+                CommandDesk.Area.BUDGET -> open(Detail(DetailKind.LEDGER))
+                else -> show("Flotten", "Schiffe")
             }
-            if (pair.size == 1) Spacer(Modifier.weight(1f))
         }
     }
     val missing = entries.filter { it.missing != null }
@@ -216,4 +183,11 @@ private fun Areas(world: WorldState, open: (Detail) -> Unit, show: (String, Stri
             Text(if (explain) "Gründe ausblenden" else "Ohne Mandat: " + missing.joinToString { it.area.label }) }
         if (explain) missing.forEach { Caption("${it.area.label}: ${it.missing}") }
     }
+}
+
+private fun icon(area: CommandDesk.Area): ImageVector = when (area) {
+    CommandDesk.Area.ORDER -> Glyphs.Orbit
+    CommandDesk.Area.PERSONNEL -> Glyphs.Badge
+    CommandDesk.Area.SUPPLY -> Glyphs.Fuel
+    else -> Glyphs.AccountBalance
 }

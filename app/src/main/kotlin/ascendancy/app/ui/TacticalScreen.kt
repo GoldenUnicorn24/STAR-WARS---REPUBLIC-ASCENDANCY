@@ -103,11 +103,13 @@ internal fun TacticalScreen(
     val density = LocalDensity.current
     var header by remember { mutableIntStateOf(0) }
     var console by remember { mutableIntStateOf(0) }
+    // The round keys float above the console. Ships must not begin under them.
+    val keys = with(density) { if (over) 0f else 58.dp.toPx() }
 
     Box(Modifier.fillMaxSize().background(Republic.Oled).testTag("tactical_screen")) {
         Backdrop(session.systemId)
-        Battlefield(world, session, timeline, view, chosen, model.battleSpeed, model.animationsEnabled, header.toFloat(), console.toFloat(),
-            Modifier.fillMaxSize(), { shown = it }, Layers(ranges || aim == Aim.ATTACK, targets), ::toggle) { x, y, unit ->
+        Battlefield(world, session, timeline, view, chosen, model.battleSpeed, model.animationsEnabled, header.toFloat(), console + keys,
+            Modifier.fillMaxSize(), { shown = it }, Layers(ranges || aim == Aim.ATTACK && chosen.size == 1, targets), ::toggle) { x, y, unit ->
             when {
                 unit != null -> touch(unit)
                 aim == Aim.MOVE -> order(TacticalOrderKind.MOVE, x, y)
@@ -130,7 +132,7 @@ internal fun TacticalScreen(
                 }
             }
         }
-        if (map && view.moved && !over) MiniMap(session, timeline, view, header.toFloat(), console.toFloat(),
+        if (map && view.moved && !over) MiniMap(session, timeline, view, header.toFloat(), console + keys,
             Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = with(density) { header.toDp() } + 10.dp).size(64.dp, 106.dp))
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!over) Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)) {

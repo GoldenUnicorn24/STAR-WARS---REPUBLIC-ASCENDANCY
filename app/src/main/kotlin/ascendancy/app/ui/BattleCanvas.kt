@@ -174,7 +174,8 @@ internal fun Battlefield(
                     TacticalOrderKind.ATTACK -> places[unit.target]?.let { place(it.x, it.y) to Republic.Red }
                     else -> null
                 } ?: return@forEach
-                drawLine(goal.second.copy(alpha = 0.45f), at, goal.first, px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * px, 7 * px)))
+                // One line for one ship. A whole group would draw a fan across the battle, there the mark at the goal is enough.
+                if (selected.size == 1 || layers.targets || unit.order == TacticalOrderKind.MOVE) drawLine(goal.second.copy(alpha = 0.4f), at, goal.first, 0.75f * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * px, 7 * px)))
                 if (unit.order == TacticalOrderKind.MOVE) drawCircle(goal.second, 5 * px, goal.first, style = Stroke(1.5f * px))
                 else reticle(goal.first, 15 * px, goal.second, px)
             }
@@ -211,7 +212,7 @@ internal fun Battlefield(
                     if (unit.disrupted > 0) crippled(at, length, unit.id.value.hashCode(), clock, px)
                     if (unit.order == TacticalOrderKind.RETREAT && unit.jump > 0) drawArc(Republic.Amber, -90f, 360f * unit.jump / TacticalSession.JUMP_TICKS, false,
                         at - Offset(length * 0.7f, length * 0.7f), Size(length * 1.4f, length * 1.4f), style = Stroke(2 * px, cap = StrokeCap.Round))
-                    if (unit.id in selected) drawCircle(Republic.Paper.copy(alpha = 0.85f), length * 0.62f, at, style = Stroke(1.25f * px))
+                    if (unit.id in selected) chosenMark(at, length * 0.58f, px)
                     val bar = maxOf(length * 0.8f, 30 * px)
                     val low = at.y + length * 0.62f + 5 * px
                     if (unit.id in selected || unit.shieldPct < 100 || unit.hullPct < 100) {
@@ -237,7 +238,7 @@ internal fun Battlefield(
                 val to = place(target.first, target.second)
                 if (maxOf(from.x, to.x) < 0 || maxOf(from.y, to.y) < 0 || minOf(from.x, to.x) > size.width || minOf(from.y, to.y) > size.height) return@forEach
                 // With very many salvos only the glow is left out, never a salvo.
-                volley(flight, part, from, to, places[flight.salvo.to]?.unit?.let { shipLength(it, camera.scale, px) } ?: (22 * px), tone(flight.fleetId, flight.attacker), clock, px, effects && !many, effects)
+                volley(flight, part, from, to, places[flight.salvo.to]?.unit?.let { shipLength(it, camera.scale, px) } ?: (22 * px), tone(flight.fleetId, flight.attacker), clock, px, effects && !many, effects, (camera.scale * 1_400 / (62 * px)).coerceIn(0.62f, 1.15f))
             }
             timeline.effects.forEach { effect ->
                 val age = effect.age(clock) ?: return@forEach
@@ -376,6 +377,11 @@ private fun DrawScope.reticle(at: Offset, radius: Float, color: Color, px: Float
     drawArc(color, i * 90f + 20f, 50f, false, at - Offset(radius, radius), Size(radius * 2, radius * 2), style = Stroke(1.75f * px))
 }
 
+/** Four short arcs. Neighboring ships stay recognizable, and nothing looks like a range. */
+private fun DrawScope.chosenMark(at: Offset, radius: Float, px: Float) = repeat(4) { i ->
+    drawArc(Republic.Paper.copy(alpha = 0.9f), i * 90f + 25f, 40f, false, at - Offset(radius, radius), Size(radius * 2, radius * 2), style = Stroke(1.25f * px, cap = StrokeCap.Round))
+}
+
 /** Friend and foe differ in shape, not only in color. */
 private fun DrawScope.side(at: Offset, foe: Boolean, tint: Color, px: Float) {
     if (!foe) { drawCircle(tint, 2.2f * px, at); return }
@@ -413,15 +419,15 @@ private val TorpedoGlow = Color(0xFFFFD9A8)
  * The bolts of one mount. Color follows the side, as everywhere in the game: Republic blue, Separatists red, ion fire pale violet, torpedoes warm white.
  * That is a convention of this game and is documented as one.
  */
-private fun DrawScope.volley(flight: Flight, part: Float, from: Offset, to: Offset, size: Float, side: Color, clock: Float, px: Float, glow: Boolean, rich: Boolean) {
+private fun DrawScope.volley(flight: Flight, part: Float, from: Offset, to: Offset, size: Float, side: Color, clock: Float, px: Float, glow: Boolean, rich: Boolean, zoom: Float) {
     val type = flight.salvo.type
     val color = if (type.ion) IonBolt else if (type.guided) TorpedoGlow else side
     val length = when (type) {
         WeaponType.HEAVY_TURBOLASER -> 15f; WeaponType.HEAVY_ION -> 10f; WeaponType.TURBOLASER -> 12f; WeaponType.LIGHT_TURBOLASER -> 9f
-        WeaponType.TORPEDO -> 4f; WeaponType.MISSILE -> 3f; WeaponType.HEAVY_LASER -> 7f; else -> 4.5f } * px
+        WeaponType.TORPEDO -> 4f; WeaponType.MISSILE -> 3f; WeaponType.HEAVY_LASER -> 7f; else -> 4.5f } * px * zoom
     val width = when (type) {
         WeaponType.HEAVY_TURBOLASER -> 2.5f; WeaponType.HEAVY_ION -> 3.2f; WeaponType.TURBOLASER -> 2f; WeaponType.LIGHT_TURBOLASER -> 1.5f
-        WeaponType.TORPEDO -> 2.4f; WeaponType.MISSILE -> 1.7f; WeaponType.HEAVY_LASER -> 1.2f; else -> 0.9f } * px
+        WeaponType.TORPEDO -> 2.4f; WeaponType.MISSILE -> 1.7f; WeaponType.HEAVY_LASER -> 1.2f; else -> 0.9f } * px * zoom * if (flight.barrels > 2) 0.72f else 1f
     val delta = to - from
     val distance = delta.getDistance().coerceAtLeast(1f)
     val direction = delta / distance
@@ -430,7 +436,7 @@ private fun DrawScope.volley(flight: Flight, part: Float, from: Offset, to: Offs
     for (barrel in 0 until flight.barrels) {
         val hit = barrel < flight.hits
         if (hit && part > 1f) continue
-        val lane = (barrel - (flight.barrels - 1) / 2f) * maxOf(width * 1.7f, 1.6f * px)
+        val lane = (barrel - (flight.barrels - 1) / 2f) * maxOf(width * 1.9f, 1.5f * px)
         // A miss drifts past the target, a torpedo flies a slight curve. Both are fixed for the salvo.
         val drift = if (hit) 0f else (size * 0.6f + 9 * px) * flight.side * part
         val curve = if (type.guided) sin(part.coerceAtMost(1f) * Math.PI.toFloat()) * minOf(distance * 0.07f, 22 * px) * flight.side else 0f

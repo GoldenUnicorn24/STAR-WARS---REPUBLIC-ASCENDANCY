@@ -77,8 +77,8 @@ internal fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignView
             hulls.forEach { hull ->
                 val quote = Rules.commission(world, world.playerId, yard.id, hull.id)
                 val fleetCount = world.ships.count { it.hullId == hull.id && world.fleet(it.fleetId).factionId == yard.factionId }
-                OsRow(hull.name, "${WeaponCatalog.of(hull.id).role.label} · ${duration(hull.buildHours.toLong())} · $fleetCount im Dienst\n${hull.cost.label()}",
-                    Modifier.testTag("quick_order_${hull.id.value}"), state = quote.word(), tint = quote.tint(), lead = { ClassThumb(hull.artwork) }) { shipOrder = hull }
+                OsRow(hull.name, "${WeaponCatalog.of(hull.id).role.label} · $fleetCount im Dienst\n${duration(hull.buildHours.toLong())} · ${number(hull.cost.alloy)} Legierung",
+                    Modifier.testTag("quick_order_${hull.id.value}"), value = "${number(hull.cost.credits)} Cr", state = quote.word(), tint = quote.tint(), lead = { ClassThumb(hull.artwork) }) { shipOrder = hull }
             }
         }
     } else {
@@ -88,8 +88,8 @@ internal fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignView
         Column {
             crafts.forEach { spec ->
                 val quote = MilitaryRules.buildSquadron(world, world.playerId, yard.id, spec.id)
-                OsRow(spec.name, "${spec.role} · ${spec.maxStrength} Maschinen · ${duration(spec.buildHours.toLong())}\n${spec.cost.label()}",
-                    Modifier.testTag("quick_craft_${spec.id.value}"), state = if (quote is Quote.Blocked && quote.reason == Rejection.ERA_LOCKED) spec.eraLabel else quote.word(), tint = quote.tint(),
+                OsRow(spec.name, "${spec.role}\n${spec.maxStrength} Maschinen · ${duration(spec.buildHours.toLong())} · ${number(spec.cost.alloy)} Leg.",
+                    Modifier.testTag("quick_craft_${spec.id.value}"), value = "${number(spec.cost.credits)} Cr", state = if (quote is Quote.Blocked && quote.reason == Rejection.ERA_LOCKED) spec.eraLabel else quote.word(), tint = quote.tint(),
                     lead = { ClassThumb(spec.artwork, craft = true) }) { craftOrder = spec }
             }
         }

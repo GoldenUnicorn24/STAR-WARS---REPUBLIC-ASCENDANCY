@@ -1,0 +1,247 @@
+package ascendancy.app
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
+import ascendancy.app.art.ArtCatalog
+import ascendancy.app.art.ProvideArt
+import ascendancy.app.ui.Manage
+import ascendancy.designsystem.RepublicTheme
+import ascendancy.model.*
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/** Daily tasks of a commander, done by touch, with every tap and every scroll counted. The numbers go into the UX audit. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+class CommandCenterTest {
+    private val compose = createAndroidComposeRule<MainActivity>()
+    @get:Rule val chain: RuleChain = RuleChain.outerRule(FreshAppRule()).around(compose)
+
+    private val vm get() = compose.runOnIdle { ViewModelProvider(compose.activity)[CampaignViewModel::class.java] }
+    private var taps = 0
+    private var scrolls = 0
+
+    private fun settle(model: CampaignViewModel, done: () -> Boolean = { true }) {
+        compose.waitUntil(30_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); !model.busy && done() }
+        compose.waitForIdle()
+    }
+    private fun wait(matcher: SemanticsMatcher) = compose.waitUntil(20_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+    private fun visible(node: SemanticsNodeInteraction) = runCatching { node.assertIsDisplayed() }.isSuccess
+
+    /** One tap. If the target is not on the screen, the scroll before it is counted as well. */
+    private fun tap(matcher: SemanticsMatcher) {
+        wait(hasTestTag("campaign_list") or matcher)
+        if (compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) { compose.onNodeWithTag("campaign_list").performScrollToNode(matcher); scrolls++ }
+        val node = compose.onAllNodes(matcher).onFirst()
+        if (!visible(node)) { node.performScrollTo(); scrolls++ }
+        node.performClick()
+        taps++
+        compose.waitForIdle()
+    }
+    private fun tap(tag: String) = tap(hasTestTag(tag))
+    private fun tab(name: String) = tap(hasText(name) and isSelectable())
+    private fun nav(name: String) = tap("nav_$name")
+    private fun task(name: String, steps: () -> Unit) { taps = 0; scrolls = 0; steps(); println("BEDIENUNG | $name | $taps | $scrolls") }
+    private fun back() { compose.onNodeWithContentDescription("Zurück").performClick(); compose.waitForIdle() }
+
+    private fun start(path: String = "JEDI_GENERAL"): CampaignViewModel {
+        compose.waitUntil(20_000) { compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(15_000) { vm.art.count() >= 88 }
+        compose.onNodeWithTag("new_campaign").performScrollTo().performClick()
+        for (tag in listOf("templates", "v1.$path")) { wait(hasTestTag(tag)); compose.onNodeWithTag(tag).performScrollTo().performClick() }
+        wait(hasTestTag("origins_name_input"))
+        compose.onNodeWithTag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")
+        compose.onNodeWithTag("origins_begin").performClick()
+        wait(hasTestTag("origins_launch_campaign"))
+        compose.onNodeWithTag("origins_launch_campaign").performClick()
+        val model = vm
+        settle(model) { model.world.value != null }
+        return model
+    }
+
+    @Test fun dailyTasksTakeFewSteps() {
+        val model = start()
+        fun world() = model.world.value!!
+        capture("40-heute")
+        // Identity, next action and the beginning of the second area without scrolling.
+        val screen = compose.onRoot().fetchSemanticsNode().size.height
+        for (tag in listOf("duty_accept", "duty_briefing")) compose.onNodeWithTag(tag).assertIsDisplayed()
+        val second = compose.onNodeWithText("Unter deinem Kommando").fetchSemanticsNode().boundsInRoot
+        assertTrue("second area at ${second.top} of $screen", second.bottom < screen * 0.9f)
+
+        task("Auftrag annehmen") { tap("duty_accept") }
+        settle(model) { world().service.active != null }
+        capture("41-heute-auftrag")
+        compose.onNodeWithTag("duty_next").assertExists()
+        task("Briefing lesen") { tap("duty_briefing") }
+        compose.onNodeWithTag("duty_details").assertExists()
+        capture("42-heute-briefing")
+        compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
+
+        task("Flottenzustand prüfen") { nav("TODAY"); tap("fleet_card_fleet.first") }
+        compose.onNodeWithTag("fleet_figures").assertIsDisplayed()
+        capture("43-verband")
+        back()
+        task("Waffen eines Schiffs ansehen") { tap("fleet_card_fleet.first"); tap(hasText("RS Vigilanz")); tab("Bewaffnung") }
+        val batteries = WeaponCatalog.ships.getValue(EntityId("hull.venator")).batteries
+        assertEquals("exactly the batteries that fire in battle", batteries.map { "battery_${it.id}" }.toSet(), compose.onAllNodes(SemanticsMatcher("battery") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("battery_") == true }).fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }.toSet())
+        compose.onNodeWithTag("battery_heavy.port").performScrollTo().performClick()
+        capture("44-bewaffnung")
+        compose.onNodeWithTag("armament_compare").performScrollTo().performClick()
+        compose.onNodeWithTag("compare_hull.providence").performScrollTo().performClick()
+        compose.onAllNodesWithTag("compare_row").onLast().performScrollTo()
+        compose.onAllNodesWithTag("compare_row").assertCountEquals(10)
+        capture("45-klassenvergleich")
+        back()
+        // Back in the file of the fleet, at the place where it was left.
+        compose.onNodeWithTag("fleet_figures").assertExists()
+        back()
+
+        nav("TODAY")
+        task("Mehrere Schiffe reparieren") { nav("MANAGE"); tab("Flotten"); tap(hasText("Schiffe") and hasClickAction()); tap("ships_choose"); tap("ships_all"); tap("care_REPAIR") }
+        compose.onNodeWithText("Für alle anordnen").assertIsEnabled()
+        capture("46-sammelbefehl")
+        val before = world()
+        val damaged = before.ships.filter { it.fleetId.value == "fleet.first" && it.damage > 0 }
+        compose.onNodeWithText("Für alle anordnen").performClick()
+        settle(model) { world().orders.count { it.repairOf != null } == damaged.size }
+        assertTrue(world().account.balance.credits < before.account.balance.credits)
+        capture("47-schiffsliste")
+
+        task("Werftplätze und Kosten finden") { tab("Produktion"); tap("yard_facility.kuat"); tap("quick_order_hull.consular") }
+        capture("48-mengenbestellung")
+        compose.onNodeWithText("Abbrechen").performClick()
+        compose.waitForIdle()
+        back()
+
+        nav("TODAY")
+        task("Truppen ausbilden") { nav("MANAGE"); tab("Truppen"); tap("school_facility.tipoca"); tap(hasText("Klonsoldaten Phase I", substring = true) and hasClickAction()) }
+        val troops = world()
+        compose.onNodeWithTag("series_more").performClick()
+        compose.onNodeWithTag("series_count").assertTextContains("2")
+        capture("49-ausbildung-menge")
+        compose.onNodeWithText("Auftrag erteilen").performClick()
+        settle(model) { world().trainingOrders.size == troops.trainingOrders.size + 2 }
+        back()
+    }
+
+    @Test fun mapAndPeopleKeepTheirPlace() {
+        val model = start()
+        nav("GALAXY")
+        compose.onNodeWithContentDescription("Karte vergrößern").performClick()
+        compose.onNodeWithContentDescription("Karte vergrößern").performClick()
+        capture("50-karte-zoom")
+        // The list and back: the zoom is still there, so the map can be made smaller again.
+        compose.onNodeWithTag("map_search_toggle").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("system_query").assertExists()
+        compose.onNodeWithTag("map_search_toggle").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Karte verkleinern").assertIsEnabled()
+        nav("TODAY"); nav("GALAXY")
+        compose.onNodeWithContentDescription("Karte verkleinern").assertIsEnabled()
+        compose.onNodeWithContentDescription("Karte verkleinern").performClick()
+        compose.onNodeWithContentDescription("Karte verkleinern").performClick()
+        compose.onNodeWithContentDescription("System Corellia").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("system_preview").assertIsDisplayed()
+        capture("51-karte-vorschau")
+        compose.onNodeWithTag("preview_course").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Flugbefehl").assertExists()
+        back()
+        compose.onNodeWithTag("map_filter_toggle").performClick()
+        compose.waitForIdle()
+        capture("52-karte-legende")
+        compose.onNodeWithTag("map_filter_toggle").performClick()
+
+        task("Person nach Organisation finden") { nav("HOLONET"); tap(hasTestTag("filter_Mein Dienst")) }
+        capture("53-kontakte-filter")
+        val shown = compose.onAllNodes(SemanticsMatcher("person") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("person_") == true }).fetchSemanticsNodes()
+        assertTrue(shown.isNotEmpty())
+        nav("PROFILE")
+        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("career_next"))
+        capture("54-person")
+        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("profile_skills"))
+        task("Training öffnen") { nav("PROFILE"); tap("profile_skills") }
+        compose.onNodeWithText("Kommando & Gefecht", substring = true).assertExists()
+        assertNotNull(model.world.value)
+    }
+
+    /** Sixty ships in one register: found by name, class and state, ordered, and chosen together. */
+    @Test fun sixtyShipsStayManageable() {
+        val base = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander())
+        val hulls = listOf("venator", "arquitens", "acclamator", "pelta", "consular", "cr90")
+        val ships = List(60) { i ->
+            val hull = EntityId("hull.${hulls[i % hulls.size]}")
+            Ship(EntityId("ship.list-$i"), "RS Prüfung ${"%02d".format(i)}", hull, EntityId("fleet.first"), null, 100 - i % 7 * 9, 0,
+                ShipSystems.initial(hull, 100).copy(crew = NavalCatalog.profiles.getValue(hull).crew, supply = 100 - i % 5 * 20))
+        }
+        val world = base.copy(ships = base.ships.filter { it.fleetId.value != "fleet.first" } + ships, squadrons = emptyList())
+        val model = vm
+        val catalog = runBlocking { ArtCatalog.load(compose.activity) }
+        compose.runOnUiThread { compose.activity.setContent { RepublicTheme { ProvideArt(catalog) { Manage(world, model) {} } } } }
+        compose.waitForIdle()
+        tab("Flotten"); tap(hasText("Schiffe") and hasClickAction())
+        fun count() = compose.onNodeWithTag("ship_count").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString { it.text }
+        assertTrue(count(), count().startsWith("6"))
+        capture("55-sechzig-schiffe")
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("list_search"))).performTextInput("Venator")
+        compose.waitForIdle()
+        assertTrue(count(), count().startsWith("10 von") || count().startsWith("11 von"))
+        compose.onNodeWithTag("filter_Vorrat knapp").performScrollTo().performClick()
+        compose.waitForIdle()
+        val low = ships.count { it.hullId.value == "hull.venator" && it.systems.supply < 40 && !(it.condition < 70) }
+        assertTrue("${count()} of $low", count().substringBefore(' ').toInt() in 1..10)
+        compose.onNodeWithTag("ships_choose").performClick()
+        compose.onNodeWithTag("ships_all").performClick()
+        compose.waitForIdle()
+        assertTrue(count(), count().endsWith("ausgewählt") && !count().startsWith("0"))
+        compose.onNodeWithTag("ships_choose").performClick()
+        compose.onNodeWithTag("filter_Alle").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("list_search"))).performTextClearance()
+        compose.onNodeWithTag("list_sort").performClick()
+        compose.onNodeWithTag("sort_Zustand").performClick()
+        compose.waitForIdle()
+        val first = compose.onAllNodes(SemanticsMatcher("row") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("ship_row_") == true }).onFirst().fetchSemanticsNode().config[SemanticsProperties.TestTag]
+        assertEquals(world.ships.filter { world.fleet(it.fleetId).factionId == world.player.factionId }.minOf { it.condition }, world.ships.single { "ship_row_${it.id.value}" == first }.condition)
+    }
+
+    private fun capture(name: String) {
+        repeat(3) { Thread.sleep(80); compose.waitForIdle() }
+        if (System.getProperty("captureQa") != "true") return
+        val folder = File("../docs/qa/v0.3.5").canonicalFile.apply { mkdirs() }
+        val image = compose.runOnIdle {
+            val root = compose.activity.window.decorView.rootView
+            Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { target ->
+                val canvas = Canvas(target)
+                root.draw(canvas)
+                org.robolectric.shadows.ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView?.rootView?.let { sheet ->
+                    if (sheet.width == 0 || sheet.height == 0) return@let
+                    canvas.drawColor(0x99000000.toInt())
+                    canvas.translate(0f, (root.height - sheet.height).coerceAtLeast(0).toFloat())
+                    sheet.draw(canvas)
+                }
+            }
+        }
+        File(folder, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

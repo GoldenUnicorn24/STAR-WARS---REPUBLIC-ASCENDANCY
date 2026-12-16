@@ -205,5 +205,5 @@ fun FactLine(label: String, value: String, modifier: Modifier = Modifier, tint: 
     modifier.fillMaxWidth().heightIn(min = 30.dp), horizontalArrangement = Arrangement.spacedBy(Os.l), verticalAlignment = Alignment.CenterVertically,
 ) {
     Text(label, Modifier.weight(1f), style = Os.body, color = Os.quiet)
-    Text(value, Modifier.weight(1.1f, fill = false), style = Os.body, color = tint, textAlign = TextAlign.End)
+    Text(value, Modifier.weight(1.3f), style = Os.body, color = tint, textAlign = TextAlign.End)
 }

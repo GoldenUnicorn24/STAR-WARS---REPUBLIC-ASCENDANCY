@@ -26,7 +26,7 @@ jobs:
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
       # The same UI tests as in CI draw the running app. All names and pictures in them are synthetic.
       - name: Render the app
-        run: ./gradlew --no-daemon -DcaptureQa=true :app:testDebugUnitTest --tests "*IntegratedUiTest" --tests "*PremiumUiQaTest" --tests "*BattleGalleryTest"
+        run: ./gradlew --no-daemon -DcaptureQa=true :app:testDebugUnitTest --tests "*IntegratedUiTest" --tests "*PremiumUiQaTest" --tests "*BattleGalleryTest" --tests "*CommandCenterTest"
       - name: Commit renderings
         run: |
           sudo apt-get install -y webp >/dev/null

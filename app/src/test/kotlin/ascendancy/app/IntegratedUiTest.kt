@@ -170,6 +170,28 @@ class IntegratedUiTest {
         assertTrue(model.battle.value!!.units.any { it.shields < it.shieldsMax })
         // Consecutive moments of the same exchange of fire.
         repeat(4) { step -> run(model, 0, ticks = 2); capture("16-gefecht-$step") }
+        // Group orders: behavior, formation and squadrons, one tap away and valid for exactly the chosen units.
+        tag("battle_orders").performClick()
+        capture("16-befehle")
+        val orders = model.battle.value!!.commands
+        tag("stance_DISTANCE").performScrollTo().performClick()
+        settle { model.battle.value!!.commands == orders + 1 }
+        assertTrue(model.battle.value!!.units.filter { it.commanded && !it.squadron }.all { it.stance == Stance.DISTANCE })
+        tag("formation_WEDGE").performScrollTo().performClick()
+        tag("aim_WEAPONS").performScrollTo().performClick()
+        settle { model.battle.value!!.units.filter { it.commanded && !it.squadron }.all { it.aim == AimPoint.WEAPONS } }
+        tag("battle_orders").performClick()
+        tag("battle_expand").performClick()
+        val wing = model.battle.value!!.units.first { it.commanded && it.squadron && it.active }
+        tag("battle_none").performClick()
+        tag("roster_own").performScrollToNode(hasTestTag("unit_${wing.id.value}"))
+        tag("unit_${wing.id.value}").performClick()
+        tag("battle_orders").performClick()
+        capture("16-staffel")
+        tag("order_recall").performScrollTo().performClick()
+        settle { model.battle.value!!.unitsById.getValue(wing.id).order == TacticalOrderKind.RECALL }
+        tag("battle_none").performClick()
+        tag("battle_all").performClick()
         tag("battle_focus").performClick()
         run(model, 1)
         capture("16-gefecht-nah")
@@ -206,6 +228,10 @@ class IntegratedUiTest {
         assertNotEquals(before.ships, after.ships)
         wait("GEFECHTSBERICHT")
         capture("18-bericht")
+        tag("report_weapons_own").performScrollTo().performClick()
+        compose.waitForIdle()
+        tag("report_weapons_foe").performScrollTo()
+        capture("18-bericht-waffen")
     }
 
     /** Every area a general is offered opens something. Areas without a mandate are no buttons. */
@@ -239,14 +265,29 @@ class IntegratedUiTest {
         assertEquals(Encounters.companion, start.formationsById.getValue(EntityId("gar.expedition-1")).commanderId)
         nav("MANAGE")
         capture("23-kommando")
+        // Every area with a mandate is at most two taps away and shows its units. None of them is offered twice.
+        val register = mapOf("FLEETS" to ("Flotten" to "fleet_card_"), "GROUND" to ("Truppen" to "formation_"), "TRAINING" to ("Truppen" to "school_"),
+            "YARDS" to ("Produktion" to "yard_"), "SQUADRONS" to ("Flotten" to "wing_"), "OPERATIONS" to ("Einsätze" to null), "BATTLES" to ("Einsätze" to null))
         for (area in ascendancy.simulation.CommandDesk.entries(start)) {
-            val tags = compose.onAllNodesWithTag("area_${area.area.name}")
-            if (area.missing != null) { tags.assertCountEquals(0); continue }
-            tag("campaign_list").performScrollToNode(hasTestTag("area_${area.area.name}"))
-            tag("area_${area.area.name}").performScrollTo().performClick()
-            compose.waitForIdle()
-            assertTrue("${area.area} opens nothing", compose.onAllNodesWithTag("area_${area.area.name}").fetchSemanticsNodes().isEmpty())
-            nav2("MANAGE")
+            val name = area.area.name
+            if (area.missing != null) { compose.onAllNodesWithTag("area_$name").assertCountEquals(0); continue }
+            val place = register[name]
+            if (place == null) {
+                tag("campaign_list").performScrollToNode(hasTestTag("area_$name"))
+                tag("area_$name").performScrollTo().performClick()
+                compose.waitForIdle()
+                assertTrue("$name opens nothing", compose.onAllNodesWithTag("area_$name").fetchSemanticsNodes().isEmpty())
+                nav2("MANAGE")
+            } else {
+                compose.onAllNodesWithTag("area_$name").assertCountEquals(0)
+                compose.onNode(hasText(place.first) and isSelectable()).performClick()
+                if (name == "SQUADRONS") compose.onNode(hasText("Staffeln") and hasClickAction()).performClick()
+                compose.waitForIdle()
+                place.second?.let { prefix -> tag("campaign_list").performScrollToNode(SemanticsMatcher("tag $prefix") { node ->
+                    node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith(prefix) == true }) }
+                compose.onNode(hasText("Übersicht") and isSelectable()).performClick()
+                compose.waitForIdle()
+            }
         }
         nav("HOLONET")
         tag("close_contact").assertIsDisplayed()
@@ -278,7 +319,7 @@ class IntegratedUiTest {
         assertEquals(if (command) 1 else 0, compose.onAllNodesWithText("Bereit für den Einsatz").fetchSemanticsNodes().size)
         nav("MANAGE")
         wait(if (command) "Deine Verbände" else "Du hast keine Befehlsgewalt")
-        compose.onAllNodesWithTag("area_FLEETS").assertCountEquals(if (command) 1 else 0)
+        compose.onAllNodesWithTag("command_figures").assertCountEquals(if (command) 1 else 0)
         capture("32-${path.lowercase()}-dienst")
         nav("PROFILE")
         capture("33-${path.lowercase()}-person")
