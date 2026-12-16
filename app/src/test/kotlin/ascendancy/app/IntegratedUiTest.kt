@@ -255,6 +255,46 @@ class IntegratedUiTest {
         assertFalse(model.world.value!!.canCommandGround(Encounters.companion, model.world.value!!.formationsById.getValue(EntityId("gar.expedition-1"))))
     }
 
+    @Test fun citizenSeesWorkAndPeopleInsteadOfCommands() = life("CITIZEN", command = false)
+    @Test fun padawanSeesTheOrderInsteadOfCommands() = life("PADAWAN", command = false)
+    @Test fun supremeCommanderSeesEveryMandate() = life("SUPREME", command = true)
+
+    private fun life(path: String, command: Boolean) {
+        open("templates", "v1.$path")
+        text("Name", "Ari Sol")
+        capture("30-${path.lowercase()}-identitaet")
+        tag("origins_begin").performClick()
+        tag("origins_launch_campaign").performClick()
+        val model = vm
+        settle { model.world.value != null }
+        capture("31-${path.lowercase()}-heute")
+        assertEquals(if (command) 1 else 0, compose.onAllNodesWithText("Bereit für den Einsatz").fetchSemanticsNodes().size)
+        nav("MANAGE")
+        wait(if (command) "Flotten, Fertigung und Dienstkonto" else "Du hast keine Befehlsgewalt")
+        compose.onAllNodesWithTag("area_FLEETS").assertCountEquals(if (command) 1 else 0)
+        capture("32-${path.lowercase()}-dienst")
+        nav("PROFILE")
+        capture("33-${path.lowercase()}-person")
+    }
+
+    @Test fun everyStepOfTheOwnStoryIsReachableAndKeepsItsValues() {
+        open("own_story")
+        text("Name", "Ari Sol")
+        text("Alter beim Dienstantritt", "34")
+        capture("40-eigene-identitaet")
+        for (page in listOf("CAREER", "CIRCLE", "RULES")) { tag("origins_next_page").performClick(); compose.waitForIdle(); capture("41-eigene-${page.lowercase()}") }
+        compose.onAllNodesWithTag("origins_next_page").assertCountEquals(0)
+        // Back walks through the pages and never loses the draft.
+        repeat(3) { tag("origins_back").performClick(); compose.waitForIdle() }
+        assertEquals("34", read("Alter beim Dienstantritt"))
+        assertEquals("Ari Sol", read("Name"))
+        text("Alter beim Dienstantritt", "12")
+        capture("42-eigene-alter-hinweis")
+        tag("origins_begin").assertIsNotEnabled()
+        tag("age_input_less").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
+        tag("setup_RULES").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
+    }
+
     /** Back to the first page of a tab, whether a file or a register is open. */
     private fun nav2(destination: String) {
         if (compose.onAllNodesWithTag("nav_$destination").fetchSemanticsNodes().isEmpty()) compose.onNodeWithContentDescription("Zurück").performClick()

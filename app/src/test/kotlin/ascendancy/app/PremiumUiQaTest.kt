@@ -324,7 +324,8 @@ class PremiumUiQaTest {
 
         nav("MANAGE")
         scrollListTo("Flotten, Fertigung und Dienstkonto")
-        scrollListAndTap("1. Einsatzverband")
+        tag("campaign_list").performScrollToNode(hasTestTag("fleet_card_fleet.first"))
+        tag("fleet_card_fleet.first").performScrollTo().performClick()
         waitFor("Verbandsakte")
         waitFor("Stationiert")
         capture("14-flotte-querformat")
