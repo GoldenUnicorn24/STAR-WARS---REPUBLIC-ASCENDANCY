@@ -118,7 +118,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
             Modifier.testTag("manage_organizations"), lead = { Icon(Glyphs.AccountTree, null, Modifier.size(22.dp), tint = Os.action) }) { open(Detail(DetailKind.ORGANIZATIONS)) }
     }
     if (!military) item(key = "vacancies") { Vacancies(world, open) }
-    if (military) item(key = "account") { BalanceStrip(world.account.balance, showDailyAllocation = true) { open(Detail(DetailKind.LEDGER)) } }
+    if (military) item(key = "account") { BalanceStrip(world, showDailyAllocation = true) { open(Detail(DetailKind.LEDGER)) } }
 }
 
 private class Alert(val title: String, val note: String, val word: String, val tint: Color, val icon: ImageVector, val file: Detail)
@@ -145,7 +145,7 @@ private fun Offices(world: WorldState, duties: List<Responsibility>, open: (Deta
             duty.formations.size.takeIf { it > 0 }?.let { "$it ${if (it == 1) "Bodenverband" else "Bodenverbände"}" },
             duty.yards.size.takeIf { it > 0 }?.let { "$it ${if (it == 1) "Werft" else "Werften"}" },
             duty.facilities.size.takeIf { it > 0 }?.let { "$it ${if (it == 1) "Ausbildungsanlage" else "Ausbildungsanlagen"}" },
-            duty.post.orderLimit?.let { "bis ${number(it)} Credits je Auftrag" },
+            Finance.limit(world, duty.post)?.let { "bis ${number(it)} Credits je Auftrag" },
         ).joinToString(" · ").ifBlank { "Persönlicher Dienst ohne Befehlsgewalt" }
         RepublicRow(duty.post.name, listOfNotNull(rank?.name, org?.name).joinToString(" · ") + "\n" + scope, Modifier.testTag("office_${duty.post.id.value}"),
             leading = org?.let { { OrganizationEmblem(it, world, size = 40) } }, icon = Glyphs.Badge,

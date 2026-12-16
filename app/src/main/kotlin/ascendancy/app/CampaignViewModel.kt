@@ -24,6 +24,7 @@ import ascendancy.model.Encounters
 import ascendancy.model.OriginDraft
 import ascendancy.model.StartAge
 import ascendancy.model.TacticalOrderKind
+import ascendancy.model.WorldState
 import ascendancy.model.commander
 import ascendancy.simulation.EncounterDesk
 import ascendancy.simulation.TacticalCommand
@@ -81,6 +82,38 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     var originDraft by mutableStateOf<OriginDraft?>(null)
         private set
     private var pendingAdvance: Job? = null
+
+    /** Page of the first introduction, [INTRO_DONE] once it was finished or skipped, null until the setting is read. */
+    var intro by mutableStateOf<Int?>(null)
+        private set
+
+    fun introPage(page: Int) {
+        if (intro == INTRO_DONE || page == intro) return
+        intro = page.coerceIn(0, INTRO_PAGES - 1)
+        preference("intro", "$intro")
+    }
+
+    fun finishIntro() {
+        if (intro == INTRO_DONE) return
+        intro = INTRO_DONE
+        preference("intro", "done")
+    }
+
+    /** Reads the setting before anything else is shown. Whoever already has campaigns on this device has not just opened the app for the first time. */
+    private suspend fun loadIntro() {
+        intro = try {
+            when (val stored = repository.preference("intro")) {
+                "done" -> INTRO_DONE
+                null -> if (repository.slots().isEmpty()) 0 else INTRO_DONE.also { repository.writePreference("intro", "done") }
+                else -> (stored.toIntOrNull() ?: 0).coerceIn(0, INTRO_PAGES - 1)
+            }
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            Log.w(TAG, "Einführungsstatus nicht lesbar", error)
+            INTRO_DONE
+        }
+    }
+
     var foreground = false
         set(value) {
             field = value
@@ -102,6 +135,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         }
         viewModelScope.launch {
             try {
+                loadIntro()
                 val resume = repository.resumeLatest()
                 slots = repository.slots()
                 haptics = repository.preference("haptics") != "false"
@@ -131,13 +165,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                         val before = world.value
                         if (repository.advance(speed, crisisPause, checkpoint = false)) {
                             speed = 0
-                            val now = world.value
-                            notice = when {
-                                now != null && now.battles.size > (before?.battles?.size ?: 0) -> "Feindkontakt über ${now.system(now.battles.last().systemId).name}"
-                                now != null && EncounterDesk.open(now) != null && before?.let(EncounterDesk::open) == null -> "Eine Begegnung wartet auf Heute"
-                                now?.service?.active?.let { it.done != before?.service?.active?.done || it.phase != before.service.active?.phase } == true -> "Neuer Stand im Dienstjournal"
-                                else -> "Krisenpause · Meldung aus Vulpter"
-                            }
+                            notice = stopReason(before, world.value)
                         }
                     } catch (error: Exception) {
                         if (error is CancellationException) throw error
@@ -149,6 +177,40 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                 step.join()
                 pendingAdvance = null
             }
+        }
+    }
+
+    private fun stopReason(before: WorldState?, now: WorldState?): String = when {
+        now != null && now.battles.size > (before?.battles?.size ?: 0) -> "Feindkontakt über ${now.system(now.battles.last().systemId).name}"
+        now != null && EncounterDesk.open(now) != null && before?.let(EncounterDesk::open) == null -> "Eine Begegnung wartet auf Heute"
+        now?.service?.active?.let { it.done != before?.service?.active?.done || it.phase != before.service.active?.phase } == true -> "Neuer Stand im Dienstjournal"
+        else -> "Krisenpause · Meldung aus Vulpter"
+    }
+
+    /** Jumps to a known hour. Says what came of it: why it stopped, or what is new. */
+    fun skipTo(hour: Long) = perform("Zeit konnte nicht fortgesetzt werden.") {
+        speed = 0
+        val before = world.value ?: return@perform
+        val stopped = repository.advanceTo(hour)
+        val now = world.value ?: return@perform
+        val ships = now.ships.filter { s -> before.ships.none { it.id == s.id } && now.fleetsById[s.fleetId]?.factionId == now.player.factionId }
+        val wings = now.squadrons.filter { s -> before.squadrons.none { it.id == s.id } && s.factionId == now.player.factionId }
+        val fresh = (ships.map { it.name } + wings.map { it.name })
+        notice = when {
+            stopped -> stopReason(before, now)
+            fresh.size == 1 -> "${fresh.single()} ist einsatzbereit"
+            fresh.isNotEmpty() -> "${fresh.size} Einheiten sind einsatzbereit"
+            else -> null
+        }
+    }
+
+    fun guide(mode: ascendancy.model.GuideMode) = perform("Starthilfe konnte nicht geändert werden.") { repository.guide(mode) }
+
+    fun adoptBuildup(done: () -> Unit) = perform("Regelsatz konnte nicht gewechselt werden.") {
+        when (val result = repository.adoptBuildup(commandId())) {
+            is OrderResult.Applied -> { slots = repository.slots(); notice = "Aufbau-Regelsatz aktiv. Der Stand davor liegt im Archiv."; done() }
+            is OrderResult.Refused -> notice = rejectionText(result.reason)
+            OrderResult.AlreadyApplied -> done()
         }
     }
 
@@ -546,6 +608,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
 
     companion object {
         val SPEEDS = listOf(0, 1, 5, 20, 100)
+        const val INTRO_PAGES = 5
+        const val INTRO_DONE = -1
         private const val TAG = "RepublicOS"
     }
 }

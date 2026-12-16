@@ -453,10 +453,8 @@ private fun RulesPage(draft: OriginDraft, onUpdate: ((OriginDraft) -> OriginDraf
                     onUpdate {
                         it.copy(
                             mode = gameMode,
-                            rules = RuleProfile(
-                                mode = gameMode,
-                                reserveBudget = gameMode == GameMode.SANDBOX,
-                            ),
+                            // The reserve belongs to the sandbox. Every other funding is valid everywhere.
+                            rules = RuleProfile(gameMode).funded(it.rules.funding.takeIf { f -> f != Funding.RESERVE || gameMode == GameMode.SANDBOX } ?: Funding.STANDARD),
                         )
                     }
                 },
@@ -482,9 +480,15 @@ private fun RulesPage(draft: OriginDraft, onUpdate: ((OriginDraft) -> OriginDraf
             Text("Unbegrenzte Ressourcen · " + if (rules.unlimitedResources) "an" else "aus")
         }
     }
-    if (draft.mode == GameMode.SANDBOX) TextButton({ rule { it.copy(reserveBudget = !it.reserveBudget) } }) {
-        Text("Startreserve · " + if (rules.reserveBudget) "an" else "aus")
+    RepublicSectionHeader("Dienstmittel")
+    Column {
+        Funding.entries.filter { it != Funding.RESERVE || draft.mode == GameMode.SANDBOX }.forEach { funding ->
+            val start = Finance.start(funding, Allegiance.REPUBLIC)
+            OsRow(funding.label + if (funding == Funding.BUILDUP) " · empfohlen" else "", "${number(start.credits)} Credits, ${number(start.alloy)} Legierung, ${number(start.fuel)} Treibstoff für ein republikanisches Kommando",
+                Modifier.testTag("funding_${funding.name}"), chosen = rules.funding == funding) { rule { it.funded(funding) } }
+        }
     }
+    Caption(rules.funding.text)
 
 }
 
@@ -612,6 +616,7 @@ private fun OriginsSummaryStep(
             KeyValueRow(preview.ranksById[rank?.rankId]?.name ?: "Amt", duty.post.name)
         }
         ascendancy.simulation.DutyDesk.current(preview)?.let { KeyValueRow("Erster Auftrag", it.title) }
+        if (preview.responsibilities(preview.playerId).any { it.military }) KeyValueRow("Dienstmittel", "${preview.rules.funding.label} · ${number(preview.account.balance.credits)} Credits")
         KeyValueRow("Mentor", preview.peopleById[outcome.mentorId]?.name ?: "–")
         preview.relationships.filter { it.from == preview.playerId && it.to != outcome.mentorId }.forEach {
             KeyValueRow(if (RelationshipType.FRIEND in it.types) "Freundschaft" else "Dienstkontakt",
@@ -690,6 +695,9 @@ private fun ConfirmReset(cancel: () -> Unit, proceed: () -> Unit) {
         dismissButton = { TextButton(cancel) { Text("Abbrechen") } })
 }
 
+/** New campaigns of the playtest start with the build-up rules. The page with the rules shows and changes it. */
+private fun OriginDraft.recommended() = copy(rules = rules.funded(Funding.BUILDUP))
+
 @Composable
 internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrigins: () -> Unit) {
     var templates by remember { mutableStateOf(false) }
@@ -728,11 +736,22 @@ internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrig
                         else "Entwurf wechseln · " + alternate.name.ifBlank { alternate.track.label })
                 }
             }
-            PrimaryAction("Eigene Geschichte", { choose(OriginDraft(catalog = 2)) }, Modifier.fillMaxWidth().testTag("own_story"))
+            OsSection("Empfohlen für den Einstieg")
+            Caption("Sofort mit Verband, Werft und Aufbau-Regeln. Name, Alter, Bild und Umfeld legst du selbst fest, einen langen Prolog gibt es nicht.")
+            Column {
+                for ((path, art, text) in listOf(
+                    Triple(LifePath.JEDI_GENERAL, "ship.venator", "Flotte, Landungsregiment, Werft und Ausbildung"),
+                    Triple(LifePath.COMMANDER, "ship.arquitens", "Einsatzverband, Landungsregiment und Werft"))) {
+                    OsRow(path.title, text, Modifier.testTag("recommended_${path.name}"), state = "Wählen", tint = Os.action, lead = { ClassThumb(AssetId(art)) }) { choose(path.draft().recommended()) }
+                    RepublicHairline()
+                }
+            }
+            OsSection("Alle Wege")
+            PrimaryAction("Eigene Geschichte", { choose(OriginDraft(catalog = 2).recommended()) }, Modifier.fillMaxWidth().testTag("own_story"))
             SecondaryAction("Vordefinierte Geschichte", { templates = true }, Modifier.fillMaxWidth().testTag("templates"))
         } else LifePath.entries.forEach { path ->
             val file = remember(path) { path.draft().startFile() }
-            SecondaryAction(path.title, { choose(path.draft()) }, Modifier.fillMaxWidth().testTag(path.key))
+            SecondaryAction(path.title, { choose(path.draft().recommended()) }, Modifier.fillMaxWidth().testTag(path.key))
             val (side, label) = when (file.factionId.value) {
                 "faction.cis" -> Allegiance.SEPARATIST to "KUS"
                 "faction.neutral" -> Allegiance.NEUTRAL to "Neutral"

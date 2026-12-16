@@ -20,7 +20,11 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class TacticalFlowTest {
     private val cleanDb = object : ExternalResource() {
-        override fun before() { InstrumentationRegistry.getInstrumentation().targetContext.deleteDatabase("campaign.db") }
+        override fun before() {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            context.deleteDatabase("campaign.db")
+            kotlinx.coroutines.runBlocking { ascendancy.data.CampaignRepository(context).apply { writePreference("intro", "done"); close() } }
+        }
     }
     private val compose = createAndroidComposeRule<MainActivity>()
 

@@ -339,7 +339,7 @@ class CommandCenterTest {
     private fun capture(name: String) {
         repeat(3) { Thread.sleep(80); compose.waitForIdle() }
         if (System.getProperty("captureQa") != "true") return
-        val folder = File("../docs/qa/v0.3.5").canonicalFile.apply { mkdirs() }
+        val folder = File("../docs/qa/v0.3.5.1").canonicalFile.apply { mkdirs() }
         val image = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { target ->

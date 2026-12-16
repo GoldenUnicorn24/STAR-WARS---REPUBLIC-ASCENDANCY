@@ -9,6 +9,7 @@ import ascendancy.model.OpeningScenario
 import ascendancy.model.WorldState
 import ascendancy.model.TacticalSession
 import ascendancy.simulation.Order
+import ascendancy.simulation.GuideDesk
 import ascendancy.simulation.OrderResult
 import ascendancy.simulation.Quote
 import ascendancy.simulation.Rejection
@@ -141,6 +142,31 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
             } else current.value = result.world
         }
         result.crisis
+    }
+
+    /** One step to a known hour. Always saved. True when something stopped it before. */
+    suspend fun advanceTo(hour: Long): Boolean = serial {
+        val start = current.value ?: return@serial false
+        val result = withContext(Dispatchers.Default) { Simulation.advanceTo(start, hour) }
+        if (result.world !== start) commit(result.world)
+        result.crisis
+    }
+
+    suspend fun guide(mode: ascendancy.model.GuideMode) = serial {
+        commit(GuideDesk.choose(merged(current.value ?: return@serial), mode))
+    }
+
+    /** The state before the change stays in the archive, so the decision can be taken back by loading it. */
+    suspend fun adoptBuildup(id: ascendancy.model.EntityId): OrderResult = serial {
+        val start = merged(checkNotNull(current.value))
+        val result = Simulation.dispatch(start, Order.AdoptBuildup(id, start.playerId))
+        if (result is OrderResult.Applied) {
+            flushDirty()
+            val before = database.slots(SaveKind.AUTO).firstOrNull { !it.damaged }?.let { database.read(it.id) }
+            database.write(result.world, "Autospeicher", SaveKind.AUTO, before, "Sicherung vor Aufbau-Regelsatz")
+            publishSaved(result.world)
+        }
+        result
     }
 
     suspend fun checkpoint() = serial { flushDirty() }

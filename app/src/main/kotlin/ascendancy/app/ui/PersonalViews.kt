@@ -221,7 +221,7 @@ internal fun ResponsibilityPanel(world: WorldState, open: (Detail) -> Unit) {
         val scope = listOfNotNull(
             duty.fleets.takeIf { it.isNotEmpty() }?.joinToString { it.name }, duty.formations.takeIf { it.isNotEmpty() }?.joinToString { it.name },
             duty.yards.takeIf { it.isNotEmpty() }?.joinToString { it.name }, duty.facilities.takeIf { it.isNotEmpty() }?.joinToString { it.name },
-            duty.post.orderLimit?.let { "bis ${number(it)} Credits je Auftrag" }).joinToString(" · ")
+            Finance.limit(world, duty.post)?.let { "bis ${number(it)} Credits je Auftrag" }).joinToString(" · ")
         OsRow(duty.post.name, (world.organizationsById[duty.post.organizationId]?.name.orEmpty()) + "\n" + if (duty.military) scope else "Persönlicher Dienst ohne Befehlsgewalt", Modifier.testTag("post_${duty.post.id.value}"),
             state = rank?.name ?: "Ohne Rang", tint = trackAccent(rank?.track), lead = world.organizationsById[duty.post.organizationId]?.let { { OrganizationEmblem(it, world, size = 36) } }) { open(Detail(DetailKind.POSITION, duty.post.id)) }
     }
@@ -266,6 +266,14 @@ internal fun DutyChainView(world: WorldState, job: Duty, model: CampaignViewMode
         job.unit?.let { world.activeGroundOpFor(it) } != null
     if (battle != null) {
         LeadAction(leads, "Zum Gefecht über ${world.system(battle.systemId).name}", { open(Detail(DetailKind.BATTLE, battle.id)) }, full.testTag("duty_battle"), Glyphs.Crosshair)
+    }
+    if (step.kind == StepKind.PRODUCE) {
+        val yard = world.shipyards.firstOrNull { it.systemId == step.system && world.canCommission(world.playerId, it) } ?: world.shipyards.firstOrNull { world.canCommission(world.playerId, it) }
+        val running = world.orders.any { it.repairOf == null && world.yardsById[it.shipyardId]?.let { y -> world.canCommission(world.playerId, y) } == true }
+        if (running) { Caption("In der Werft wird gebaut. Der Schritt ist erledigt, sobald die Einheit im Dienst ist."); TimeJump(world, model, TimeTargets.Kind.COMPLETION) }
+        if (yard != null) { val go = { open(Detail(DetailKind.YARD, yard.id)) }
+            if (running) SecondaryAction("Zur Werft", go, full.testTag("duty_yard"), Glyphs.Construction) else LeadAction(leads, "Zur Werft", go, full.testTag("duty_yard"), Glyphs.Construction) }
+        return
     }
     if (!waiting) {
         val here = world.player.locationId == step.system

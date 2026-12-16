@@ -1,0 +1,228 @@
+package ascendancy.app
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
+import ascendancy.model.*
+import ascendancy.simulation.*
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/**
+ * The whole circle in one campaign, by touch: recommended start, orders in the yard, training, jump to completion, mission, battle,
+ * report, repair and the next mission. Nothing is placed into the world from outside.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+class FirstPlayableTest {
+    private val compose = createAndroidComposeRule<MainActivity>()
+    @get:Rule val chain: RuleChain = RuleChain.outerRule(FreshAppRule()).around(compose)
+
+    private val vm get() = compose.runOnIdle { ViewModelProvider(compose.activity)[CampaignViewModel::class.java] }
+    private val world get() = vm.world.value!!
+    private fun idle() = ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS)
+    private fun settle(done: () -> Boolean = { true }) { val model = vm; compose.waitUntil(60_000) { idle(); !model.busy && done() }; compose.waitForIdle() }
+    private fun seen() = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes().joinToString(" | ") { n -> n.config[SemanticsProperties.Text].joinToString { it.text } }.take(1500)
+    private fun wait(matcher: SemanticsMatcher, what: String) = try { compose.waitUntil(20_000) { idle(); compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() } }
+        catch (error: ComposeTimeoutException) { throw AssertionError("missing $what, on screen: ${seen()}", error) }
+
+    /** A notice lies over the lower edge for some seconds. */
+    private fun quiet() { compose.mainClock.advanceTimeBy(5_000); compose.waitForIdle() }
+
+    private fun press(matcher: SemanticsMatcher, what: String) {
+        quiet()
+        if (compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() && compose.onAllNodesWithTag("campaign_list").fetchSemanticsNodes().isNotEmpty())
+            runCatching { compose.onNodeWithTag("campaign_list").performScrollToNode(matcher) }
+        wait(matcher, what)
+        val node = compose.onAllNodes(matcher).onFirst()
+        runCatching { node.performScrollTo() }
+        compose.waitForIdle()
+        node.performClick()
+        settle()
+    }
+    private fun press(tag: String) = press(hasTestTag(tag), tag)
+    private fun text(label: String) = press(hasText(label) and hasClickAction(), label)
+    private fun nav(name: String) = press("nav_$name")
+    private fun back() { compose.onNodeWithContentDescription("Zurück").performClick(); compose.waitForIdle() }
+
+    private fun begin(path: String) {
+        compose.waitUntil(20_000) { idle(); compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(15_000) { idle(); vm.art.count() >= 88 }
+        press("new_campaign"); press("recommended_$path")
+        wait(hasTestTag("origins_name_input"), "name")
+        compose.onNodeWithTag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")
+        press("origins_begin")
+        wait(hasText("Aufbau · 80.000 Credits"), "funding in the dossier")
+        press("origins_launch_campaign")
+        val model = vm
+        settle { model.world.value != null }
+    }
+
+    private fun order(tag: String, label: String, more: Int = 0) {
+        press(tag)
+        repeat(more) { press("series_more") }
+        val before = world.account.balance
+        text(label)
+        settle { world.account.balance != before }
+        assertTrue(before.covers(world.account.balance))
+    }
+
+    @Test fun oneCampaignFromTheYardToTheSecondMission() {
+        begin("JEDI_GENERAL")
+        val start = world
+        assertEquals(Funding.BUILDUP, start.rules.funding)
+        assertEquals(GameMode.CAREER, start.rules.mode)
+        capture("80-heute")
+        press("guide_accept")
+        settle { world.service.guide.mode == GuideMode.ON }
+        compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
+        capture("81-starthilfe")
+        assertEquals("the help costs and orders nothing", start.account, world.account)
+
+        // Money, next grant and limits before the first order.
+        press("today_account"); wait(hasTestTag("account_facts"), "account")
+        capture("82-dienstkonto"); back()
+
+        press("yard_facility.kuat")
+        order("quick_order_hull.venator", "Bauauftrag verbindlich erteilen")
+        order("quick_order_hull.consular", "Bauauftrag verbindlich erteilen", more = 1)
+        press(hasText("Staffeln") and isSelectable(), "Staffeln")
+        order("quick_craft_craft.v-19", "Staffelauftrag erteilen", more = 1)
+        assertEquals(5, world.orders.size)
+        quiet(); capture("83-werft-warteschlange"); back()
+        nav("MANAGE"); press(hasText("Produktion") and isSelectable(), "Produktion")
+        press("school_facility.tipoca")
+        press("train_unit_unit.clone-p1")
+        if (world.trainingOrders.isEmpty()) press(hasText("Ausbild", substring = true) and hasClickAction() and hasAnyAncestor(isDialog()), "confirm training")
+        settle { world.trainingOrders.isNotEmpty() }
+        back(); nav("TODAY")
+
+        // The clock jumps from one finished order to the next. Everything arrives in the own command.
+        var guard = 0
+        while (world.orders.isNotEmpty()) { check(guard++ < 12) { "${world.orders}" }; val hour = world.hour; press("time_jump"); settle { world.hour > hour } }
+        assertEquals(3, world.ships.count { ".run." in it.id.value && world.canCommand(world.playerId, world.fleet(it.fleetId)) })
+        assertEquals(2, world.squadrons.count { ".run." in it.id.value && it.factionId == world.player.factionId })
+        assertTrue("build time is real: ${world.hour}", world.hour >= 120)
+        compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
+        quiet(); capture("84-heute-nach-bau")
+
+        // Choose the mission with enemy contact from the real offers.
+        mission()
+        val report = world.battleReports.single()
+        assertTrue(report.led)
+        capture("86-bericht")
+        assertEquals(1, world.ledger.count { it.reason == LedgerReason.DAILY_ALLOCATION && it.hour == 24L })
+
+        // From the report straight to the fleet, home, repair and supply.
+        press("report_repair")
+        wait(hasText("Verbandsakte"), "fleet file"); back()
+        while (compose.onAllNodesWithContentDescription("Zurück").fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithTag("nav_TODAY").fetchSemanticsNodes().isEmpty()) back()
+        nav("TODAY")
+        guard = 0
+        while (world.service.active?.phase?.terminal == false) {
+            check(guard++ < 30) { world.service.active.toString() }
+            val duty = world.service.active!!
+            val fleet = world.fleetsById[duty.fleet]
+            if (duty.step?.kind == StepKind.RETURN && fleet?.voyage == null) press("duty_step") else press("time_jump")
+        }
+        val paid = world.ledger.filter { it.reason == LedgerReason.MISSION_GRANT }
+        assertEquals(if (world.service.active!!.phase == DutyPhase.FAILURE) 0 else 1, paid.size)
+        compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
+        quiet(); capture("87-auftrag-erledigt")
+        press("duty_file")
+        settle { world.service.active == null }
+
+        // The second mission is a choice again, not the end of a chain.
+        compose.waitUntil(20_000) { idle(); compose.onAllNodesWithTag("duty_accept").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue("${DutyDesk.offers(world).map { it.title }}", DutyDesk.offers(world).size >= 3)
+        press("duty_choices")
+        capture("88-auswahl")
+        val escort = DutyDesk.offers(world).first { it.kind == DutyKind.ESCORT }
+        if (compose.onAllNodesWithTag("offer_ESCORT").fetchSemanticsNodes().isNotEmpty()) press("offer_ESCORT")
+        press("duty_accept")
+        settle { world.service.active?.kind == DutyKind.ESCORT }
+        assertEquals(escort.title, world.service.active!!.title)
+        ascendancy.data.SaveCodec.validate(world)
+    }
+
+    private fun mission() {
+        wait(hasTestTag("duty_accept"), "offer")
+        if (DutyDesk.offers(world).first().kind != DutyKind.STRIKE) { press("duty_choices"); press("offer_STRIKE") }
+        press("duty_briefing"); compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
+        capture("85-briefing")
+        press("duty_accept")
+        settle { world.service.active?.kind == DutyKind.STRIKE }
+        press("duty_board"); press("duty_step")
+        var guard = 0
+        while (world.battles.isEmpty()) { check(guard++ < 20); press("time_jump") }
+        press("duty_battle"); press("battle_lead")
+        val model = vm
+        settle { model.battle.value != null }
+        press("battle_all"); press("battle_attack")
+        compose.onNodeWithTag("battle_expand").performClick(); compose.waitForIdle()
+        val enemy = model.battle.value!!.units.first { it.attacker != model.battle.value!!.playerAttacks && !it.squadron }
+        compose.onNodeWithTag("unit_${enemy.id.value}").performClick()
+        settle { model.battle.value!!.commands >= 1 }
+        compose.onNodeWithTag("battle_expand").performClick()
+        compose.onNodeWithTag("battle_fast").performClick()
+        compose.waitUntil(120_000) { ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS); model.battle.value?.finished == true }
+        settle()
+        wait(hasTestTag("battle_outcome"), "outcome")
+        compose.onNodeWithTag("battle_conclude").performClick()
+        settle { model.battle.value == null }
+        wait(hasTestTag("report_repair"), "report")
+    }
+
+    @Test fun captainWithoutHelpIsFreeFromTheStart() {
+        begin("COMMANDER")
+        press("guide_decline")
+        settle { world.service.guide.mode == GuideMode.OFF }
+        assertTrue(world.circle != CircleMode.PARTNER)
+        press("yard_facility.kuat"); order("quick_order_hull.arquitens", "Bauauftrag verbindlich erteilen"); back()
+        compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
+        press("duty_choices")
+        press("offer_BUILDUP"); press("duty_accept")
+        settle { world.service.active?.kind == DutyKind.BUILDUP }
+        capture("89-aufbau-auftrag")
+        press("guide_on"); settle { world.service.guide.mode == GuideMode.ON }
+        assertTrue("what was done before counts", GuideDesk.Step.BUILD.name in world.service.guide.done)
+    }
+
+    /** A person without a command gets own steps, and no button that could order ships. */
+    @Test fun citizenSeesNoCommand() {
+        compose.waitUntil(20_000) { idle(); compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        press("new_campaign"); press("templates"); press("v1.CITIZEN")
+        wait(hasTestTag("origins_name_input"), "name")
+        compose.onNodeWithTag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")
+        press("origins_begin"); press("origins_launch_campaign")
+        val model = vm
+        settle { model.world.value != null }
+        for (tag in listOf("today_account", "yard_facility.kuat", "duty_choices")) assertTrue(tag, compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty())
+        press("guide_accept"); settle { world.service.guide.mode == GuideMode.ON }
+        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("guide_step"))
+        compose.onNodeWithText("Dienst annehmen").assertExists()
+        capture("90-buerger")
+    }
+
+    private fun capture(name: String) {
+        repeat(3) { Thread.sleep(80); compose.waitForIdle() }
+        if (System.getProperty("captureQa") != "true") return
+        val folder = File("../docs/qa/v0.3.5.1").canonicalFile.apply { mkdirs() }
+        val image = compose.runOnIdle { compose.activity.window.decorView.rootView.let { root -> Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) } } }
+        File(folder, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

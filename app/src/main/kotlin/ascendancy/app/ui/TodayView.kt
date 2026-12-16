@@ -35,7 +35,11 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
             if (index > 0 && matter == Agenda.Matter.SITUATION && world.fleets.any { world.canCommand(world.playerId, it) } && world.corridor.status != CorridorStatus.DISRUPTED) return@forEachIndexed
             item(key = "matter_$matter") { MatterCard(world, matter, index == 0, model, open) }
         }
-        item(key = "own_command") { OwnCommand(world, go, open) }
+        // Switched on it stands right below the leading matter. Only offered, it waits below the own command.
+        val guided = world.service.guide.mode == GuideMode.ON
+        if (guided) item(key = "guide") { GuideCard(world, model, go, open) }
+        item(key = "own_command") { OwnCommand(world, model, go, open) }
+        if (!guided) item(key = "guide") { GuideCard(world, model, go, open) }
     }
     val aside: LazyListScope.() -> Unit = {
         item { Requests(world, open) }
@@ -117,8 +121,25 @@ private fun MatterCard(world: WorldState, matter: Agenda.Matter, leads: Boolean,
                 Modifier.fillMaxWidth(), enabled = !model.busy)
         }
     } ?: Unit
-    Agenda.Matter.DUTY, Agenda.Matter.OFFER -> DutyDesk.current(world)?.let { DutyCard(world, it, leads, model, open) } ?: Unit
+    Agenda.Matter.DUTY -> DutyDesk.current(world)?.let { DutyCard(world, it, leads, model, open) } ?: Unit
+    Agenda.Matter.OFFER -> Offers(world, leads, model, open)
     Agenda.Matter.SITUATION -> Situation(world, leads, model, open)
+}
+
+/** One offer in full, the others as lines. Choosing only turns the page, accepting is the decision. */
+@Composable
+private fun Offers(world: WorldState, leads: Boolean, model: CampaignViewModel, open: (Detail) -> Unit) {
+    val offers = remember(world) { DutyDesk.offers(world) }
+    var picked by rememberSaveable(world.service.serial) { mutableStateOf<String?>(null) }
+    var choosing by rememberSaveable(world.service.serial) { mutableStateOf(false) }
+    val shown = offers.find { it.kind.name == picked } ?: offers.firstOrNull() ?: return
+    Column(verticalArrangement = Arrangement.spacedBy(Os.s)) {
+        key(shown.kind) { DutyCard(world, shown, leads, model, open, offers.size, choosing) { choosing = !choosing } }
+        if (choosing) Column {
+            offers.filter { it.kind != shown.kind }.forEach { offer ->
+                OsRow(offer.title, offerLine(world, offer), Modifier.testTag("offer_${offer.kind.name}"), state = "Ansehen", tint = Os.action) { picked = offer.kind.name; choosing = false } }
+        }
+    }
 }
 
 /** Who, in which offices, where and in what state. Every office keeps its own rank. */
@@ -220,14 +241,17 @@ private fun Situation(world: WorldState, leads: Boolean, model: CampaignViewMode
 
 /** Fleets and fights the player answers for. The complete overview is one touch further. */
 @Composable
-private fun OwnCommand(world: WorldState, go: (Destination) -> Unit, open: (Detail) -> Unit) {
+private fun OwnCommand(world: WorldState, model: CampaignViewModel, go: (Destination) -> Unit, open: (Detail) -> Unit) {
     val fleets = world.fleets.filter { world.canCommand(world.playerId, it) }
     val troops = world.groundFormations.filter { world.canCommandGround(world.playerId, it) }
     val battles = world.battles.filter { b -> fleets.any { world.activeBattleForFleet(it.id)?.id == b.id } && b.id != world.tactical?.battleId }
     val landings = world.groundOperations.filter { op -> troops.any { it.id in op.attackerFormationIds || it.id in op.defenderFormationIds } }
-    if (fleets.isEmpty() && landings.isEmpty()) return
+    val yards = world.shipyards.filter { world.canCommission(world.playerId, it) }
+    if (fleets.isEmpty() && landings.isEmpty() && yards.isEmpty()) return TimeJump(world, model)
     Column {
         OsSection("Unter deinem Kommando", action = "Kommando") { go(Destination.MANAGE) }
+        TimeJump(world, model)
+        ServiceAccount(world, open)
         battles.forEach { battle ->
             OsRow("Raumgefecht über ${world.system(battle.systemId).name}", "${battle.phase.label} · nächste Phase in ${duration(battle.nextPhaseHour - world.hour)}", state = "Entscheiden", tint = Os.danger,
                 lead = { Icon(Glyphs.Crosshair, null, Modifier.size(22.dp), tint = Os.danger) }) { open(Detail(DetailKind.BATTLE, battle.id)) }
@@ -238,8 +262,12 @@ private fun OwnCommand(world: WorldState, go: (Destination) -> Unit, open: (Deta
         }
         fleets.take(3).forEach { FleetRow(world, it, open) }
         if (fleets.size > 3) Caption("${fleets.size - 3} weitere Verbände im Kommando.")
-        world.shipyards.filter { world.canCommission(world.playerId, it) }.take(2).forEach { yard ->
-            YardRow(world, yard, open)
+        yards.take(2).forEach { yard -> YardRow(world, yard, open) }
+        troops.firstOrNull()?.let { unit ->
+            val training = world.trainingOrders.count { it.targetFormationId == unit.id }
+            OsRow(unit.name, "${number(troops.sumOf { it.manpower.toLong() })} Soldaten${if (troops.size > 1) " in ${troops.size} Verbänden" else ""}" + if (training > 0) " · $training in Ausbildung" else "",
+                Modifier.testTag("today_troops"), value = "${unit.readiness} %", state = "bereit", tint = Os.condition(unit.readiness),
+                lead = { Icon(Glyphs.Flag, null, Modifier.size(22.dp), tint = Os.action) }) { open(Detail(DetailKind.FORMATION, unit.id)) }
         }
     }
 }
@@ -293,9 +321,9 @@ private fun LatestNews(world: WorldState, model: CampaignViewModel, go: (Destina
 
 /** The current assignment. What has to be decided stands first, service rules and records are folded away below. */
 @Composable
-private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: CampaignViewModel, open: (Detail) -> Unit) {
+private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: CampaignViewModel, open: (Detail) -> Unit, choices: Int = 1, choosing: Boolean = false, choose: () -> Unit = {}) {
     val full = Modifier.fillMaxWidth()
-    fun act(action: DutyAction) = model.submit { id, actor -> SocietyOrder.Service(id, actor, job.serial, action) }
+    fun act(action: DutyAction) = model.submit { id, actor -> SocietyOrder.Service(id, actor, job.serial, action, job.kind.takeIf { action == DutyAction.ACCEPT }) }
     val military = job.fleet != null && job.steps.isNotEmpty()
     MatterPanel(leads, job.system, if (job.phase == DutyPhase.OFFER) (if (job.required) "DIENSTBEFEHL" else "DIENSTANGEBOT") else "AKTUELLER AUFTRAG · ${job.phase.label}",
         job.title, if (job.required) Republic.Amber else Republic.Blue) {
@@ -338,7 +366,8 @@ private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: Campai
         var briefing by rememberSaveable(job.serial) { mutableStateOf(false) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             QuietAction(if (briefing) "Briefing schließen" else "Briefing", modifier = Modifier.testTag("duty_briefing")) { briefing = !briefing }
-            if (job.phase == DutyPhase.OFFER) QuietAction(if (job.required) "Verweigern · −2 Ruf, 24 h Pause" else "Ablehnen · 24 h Pause", !model.busy) { act(DutyAction.DECLINE) }
+            if (job.phase == DutyPhase.OFFER && choices > 1) QuietAction(if (choosing) "Auswahl schließen" else "Auswahl ($choices)", modifier = Modifier.testTag("duty_choices"), onClick = choose)
+            if (job.phase == DutyPhase.OFFER) QuietAction(if (choices > 1) (if (job.required) "Verweigern" else "Ablehnen") else if (job.required) "Verweigern · −2 Ruf, 24 h Pause" else "Ablehnen · 24 h Pause", !model.busy) { act(DutyAction.DECLINE) }
             else if (!job.phase.terminal) QuietAction(if (job.required) "Abbrechen · −2 Ruf" else "Abbrechen · −1 Ruf", !model.busy) { act(DutyAction.ABORT) }
         }
         if (briefing) Column(Modifier.testTag("duty_details"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -346,7 +375,9 @@ private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: Campai
                 val done = index < job.done
                 Text((if (done) "✓ " else "${index + 1} · ") + step.title, style = Os.body, color = if (done) Os.good else if (index == job.done && running) Os.text else Os.quiet)
             }
+            OutlookLines(world, job)
             FactLine(if (job.required) "Dienstbefehl" else "Freiwillig", if (job.steps.isEmpty()) "120 h ab Annahme" else "Frist nach Reiseweg")
+            if (job.phase == DutyPhase.OFFER) FactLine("Ablehnen", if (job.required) "−2 Ruf, 24 h Pause" else "24 h Pause, keine Folgen")
             FactLine("Erfolg", "+${if (job.steps.isEmpty() || job.kind == DutyKind.SHIFT) 3 else 4} Ruf")
             FactLine("Teilerfolg, Scheitern", "+1, −2 Ruf")
             FactLine("Dienstjournal", "${world.service.successes} Erfolge")

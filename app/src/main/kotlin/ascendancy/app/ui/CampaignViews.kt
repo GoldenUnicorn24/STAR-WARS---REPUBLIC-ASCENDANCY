@@ -558,7 +558,7 @@ internal fun FilterLine(labels: List<String>, selected: String, choose: (String)
 
 @Composable
 internal fun BalanceStrip(
-    resources: Resources,
+    world: WorldState,
     showDailyAllocation: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
@@ -583,7 +583,8 @@ internal fun BalanceStrip(
                     if (showDailyAllocation) Text("+${number(daily)} / Tag", style = MaterialTheme.typography.bodySmall, color = Republic.Mint)
                 }
             }
-            val daily = ascendancy.simulation.Simulation.dailyAllocation
+            val daily = Finance.daily(world)
+            val resources = world.account.balance
             balance("Credits", resources.credits, daily.credits)
             balance("Legierung", resources.alloy, daily.alloy)
             balance("Treibstoff", resources.fuel, daily.fuel)

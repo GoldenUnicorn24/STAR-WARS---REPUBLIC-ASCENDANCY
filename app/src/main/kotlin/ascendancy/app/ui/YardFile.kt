@@ -66,6 +66,8 @@ internal fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignView
     if (active.isEmpty() && queued.isEmpty()) Caption("Kein Auftrag in Arbeit.")
     else Column { (active + queued).forEach { job -> JobRow(world, job, mandate, model) { cancel = job } } }
 
+    if (mandate && active.isNotEmpty()) TimeJump(world, model, TimeTargets.Kind.COMPLETION)
+
     SubNavigation(listOf("Schiffe", "Staffeln"), kind, { kind = it; query = "" })
     val allegiance = world.factions.firstOrNull { it.id == yard.factionId }?.allegiance
     ListTools(query, { query = it.take(40) }, if (kind == "Schiffe") "Klasse oder Rolle" else "Staffel oder Rolle", emptyList(), "", {}, listOf("Preis", "Bauzeit", "Name"), sort, { sort = it })

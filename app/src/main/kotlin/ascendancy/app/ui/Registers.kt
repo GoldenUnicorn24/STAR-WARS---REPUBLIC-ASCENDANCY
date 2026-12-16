@@ -327,7 +327,7 @@ internal fun LazyListScope.productionRegister(world: WorldState, open: (Detail) 
         item(key = "school_head") { OsSection("Ausbildungsanlagen") }
         items(schools, key = { it.id.value }) { SchoolRow(world, it, open) }
     }
-    item(key = "yard_account") { BalanceStrip(world.account.balance, showDailyAllocation = true) { open(Detail(DetailKind.LEDGER)) } }
+    item(key = "yard_account") { BalanceStrip(world, showDailyAllocation = true) { open(Detail(DetailKind.LEDGER)) } }
 }
 
 // ------------------------------------------------------------------ Operationen

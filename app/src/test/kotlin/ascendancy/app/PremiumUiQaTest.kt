@@ -800,7 +800,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.5").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.5.1").canonicalFile.apply { mkdirs() }
         val bitmap = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
@@ -817,7 +817,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.5").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.5.1").canonicalFile.apply { mkdirs() }
         lateinit var drawn: Bitmap
         compose.activityRule.scenario.onActivity { activity ->
             val root = activity.window.decorView.rootView
@@ -848,7 +848,7 @@ class PremiumUiQaTest {
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.5").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/v0.3.5.1").canonicalFile.apply { mkdirs() }
         val bitmap = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }

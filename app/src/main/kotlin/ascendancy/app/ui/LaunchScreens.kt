@@ -198,7 +198,7 @@ internal fun MainMenu(
                         }
                     }
 
-                    Text("Version ${BuildConfig.VERSION_NAME} · RepublicOS 6 · ohne Internet spielbar", style = MaterialTheme.typography.labelMedium, color = Republic.Subtle)
+                    Text("Version ${BuildConfig.VERSION_NAME} · Friends Playtest · ohne Internet spielbar", style = MaterialTheme.typography.labelMedium, color = Republic.Subtle)
                 }
             }
         }
@@ -226,7 +226,7 @@ private fun LastCampaign(world: WorldState) = Row(Modifier.fillMaxWidth().testTa
 
 internal fun modeDescription(mode: GameMode): String = when (mode) {
     GameMode.CAREER -> "Authentische Regeln, echte Dienstgrade, Voraussetzungen und Ressourcenbuchung."
-    GameMode.SANDBOX -> "Freieres Experimentieren mit optional erhöhten Startreserven der Republik."
+    GameMode.SANDBOX -> "Freieres Experimentieren mit abweichenden Geschichten und optionaler Startreserve."
     GameMode.CREATIVE -> "Explizit markierter Szenario- und Testmodus mit konfigurierbaren Regelausnahmen."
 }
 

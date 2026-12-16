@@ -48,7 +48,7 @@ class BuildupEconomyTest {
             while (p.w.orders.isNotEmpty() || p.w.trainingOrders.isNotEmpty()) { p.advance(24); check(p.w.hour < end + 200) }
             assertTrue(p.w.hour >= 120)
             assertEquals(3, p.w.ships.count { ".run." in it.id.value && p.w.canCommand(p.w.playerId, p.w.fleet(it.fleetId)) })
-            assertEquals(2, p.w.squadrons.count { ".run." in it.id.value })
+            assertEquals(2, p.w.squadrons.count { ".run." in it.id.value && it.factionId == p.w.player.factionId })
             if (trains) assertEquals(start.formationsById.getValue(regiment).totalElements + 2, p.w.formationsById.getValue(regiment).totalElements)
             audit(start, p.w)
         }

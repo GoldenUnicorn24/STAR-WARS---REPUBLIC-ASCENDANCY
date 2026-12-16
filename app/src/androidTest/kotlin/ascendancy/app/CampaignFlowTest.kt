@@ -19,6 +19,7 @@ class CampaignFlowTest {
     private val cleanDb = object : org.junit.rules.ExternalResource() {
         override fun before() {
             InstrumentationRegistry.getInstrumentation().targetContext.deleteDatabase("campaign.db")
+            kotlinx.coroutines.runBlocking { ascendancy.data.CampaignRepository(InstrumentationRegistry.getInstrumentation().targetContext).apply { writePreference("intro", "done"); close() } }
         }
     }
     private val compose = createAndroidComposeRule<MainActivity>()

@@ -100,6 +100,8 @@ fun RepublicApp(model: CampaignViewModel) {
     var tab by rememberSaveable { mutableStateOf(Destination.TODAY) }
     var fullMap by rememberSaveable { mutableStateOf(false) }
     var overlay by rememberSaveable { mutableStateOf<Overlay?>(null) }
+    /** Page of a repetition the player asked for. It never changes the state of the first introduction. */
+    var replay by rememberSaveable { mutableIntStateOf(-1) }
     var quickTarget by remember { mutableStateOf<QuickTarget?>(null) }
     var detailStack by rememberSaveable(stateSaver = detailKeysSaver) { mutableStateOf(emptyList()) }
     val snackbar = remember { SnackbarHostState() }
@@ -164,7 +166,7 @@ fun RepublicApp(model: CampaignViewModel) {
         }
     }
 
-    BackHandler(page != Page.MENU && page != Page.ORIGINS && overlay == null && quickTarget == null && model.pendingCropBitmap == null) {
+    BackHandler(replay < 0 && page != Page.MENU && page != Page.ORIGINS && overlay == null && quickTarget == null && model.pendingCropBitmap == null) {
         when {
             battle != null && showBattle -> { model.playBattle(0); showBattle = false }
             detailStack.isNotEmpty() -> closeDetail()
@@ -185,6 +187,17 @@ fun RepublicApp(model: CampaignViewModel) {
             BoxWithConstraints(Modifier.fillMaxSize().background(Republic.Oled)) {
                 val wide = maxWidth >= 600.dp
                 val snapshot = world
+                // Nothing else is drawn before it is known whether this is the first start. The menu must not flash up behind the introduction.
+                val intro = model.intro
+                if (intro == null) return@BoxWithConstraints
+                if (intro != CampaignViewModel.INTRO_DONE) {
+                    IntroScreen(intro, repeated = false, model::introPage, model::finishIntro)
+                    return@BoxWithConstraints
+                }
+                if (replay >= 0) {
+                    IntroScreen(replay, repeated = true, { replay = it }, { replay = -1 })
+                    return@BoxWithConstraints
+                }
                 val unreadCount = snapshot?.dispatches?.count { it.id.value !in model.readDispatches } ?: 0
 
                 Crossfade(
@@ -310,7 +323,7 @@ fun RepublicApp(model: CampaignViewModel) {
                     ) {
                         when (activeOverlay) {
                             Overlay.SLOTS -> SaveSheet(model, snapshot) { enterCampaign(resetTab = true) }
-                            Overlay.SETTINGS -> SettingsSheet(model)
+                            Overlay.SETTINGS -> SettingsSheet(model) { model.changeSpeed(0); overlay = null; replay = 0 }
                             Overlay.SEARCH -> if (snapshot != null) {
                                 SearchSheet(snapshot, model) {
                                     overlay = null
@@ -325,6 +338,7 @@ fun RepublicApp(model: CampaignViewModel) {
                                         setSpeed(speed)
                                         overlay = null
                                     },
+                                    jumped = { overlay = null },
                                 )
                             }
                         }

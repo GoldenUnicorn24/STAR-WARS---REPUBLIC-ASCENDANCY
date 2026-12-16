@@ -268,7 +268,7 @@ class HardpointSystemTest {
         }
         assertTrue(image.width > 0 && image.height > 0)
         if (System.getProperty("captureQa") == "true") {
-            val folder = File("../docs/qa/v0.3.5").canonicalFile.apply { mkdirs() }
+            val folder = File("../docs/qa/v0.3.5.1").canonicalFile.apply { mkdirs() }
             File(folder, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }

@@ -58,6 +58,7 @@ internal fun ControlCenterSheet(
     world: WorldState,
     model: CampaignViewModel,
     onSpeed: (Int) -> Unit,
+    jumped: () -> Unit = {},
 ) {
     val portraitCount = model.art.countByType("portrait")
     val shipClasses = model.art.distinctIdsByType("ship")
@@ -70,7 +71,7 @@ internal fun ControlCenterSheet(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Eyebrow("STEUERZENTRALE · REPUBLICOS 5.0 · PILOT", Republic.Blue)
+                Eyebrow("ZEIT UND STEUERUNG", Republic.Blue)
                 Text(galacticDate(world.hour), style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
             }
             StatusBadge(
@@ -78,8 +79,11 @@ internal fun ControlCenterSheet(
                 color = if (model.speed == 0) Republic.Muted else Republic.Mint,
             )
         }
-        Caption("Bei 1× entspricht eine Spielstunde etwa 1,2 Sekunden. Zeitsteuerung greift deterministisch abseits des UI-Threads.")
+        Caption("Bei 1× dauert eine Spielstunde etwa 1,2 Sekunden. Nichts läuft weiter, solange die App geschlossen ist.")
         InlineNotice(model)
+        val targets = remember(world) { TimeTargets.of(world) }
+        targets.take(4).forEachIndexed { index, target -> key(world.hour, index) { TimeButton(world, model, target, Modifier.fillMaxWidth().testTag("time_target_$index"), jumped) } }
+        if (targets.isNotEmpty()) Caption("Der Sprung endet früher, wenn eine Krise, ein Feindkontakt oder eine Entscheidung dich braucht.")
         ClockOptions(model.speed, onSpeed)
 
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
@@ -123,7 +127,7 @@ internal fun ControlCenterSheet(
 }
 
 @Composable
-internal fun SettingsSheet(model: CampaignViewModel) {
+internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {}) {
     val portraitCount = model.art.countByType("portrait")
     val shipAssets = model.art.countByType("ship")
     val planetCount = model.art.countByType("planet")
@@ -131,7 +135,7 @@ internal fun SettingsSheet(model: CampaignViewModel) {
     val orgCount = model.art.countByType("organization")
 
     SheetColumn {
-        Eyebrow("REPUBLICOS 5.0 · MILITARY PREMIUM")
+        Eyebrow("REPUBLICOS 6")
         Text("Einstellungen", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
             PremiumSwitchRow(
@@ -164,6 +168,10 @@ internal fun SettingsSheet(model: CampaignViewModel) {
             )
         }
 
+        Text("Hilfe", style = Os.title, color = Os.text)
+        OsRow("Einführung erneut ansehen", "Fünf kurze Seiten. Deine Spielstände bleiben unberührt.", Modifier.testTag("intro_replay"),
+            lead = { Icon(Glyphs.Article, null, Modifier.size(22.dp), tint = Os.action) }, onClick = replayIntro)
+
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f)) {
             Eyebrow("LOKALER GRAFIKBESTAND · OFFLINE", Republic.Blue)
             CompactMetricStrip(
@@ -177,8 +185,8 @@ internal fun SettingsSheet(model: CampaignViewModel) {
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Eyebrow("V${BuildConfig.VERSION_NAME} · MILITARY PREMIUM", Republic.Muted)
-            Eyebrow("SAVE-FORMAT 5", Republic.Subtle)
+            Eyebrow("V${BuildConfig.VERSION_NAME} · FRIENDS PLAYTEST", Republic.Muted)
+            Eyebrow("SAVE-FORMAT ${ascendancy.data.SaveCodec.VERSION}", Republic.Subtle)
         }
         InlineNotice(model)
     }

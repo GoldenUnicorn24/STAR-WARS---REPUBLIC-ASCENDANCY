@@ -31,6 +31,12 @@ jobs:
         run: |
           python3 scripts/verify_assets.py
           python3 verify_v03_art.py --source . --allow-incomplete
+      # Optional. With this repository secret every build carries the same signature and installs over the one before.
+      - name: Use the stable debug key if one is configured
+        env:
+          KEYSTORE: ${{ secrets.ASCENDANCY_DEBUG_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then mkdir -p ~/.android; echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore; echo "Stable debug key in use"; else echo "No stable key configured, this build gets a new one"; fi
       - name: Lint, test and build
         run: |
           chmod +x gradlew
@@ -45,7 +51,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: republic-ascendancy-v0.3.5-debug
+          name: republic-ascendancy-v0.3.5.1-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Upload reports

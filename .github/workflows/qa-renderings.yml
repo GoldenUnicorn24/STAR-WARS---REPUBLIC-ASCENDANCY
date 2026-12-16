@@ -1,8 +1,8 @@
 name: Commit QA renderings
 on:
   push:
-    branches: ["claude/v0.3.5-republicos6-naval-warfare"]
-    paths: ["docs/qa/v0.3.5/RENDER"]
+    branches: ["claude/v0.3.5.1-first-playable"]
+    paths: ["docs/qa/v0.3.5.1/RENDER"]
 permissions:
   contents: write
 concurrency:
@@ -26,11 +26,11 @@ jobs:
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
       # The same UI tests as in CI draw the running app. All names and pictures in them are synthetic.
       - name: Render the app
-        run: ./gradlew --no-daemon -DcaptureQa=true :app:testDebugUnitTest --tests "*IntegratedUiTest" --tests "*PremiumUiQaTest" --tests "*BattleGalleryTest" --tests "*CommandCenterTest"
+        run: ./gradlew --no-daemon -DcaptureQa=true :app:testDebugUnitTest --tests "*IntegratedUiTest" --tests "*PremiumUiQaTest" --tests "*BattleGalleryTest" --tests "*CommandCenterTest" --tests "*IntroTest" --tests "*FirstPlayableTest"
       - name: Commit renderings
         run: |
           sudo apt-get install -y webp >/dev/null
-          cd docs/qa/v0.3.5
+          cd docs/qa/v0.3.5.1
           for image in *.png; do
             height=$(python3 -c 'import struct,sys; print(struct.unpack(">I", open(sys.argv[1],"rb").read(24)[20:24])[0])' "$image")
             if [ "$height" -gt 1400 ]; then resize="-resize 0 1400"; else resize=""; fi
@@ -39,5 +39,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
-          git commit -m "Add V0.3.5 renderings from the UI tests" || exit 0
+          git commit -m "Add V0.3.5.1 renderings from the UI tests" || exit 0
           git push

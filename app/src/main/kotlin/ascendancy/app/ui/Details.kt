@@ -31,9 +31,11 @@ import ascendancy.app.art.Artwork
 import ascendancy.app.art.hasArtwork
 import ascendancy.designsystem.*
 import ascendancy.model.*
+import ascendancy.simulation.BuildupRules
 import ascendancy.simulation.Order
 import ascendancy.simulation.Quote
 import ascendancy.simulation.Rules
+import ascendancy.simulation.TimeTargets
 
 @Composable
 internal fun DetailContent(
@@ -123,7 +125,7 @@ internal fun DetailContent(
                     val hull = world.hulls.find { it.id == detail.auxiliary }
                     if (yard != null && hull != null) BuildFile(world, yard, hull, model, close) else Missing()
                 }
-                DetailKind.LEDGER -> LedgerFile(world)
+                DetailKind.LEDGER -> LedgerFile(world, model)
                 DetailKind.BODY -> world.bodies.find { it.id == subject }?.let { BodyFile(world, it, open) } ?: Missing()
                 DetailKind.ORGANIZATION -> world.organizationsById[subject]?.let { OrganizationFile(world, it, model, open) } ?: Missing()
                 DetailKind.ORGANIZATIONS -> OrganizationDirectory(world, model, open)
@@ -241,6 +243,8 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
             )
             RepublicProgressBar(progress, color = Republic.Mint)
             Caption("Ankunft ${timestamp(transit.arrivalHour)} (${duration(transit.arrivalHour - world.hour)} verbleibend)")
+            if (world.canCommand(world.playerId, fleet)) TimeTargets.of(world).takeIf { it.none { t -> t.kind == TimeTargets.Kind.BATTLE } && world.tactical == null }?.let {
+                key(world.hour) { TimeButton(world, model, TimeTargets.Target(TimeTargets.Kind.ARRIVAL, "Bis zur Ankunft", world.system(transit.legs.last()).name, transit.arrivalHour), Modifier.fillMaxWidth().testTag("time_arrival")) } }
         }
     }
 
@@ -1042,7 +1046,22 @@ private fun ReportFile(world: WorldState, report: Dispatch, open: (Detail) -> Un
             )
             added = true
         }
+        // What was produced leads straight to where it is now.
+        world.squadronsById[report.subjectId]?.let { wing ->
+            val carrier = world.ships.find { it.id == wing.carrierShipId }
+            RepublicRow(title = carrier?.name ?: "Basisreserve ${world.system(wing.systemId).name}", subtitle = if (carrier != null) "Trägerschiff · ${wing.name}" else "${wing.name} wartet auf einen Hangarplatz", icon = Glyphs.Ship,
+                onClick = { if (carrier != null) open(Detail(DetailKind.SHIP, carrier.id)) else open(Detail(DetailKind.SYSTEM, wing.systemId)) }, trailing = { RowArrow() })
+        }
+        world.formationsById[report.subjectId]?.let { unit ->
+            RepublicRow(title = unit.name, subtitle = "Bodenverband · ${world.system(unit.systemId).name}", icon = Glyphs.Flag, onClick = { open(Detail(DetailKind.FORMATION, unit.id)) }, trailing = { RowArrow() })
+        }
+        if (report.kind == DispatchKind.BATTLE) world.battleReports.find { it.id == report.subjectId }?.let { battle ->
+            RepublicRow(title = "Gefechtsbericht", subtitle = battle.summary, icon = Glyphs.Crosshair, onClick = { open(Detail(DetailKind.BATTLE, battle.id)) }, trailing = { RowArrow() })
+        }
         world.ships.find { it.id == report.subjectId }?.let { ship ->
+            world.fleetsById[ship.fleetId]?.let { fleet ->
+                RepublicRow(title = fleet.name, subtitle = "Verband · ${world.location(fleet)}", icon = Glyphs.Hub, onClick = { open(Detail(DetailKind.FLEET, fleet.id)) }, trailing = { RowArrow() })
+            }
             if (added) RepublicHairline()
             val hull = world.hull(ship.hullId)
             RepublicRow(
@@ -1063,10 +1082,37 @@ private fun ReportFile(world: WorldState, report: Dispatch, open: (Detail) -> Un
     }
 }
 
+/** Offered only to campaigns that began under other rules. Nothing happens without this decision. */
 @Composable
-private fun LedgerFile(world: WorldState) {
-    DetailHeading("FLOTTENLOGISTIK", "Dienstkonto", "${world.playerFaction.name} · Tägliche Zuteilung +360 Cr / +12 Leg. / +8 Trb.")
-    BalanceStrip(world.account.balance, showDailyAllocation = true)
+private fun BuildupChange(world: WorldState, model: CampaignViewModel) {
+    var asked by remember { mutableStateOf(false) }
+    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        Text("Auf Aufbau-Regeln wechseln", style = Os.title, color = Os.text)
+        Caption("Einmalige Zuweisung und höhere tägliche Mittel für diese Kampagne. Nur auf deinen Wunsch.")
+        SecondaryAction("Wechsel ansehen", { asked = true }, Modifier.testTag("buildup_ask"), enabled = !model.busy)
+    }
+    if (asked) PremiumDecisionSheet("REGELSATZ", "Aufbau-Regeln übernehmen", { asked = false }, "Verbindlich wechseln", { model.adoptBuildup { asked = false } }, !model.busy) {
+        FactLine("Einmalige Zuweisung", BuildupRules.transfer(world).signedLabel(), tint = Os.good)
+        FactLine("Danach täglich", Finance.daily(world.copy(rules = world.rules.funded(Funding.BUILDUP))).signedLabel())
+        Caption("Aufträge bringen danach eigene Zuweisungen, auch die Gegenseite bekommt mehr Mittel. Der Wechsel geht nur einmal und lässt sich im selben Spielstand nicht zurücknehmen. Der Stand davor wird im Archiv gesichert.")
+    }
+}
+
+@Composable
+private fun LedgerFile(world: WorldState, model: CampaignViewModel) {
+    DetailHeading("FLOTTENLOGISTIK", "Dienstkonto", "${world.playerFaction.name} · Regelsatz ${world.rules.funding.label}")
+    BalanceStrip(world, showDailyAllocation = true)
+    Column(Modifier.testTag("account_facts"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        FactLine("Nächste Zuteilung", "in ${duration(Finance.nextAllocation(world) - world.hour)}\n${Finance.daily(world).signedLabel()}", tint = Os.good)
+        val bound = Finance.committed(world)
+        FactLine("In Aufträgen gebunden", bound.label().ifBlank { "nichts" })
+        world.responsibilities(world.playerId).filter { it.yards.isNotEmpty() || it.facilities.isNotEmpty() }.forEach { duty ->
+            FactLine("Grenze je Auftrag", (Finance.limit(world, duty.post)?.let { "${number(it)} Credits" } ?: "keine eigene") + if (world.responsibilities(world.playerId).count { it.military } > 1) "\n${duty.post.name}" else "") }
+        FactLine("Dein eigenes Geld", "${number(world.accounts.find { it.id == world.player.accountId }?.balance?.credits ?: 0)} Credits")
+    }
+    Caption("Das Dienstkonto gehört deiner Dienststelle. Privates Geld liegt getrennt davon und wird hier nie verwendet.")
+    if (Finance.guarded(world)) Caption("Andere Amtsträger dürfen es ohne deinen Auftrag nicht belasten.")
+    if (BuildupRules.check(world, world.playerId) == null) BuildupChange(world, model)
     RepublicSectionHeader("Letzte Buchungen", "KONTOAUSZUG")
     if (world.ledger.isEmpty()) {
         EmptyStatePanel(Glyphs.ReceiptLong, "Noch keine Buchungen", "Die Startbestände sind verfügbar. Alle Aufträge und Zuteilungen werden hier protokolliert.")
@@ -1077,7 +1123,7 @@ private fun LedgerFile(world: WorldState) {
                 val isPositive = entry.change.credits >= 0 && entry.change.alloy >= 0 && entry.change.fuel >= 0
                 RepublicRow(
                     title = entry.reason.label(),
-                    subtitle = timestamp(entry.hour),
+                    subtitle = listOfNotNull(timestamp(entry.hour), entry.sourceId?.let { world.systemsById[it]?.name }).joinToString(" · "),
                     icon = Glyphs.ReceiptLong,
                     tint = if (isPositive) Republic.Mint else Republic.Amber,
                     trailing = {
