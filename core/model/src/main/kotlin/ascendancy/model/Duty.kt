@@ -39,6 +39,9 @@ data class ServiceRecord(
     val last: String = "",
     val available: Long = 0,
     val story: String? = null,
+    val readReports: Set<String> = emptySet(),
+    val originChoices: Map<String, String> = emptyMap(),
+    val catalog: Int = 1,
     val promise: String? = null,
 ) {
     val qualified get() = successes >= 3 && passed.size >= 3

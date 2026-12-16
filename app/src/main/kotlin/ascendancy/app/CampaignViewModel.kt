@@ -91,7 +91,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                 animationsEnabled = repository.preference("animationsEnabled") != "false"
                 favorites = readKeys("favorites").toSet()
                 recent = readKeys("recent")
-                readDispatches = readKeys("readDispatches").toSet()
+                readDispatches = world.value?.service?.readReports.orEmpty()
                 galaxyFilter = repository.preference("galaxyFilter") ?: "Alle"
                 reportFilter = repository.preference("reportFilter") ?: "Alle"
                 originDraft = repository.loadOriginDraft()
@@ -195,7 +195,6 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         recent = emptyList()
         readDispatches = emptySet()
         storeKeys("recent", recent)
-        storeKeys("readDispatches", readDispatches)
         done()
     }
 
@@ -250,6 +249,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         speed = 0
         try {
             repository.restore(slot.id)
+            readDispatches = world.value?.service?.readReports.orEmpty()
             discardPortraitCrop()
         } finally {
             slots = repository.slots()
@@ -331,8 +331,11 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
 
     fun markDispatchRead(id: EntityId) {
         if (id.value in readDispatches) return
+        val report = world.value?.dispatches?.find { it.id == id } ?: return
+        viewModelScope.launch {
+            try { repository.markRead(report) } catch (error: Exception) { showError(error, "Lesestatus konnte nicht gespeichert werden.") }
+        }
         readDispatches = readDispatches + id.value
-        storeKeys("readDispatches", readDispatches)
     }
 
     fun toggleFavorite(key: String) {

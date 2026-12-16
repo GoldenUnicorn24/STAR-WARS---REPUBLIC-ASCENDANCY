@@ -222,7 +222,10 @@ internal fun WorldState.brief(report: Dispatch): Brief {
             color = Republic.Mint,
             senderId = EntityId("person.gar-general"),
         )
-        DispatchKind.MISSION -> Brief(
+        DispatchKind.MISSION -> if (report.causeId?.value?.startsWith("duty.") == true) Brief(
+            category = "DIENSTJOURNAL", channel = "Dienst", title = "Dienstbericht · $destination",
+            body = report.detail.orEmpty(), color = Republic.Blue, senderId = report.subjectId,
+        ) else Brief(
             category = "EINSATZBEFEHL",
             channel = "Militär",
             title = "Operativer Befehl · $destination",

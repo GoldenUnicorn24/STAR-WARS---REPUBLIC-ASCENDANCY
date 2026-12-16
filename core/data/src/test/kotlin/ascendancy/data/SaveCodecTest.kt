@@ -128,6 +128,17 @@ class SaveCodecTest {
         assertEquals(start.systemsById.keys, visited)
     }
 
+    @Test fun previousServiceFreeFormats() {
+        val fixture = envelope(SaveCodec.encode(start))
+        val original = JsonObject(Json.parseToJsonElement(fixture.payload).jsonObject - "service")
+        for (version in 4..6) {
+            val loaded = SaveCodec.decode(repack(fixture, original, version))
+            assertTrue(loaded.needsBackup)
+            assertEquals(start, loaded.world)
+            assertNotNull(DutyDesk.current(loaded.world))
+        }
+    }
+
     private fun envelope(bytes: ByteArray) =
         Json.decodeFromString(SaveCodec.Envelope.serializer(), bytes.decodeToString())
 

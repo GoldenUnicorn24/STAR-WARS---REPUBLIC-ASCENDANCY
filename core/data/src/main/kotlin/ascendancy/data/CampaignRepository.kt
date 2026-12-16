@@ -102,6 +102,13 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
 
     suspend fun checkpoint() = serial { flushDirty() }
 
+    suspend fun markRead(report: ascendancy.model.Dispatch) = serial {
+        val w = current.value ?: return@serial
+        if (w.dispatches.none { it === report }) return@serial
+        val keys = (w.service.readReports + report.id.value).intersect(w.dispatches.map { it.id.value }.toSet())
+        commit(w.copy(service = w.service.copy(readReports = keys)))
+    }
+
     suspend fun updatePortrait(portrait: ascendancy.model.CommanderPortrait?) = serial {
         val start = checkNotNull(current.value)
         val updated = start.copy(portrait = portrait)

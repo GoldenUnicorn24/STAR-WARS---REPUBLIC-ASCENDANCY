@@ -148,7 +148,12 @@ object DutyDesk {
             skills = if (learned) w.player.skills.improve(d.skill, gain) else w.player.skills,
             condition = condition.copy(experience = (condition.experience + gain.coerceAtLeast(0)).coerceAtMost(10000),
                 reputation = (condition.reputation + gain).coerceIn(0,100)))
+        val report = Dispatch(EntityId("dispatch.run.${w.nextId}"), w.hour, DispatchKind.MISSION,
+            d.issuer, d.system, "${d.title} · ${result.label} · Ruf $gain", EntityId("duty.${d.serial}"))
+        val history = w.dispatches + report
+        val old = history.filter { it.causeId?.value?.startsWith("duty.") == true }.dropLast(32).toSet()
         return w.copy(
+            nextId = w.nextId + 1, dispatches = history.filterNot { it in old },
             service = record.copy(active = d.copy(phase = result), successes = record.successes + if (success) 1 else 0,
                 passed = if (success) record.passed + d.kind else record.passed),
             people = w.people.map { if (it.id == w.playerId) updated else it },
@@ -156,10 +161,19 @@ object DutyDesk {
                 it.copy(assessment = (it.assessment + gain).coerceIn(0,100)) else it },
             relationships = w.relationships.map { if (it.from == d.issuer && it.to == w.playerId)
                 it.copy(trust = (it.trust + gain).coerceIn(0,100)) else it },
+            groundFormations = w.groundFormations.map { unit ->
+                if (learned && unit.organizationId == d.organization && unit.systemId == d.system &&
+                    unit.embarkedFleetId == null && w.activeGroundOpFor(unit.id) == null)
+                    unit.copy(readiness = (unit.readiness + 1).coerceAtMost(100)) else unit
+            },
             systems = w.systems.map { s ->
                 val economy = s.economy
-                if (s.id == d.system && success && economy != null && d.kind == DutyKind.MEDIATION)
-                    s.copy(economy = economy.copy(security = (economy.security + 1).coerceAtMost(100))) else s
+                if (s.id != d.system || !success || economy == null || d.control != w.player.factionId) s
+                else when (d.kind) {
+                    DutyKind.MEDIATION -> s.copy(economy = economy.copy(security = (economy.security + 1).coerceAtMost(100)))
+                    DutyKind.AUDIT -> s.copy(economy = economy.copy(infrastructure = (economy.infrastructure + 1).coerceAtMost(100)))
+                    else -> s
+                }
             },
             missions = w.missions.map { if (it.id == d.mission && it.status == MissionStatus.ACTIVE)
                 it.copy(status = if (gain > 0) MissionStatus.COMPLETED else MissionStatus.CANCELLED) else it },

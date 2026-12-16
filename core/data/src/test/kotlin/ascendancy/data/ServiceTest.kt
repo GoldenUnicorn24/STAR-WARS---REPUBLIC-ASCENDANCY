@@ -78,6 +78,19 @@ class ServiceTest {
         assertNotNull(DutyDesk.current(act(late, DutyAction.FILE)))
     }
 
+    @Test fun promiseChangesAssignment() {
+        val paths = listOf("act", "listen").map { promise ->
+            val draft = OriginDraft(name = "Ari Sol", catalog = 2, choices = mapOf("v2.promise" to promise))
+            var w = OpeningScenario.create(draft.commander())
+            repeat(3) {
+                w = act(act(w, DutyAction.ACCEPT), DutyAction.CAREFUL)
+                w = act(Simulation.advance(w, 100, false).world, DutyAction.FILE)
+            }
+            requireNotNull(DutyDesk.current(SaveCodec.decode(SaveCodec.encode(w)).world)).skill
+        }
+        assertEquals(listOf(Skill.DISCIPLINE, Skill.DIPLOMACY), paths)
+    }
+
     @Test fun stories() {
         val nodes = mutableSetOf<String>()
         OriginTrack.entries.forEach { track ->

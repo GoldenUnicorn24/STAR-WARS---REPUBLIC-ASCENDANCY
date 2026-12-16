@@ -145,6 +145,8 @@ data class OriginOutcome(
     val biography: List<BiographyEntry>,
     val compatibilityNote: String?,
     val story: String? = null,
+    val originChoices: Map<String, String> = emptyMap(),
+    val catalog: Int = 1,
 )
 
 object OriginsEngine {
