@@ -277,7 +277,7 @@ class IntegratedUiTest {
         capture("31-${path.lowercase()}-heute")
         assertEquals(if (command) 1 else 0, compose.onAllNodesWithText("Bereit für den Einsatz").fetchSemanticsNodes().size)
         nav("MANAGE")
-        wait(if (command) "Flotten, Fertigung und Dienstkonto" else "Du hast keine Befehlsgewalt")
+        wait(if (command) "Deine Verbände" else "Du hast keine Befehlsgewalt")
         compose.onAllNodesWithTag("area_FLEETS").assertCountEquals(if (command) 1 else 0)
         capture("32-${path.lowercase()}-dienst")
         nav("PROFILE")
