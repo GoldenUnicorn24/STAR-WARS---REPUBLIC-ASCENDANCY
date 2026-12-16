@@ -359,61 +359,7 @@ internal fun BattleFile(
     }
 
     if (report != null) {
-        val sys = world.system(report.systemId)
-        val victor = report.victorFactionId?.let { vid -> world.factions.firstOrNull { it.id == vid } }
-        val sysArt = catalog.resolvePlanet(sys.id)
-        if (sysArt != null) {
-            HeroArtworkBanner(
-                assetId = sysArt.id,
-                eyebrow = "GEFECHTSBERICHT · ${galacticDate(report.endHour)}",
-                title = "Schlacht über ${sys.name}",
-                subtitle = report.summary,
-                eyebrowColor = victor?.let { allegianceColor(it.allegiance) } ?: Republic.Amber,
-                badge = { StatusBadge(victor?.name ?: "Unentschieden", victor?.let { allegianceColor(it.allegiance) } ?: Republic.Amber) },
-            )
-        } else {
-            Eyebrow("GEFECHTSBERICHT · ${galacticDate(report.endHour)}", Republic.Blue)
-            Text("Schlacht über ${sys.name}", style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
-            Caption(report.summary)
-        }
-
-        CompactMetricStrip(
-            listOf(
-                Triple("ANGREIFER", "${report.attackerShipsBefore} → ${report.attackerShipsAfter}", Republic.Blue),
-                Triple("VERTEIDIGER", "${report.defenderShipsBefore} → ${report.defenderShipsAfter}", Republic.Red),
-                Triple("STAFFELN", "-${report.squadronLosses}", Republic.Amber),
-            ),
-        )
-
-        if (report.led) Caption("Persönlich geführt · ${duration(report.durationHours.toLong())} Einsatzzeit", color = Republic.Mint)
-        if (report.destroyedShips.isNotEmpty() || report.damagedShips.isNotEmpty()) {
-            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                if (report.destroyedShips.isNotEmpty()) {
-                    Eyebrow("VERLUSTE", Republic.Red)
-                    Text(report.destroyedShips.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Republic.Paper)
-                }
-                if (report.damagedShips.isNotEmpty()) {
-                    if (report.destroyedShips.isNotEmpty()) RepublicHairline()
-                    Eyebrow("BESCHÄDIGTE EINHEITEN", Republic.Amber)
-                    Text(report.damagedShips.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Republic.Paper)
-                }
-            }
-        }
-
-        if (report.orbitalControlChanged) {
-            Caption("Orbitalkontrolle gewechselt. Politische Zugehörigkeit und Bodenbesetzung bleiben getrennt von der Raumschlacht.", color = Republic.Mint)
-        }
-
-        RepublicSectionHeader("Gefechtsprotokoll", "${report.roundLog.size} EINTRÄGE")
-        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-            report.roundLog.forEachIndexed { idx, line ->
-                if (idx > 0) RepublicHairline()
-                Text(line, style = MaterialTheme.typography.bodyMedium, color = Republic.Paper)
-            }
-        }
-        FileLink(sys.name, "Systemakte öffnen", Glyphs.Public, allegianceColor(world.allegiance(sys))) {
-            open(Detail(DetailKind.SYSTEM, sys.id))
-        }
+        BattleReportFile(world, report, open)
         return
     }
 

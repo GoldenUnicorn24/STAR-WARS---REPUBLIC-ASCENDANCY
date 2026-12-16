@@ -166,7 +166,7 @@ class IntegratedUiTest {
         tag("unit_ship.cis-shadow").performClick()
         settle { model.battle.value!!.commands == 2 }
         tag("battle_expand").performClick()
-        run(model, 22)
+        run(model, 12)
         assertTrue(model.battle.value!!.units.any { it.shields < it.shieldsMax })
         // Consecutive moments of the same exchange of fire.
         repeat(4) { step -> run(model, 0, ticks = 2); capture("16-gefecht-$step") }
@@ -395,7 +395,7 @@ class IntegratedUiTest {
     private fun capture(name: String, settled: Boolean = true) {
         if (settled) repeat(3) { Thread.sleep(80); compose.waitForIdle() }
         if (System.getProperty("captureQa") != "true") return
-        val folder = File("../docs/qa/v0.3.4.1").canonicalFile.apply { mkdirs() }
+        val folder = File("../docs/qa/v0.3.5").canonicalFile.apply { mkdirs() }
         val image = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { target ->

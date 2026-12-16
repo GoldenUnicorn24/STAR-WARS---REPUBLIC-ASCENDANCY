@@ -4,13 +4,8 @@ import ascendancy.model.*
 import kotlin.math.hypot
 
 object UnitSize {
-    /** Nose to stern in battlefield units. Larger than the distances would allow, but in order of real size. */
-    private val lengths = mapOf(
-        "lucrehulk" to 1_550f, "venator" to 1_400f, "providence" to 1_400f, "recusant" to 1_300f, "acclamator" to 1_100f,
-        "munificent" to 1_150f, "arquitens" to 800f, "pelta" to 740f, "cr90" to 620f, "consular" to 600f,
-    )
-
-    fun of(classId: EntityId) = lengths[classId.value.removePrefix("hull.")] ?: 300f
+    /** Nose to stern in battlefield units. The rules use the same value, so muzzles and hulls fit together. */
+    fun of(classId: EntityId) = WeaponCatalog.of(classId).length.toFloat()
 }
 
 /** One unit as it is drawn: interpolated place, and the health of the last whole step. */
@@ -39,25 +34,55 @@ class Bolt(
     companion object { const val MISS_END = 1.6f }
 }
 
-enum class EffectKind(val ticks: Float) { SHIELD(4f), HULL(5f), EXPLOSION(18f), LOSS(6f), JUMP(7f) }
+/**
+ * Fire of one mount as the simulation booked it. It starts at the muzzle the rules used and reaches its target in the very step in which
+ * the damage is booked. [barrels] bolts fly side by side, [hits] of them strike, the others pass.
+ */
+class Flight(val salvo: Salvo, val attacker: Boolean, val fleetId: EntityId, val fromSquadron: Boolean) {
+    /** Step in which close defense shot it down. */
+    var cut: Float? = null
+        internal set
+    val barrels get() = salvo.bolts
+    val hits get() = salvo.hits
+    private val seed = salvo.id
+    /** Side of a miss and of the slight curve of a torpedo. Fixed, so nothing jumps. */
+    val side get() = if (seed % 2 == 0) 1 else -1
+
+    fun progress(clock: Float): Float? {
+        if (clock < salvo.launched || cut?.let { clock >= it } == true) return null
+        val value = (clock - salvo.launched) / (salvo.arrival - salvo.launched)
+        return value.takeIf { it <= if (hits == barrels) 1f else Bolt.MISS_END }
+    }
+}
+
+enum class EffectKind(val ticks: Float) { SHIELD(4f), HULL(5f), EXPLOSION(18f), LOSS(6f), JUMP(7f), INTERCEPT(4f) }
 
 /** [fromX]/[fromY] is where the hit came from, so a shield lights up on the struck side. */
-class Effect(val kind: EffectKind, val unitId: EntityId, val x: Float, val y: Float, val fromX: Float, val fromY: Float, val start: Float, val seed: Int) {
+class Effect(val kind: EffectKind, val unitId: EntityId, val x: Float, val y: Float, val fromX: Float, val fromY: Float, val start: Float, val seed: Int,
+    /** 1 for the heaviest guns, less for light ones. */
+    val weight: Float = 1f) {
     fun age(clock: Float): Float? = ((clock - start) / kind.ticks).takeIf { it in 0f..1f }
 }
 
 /**
  * Turns the steps of a battle into something that can be drawn at any moment between them.
  *
- * The picture runs [DELAY] steps behind the simulation. That is how a bolt can be on its way and still hit at the
- * step in which the shield or hull actually changes. Nothing here decides anything: no damage, no hit, no shot of its own.
+ * The picture runs [delay] steps behind the simulation. Since 0.3.5 the simulation itself knows every salvo in flight, so the delay only
+ * covers the interpolation between two steps. Battles begun before have hits without flight time and need [DELAY] steps to show the bolt.
+ * Nothing here decides anything: no damage, no hit, no shot of its own.
  */
 class BattleTimeline(first: TacticalSession) {
     private val history = ArrayDeque<TacticalSession>().apply { add(first) }
     private var seen = first.tick
+    private var known = first.serial
+    private val batteries = first.rules >= TacticalSession.BATTERIES
+    val delay = if (batteries) 1.5f else DELAY
     var clock = first.tick.toFloat()
         private set
     val bolts = ArrayList<Bolt>()
+    /** Salvos that were already flying when a save was opened belong to the picture as well. */
+    val flights = ArrayList<Flight>().apply { first.salvos.forEach { flight(first, it)?.let(::add) } }
+    private val pending = ArrayList<Impact>()
     val effects = ArrayList<Effect>()
 
     val latest get() = history.last()
@@ -66,16 +91,31 @@ class BattleTimeline(first: TacticalSession) {
     val shown: TacticalSession get() = history.lastOrNull { it.tick <= clock } ?: history.first()
 
     /** True while the picture still has something to catch up with. */
-    val draining get() = clock < latest.tick || bolts.isNotEmpty() || effects.isNotEmpty()
+    val draining get() = clock < latest.tick || bolts.isNotEmpty() || flights.isNotEmpty() || effects.isNotEmpty()
 
     fun push(session: TacticalSession) {
         if (session.tick < latest.tick || session.battleId != latest.battleId) return
         if (session.tick == latest.tick) { history[history.lastIndex] = session; return }
         history.add(session)
         for (shot in session.shots) if (shot.tick > seen) launch(session, shot)
+        if (batteries) {
+            // A short flight can begin and end between two looks. Then only its impact tells about it.
+            for (salvo in session.impacts.map { it.salvo } + session.salvos) if (salvo.id > known && flights.none { it.salvo.id == salvo.id }) flight(session, salvo)?.let {
+                while (flights.size >= MAX_FLIGHTS) flights.removeAt(flights.indexOfFirst { f -> !f.salvo.type.antiShip }.coerceAtLeast(0))
+                flights += it
+            }
+            known = maxOf(known, session.serial)
+            for (impact in session.impacts) if (impact.tick > seen) {
+                pending += impact
+                if (impact.kind == ImpactKind.INTERCEPTED) flights.find { it.salvo.id == impact.salvo.id }?.cut = impact.tick.toFloat()
+            }
+        }
         seen = session.tick
-        while (history.size > 2 && history[1].tick < clock - DELAY - 2) history.removeFirst()
+        while (history.size > 2 && history[1].tick < clock - delay - 2) history.removeFirst()
     }
+
+    private fun flight(session: TacticalSession, salvo: Salvo): Flight? =
+        session.unitsById[salvo.from]?.let { Flight(salvo, it.attacker, it.fleetId, it.squadron) }
 
     private fun launch(session: TacticalSession, shot: Shot) {
         val from = session.unitsById[shot.from] ?: return
@@ -100,15 +140,36 @@ class BattleTimeline(first: TacticalSession) {
 
     /** Moves the picture on by [ticks] of battle time. It never passes the simulation. */
     fun advance(ticks: Float) {
-        val goal = if (latest.finished) latest.tick.toFloat() + TAIL else latest.tick - DELAY
+        val goal = if (latest.finished) latest.tick.toFloat() + TAIL else latest.tick - delay
         val before = clock
         val next = (clock + ticks).coerceAtMost(goal)
         // After a long frame, or when officers finish the battle at once, the picture skips ahead.
-        clock = maxOf(clock, next, latest.tick - DELAY * 2)
+        clock = maxOf(clock, next, latest.tick - delay * 2 - 1)
         if (clock == before) return
         for (bolt in bolts) if (bolt.shot.hit && bolt.arrival > before && bolt.arrival <= clock)
             add(Effect(if (bolt.shot.shield) EffectKind.SHIELD else EffectKind.HULL, bolt.shot.to, bolt.endX, bolt.endY, bolt.startX, bolt.startY, bolt.arrival, bolt.shot.tick))
         bolts.removeAll { it.progress(clock) == null && clock >= it.launch }
+        flights.removeAll { clock >= it.salvo.launched && it.progress(clock) == null }
+        val due = pending.iterator()
+        while (due.hasNext()) {
+            val impact = due.next()
+            if (impact.tick > clock) continue
+            due.remove()
+            val salvo = impact.salvo
+            val target = pose(salvo.to, impact.tick.toFloat()) ?: continue
+            val weight = weight(salvo.type)
+            when (impact.kind) {
+                ImpactKind.SHIELD, ImpactKind.HULL -> add(Effect(if (impact.kind == ImpactKind.SHIELD) EffectKind.SHIELD else EffectKind.HULL, salvo.to,
+                    target.first, target.second, salvo.x.toFloat(), salvo.y.toFloat(), impact.tick.toFloat(), salvo.id, weight))
+                ImpactKind.INTERCEPTED -> {
+                    val part = (impact.tick - salvo.launched).toFloat() / (salvo.arrival - salvo.launched).coerceAtLeast(1)
+                    val x = salvo.x + (target.first - salvo.x) * part
+                    val y = salvo.y + (target.second - salvo.y) * part
+                    add(Effect(EffectKind.INTERCEPT, salvo.to, x, y, salvo.x.toFloat(), salvo.y.toFloat(), impact.tick.toFloat(), salvo.id, weight))
+                }
+                ImpactKind.MISS, ImpactKind.LOST -> Unit
+            }
+        }
         for (index in 1 until history.size) {
             val step = history[index]
             if (step.tick <= before || step.tick > clock) continue
@@ -122,7 +183,14 @@ class BattleTimeline(first: TacticalSession) {
         effects.removeAll { it.age(clock) == null }
     }
 
-    private fun add(effect: Effect) { while (effects.size >= MAX_EFFECTS) effects.removeAt(0); effects += effect }
+    /** Weak hits give way first. An explosion is never dropped for a laser. */
+    private fun add(effect: Effect) {
+        while (effects.size >= MAX_EFFECTS) effects.removeAt(effects.indexOfFirst { it.weight < 0.5f }.coerceAtLeast(0))
+        effects += effect
+    }
+
+    /** Where the target of a salvo is right now. A lost ship keeps the place where it was last seen. */
+    fun place(id: EntityId): Pair<Float, Float>? = pose(id, clock)
 
     private fun around(time: Float): Triple<TacticalSession, TacticalSession, Float> {
         val after = history.firstOrNull { it.tick >= time } ?: history.last()
@@ -141,7 +209,7 @@ class BattleTimeline(first: TacticalSession) {
     fun poses(): List<UnitPose> {
         val (before, after, part) = around(clock)
         val state = shown
-        return state.units.map { unit ->
+        return state.units.filter { !it.docked }.map { unit ->
             val a = before.unitsById[unit.id] ?: unit
             val b = after.unitsById[unit.id] ?: unit
             val span = (after.tick - before.tick).coerceAtLeast(1)
@@ -159,6 +227,14 @@ class BattleTimeline(first: TacticalSession) {
         const val BOLT_SPEED = 780f
         const val MAX_BOLTS = 140
         const val MAX_EFFECTS = 90
+        const val MAX_FLIGHTS = 260
+
+        fun weight(type: WeaponType) = when (type) {
+            WeaponType.HEAVY_TURBOLASER, WeaponType.HEAVY_ION, WeaponType.TORPEDO -> 1f
+            WeaponType.TURBOLASER, WeaponType.MISSILE -> 0.75f
+            WeaponType.LIGHT_TURBOLASER -> 0.55f
+            else -> 0.35f
+        }
 
         fun caliber(unit: TacticalUnit) = when {
             unit.squadron -> Caliber.LIGHT

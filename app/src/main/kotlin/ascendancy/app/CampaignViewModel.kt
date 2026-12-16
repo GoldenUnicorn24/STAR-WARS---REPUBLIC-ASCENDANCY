@@ -377,11 +377,15 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         order(done) { actor -> TacticalOrder.Begin(commandId(), actor, battleId) }
     }
 
-    fun commandBattle(units: Set<EntityId>, kind: TacticalOrderKind, x: Int = 0, y: Int = 0, target: EntityId? = null) {
+    /** [kind] null changes only behavior or aim and leaves the current order alone. */
+    fun commandBattle(
+        units: Set<EntityId>, kind: TacticalOrderKind?, x: Int = 0, y: Int = 0, target: EntityId? = null,
+        formation: Formation = Formation.LINE, stance: Stance? = null, aim: AimPoint? = null,
+    ) {
         val actor = world.value?.playerId ?: return
         viewModelScope.launch {
             try {
-                repository.command(TacticalCommand(actor, units, kind, x, y, target))?.let { notice = rejectionText(it) }
+                repository.command(TacticalCommand(actor, units, kind, x, y, target, formation, stance, aim))?.let { notice = rejectionText(it) }
             } catch (error: Exception) {
                 showError(error, "Befehl konnte nicht übermittelt werden.")
             }
