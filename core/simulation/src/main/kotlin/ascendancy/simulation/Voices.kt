@@ -111,19 +111,23 @@ object Voices {
         "supervisor.bad" to Lines(all = listOf("„%duty%“ lief nicht, wie wir gehofft hatten. Wir sprechen über die Ursachen, nicht über Schuld.")),
     )
 
-    /** The same person says the same thing in the same situation, but not twice in a row: [seed] changes with every message. */
-    fun say(key: String, person: Person, familiar: Boolean, seed: Long, facts: Map<String, String> = emptyMap(), avoid: String? = null): String {
+    /** A sentence is only said again when all others of its kind have been used. [recent] is what this person wrote last, the newest at the end. */
+    fun say(key: String, person: Person, familiar: Boolean, seed: Long, facts: Map<String, String> = emptyMap(), recent: List<String> = emptyList()): String {
         val lines = bank.getValue(key)
         val own = when (tone(person)) { Tone.WARM -> lines.warm; Tone.BRISK -> lines.brisk; Tone.CALM -> lines.calm }.ifEmpty { lines.all }.ifEmpty { lines.calm + lines.warm + lines.brisk }
         fun fill(raw: String): String {
             val formed = Regex("\\{([^|{}]*)\\|([^{}]*)\\}").replace(raw) { if (familiar) it.groupValues[1] else it.groupValues[2] }
             return facts.entries.fold(formed) { text, (name, value) -> text.replace("%$name%", value) }.replaceFirstChar { it.uppercase() }
         }
-        val filled = own.map(::fill)
-        val choice = filled.filter { it != avoid }.ifEmpty { filled }
-        return choice[Random(seed).nextInt(choice.size)]
+        // The same sentence about another place is still the same sentence.
+        fun used(raw: String): Int { val shape = Regex(fill(FACT.replace(raw, MARK)).split(MARK).joinToString(".*") { Regex.escape(it) }, RegexOption.IGNORE_CASE); return recent.indexOfLast(shape::matches) }
+        val last = own.map(::used)
+        val choice = own.filterIndexed { i, _ -> last[i] == last.min() }
+        return fill(choice[Random(seed).nextInt(choice.size)])
     }
 
+    private val FACT = Regex("%[a-z]+%")
+    private const val MARK = "\u0000"
     val keys get() = bank.keys
     /** Every sentence in both forms, for the check that no placeholder is ever left over. */
     internal fun raw(key: String) = bank.getValue(key).let { it.warm + it.brisk + it.calm + it.all }

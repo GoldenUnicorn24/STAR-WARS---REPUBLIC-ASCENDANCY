@@ -199,6 +199,7 @@ class ChatTest {
         for (m in own) println("MESSWERT | MIRA | Tag ${m.hour / 24} | ${m.text}")
         assertTrue(perDay.max() <= ChatDesk.INITIATIVES + 1 && perDay.sum() in 5..60)
         assertTrue(own.size in 3..16 && own.map { it.text }.distinct().size >= 3)
+        assertTrue("nobody repeats a sentence while there are others", own.windowed(6, partialWindows = true).all { some -> some.map { it.text }.distinct().size == some.size })
         // Without reading, they stop after a few messages.
         val silent = begun.days(90)
         assertTrue(silent.chats.all { it.unread <= 4 })

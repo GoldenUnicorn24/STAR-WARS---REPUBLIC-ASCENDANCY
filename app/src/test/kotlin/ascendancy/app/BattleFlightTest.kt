@@ -137,6 +137,15 @@ class BattleFlightTest {
     }
 
     /** The meter of the player shows what the frames really took, the slow ones included. */
+    /** Plates of a wreck lay in one line when the ship had a short name. */
+    @Test fun wreckageSpreadsInBothDirections() {
+        for (name in listOf("p", "x1", "ship.vigilance", "ship.run.1204.cmd")) {
+            val places = (0 until 9).map { scatter(name.hashCode(), it) }
+            assertTrue(name, places.all { it.x in -0.5f..0.5f && it.y in -0.5f..0.5f })
+            assertTrue("$name $places", places.maxOf { it.x } - places.minOf { it.x } > 0.35f && places.maxOf { it.y } - places.minOf { it.y } > 0.35f)
+        }
+    }
+
     @Test fun meterCountsSlowFrames() {
         val meter = FrameMeter()
         repeat(29) { assertFalse(meter.add(8_300_000)) }

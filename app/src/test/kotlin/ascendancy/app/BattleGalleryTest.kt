@@ -11,6 +11,8 @@ import ascendancy.app.art.ProvideArt
 import ascendancy.app.battle.BattleQuality
 import ascendancy.app.battle.BattleTimeline
 import ascendancy.app.battle.BattleVfx
+import ascendancy.app.battle.BoltTone
+import ascendancy.app.battle.VfxPixels
 import ascendancy.app.ui.BattleView
 import ascendancy.app.ui.Battlefield
 import ascendancy.app.ui.Layers
@@ -74,7 +76,8 @@ class BattleGalleryTest {
      * They compare sizes and quality levels with each other. They say nothing about the frame rate of a phone, whose graphics chip draws differently.
      */
     @Test fun threeSizesMeasured() {
-        val start = System.nanoTime(); BattleVfx.shared; val vfx = (System.nanoTime() - start) / 1_000_000
+        // Calculated here once more. The app does this one time per start and keeps the pictures.
+        val start = System.nanoTime(); BoltTone.entries.forEach { VfxPixels.bolt(it.r, it.g, it.b); VfxPixels.glow(it.r, it.g, it.b) }; repeat(VfxPixels.FRAMES) { VfxPixels.fire(it) }; VfxPixels.ripple(); VfxPixels.smoke(); val vfx = (System.nanoTime() - start) / 1_000_000
         val loading = System.nanoTime(); val catalog = runBlocking { ArtCatalog.load(compose.activity) }; val art = (System.nanoTime() - loading) / 1_000_000
         println("MESSWERT | LADEN | Effektbilder $vfx ms | Bildverzeichnis $art ms")
         val world = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander())
@@ -132,7 +135,9 @@ class BattleGalleryTest {
         val units = arrayOf(TestFleet.ship("venator", true, 5_500, 4_500, id = "v"), TestFleet.ship("providence", false, 9_600, 4_700, id = "p"))
         scene("21-salve", TestFleet.session(*units), focus = setOf(EntityId("v"), EntityId("p")), frames = listOf(0f, 3f, 3f, 4f)) { s, line -> s.tick > 20 && flying(line) >= 6 }
         scene("22-huellentreffer", TestFleet.session(*units.map { it.copy(shields = 0) }.toTypedArray()), focus = setOf(EntityId("p"))) { _, line -> line.effects.count { it.kind == ascendancy.app.battle.EffectKind.HULL } >= 3 }
-        scene("23-zerstoerung", TestFleet.session(units[0], units[1].copy(shields = 0, hull = 1_500, canJump = false), TestFleet.ship("arquitens", true, 12_400, 5_600, 1_800, id = "x")), focus = setOf(EntityId("v"), EntityId("x")), frames = listOf(0f, 3f, 8f)) { _, line -> line.effects.any { it.kind == ascendancy.app.battle.EffectKind.EXPLOSION && (it.age(line.clock) ?: 0f) > 0.2f } }
+        scene("23-zerstoerung", TestFleet.session(units[0], units[1].copy(shields = 0, hull = 1_500, canJump = false), TestFleet.ship("arquitens", true, 12_400, 5_600, 1_800, id = "x"),
+            // A second enemy far away. Otherwise the battle is over with the first loss and the picture runs on by itself.
+            TestFleet.ship("munificent", false, 15_300, 8_200, id = "m")), focus = setOf(EntityId("v"), EntityId("x")), frames = listOf(0f, 5f, 12f)) { _, line -> line.effects.any { it.kind == ascendancy.app.battle.EffectKind.EXPLOSION && (it.age(line.clock) ?: 0f) > 0.2f } }
     }
 
     /** Fighters meet, bombers launch torpedoes, close defense answers. */

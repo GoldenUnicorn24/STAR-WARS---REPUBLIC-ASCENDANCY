@@ -73,7 +73,7 @@ object ChatDesk {
 
     private fun speak(w: WorldState, chat: EntityId, person: Person, key: String, facts: Map<String, String> = emptyMap()): String =
         Voices.say(key, person, familiar(w, person.id), w.seed xor person.id.value.hashCode() * 31L xor w.nextId * 7_919L xor key.hashCode().toLong(), facts + ("name" to address(w, person.id)),
-            avoid = chat(w, chat)?.messages?.lastOrNull { it.author == person.id }?.text)
+            recent = chat(w, chat)?.messages.orEmpty().filter { it.author == person.id }.takeLast(24).map { it.text })
 
     // ---- the player writes -----------------------------------------------------------------------------------------
 

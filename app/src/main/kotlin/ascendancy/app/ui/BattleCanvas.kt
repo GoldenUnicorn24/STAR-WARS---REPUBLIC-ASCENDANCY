@@ -474,7 +474,7 @@ private fun DrawScope.wreck(vfx: BattleVfx?, at: Offset, length: Float, seed: In
     val hot = (1f - since / 60f).coerceIn(0f, 1f)
     if (vfx != null && quality == BattleQuality.HIGH && since < 150f) stamp(vfx.smoke, at, length * (1.1f + drift), length * (1.1f + drift), seed % 360f, 0.55f * (1f - since / 150f), add = false)
     repeat(if (quality == BattleQuality.LOW) 4 else 9) { i ->
-        val x = ((seed ushr i and 15) / 15f - 0.5f); val y = ((seed ushr (i + 6) and 15) / 15f - 0.5f)
+        val (x, y) = scatter(seed, i)
         val spot = at + Offset(x * length * (0.6f + 1.1f * drift), y * length * (0.5f + 1.0f * drift))
         val angle = (seed % 90 + i * 53 + clock * (0.5f + i % 3 * 0.4f)) * 0.01745f
         val half = Offset(kotlin.math.cos(angle), sin(angle)) * ((1.2f + i % 4 * 0.9f) * px)

@@ -153,6 +153,14 @@ internal fun bubble(length: Float, aspect: Float, turn: Float, toward: Offset): 
     return toward * k
 }
 
+/** Place [i] of a random pattern, -0.5 to 0.5 in both directions. Same seed, same pattern, however short the name is it was made from. */
+internal fun scatter(seed: Int, i: Int): Offset {
+    var h = (seed + i * 7_919) * -1_640_531_535
+    h = (h xor (h ushr 15)) * -2_048_144_789
+    h = h xor (h ushr 13)
+    return Offset((h and 1_023) / 1_023f - 0.5f, (h ushr 10 and 1_023) / 1_023f - 0.5f)
+}
+
 /** Hits, explosions and jumps. [at] is the ship it belongs to, [from] where the fire came from. */
 internal fun DrawScope.energyImpact(vfx: BattleVfx, effect: Effect, age: Float, at: Offset, from: Offset, length: Float, aspect: Float, turn: Float, px: Float, quality: BattleQuality, tone: BoltTone) {
     val fade = 1f - age
@@ -210,7 +218,7 @@ internal fun DrawScope.energyImpact(vfx: BattleVfx, effect: Effect, age: Float, 
                 val a = (age - i * 0.055f) / 0.28f
                 if (a !in 0f..1f) return@repeat
                 val turnBy = Math.toRadians(turn - 90.0); val c = cos(turnBy).toFloat(); val s = sin(turnBy).toFloat()
-                val f = ((effect.seed ushr (i * 3) and 15) / 15f - 0.5f) * length * 0.8f; val side = ((effect.seed ushr (i * 2 + 7) and 15) / 15f - 0.5f) * length * aspect * 0.6f
+                val spot = scatter(effect.seed, i); val f = spot.x * length * 0.8f; val side = spot.y * length * aspect * 0.6f
                 stamp(vfx.fire[(a * (VfxPixels.FRAMES - 1)).toInt()], Offset(at.x + c * f - s * side, at.y + s * f + c * side), length * 0.36f, length * 0.36f, i * 77f, 1f, add = false)
             }
             if (age > 0.18f) {
