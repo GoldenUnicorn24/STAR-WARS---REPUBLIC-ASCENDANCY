@@ -25,9 +25,9 @@ jobs:
         run: |
           set -f
           TESTS=$(grep -v '^#' tools/qa/PROBE | sed 's/^/--tests /' | tr '\n' ' ')
-          ./gradlew --no-daemon -DcaptureQa=true :app:testDebugUnitTest $TESTS
+          timeout 15m ./gradlew --no-daemon -DcaptureQa=true :app:testDebugUnitTest $TESTS --info 2>&1 | tee probe.log | grep -E "WATCH|FAILED|PASSED|BUILD|error:|^e: "
       - run: |
-          mkdir -p probe && git ls-files -o docs/qa | xargs -r -I{} cp {} probe/
+          mkdir -p probe && gzip -c probe.log > probe/log.gz; git ls-files -o docs/qa | xargs -r -I{} cp {} probe/
           cp -r app/build/test-results/testDebugUnitTest probe/results || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

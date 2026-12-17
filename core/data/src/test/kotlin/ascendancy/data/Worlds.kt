@@ -17,7 +17,7 @@ internal fun WorldState.withoutCommands(): WorldState {
         positions = positions.filterNot { it.organizationId in added }.map { if (it.id.value in setOf("position.patrol", "position.cis-fleet")) it.copy(sites = emptySet()) else it },
         accounts = accounts.filterNot { it.ownerId in added || it.ownerId in officers }.map { if (it.id.value in setOf("account.org.first", "account.org.patrol")) it.copy(balance = Resources(1_200, 0, 0)) else it },
         shipyards = shipyards.filterNot { it.supervisorId in officers }, facilities = facilities.filterNot { it.organizationId in added },
-        groundFormations = groundFormations.filterNot { it.id.value.startsWith("cadre.") }, fleets = fleets, ships = ships.filter { s -> fleets.any { it.id == s.fleetId } })
+        groundFormations = groundFormations.filterNot { it.garrison || it.id.value.startsWith("cadre.") }, fleets = fleets, ships = ships.filter { s -> fleets.any { it.id == s.fleetId } })
 }
 
 /** A migrated campaign without what 0.3.6 has added to it. What is left has to be the old campaign, to the last credit. */

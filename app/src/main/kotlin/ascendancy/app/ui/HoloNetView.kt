@@ -20,6 +20,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import ascendancy.simulation.NewsDesk
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -71,15 +80,20 @@ internal fun Contacts(world: WorldState, model: CampaignViewModel, open: (Detail
     val state = holoState(world)
     val fresh = mapOf("Chats" to state.chats, "Meldungen" to state.reports, "Nachrichten" to state.headlines)
     Column(Modifier.fillMaxSize()) {
-        BarType { Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        // Four places side by side, so that none of them hides behind the edge of the screen.
+        BarType { Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
             contactPages.forEach { name ->
                 val active = page == name
                 val count = fresh[name] ?: 0
-                Surface({ page = name }, Modifier.heightIn(min = 48.dp).testTag("contacts_$name").semantics { if (count > 0) stateDescription = "$count neu" }, shape = Republic.SmallCorner, color = if (active) Republic.BlueDim else Color.Transparent) {
-                    Row(Modifier.padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(name, style = MaterialTheme.typography.labelLarge, color = if (active) Republic.Paper else Republic.Muted, maxLines = 1)
-                        if (count > 0) NewCount(count, active)
+                Column(Modifier.weight(1f).heightIn(min = 56.dp).drawBehind {
+                    if (active) { drawRect(Brush.verticalGradient(listOf(Color.Transparent, Republic.Blue.copy(alpha = 0.14f)))); drawRect(Republic.Blue, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) }
+                }.selectable(active, role = Role.Tab) { page = name }.testTag("contacts_$name").semantics { if (count > 0) stateDescription = "$count neu" }.padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(when (name) { "Chats" -> Glyphs.Article; "Meldungen" -> Glyphs.Sensors; "Nachrichten" -> Glyphs.Public; else -> Glyphs.Badge }, null, Modifier.size(19.dp), tint = if (active) Republic.Blue else Republic.Muted)
+                        if (count > 0) NewCount(count, name == "Chats" || active)
                     }
+                    Text(name, style = MaterialTheme.typography.labelMedium, color = if (active) Republic.Paper else Republic.Muted, maxLines = 1, softWrap = false)
                 }
             }
         } }
@@ -142,12 +156,74 @@ internal fun HoloFeed(world: WorldState, area: HoloArea, items: List<HoloItem>, 
         if (shown.isEmpty()) item(key = "none") {
             EmptyStatePanel(Glyphs.Sensors, if (archive) "Das Archiv ist leer" else "Nichts Neues", if (query.isNotBlank() || filter != "Alle") "Zu Suche und Filter passt kein Eintrag." else if (area == HoloArea.SERVICE) "Routine fasst dein Stab täglich zusammen. Dringendes erscheint einzeln." else "Sobald sich in der Galaxis etwas verändert, steht es hier.")
         }
+        // The news page opens with its most important report of the last days, with a picture of the place and what it means there today.
+        val cover = if (area == HoloArea.NEWS && !archive && filter == "Alle" && query.isBlank()) shown.filter { world.hour - it.hour <= 5 * 24 && it.systemId != null }.maxWithOrNull(compareBy<HoloItem> { it.urgent }.thenBy { it.hour }) else null
+        if (cover != null) item(key = "cover") { Cover(world, cover, model, open) }
         var day = -1L
         for (item in shown) {
+            if (item == cover) continue
             if (item.hour / 24 != day) { day = item.hour / 24; val label = dayLabel(world, item.hour); item(key = "day_${item.hour / 24}") { Text(label, Modifier.padding(top = 6.dp), style = Os.note, color = Os.faint) } }
-            item(key = item.id) { HoloRow(world, item, archive, model, open) }
+            item(key = item.id) { if (area == HoloArea.NEWS && item.systemId != null && !archive) Story(world, item, model, open) else HoloRow(world, item, archive, model, open) }
         }
         item(key = "chronicle") { FileLink("Chronik öffnen", "Vollständiges Verzeichnis aller Ereignisse und Jahresarchiv", Glyphs.Article) { open(Detail(DetailKind.CHRONICLE)) } }
+    }
+}
+
+private fun read(world: WorldState, item: HoloItem, model: CampaignViewModel) { if (HoloDesk.unread(world, item)) model.desk { HoloDesk.read(it, item) } }
+
+/** The opening story: the world it happened on, the headline, what the chronicle says, and the state of the place today. */
+@Composable
+private fun Cover(world: WorldState, item: HoloItem, model: CampaignViewModel, open: (Detail) -> Unit) {
+    val place = world.system(checkNotNull(item.systemId))
+    val tint = if (item.urgent) Os.warning else Republic.Metal
+    Column(Modifier.fillMaxWidth().plate(Republic.Base, edge = tint.copy(alpha = 0.5f)).testTag("news_cover")) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 200.dp).clickable(role = Role.Button) { read(world, item, model); item.events.lastOrNull()?.let { open(Detail(DetailKind.EVENT, it)) } }) {
+            Box(Modifier.matchParentSize()) { PlaceBackdrop(world.placeArt(place.id), allegianceColor(world.allegiance(place))) }
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Republic.Base.copy(alpha = 0.2f), 0.5f to Republic.Base.copy(alpha = 0.62f), 1f to Republic.Base)))
+            Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, top = 84.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Overline("${place.name} · ${timestamp(item.hour)}", tint)
+                Text(item.title, style = MaterialTheme.typography.headlineMedium, color = Os.text)
+                item.lines.filter { it != item.title }.take(3).forEach { Text(it, style = Os.body, color = Os.quiet) }
+            }
+        }
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            NewsDesk.impact(world, item).take(4).forEach { FactLine(it.label, it.value, tint = if (it.bad) Os.warning else Os.text) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("${NewsDesk.service(world)} · ${item.category.label}", Modifier.weight(1f), style = Os.note, color = Os.faint)
+                TextButton({ read(world, item, model); open(Detail(DetailKind.SYSTEM, place.id)) }, Modifier.heightIn(min = 48.dp)) { Text("Akte ${place.name}") }
+            }
+        }
+    }
+}
+
+/** A report with the picture of its place. A touch opens it in the list, from there the files are one touch further. */
+@Composable
+private fun Story(world: WorldState, item: HoloItem, model: CampaignViewModel, open: (Detail) -> Unit) {
+    var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
+    val place = world.system(checkNotNull(item.systemId))
+    val unread = HoloDesk.unread(world, item)
+    Column(Modifier.testTag("holo_${item.id}")) {
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { read(world, item, model); expanded = !expanded }.semantics(mergeDescendants = true) { stateDescription = listOfNotNull("ungelesen".takeIf { unread }, if (expanded) "aufgeklappt" else "eingeklappt").joinToString(", ") }
+            .padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(84.dp, 62.dp).plate(Republic.Raised, Republic.SmallPlate)) { PlaceBackdrop(world.placeArt(place.id), allegianceColor(world.allegiance(place))) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("${place.name} · ${item.category.label} · ${clockTime(item.hour)}", style = Os.note, color = if (item.urgent) Os.warning else Republic.Metal)
+                Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal, color = if (unread) Os.text else Os.quiet)
+                if (!expanded && item.lines.size > 1) Text("${item.lines.size} Berichte", style = Os.note, color = Os.quiet)
+            }
+            if (unread) Box(Modifier.padding(top = 6.dp).size(8.dp).clip(CircleShape).background(if (item.urgent) Os.warning else Os.action))
+        }
+        if (expanded) Column(Modifier.padding(start = 98.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            item.lines.forEach { Text(it, style = Os.body, color = Os.text) }
+            NewsDesk.impact(world, item).take(3).forEach { FactLine(it.label, it.value, tint = if (it.bad) Os.warning else Os.text) }
+            Text("Quelle: ${NewsDesk.service(world)}", style = Os.note, color = Os.faint)
+            Row {
+                item.events.lastOrNull()?.let { id -> TextButton({ open(Detail(DetailKind.EVENT, id)) }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(end = 14.dp)) { Text("Bericht") } }
+                TextButton({ open(Detail(DetailKind.SYSTEM, place.id)) }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(end = 14.dp)) { Text("${place.name} öffnen") }
+                TextButton({ model.desk { HoloDesk.archive(it, item.id, true) } }, Modifier.heightIn(min = 48.dp).testTag("holo_put_${item.id}"), contentPadding = PaddingValues(0.dp)) { Text("Ablegen") }
+            }
+        }
+        RepublicHairline()
     }
 }
 
@@ -211,6 +287,7 @@ private fun ChatPicture(world: WorldState, chat: Chat, size: Int) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -221,7 +298,7 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
     val text = query.trim()
     // A group is shown as soon as it has members, a direct chat as soon as somebody has written.
     val all = world.chats.map { chat -> groups.find { it.id == chat.id }?.let { chat.copy(members = it.members) } ?: chat } + groups.filter { g -> world.chats.none { it.id == g.id } }
-    val shown = all.filter { it.archived == archive && (text.isEmpty() || it.name.contains(text, true) || it.messages.any { m -> m.text.contains(text, true) }) }.sortedWith(compareByDescending<Chat> { it.last?.hour ?: -1L }.thenByDescending { it.last?.id ?: 0L })
+    val shown = all.filter { it.archived == archive && (text.isEmpty() || it.name.contains(text, true) || it.messages.any { m -> m.text.contains(text, true) }) }.sortedWith(compareByDescending<Chat> { it.pinned }.thenByDescending { it.last?.hour ?: -1L }.thenByDescending { it.last?.id ?: 0L })
     val others = contacts.filter { p -> world.chats.none { it.id == Chats.direct(p.id) } && (text.isEmpty() || p.name.contains(text, true) || p.duty.contains(text, true)) }
     CampaignList {
         item(key = "chat_search") {
@@ -240,15 +317,19 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
             val last = chat.last
             val unread = if (chat.muted) 0 else chat.unread
             Column(Modifier.testTag("chat_${chat.id.value}")) {
-                Row(Modifier.fillMaxWidth().clickable { open(Detail(DetailKind.CHAT, chat.id)) }.semantics(mergeDescendants = true) { if (unread > 0) stateDescription = "$unread ungelesen" }.heightIn(min = 64.dp).padding(vertical = 8.dp),
+                var menu by remember { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth().combinedClickable(role = Role.Button, onLongClickLabel = "Optionen", onLongClick = { if (world.chats.any { it.id == chat.id }) menu = true }) { open(Detail(DetailKind.CHAT, chat.id)) }.semantics(mergeDescendants = true) { if (unread > 0) stateDescription = "$unread ungelesen" }.heightIn(min = 64.dp).padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ChatPicture(world, chat, 48)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (chat.pinned) Icon(Glyphs.BookmarkAdded, "Angeheftet", Modifier.size(14.dp), tint = Republic.Metal)
                             Text(chat.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = if (unread > 0) FontWeight.SemiBold else FontWeight.Normal, color = Os.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (last != null) Text(if (last.hour / 24 == world.hour / 24) clockTime(last.hour) else dayLabel(world, last.hour), style = Os.note, color = Os.faint)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // Private, official and shared conversations are told apart by a word, not by color.
+                            world.chatWord(chat)?.let { Text(it, Modifier.border(0.75.dp, Republic.Line, Republic.SmallCorner).padding(horizontal = 5.dp, vertical = 1.dp), style = MaterialTheme.typography.labelSmall, color = Republic.Muted) }
                             Text(if (last == null) (if (chat.kind == ChatKind.DIRECT) "" else world.chatMembers(chat).joinToString { it.name.substringBefore(' ') })
                                 else (if (last.author == world.playerId) "Du: " else if (chat.kind != ChatKind.DIRECT) world.peopleById[last.author]?.name?.substringBefore(' ')?.plus(": ").orEmpty() else "") + last.text,
                                 Modifier.weight(1f), style = Os.note, color = if (unread > 0) Os.text else Os.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -257,6 +338,7 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
                         }
                     }
                 }
+                ChatMenu(world, chat, menu, { menu = false }, model, open)
                 RepublicHairline()
             }
         }
@@ -341,19 +423,31 @@ private fun hints(world: WorldState, chat: Chat): List<String> {
     )
 }
 
+/** "Dienst" for people the player works with and has no private bond to, "Gruppe" for everybody with more than one member. */
+private fun WorldState.chatWord(chat: Chat): String? = when (chat.kind) {
+    ChatKind.CIRCLE -> "Gruppe"; ChatKind.STAFF -> "Stab"
+    ChatKind.DIRECT -> chat.members.firstOrNull()?.takeIf { p -> relationshipsByPerson[playerId].orEmpty().none { it.to == p && it.types.any { t -> t in setOf(RelationshipType.FRIEND, RelationshipType.CLOSE_FRIEND, RelationshipType.PARTNER, RelationshipType.SPOUSE, RelationshipType.FAMILY) } } }?.let { "Dienst" }
+}
+
+@Composable
+private fun ChatMenu(world: WorldState, chat: Chat, shown: Boolean, close: () -> Unit, model: CampaignViewModel, open: (Detail) -> Unit) {
+    val stored = world.chats.any { it.id == chat.id }
+    DropdownMenu(shown, close, containerColor = Republic.Raised) {
+        world.chatMembers(chat).take(6).forEach { person -> DropdownMenuItem({ Text("Akte: ${person.name}") }, { close(); open(Detail(DetailKind.PERSON, person.id)) }) }
+        if (stored) {
+            DropdownMenuItem({ Text(if (chat.pinned) "Nicht mehr anheften" else "Oben anheften") }, { close(); model.desk { HoloDesk.chat(it, chat.id, pinned = !chat.pinned) } }, Modifier.testTag("chat_pin"))
+            DropdownMenuItem({ Text(if (chat.muted) "Ton einschalten" else "Stummschalten") }, { close(); model.desk { HoloDesk.chat(it, chat.id, muted = !chat.muted) } }, Modifier.testTag("chat_mute"))
+            DropdownMenuItem({ Text(if (chat.archived) "Aus dem Archiv holen" else "Archivieren") }, { close(); model.desk { HoloDesk.chat(it, chat.id, archived = !chat.archived) } }, Modifier.testTag("chat_put"))
+        }
+    }
+}
+
 @Composable
 internal fun ChatActions(world: WorldState, chat: Chat, model: CampaignViewModel, open: (Detail) -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    val stored = world.chats.any { it.id == chat.id }
     Box {
         IconButton({ menu = true }, Modifier.testTag("chat_menu")) { Icon(Glyphs.MoreHoriz, "Optionen der Unterhaltung", tint = Republic.Muted) }
-        DropdownMenu(menu, { menu = false }, containerColor = Republic.Raised) {
-            world.chatMembers(chat).take(6).forEach { person -> DropdownMenuItem({ Text("Akte: ${person.name}") }, { menu = false; open(Detail(DetailKind.PERSON, person.id)) }) }
-            if (stored) {
-                DropdownMenuItem({ Text(if (chat.muted) "Ton einschalten" else "Stummschalten") }, { menu = false; model.desk { HoloDesk.chat(it, chat.id, muted = !chat.muted) } }, Modifier.testTag("chat_mute"))
-                DropdownMenuItem({ Text(if (chat.archived) "Aus dem Archiv holen" else "Archivieren") }, { menu = false; model.desk { HoloDesk.chat(it, chat.id, archived = !chat.archived) } }, Modifier.testTag("chat_put"))
-            }
-        }
+        ChatMenu(world, chat, menu, { menu = false }, model, open)
     }
 }
 
@@ -373,6 +467,7 @@ internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel) {
         if (clean == draft.trim()) draft = ""
     }
     Column(Modifier.fillMaxSize()) {
+        ChatHead(world, chat)
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("chat_messages"), state = list, reverseLayout = true, contentPadding = PaddingValues(horizontal = Republic.Inset, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom)) {
             val waiting = chat.pending.mapNotNull { world.peopleById[it.author] }.distinct()
             if (waiting.isNotEmpty()) item(key = "waiting") { Text(waiting.joinToString { p -> "${p.name.substringBefore(' ')} ist ${ChatDesk.absence(world, p) ?: "beschäftigt"}" } + ". Die Antwort folgt.", Modifier.testTag("chat_waiting"), style = Os.note, color = Os.faint) }
@@ -404,17 +499,39 @@ internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel) {
 private fun androidx.compose.foundation.lazy.LazyListScope.itemsWithNext(messages: List<ChatMessage>, content: @Composable (ChatMessage, ChatMessage?) -> Unit) =
     items(messages.size, key = { messages[it].id }) { i -> content(messages[i], messages.getOrNull(i + 1)) }
 
+/** Who is on the other side, where they are and whether they can answer. Everything in game time. */
+@Composable
+private fun ChatHead(world: WorldState, chat: Chat) {
+    val person = world.chatMembers(chat).singleOrNull()
+    Row(Modifier.fillMaxWidth().background(Republic.Base.copy(alpha = 0.55f)).padding(horizontal = Republic.Inset, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ChatPicture(world, chat, 38)
+        Column(Modifier.weight(1f)) {
+            Text(person?.let { listOfNotNull(world.primaryRank(it.id)?.name, it.duty).distinct().joinToString(" · ") } ?: world.chatMembers(chat).joinToString { it.name.substringBefore(' ') }, style = Os.note, color = Os.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(person?.let { p -> ChatDesk.absence(world, p)?.let { "Zurzeit $it. Antworten dauern länger." } ?: "Auf ${world.system(p.locationId).name} · antwortet gleich" } ?: if (chat.kind == ChatKind.STAFF) "Dienstlicher Kanal" else "Private Gruppe", style = Os.note, color = Os.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
 @Composable
 private fun Bubble(world: WorldState, chat: Chat, message: ChatMessage, named: Boolean, model: CampaignViewModel) {
     val mine = message.author == world.playerId
     val author = world.peopleById[message.author]
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
         if (!mine && chat.kind != ChatKind.DIRECT) { Box(Modifier.width(38.dp)) { if (named && author != null) PersonPortrait(world, author.id, 30) } }
-        Column(Modifier.widthIn(max = 310.dp).clip(RoundedCornerShape(16.dp, 16.dp, if (mine) 4.dp else 16.dp, if (mine) 16.dp else 4.dp)).background(if (mine) Republic.BlueDim else Republic.Base).padding(horizontal = 13.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.widthIn(max = 310.dp).clip(RoundedCornerShape(12.dp, 12.dp, if (mine) 2.dp else 12.dp, if (mine) 12.dp else 2.dp)).background(if (mine) Republic.BlueDim else Republic.Raised).padding(horizontal = 13.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             if (named && !mine) Text(author?.name.orEmpty(), style = Os.note, color = Republic.Blue)
+            // Which message is meant, when others came in between or the answer took its time.
+            message.replyTo?.let { id -> chat.messages.find { it.id == id } }?.let { q ->
+                Row(Modifier.padding(bottom = 2.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.width(2.dp).fillMaxHeight().background(Republic.Metal))
+                    Text(q.text, style = Os.note, color = Os.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
             Text(message.text, style = MaterialTheme.typography.bodyLarge, color = Republic.Paper)
             message.proposal?.let { Proposal(world, chat, message, it, model) }
-            Text(clockTime(message.hour), Modifier.align(Alignment.End), style = MaterialTheme.typography.labelSmall, color = Os.faint)
+            // Delivery is a state of the campaign: delivered at once, read when the other side has answered or written again.
+            val state = if (!mine || message.id != chat.messages.lastOrNull { it.author == world.playerId }?.id) null else if (chat.pending.any { it.messageId == message.id }) "zugestellt" else if (chat.messages.any { it.id > message.id }) "gelesen" else "zugestellt"
+            Text(listOfNotNull(clockTime(message.hour), state).joinToString(" · "), Modifier.align(Alignment.End), style = MaterialTheme.typography.labelSmall, color = Os.faint)
         }
     }
 }

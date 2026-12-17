@@ -244,17 +244,23 @@ fun RepublicSectionHeader(
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    // A second title above the first says nothing new. Only a count is worth the space, and it stands on the right.
+    val note = eyebrow?.takeIf { text -> text.any(Char::isDigit) }?.let(::calm)
     Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 40.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (eyebrow != null) Eyebrow(eyebrow, Republic.Muted)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { SectionMark(); SectionTitle(title) }
-        }
+        SectionMark()
+        SectionTitle(title, Modifier.weight(1f))
+        if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
         trailing?.invoke()
     }
+}
+
+/** "3 STATIONEN" was written in capitals for the old label. As a note it reads like ordinary text. */
+private fun calm(text: String) = text.split(' ').joinToString(" ") { word ->
+    if (word.length < 4 || word != word.uppercase()) word else word.lowercase().let { if (it in setOf("aktiv", "direkte", "schematische")) it else it.replaceFirstChar(Char::uppercase) }
 }
 
 @Composable

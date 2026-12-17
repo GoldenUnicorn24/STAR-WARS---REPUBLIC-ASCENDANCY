@@ -437,15 +437,10 @@ internal fun Profile(
     CampaignList {
         item(key = "identity") {
             Column(verticalArrangement = Arrangement.spacedBy(Os.m)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.l)) {
-                    Box(Modifier.clickable(role = Role.Button, onClickLabel = "Porträt ändern") { photo = !photo }.testTag("profile_portrait")) { PersonPortrait(world, person.id, 84) }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(person.name, style = MaterialTheme.typography.headlineMedium, color = Os.text)
-                        Text(listOfNotNull(ageLabel, person.gender.takeIf { it.isNotBlank() }, person.pronouns.takeIf { it.isNotBlank() }).joinToString(" · "), style = Os.note, color = Os.quiet)
-                        Text("Aus ${world.system(person.origin).name} · ${world.playerFaction.name}", style = Os.note, color = Os.quiet)
-                        Text(if (world.travelling(person.id)) "Auf Reisen" else "Zurzeit: ${world.system(person.locationId).name}", style = Os.note, color = Os.quiet)
-                    }
-                }
+                Stage(if (world.travelling(person.id)) "Auf Reisen" else "Zurzeit: ${world.system(person.locationId).name}", person.name, Modifier.bleed(top = 16.dp),
+                    listOfNotNull(ageLabel, person.gender.takeIf { it.isNotBlank() }, person.pronouns.takeIf { it.isNotBlank() }).joinToString(" · ") + "\nAus ${world.system(person.origin).name} · ${world.playerFaction.name}", height = 232.dp,
+                    lead = { Box(Modifier.clickable(role = Role.Button, onClickLabel = "Porträt ändern") { photo = !photo }.testTag("profile_portrait")) { PersonPortrait(world, person.id, 96) } },
+                    media = { PlaceBackdrop(world.placeArt(person.locationId.takeUnless { world.travelling(person.id) }), allegianceColor(world.allegianceOf(person))) })
                 if (photo) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Os.s)) {
                     PremiumSecondaryButton(if (world.portrait == null) "Porträt hinzufügen" else "Porträt ändern", { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f), Glyphs.AddPhotoAlternate)
                     if (world.portrait != null) PremiumDestructiveButton("Entfernen", model::clearActivePortrait, Modifier.weight(0.75f), Glyphs.Delete)

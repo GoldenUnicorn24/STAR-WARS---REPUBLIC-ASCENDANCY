@@ -173,7 +173,7 @@ object Dialogue {
         if (r.ship != null && r.intent in setOf(Intent.LOCATION, Intent.WHERE)) r = r.copy(intent = Intent.WHERE)
         // A day or an hour answers the question when to meet, however short the sentence is.
         val dating = setOf(Intent.MEET, Intent.POSTPONE, Intent.AVAILABLE)
-        if (r.moment != Moment() && topic in dating && (r.intent in setOf(Intent.UNKNOWN, Intent.ACK, Intent.YES) || r.theme == "maybe")) return r.copy(intent = if (w.rendezvous.any { it.personId in chat.members }) Intent.POSTPONE else Intent.MEET, theme = null)
+        if (r.moment != Moment() && topic in dating && (r.intent in setOf(Intent.UNKNOWN, Intent.ACK, Intent.YES) || r.theme == "maybe")) return r.copy(intent = if (w.rendezvous.any { it.personId in chat.members }) Intent.POSTPONE else Intent.MEET, theme = null, what = r.what ?: chat.messages.lastOrNull { it.author == w.playerId && w.hour - it.hour <= 48 }?.let { Lexicon.activity(it.text) })
         // In a group somebody is asked by name: the same question again, for this person.
         if (chat.kind != ChatKind.DIRECT && r.person != null && r.person in chat.members && r.intent in setOf(Intent.UNKNOWN, Intent.WHO, Intent.OPINION, Intent.ACK) && words.size <= 5 && topic != null && topic !in about) return r.copy(intent = topic)
         // Short continuations live from what was said before.

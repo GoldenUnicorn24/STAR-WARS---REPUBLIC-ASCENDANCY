@@ -48,7 +48,7 @@ internal object DutyChains {
         val hostile = w.systems.filter { MilitaryRules.isHostileFaction(w, faction, it.controllerId) }
         fun enemyOrbit(system: EntityId) = w.fleets.filter { it.systemId == system && it.voyage == null &&
             MilitaryRules.isHostileFaction(w, faction, it.factionId) && !w.shipsByFleet[it.id].isNullOrEmpty() }
-        val unit = w.groundFormations.filter { w.canCommandGround(w.playerId, it) && w.activeGroundOpFor(it.id) == null &&
+        val unit = w.groundFormations.filter { !it.garrison && w.canCommandGround(w.playerId, it) && w.activeGroundOpFor(it.id) == null &&
             (it.embarkedFleetId == fleet.id || it.embarkedFleetId == null && it.systemId == home) && it.totalElements > 0 }
             .maxByOrNull { it.totalElements }
         val blockade = hostile.filter { it.ownerId == faction }.firstNotNullOfOrNull { system ->

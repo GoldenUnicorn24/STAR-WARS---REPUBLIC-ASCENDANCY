@@ -67,6 +67,7 @@ internal fun rejectionText(reason: Rejection): String = when (reason) {
     Rejection.MANDATE_LIMIT -> "Der Auftrag übersteigt den Rahmen, den dein Mandat pro Auftrag erlaubt."
     Rejection.SUPPORT_ONLY -> "Dieser Verband besteht nur aus Versorgungsschiffen. Für Kampfaufträge braucht er Kriegsschiffe."
     Rejection.CAPTIVE -> "In Gewahrsam der Gegenseite ist das nicht möglich."
+    Rejection.GARRISON -> "Eine Garnison bleibt auf ihrer Welt."
     Rejection.COMMITTED -> "Die Person ist bereits gebunden."
     Rejection.NOT_ADULT -> "Eine Partnerschaft setzt voraus, dass beide nach Lebensjahren erwachsen sind."
 }

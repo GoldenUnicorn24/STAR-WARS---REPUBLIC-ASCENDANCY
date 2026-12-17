@@ -8,7 +8,8 @@ import java.security.MessageDigest
 import java.util.Base64
 
 object SaveCodec {
-    const val VERSION = 13
+    /** 14: garrisons, replies, pinned chats and the subject a chat is on. All of it has a neutral default, so a save of format 13 is taken over as it is. */
+    const val VERSION = 14
     const val MAX_BYTES = 16 * 1024 * 1024
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 

@@ -81,7 +81,7 @@ object Intents {
         val talk = Talk.find(core, full)
         val total = (scores.keys + deep.keys).associateWith { maxOf(scores[it] ?: 0, deep[it] ?: 0) }
         var best = total.filterValues { it > 0 }.maxWithOrNull(compareBy<Map.Entry<Intent, Int>>({ it.value }, { -it.key.ordinal }))?.key ?: Intent.UNKNOWN
-        if (talk != null && talk.second >= (total[best] ?: 0)) return Reading(Intent.TALK, system, fleet, ship, person, theme = talk.first)
+        if (talk != null && talk.second >= (total[best] ?: 0)) return Reading(if (talk.first == "angry") Intent.RELATION else Intent.TALK, system, fleet, ship, person, theme = talk.first)
         // A bare yes or no only counts when it stands alone. Longer sentences mean something else.
         if (best in setOf(Intent.YES, Intent.NO) && words.trim().split(' ').size > 5) best = Intent.UNKNOWN
         val asks = " soll" in words || " sollte" in words || " wuerde" in words

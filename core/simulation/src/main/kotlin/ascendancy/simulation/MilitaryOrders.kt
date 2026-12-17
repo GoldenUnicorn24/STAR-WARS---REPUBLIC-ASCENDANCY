@@ -62,6 +62,9 @@ sealed interface MilitaryOrder : Order {
         val targetFormationId: EntityId,
     ) : MilitaryOrder
 
+    /** Sets up the garrison of a world of the own area. The soldiers are trained afterwards like all others. */
+    data class RaiseGarrison(override val id: EntityId, override val actor: EntityId, val systemId: EntityId) : MilitaryOrder
+
     data class EmbarkFormation(
         override val id: EntityId,
         override val actor: EntityId,
@@ -271,10 +274,23 @@ object MilitaryRules {
         return Quote.Available(BuildPlan(if (free) Resources(0, 0, 0) else spec.cost, spec.trainingHours + transfer, queued))
     }
 
+    fun raiseGarrison(world: WorldState, actor: EntityId, systemId: EntityId): Rejection? {
+        val system = world.systemsById[systemId] ?: return Rejection.INVALID
+        val shell = Defence.shell(world, system, EntityId("garrison.preview")) ?: return Rejection.AUTHORITY
+        return when {
+            system.controllerId != world.peopleById[actor]?.factionId || !world.canCommandGround(actor, shell) -> Rejection.AUTHORITY
+            Defence.wanted(world, system) == 0 -> Rejection.INVALID
+            Defence.of(world, systemId) != null -> Rejection.ALREADY_EXISTS
+            systemId in world.blockades || world.groundOperations.any { it.systemId == systemId } -> Rejection.ORBIT_CONTESTED
+            else -> null
+        }
+    }
+
     fun embarkFormation(world: WorldState, actor: EntityId, formationId: EntityId, fleetId: EntityId): Rejection? {
         val formation = world.formationsById[formationId] ?: return Rejection.INVALID
         val fleet = world.fleetsById[fleetId] ?: return Rejection.INVALID
         if (formation.totalElements <= 0) return Rejection.INVALID
+        if (formation.garrison) return Rejection.GARRISON
         if (formation.factionId != fleet.factionId) return Rejection.AUTHORITY
         // Both sides have to agree: a fleet captain alone cannot take troops along, nor troops seize a fleet.
         if (!world.canCommand(actor, fleet) || !world.canCommandGround(actor, formation)) return Rejection.AUTHORITY

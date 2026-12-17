@@ -85,7 +85,7 @@ object OpeningScenario {
             .let { JointCommand.simpleLife(it, draft.originOutcome?.story) }
             .let { Encounters.prepare(it, draft) }
             .let(PortraitAssignments::initialize).let(NavalCatalog::upgrade)
-            .let { Commands.install(it, fresh = true) }
+            .let { Commands.install(it, fresh = true) }.let(Defence::install)
             .let { if (it.people.any { p -> p.portrait == null }) PortraitAssignments.initialize(it) else it }
             .let { LogisticsSetup.open(it, "Gebrauchszustand zu Beginn der Kampagne") }
             // The help is offered once per campaign and never starts by itself.

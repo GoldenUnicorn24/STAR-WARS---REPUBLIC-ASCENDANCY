@@ -56,7 +56,7 @@ object WarDesk {
 
     /** A single ship above an own garrison stays on its station. So does everything the player has been sent against. */
     private fun picket(w: WorldState, f: Fleet, side: EntityId) = w.service.active?.takeUnless { it.phase.terminal }?.system == f.systemId && side != w.player.factionId ||
-        w.shipsByFleet[f.id].orEmpty().size == 1 && w.groundFormations.any { it.systemId == f.systemId && it.factionId == side && it.embarkedFleetId == null && it.totalElements > 0 }
+        w.shipsByFleet[f.id].orEmpty().size == 1 && w.groundFormations.any { !it.garrison && it.systemId == f.systemId && it.factionId == side && it.embarkedFleetId == null && it.totalElements > 0 }
 
     private fun worn(w: WorldState, f: Fleet): Boolean = w.warships(f.id).let { ships -> ships.isNotEmpty() && (ships.sumOf { it.condition } / ships.size < 48 || ships.minOf { it.stock } < 18) }
 
@@ -64,7 +64,7 @@ object WarDesk {
 
     fun day(start: WorldState): WorldState {
         if (start.commands.isEmpty()) return start
-        var w = allocate(blockade(start.copy(commandOrders = emptySet())))
+        var w = garrisons(allocate(blockade(start.copy(commandOrders = emptySet()))))
         val day = w.hour / GalacticCalendar.DAY
         if (day < 5 || w.tactical != null) return w
         for (command in w.commands) w = act(w, command.id, day)
@@ -90,6 +90,26 @@ object WarDesk {
         return w.copy(blockades = since,
             orders = if (yards.isEmpty()) w.orders else w.orders.map { if (it.shipyardId in yards && it.status == OrderStatus.ACTIVE) it.copy(startHour = it.startHour + day, readyHour = it.readyHour + day) else it },
             trainingOrders = if (schools.isEmpty()) w.trainingOrders else w.trainingOrders.map { if (it.facilityId in schools && it.status == OrderStatus.ACTIVE) it.copy(startHour = it.startHour + day, readyHour = it.readyHour + day) else it })
+    }
+
+    /**
+     * Who answers for a world also answers for its garrison. Where none exists the command sets one up: at first only on paper, one world a day.
+     * The soldiers are trained and paid like all others, see [production]. Garrisons of lost worlds are struck off when nobody is left of them.
+     */
+    private fun garrisons(start: WorldState): WorldState {
+        val gone = start.groundFormations.filter { it.garrison && it.totalElements == 0 && it.wounded == 0 && it.returned.isEmpty() && start.system(it.systemId).controllerId != it.factionId && start.activeGroundOpFor(it.id) == null && start.trainingOrders.none { o -> o.targetFormationId == it.id } }.map { it.id }.toSet()
+        var w = if (gone.isEmpty()) start else start.copy(groundFormations = start.groundFormations.filterNot { it.id in gone })
+        for (c in w.commands) {
+            if (!w.independent(c)) continue
+            val side = faction(w, c)
+            val place = area(w, c).filter { it.controllerId == side && Defence.wanted(w, it) > 0 && it.id !in w.blockades && Defence.of(w, it.id) == null && w.groundFormations.none { g -> g.systemId == it.id && g.factionId == side && (g.id.value.startsWith("cis.garrison") || g.id.value.startsWith("cis.army")) } }
+                .maxWithOrNull(compareBy({ it.strategicValue }, { it.id.value })) ?: continue
+            val first = w.groundFormations.none { it.garrison && it.organizationId == c.organizationId }
+            val shell = Defence.shell(w, place, EntityId("garrison.run.${w.nextId}")) ?: continue
+            w = w.copy(nextId = w.nextId + 1, groundFormations = w.groundFormations + shell)
+            if (first) w = w.recordEvent(EventKind.ORGANIZATION, shell.id, c.name, "${c.name} stellt ständige Garnisonen auf, aus eigener Ausbildung und eigenem Budget", setOfNotNull(w.leaderOf(c)?.id), setOf(c.organizationId), place.id)
+        }
+        return w
     }
 
     /** Daily means of one command. They follow the systems it can really use: lost and blockaded ones pay nothing. */
@@ -192,7 +212,7 @@ object WarDesk {
                         val freed = target.ownerId == side
                         val done = close(w, c, CampaignResult.SUCCESS, if (freed) "${target.name} ist zurückerobert" else "${target.name} ist besetzt", 12)
                         // The regiment stays as garrison. At home the next cadre is opened, without soldiers: they have to be trained first.
-                        if (done.groundFormations.count { it.organizationId == c.organizationId } < 4 && troops?.systemId == target.id) cadre(done, c) else done
+                        if (done.groundFormations.count { !it.garrison && it.organizationId == c.organizationId } < 4 && troops?.systemId == target.id) cadre(done, c) else done
                     }
                     beaten -> close(w, c, CampaignResult.FAILED, "Der Angriff auf ${target.name} wurde abgewiesen", 14)
                     troops == null || troops.totalElements == 0 || arrived != null && troops.embarkedFleetId == null -> close(w, c, CampaignResult.FAILED, "Die Landung auf ${target.name} ist gescheitert", 14)
@@ -203,10 +223,10 @@ object WarDesk {
         }
     }
 
-    private fun atHome(w: WorldState, c: SectorCommand, home: EntityId) = w.groundFormations.firstOrNull { it.organizationId == c.organizationId && it.systemId == home && it.embarkedFleetId == null && it.totalElements >= 4 }
+    private fun atHome(w: WorldState, c: SectorCommand, home: EntityId) = w.groundFormations.firstOrNull { !it.garrison && it.organizationId == c.organizationId && it.systemId == home && it.embarkedFleetId == null && it.totalElements >= 4 }
 
     private fun cadre(w: WorldState, c: SectorCommand): WorldState {
-        val number = w.groundFormations.count { it.organizationId == c.organizationId } + 1
+        val number = w.groundFormations.count { !it.garrison && it.organizationId == c.organizationId } + 1
         val home = home(w, c) ?: return w
         return w.copy(nextId = w.nextId + 1, groundFormations = w.groundFormations + GroundFormation(EntityId("cadre.run.${w.nextId}"), "$number. Landungsregiment · ${c.name}", faction(w, c), c.organizationId, systemId = home))
     }
@@ -258,8 +278,8 @@ object WarDesk {
             if (ships.size >= 4) lane(w, c, leader, main, side)?.let { return open(w, c, CampaignKind.BLOCKADE, it.id, if (ships.size < 6) setOf(main.id) else emptySet(), 3, note = "${c.name} will den Orbit von ${it.name} sperren") }
         }
         // No troops left at home and no room for another cadre: the fleet fetches the regiment that has been away longest.
-        if (atHome(w, c, home) == null && w.groundFormations.none { it.organizationId == c.organizationId && it.systemId == home })
-            w.groundFormations.firstOrNull { it.organizationId == c.organizationId && it.embarkedFleetId == null && it.totalElements > 0 && w.system(it.systemId).controllerId == side && w.activeGroundOpFor(it.id) == null && flight(w, c, leader, main, it.systemId) != null }
+        if (atHome(w, c, home) == null && w.groundFormations.none { !it.garrison && it.organizationId == c.organizationId && it.systemId == home })
+            w.groundFormations.firstOrNull { !it.garrison && it.organizationId == c.organizationId && it.embarkedFleetId == null && it.totalElements > 0 && w.system(it.systemId).controllerId == side && w.activeGroundOpFor(it.id) == null && flight(w, c, leader, main, it.systemId) != null }
                 ?.let { return open(w, c, CampaignKind.PATROL, it.systemId, setOf(main.id), ships.size, note = null) }
         if (dice >= 60 && ships.size >= 3) {
             val taken = w.fleets.filter { w.warships(it.id).isNotEmpty() }.map { it.voyage?.legs?.last() ?: it.systemId }.toSet()
@@ -286,7 +306,7 @@ object WarDesk {
         val foreign = w.systems.count { it.controllerId == side && it.ownerId != side }
         val held = w.operations.count { it.commandId == c.id && it.kind == CampaignKind.OFFENSIVE && it.result == CampaignResult.SUCCESS && w.system(it.target).ownerId != side && w.hour - it.endHour < (60 + 25L * foreign) * 24 }
         if (w.commands.count { it.campaign?.kind == CampaignKind.OFFENSIVE && faction(w, it) == side } >= 2) return null
-        val troops = w.groundFormations.filter { it.organizationId == c.organizationId && it.systemId == main.systemId && it.embarkedFleetId == null && it.totalElements >= 4 && it.supply >= 60 && it.readiness >= 60 &&
+        val troops = w.groundFormations.filter { !it.garrison && it.organizationId == c.organizationId && it.systemId == main.systemId && it.embarkedFleetId == null && it.totalElements >= 4 && it.supply >= 60 && it.readiness >= 60 &&
             it.transportWeight <= w.fleetTroopCapacity(main.id) && (!it.needsHeavyLift || w.fleetHasHeavyLift(main.id)) }.maxByOrNull { it.totalElements } ?: return null
         val own = power(w, setOf(main.id))
         val landing = GroundEngine.formationPower(w, setOf(troops.id))
@@ -363,7 +383,7 @@ object WarDesk {
         for (f in ready) if (f.systemId != home && f.id !in tasked && !picket(w, f, side)) {
             // Regiments that freed an own world, or that are needed at home, come along.
             if (w.groundFormations.none { it.embarkedFleetId == f.id } && w.system(f.systemId).controllerId == side)
-                w.groundFormations.filter { it.organizationId == c.organizationId && it.systemId == f.systemId && it.embarkedFleetId == null && it.totalElements > 0 && (w.system(f.systemId).ownerId == side || atHome(w, c, home) == null) }
+                w.groundFormations.filter { !it.garrison && it.organizationId == c.organizationId && it.systemId == f.systemId && it.embarkedFleetId == null && it.totalElements > 0 && (w.system(f.systemId).ownerId == side || atHome(w, c, home) == null) }
                     .maxByOrNull { it.totalElements }?.let { yield(MilitaryOrder.EmbarkFormation(id, leader.id, it.id, f.id)) }
             yield(Order.Move(id, leader.id, f.id, home))
         }
@@ -402,13 +422,19 @@ object WarDesk {
         for (group in w.squadrons.filter { it.missing > 0 && it.carrierShipId != null && mine.any { s -> s.id == it.carrierShipId } }) yield(MilitaryOrder.ReplenishSquadron(id, leader.id, group.id))
         // Troops before ships: a fleet alone takes no planet.
         val school = w.facilities.firstOrNull { it.kind == (if (republic) FacilityKind.ACADEMY else FacilityKind.FOUNDRY) && it.systemId !in w.blockades && w.canTrainAt(leader.id, it) }
-        if (school != null && balance.credits > 1_500) for (g in w.groundFormations.filter { it.organizationId == c.organizationId && it.embarkedFleetId == null && it.id != c.campaign?.formation }.sortedBy { it.id.value }) {
+        if (school != null && balance.credits > 1_500) for (g in w.groundFormations.filter { !it.garrison && it.organizationId == c.organizationId && it.embarkedFleetId == null && it.id != c.campaign?.formation }.sortedBy { it.id.value }) {
             val goal = if (w.system(g.systemId).ownerId == side) 8 else 5
             val pending = w.trainingOrders.count { it.targetFormationId == g.id }
             if (g.totalElements + pending >= goal || pending >= 2) continue
             val type = if (republic) listOf("clone-p1", "at-rt", "clone-p1", "arc-trooper") else listOf("b1", "b2", "b1", "droideka")
             yield(MilitaryOrder.TrainGroundUnit(id, leader.id, school.id, EntityId("unit.${type[(g.totalElements + pending) % type.size]}"), g.id))
         }
+        // Then the garrisons, one squad at a time and only from what is left over. The weakest important world comes first.
+        if (school != null && balance.credits > 3_200 && w.trainingOrders.none { o -> w.formationsById[o.targetFormationId]?.let { it.garrison && it.organizationId == c.organizationId } == true })
+            w.groundFormations.filter { it.garrison && it.organizationId == c.organizationId && w.system(it.systemId).controllerId == side && it.systemId !in w.blockades }
+                .map { it to Defence.wanted(w, w.system(it.systemId)) - it.totalElements }.filter { it.second > 0 }
+                .maxWithOrNull(compareBy({ it.second }, { w.system(it.first.systemId).strategicValue }, { it.first.id.value }))?.first
+                ?.let { g -> yield(MilitaryOrder.TrainGroundUnit(id, leader.id, school.id, Defence.unit(if (republic) Allegiance.REPUBLIC else Allegiance.SEPARATIST, g.totalElements), g.id)) }
         for (yard in yards) {
             if (w.ordersListByYard[yard.id].orEmpty().size >= yard.slots) continue
             if (hulls.size < (if (c.id == Commands.FIRST) 6 else cap(w))) choose(w, yard, hulls, republic, balance)?.let { yield(Order.Commission(id, leader.id, yard.id, it)) }

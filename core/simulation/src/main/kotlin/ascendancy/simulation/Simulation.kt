@@ -680,6 +680,13 @@ object Simulation {
                 }
             }
 
+            is MilitaryOrder.RaiseGarrison -> {
+                MilitaryRules.raiseGarrison(world, order.actor, order.systemId)?.let { return it }
+                val shell = checkNotNull(Defence.shell(world, world.system(order.systemId), EntityId("garrison.run.${world.nextId}")))
+                world = world.copy(nextId = world.nextId + 1, groundFormations = world.groundFormations + shell)
+                    .recordEvent(EventKind.ORGANIZATION, shell.id, "Befehl", "Für ${world.system(order.systemId).name} wird eine ständige Garnison aufgestellt", setOf(order.actor), setOf(shell.organizationId), order.systemId)
+                null
+            }
             is MilitaryOrder.EmbarkFormation -> {
                 MilitaryRules.embarkFormation(world, order.actor, order.formationId, order.fleetId)?.let { return it }
                 val formation = world.formationsById.getValue(order.formationId)

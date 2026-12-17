@@ -83,27 +83,27 @@ internal fun MainMenu(
     onSettings: () -> Unit,
 ) {
     val motionActive = animationsEnabled && LocalRepublicMotionEnabled.current && android.animation.ValueAnimator.areAnimatorsEnabled()
-    val driftScale = if (motionActive) {
+    // The two values are read while drawing only. Read here, the whole menu would be composed anew for every frame.
+    val driftScale: State<Float>? = if (motionActive) {
         val transition = rememberInfiniteTransition(label = "OrbitalDrift")
         transition.animateFloat(
             initialValue = 1.0f,
             targetValue = 1.045f,
             animationSpec = infiniteRepeatable(tween(20_000, easing = LinearEasing), RepeatMode.Reverse),
             label = "Scale",
-        ).value
-    } else 1.0f
-    val driftShiftX = if (motionActive) {
+        )
+    } else null
+    val driftShiftX: State<Float>? = if (motionActive) {
         val transition = rememberInfiniteTransition(label = "OrbitalPan")
         transition.animateFloat(
             initialValue = -8f,
             targetValue = 8f,
             animationSpec = infiniteRepeatable(tween(26_000, easing = LinearEasing), RepeatMode.Reverse),
             label = "ShiftX",
-        ).value
-    } else 0f
+        )
+    } else null
 
     val scrollState = rememberScrollState()
-    val parallaxY = if (motionActive) (-scrollState.value * 0.16f).coerceIn(-48f, 0f) else 0f
 
     Box(Modifier.fillMaxSize().background(Republic.Oled)) {
         // Full-bleed cinematic Republic Fleet orbital backdrop with subtle parallax & ambient motion
@@ -116,10 +116,11 @@ internal fun MainMenu(
             Artwork(
                 id = ArtCatalog.Opening,
                 modifier = Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = driftScale
-                    scaleY = driftScale
-                    translationX = driftShiftX
-                    translationY = parallaxY
+                    val scale = driftScale?.value ?: 1f
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = driftShiftX?.value ?: 0f
+                    translationY = if (motionActive) (-scrollState.value * 0.16f).coerceIn(-48f, 0f) else 0f
                 },
                 alignment = if (wide) Alignment.CenterEnd else Alignment.TopCenter,
             )

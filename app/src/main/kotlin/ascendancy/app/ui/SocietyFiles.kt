@@ -59,15 +59,10 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
     val incomingFromPerson = world.relationshipsByPerson[person.id].orEmpty().find { it.to == world.playerId }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            PersonPortrait(world, person.id, 96)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(person.name, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
-                primaryRank?.let { Text(it.name, style = MaterialTheme.typography.titleMedium, color = accent) }
-                Text(activePositions.joinToString(" · ") { it.name }.ifBlank { person.duty },
-                    style = MaterialTheme.typography.bodyMedium, color = Republic.Muted)
-            }
-        }
+        Stage(listOfNotNull(primaryRank?.name, if (location == null) "Aufenthalt unbekannt" else if (world.travelling(person.id)) "auf Reisen" else location.name).joinToString(" · "), person.name, Modifier.bleed(top = 16.dp),
+            activePositions.joinToString(" · ") { it.name }.ifBlank { person.duty }, height = 240.dp, tint = accent,
+            marks = if (allegiance == Allegiance.NEUTRAL) null else ({ FactionBadge(allegiance) }),
+            lead = { PersonPortrait(world, person.id, 104) }, media = { PlaceBackdrop(world.placeArt(location?.id), allegianceColor(allegiance)) })
         val origin = world.systemsById[person.origin]?.name
         val faction = world.factions.find { it.id == person.factionId }?.name
         val bioBase = person.biologicalAge
@@ -93,13 +88,10 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
         }
         RepublicHairline()
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CompactMetricStrip(
-                listOf(
-                    Triple("ERFAHRUNG", person.condition.experience.toString(), Republic.Blue),
-                    Triple("LEISTUNG", primaryMembership?.assessment?.toString() ?: "—", Republic.Mint),
-                    Triple("RUF", person.condition.reputation.toString(), Republic.Paper),
-                ),
-            )
+            KeyFigures(listOf(
+                Triple("Erfahrung", person.condition.experience.toString(), Os.text),
+                Triple("Beurteilung", primaryMembership?.assessment?.toString() ?: "–", Os.text),
+                Triple("Ruf", person.condition.reputation.toString(), Os.text)))
 
             Custody.of(world, person.id)?.takeIf { !isPlayer }?.let { case ->
                 FileLink(if (case.known(world.hour)) "In Gewahrsam auf ${world.system(case.systemId).name}" else "Vermisst", "Im Moment nicht erreichbar. Zur Übersicht der Fälle.", Glyphs.WarningAmber, Modifier.testTag("person_custody"), Republic.Amber) { open(Detail(DetailKind.CUSTODY)) }
@@ -151,7 +143,17 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
 
     when (tab) {
         "Übersicht" -> {
-            // Dynamic Condition / Vitals grid (visuell klar getrennt von Fähigkeiten!)
+            // What matters to the player first: how this person is, what they are like and what both have been through.
+            if (!isPlayer) {
+                val memories = remember(world, person.id) { ascendancy.simulation.ChatDesk.shared(world, person.id).filter { it.note != null }.take(3) }
+                val mood = remember(world, person.id) { ascendancy.simulation.ChatDesk.mood(world, person.id) }
+                Column(Modifier.fillMaxWidth().plate().padding(Os.l).testTag("person_portrait"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
+                    Text(characterWords(person), style = MaterialTheme.typography.titleMedium, color = Os.text)
+                    if (mood != null) Text(mood, style = Os.body, color = Os.quiet)
+                    memories.forEach { m -> Row(horizontalArrangement = Arrangement.spacedBy(Os.m)) {
+                        Text(galacticDate(m.hour), Modifier.width(112.dp), style = Os.note, color = Republic.Metal); Text(m.note.orEmpty().replaceFirstChar { it.uppercase() }, Modifier.weight(1f), style = Os.note, color = Os.text) } }
+                }
+            }
             RepublicSectionHeader("Zustand & Befinden", "AKTUELLE VERFASSUNG")
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2016,4 +2018,13 @@ private fun chronicleBucket(kind: EventKind): String = when (kind) {
     EventKind.FLEET_MOVEMENT, EventKind.PRODUCTION, EventKind.READINESS, EventKind.CONFLICT,
     EventKind.OFFENSIVE, EventKind.BLOCKADE, EventKind.TERRITORY, EventKind.CASUALTY, EventKind.CAPTIVITY -> "Militär"
     EventKind.SHORTAGE, EventKind.CRISIS, EventKind.REBUILT -> "System"
+}
+
+/** The two strongest traits and the weakest one as words. They follow from the same values that decide how somebody acts and writes. */
+private fun characterWords(person: Person): String = with(person.personality) {
+    val high = listOf("ehrgeizig" to ambition, "loyal" to loyalty, "einfühlsam" to empathy, "mutig" to courage, "aufrichtig" to integrity, "risikofreudig" to risk, "durchsetzungsstark" to assertiveness)
+    val low = listOf("ohne großen Ehrgeiz" to ambition, "sich selbst am nächsten" to loyalty, "eher kühl" to empathy, "vorsichtig" to courage, "nicht immer offen" to integrity, "auf Sicherheit bedacht" to risk, "zurückhaltend" to assertiveness)
+    val strong = high.sortedByDescending { it.second }.take(2).map { it.first }
+    val weak = low.minBy { it.second }.takeIf { it.second < 45 }?.first
+    (strong.joinToString(" und ") + (weak?.let { ", $it" } ?: "")).replaceFirstChar { it.uppercase() } + "."
 }

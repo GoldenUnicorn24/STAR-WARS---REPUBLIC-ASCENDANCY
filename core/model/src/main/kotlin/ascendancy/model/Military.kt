@@ -593,6 +593,8 @@ data class GroundFormation(
     val experience: Int = 10,
     /** People who came back from captivity and are not enough for a whole element yet. */
     val returned: Map<EntityId, Int> = emptyMap(),
+    /** Stationed on this world. It is trained and refitted like every other unit but never boards a fleet. */
+    val garrison: Boolean = false,
 ) {
     val totalElements: Int get() = units.values.sum()
     val manpower: Int get() = units.entries.sumOf { (id, count) ->

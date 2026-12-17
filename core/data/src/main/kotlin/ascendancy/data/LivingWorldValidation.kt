@@ -149,7 +149,7 @@ internal fun validateLivingWorld(world: WorldState) {
             (f.embarkedFleetId == null || f.embarkedFleetId in world.fleetsById) &&
             (f.commanderId == null || f.commanderId in people) &&
             f.units.all { (u, count) -> u in GroundUnitCatalog.specs && count >= 0 } &&
-            f.readiness in 0..100 && f.morale in 0..100 && f.supply in 0..100 && f.wounded >= 0 && f.experience in 0..100 &&
+            (!f.garrison || f.embarkedFleetId == null) && f.readiness in 0..100 && f.morale in 0..100 && f.supply in 0..100 && f.wounded >= 0 && f.experience in 0..100 &&
             f.damaged.all { (u, count) -> count > 0 && count <= (f.units[u] ?: 0) } && f.returned.all { (u, men) -> u in GroundUnitCatalog.specs && men > 0 }
     }) { "Ungültiger Bodenverband." }
     require(world.trainingOrders.all { t ->

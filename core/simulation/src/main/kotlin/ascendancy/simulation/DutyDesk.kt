@@ -48,7 +48,7 @@ object DutyDesk {
         val fleet = w.fleets.firstOrNull { w.canCommand(w.playerId, it) && it.factionId == w.player.factionId &&
             w.missions.none { m -> m.fleetId == it.id && m.status == MissionStatus.ACTIVE } }
         val team = w.groundFormations.firstOrNull {
-            it.commanderId == w.playerId && it.organizationId == org && w.canCommandGround(w.playerId, it) &&
+            !it.garrison && it.commanderId == w.playerId && it.organizationId == org && w.canCommandGround(w.playerId, it) &&
                 it.embarkedFleetId == null && it.totalElements > 0 && w.activeGroundOpFor(it.id) == null
         }
         val port = fleet?.let { f -> systems.firstOrNull { it.id != f.systemId &&

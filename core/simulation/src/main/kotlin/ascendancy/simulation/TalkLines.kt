@@ -10,6 +10,10 @@ internal object TalkLines {
     private fun o(vararg lines: String) = Voices.Lines(all = lines.toList(), ordered = true)
     private fun t(warm: List<String>, brisk: List<String>, calm: List<String>) = Voices.Lines(warm, brisk, calm)
 
+    /** Only ever said between friends and partners, or among friends. They have no formal form. */
+    val familiar = setOf("talk.miss.partner", "talk.vent.friend", "talk.unheard.friend", "talk.family", "talk.siblings", "talk.childhood", "talk.children.later", "talk.children.open", "talk.children.no", "talk.fear.partner", "talk.fear.friend",
+        "talk.ifworst.friend", "talk.lost.friend", "talk.quit.friend", "talk.believe", "talk.likeme", "talk.likeme.shared", "talk.loveme.yes", "talk.holiday", "talk.kiss.partner", "talk.sorryhear.friend", "talk.thinking.partner", "group.tease", "group.getwell")
+
     val bank: Map<String, Voices.Lines> = mapOf(
         "talk.help.offer" to t(listOf("Allein dass {du fragst|Sie fragen}, hilft schon.", "Im Moment reicht es mir, dass {du da bist|Sie da sind}.", "Hör mir einfach ab und zu zu. Das ist mehr, als {du denkst|Sie denken}."),
             listOf("Danke, ich komme zurecht. Ich sage Bescheid, wenn sich das ändert.", "Nicht nötig. Aber ich merke es mir."), listOf("Gerade nicht. Aber es ist gut zu wissen.", "Vielleicht später. Danke für das Angebot.")),
@@ -47,7 +51,7 @@ internal object TalkLines {
         "talk.boss.rival" to l("Über die meisten kann ich nicht klagen. Nur %who% und ich, das wird keine Freundschaft.", "%who%. Mehr muss ich dazu nicht sagen, oder?"),
         "talk.cheer" to t(listOf("Danke. Genau das habe ich gebraucht.", "Wenn {du das sagst|Sie das sagen}, glaube ich es fast."), listOf("Natürlich schaffe ich das. Aber danke.", "Verstanden. Weiter geht es."), listOf("Danke. Einen Tag nach dem anderen.", "Das hilft. Wirklich.")),
         "talk.myplace" to l("Schwer zu sagen, ich sehe nur einen Teil. Aber wenn ich anfangen müsste: %advice%", "Hinterher weiß man es immer besser. Was ich jetzt tun würde: %advice%"),
-        "talk.maybe" to l("Lass dir Zeit. Das muss nicht heute entschieden werden.", "Gut. {Sag|Sagen Sie} mir, wenn {du|Sie} so weit {bist|sind}.", "Ein Vielleicht ist auch eine Antwort."),
+        "talk.maybe" to l("{Lass dir|Lassen Sie sich} Zeit. Das muss nicht heute entschieden werden.", "Gut. {Sag|Sagen Sie} mir, wenn {du|Sie} so weit {bist|sind}.", "Ein Vielleicht ist auch eine Antwort."),
         "talk.right" to t(listOf("Das tut gut zu hören. Ich bin mir selbst nicht immer sicher."), listOf("Das kommt vor."), listOf("Schön, dass wir das gleich sehen.", "Manchmal habe ich das, ja.")),
         "talk.lost.friend" to l("Dann bleiben wir einen Moment genau da stehen. Was ist das Erste, was dir auf der Seele liegt?", "Du musst den ganzen Weg nicht kennen. Nur den nächsten Schritt, und den suchen wir zusammen.", "Das ist kein Versagen. Erzähl mir, wo es hakt."),
         "talk.lost" to l("Dann {sortieren wir|sortieren wir}: Was muss heute entschieden werden, und was nicht?", "Das geht vielen so im Moment. Gibt es etwas, das {du abgeben kannst|Sie abgeben können}?"),
@@ -137,8 +141,9 @@ internal object TalkLines {
         "talk.need.ships" to l("Schiffe. Wir haben im Moment so gut wie keine.", "Alles. Vom Verband ist kaum etwas übrig."),
         "talk.need.repair" to l("Zeit in der Werft. Die Schiffe stehen im Mittel bei %hull% Prozent Hülle.", "Weniger Einsätze, mehr Werkstatt. %hull% Prozent Hülle im Mittel sind zu wenig."),
         "talk.need.busy" to l("%place% bindet uns gerade. Danach sehen wir weiter.", "Wir sind bei %place% im Einsatz. Solange nichts Neues dazukommt, geht es."),
-        "talk.need.none" to l("Im Moment nichts. %ships%, einsatzbereit. Das sage ich selten.", "Wir kommen zurecht: %ships%, kein Notfall.", "Danke, nein. %ships% reichen für das, was vor uns liegt."),
+        "talk.need.none" to l("Bei uns ist es ruhig. %ships%, einsatzbereit. Das sage ich selten.", "Wir kommen zurecht: %ships%, kein Notfall.", "Danke, nein. %ships% reichen für das, was vor uns liegt."),
         "talk.mycareer" to l("Bis zum Rang %rank% fehlen {dir|Ihnen} %note%. Dazu zählen Beurteilung und Empfehlungen.", "Nächster Rang: %rank%. Es fehlen %note%. Der Rest steht in {deiner|Ihrer} Akte unter Laufbahn."),
+        "talk.mycareer.when" to l("Frühestens in %when%, wenn Beurteilung und Empfehlungen stimmen.", "{Rechne|Rechnen Sie} mit %when% oder mehr. Schneller geht es nur über ein anderes Amt."),
         "talk.mycareer.ready" to l("Dienstzeit und Erfahrung reichen für %rank%. Jetzt kommt es auf Beurteilung, Empfehlung und eine freie Stelle an.", "Aus meiner Sicht spricht nichts mehr gegen %rank%. {Schau|Schauen Sie} in {deine|Ihre} Akte, was noch offen ist."),
         "talk.mycareer.top" to l("%rank% ist in dieser Laufbahn die Spitze. Höher geht es nur mit einem anderen Amt.", "Über %rank% gibt es dort nichts mehr. Der nächste Schritt wäre ein anderes Amt."),
         "talk.mycareer.none" to l("{Du stehst|Sie stehen} in keinem Dienst mit Rängen. Dann gibt es auch keine Beförderung.", "Ohne Dienstgrad keine Beförderung. Offene Stellen {findest du|finden Sie} bei den Organisationen."),

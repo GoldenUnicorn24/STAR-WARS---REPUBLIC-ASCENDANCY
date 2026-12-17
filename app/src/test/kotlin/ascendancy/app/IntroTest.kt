@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class IntroTest {
     private val compose = createAndroidComposeRule<MainActivity>()
-    @get:Rule val chain: RuleChain = RuleChain.outerRule(FreshAppRule(introduced = false)).around(compose)
+    @get:Rule val chain: RuleChain = RuleChain.outerRule(FreshAppRule(introduced = false)).around(StateWatch()).around(compose)
 
     private val vm get() = compose.runOnIdle { ViewModelProvider(compose.activity)[CampaignViewModel::class.java] }
     private fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()

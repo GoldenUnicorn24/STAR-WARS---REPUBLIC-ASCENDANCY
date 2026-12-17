@@ -170,7 +170,7 @@ internal object WorldScheduler {
                 world.canTrainAt(commander.id, it)
         }
         val homeGarrison = world.groundFormations.firstOrNull {
-            it.factionId == commander.factionId && it.systemId == foundry?.systemId && it.embarkedFleetId == null
+            !it.garrison && it.factionId == commander.factionId && it.systemId == foundry?.systemId && it.embarkedFleetId == null
         }
         if (foundry != null && homeGarrison != null) {
             val pendingTraining = world.trainingOrders.count { it.facilityId == foundry.id }

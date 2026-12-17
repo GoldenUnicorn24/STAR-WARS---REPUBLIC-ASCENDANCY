@@ -11,6 +11,9 @@ enum class Tone { WARM, BRISK, CALM }
  * A sentence never contains a fact that was not passed to it.
  */
 object Voices {
+    /** Keys that are only ever said between people who call each other by their first name. */
+    val familiarOnly: Set<String> get() = TalkLines.familiar
+
     fun tone(p: Person): Tone = when {
         p.personality.empathy >= 60 -> Tone.WARM
         p.personality.assertiveness >= 60 || p.skills[Skill.DISCIPLINE] >= 62 && p.personality.empathy < 45 -> Tone.BRISK

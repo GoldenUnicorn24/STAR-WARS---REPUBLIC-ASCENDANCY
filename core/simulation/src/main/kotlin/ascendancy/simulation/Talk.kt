@@ -42,7 +42,7 @@ internal object Talk {
         Theme("alive", "lebst|leben * noch" to 10, "lebenszeichen" to 9),
         Theme("warend", "krieg * vorbei|ende|endet|dauert|aufhoert|lange" to 13, "wann * frieden|ende" to 10),
         Theme("hope", "hoff|hoffe|hoffentlich|daumen" to 7, "wird|wuerde * schoen|toll" to 7),
-        Theme("sleep", "kann|konnte|koennen * nicht! * schlafen" to 13, "schlaefst|schlafen|getraeumt|traeumst * du|sie|gut|schlecht" to 9),
+        Theme("sleep", "schlaefst|schlafen|getraeumt|traeumst * du|sie|gut|schlecht" to 9),
         Theme("believe", "glaubst|glauben * an mich" to 13, "traust|trauen * mir * zu" to 12),
         Theme("likeme", "was * magst|gefaellt|liebst * mir!" to 12, "warum * magst|liebst * mich" to 12),
         Theme("loveme", "liebst|liebt * mich" to 12, "hast * mich * lieb!" to 12),
@@ -84,7 +84,7 @@ internal object Talk {
     )
 
     /** The subject with the heaviest matching pattern, and how heavy it is. */
-    fun find(core: List<String>, full: List<String>): Pair<String, Int>? = themes.filter { it.id !in short || full.size <= 5 }.mapNotNull { t -> t.rules.filter { it.matches(core) || it.matches(full) }.maxOfOrNull { it.weight }?.let { t.id to it } }.maxByOrNull { it.second }
+    fun find(core: List<String>, full: List<String>): Pair<String, Int>? = themes.filter { it.id !in short || full.size <= 4 }.mapNotNull { t -> t.rules.filter { it.matches(core) || it.matches(full) }.maxOfOrNull { it.weight }?.let { t.id to it } }.maxByOrNull { it.second }
     /** "Genau." agrees, "was war da genau?" does not. */
     private val short = setOf("right", "maybe")
     val ids get() = themes.map { it.id }
@@ -195,7 +195,7 @@ internal object Talk {
                 w.battleReports.lastOrNull { (it.attackerFleetIds + it.defenderFleetIds).any { f -> f in own } }?.let { plain("avoid", "place" to w.system(it.systemId).name) } ?: plain("avoid.none")
             }
             "ready", "against" -> if (!staff && command == null) plain("notmine") else if (place == null) say("order.where", emptyArray()) else attack(w, p, fleet, place, id == "against", ::plain)
-            "travel" -> if (place == null && chat.context.theme == "mycareer") mine(w, say, ::plain) else if (fleet == null || place == null) say("when.none", emptyArray()) else if (fleet.systemId == place && fleet.voyage == null) plain("travel.here", "place" to w.system(place).name)
+            "travel" -> if (place == null && chat.context.theme == "mycareer") mine(w, say, ::plain, soon = true) else if (fleet == null || place == null) say("when.none", emptyArray()) else if (fleet.systemId == place && fleet.voyage == null) plain("travel.here", "place" to w.system(place).name)
                 else Rules.flight(w, w.playerId, fleet.id, place, allowHostileDestination = true).let { q -> (q as? Quote.Available)?.value?.let { plain("travel", "place" to w.system(place).name, "fleet" to fleet.name, "when" to span(it.hours), "stock" to "${it.fuel}") }
                     ?: say("order.refused", arrayOf("reason" to ChatDesk.reason((q as Quote.Blocked).reason))) }
             "abort" -> {
@@ -246,17 +246,20 @@ internal object Talk {
             else plain(if (odds != null && odds.maxWinPct < 50) "ready.no" else if (troops.isEmpty()) "ready.orbit" else "ready.yes", arrayOf(name, "note" to space, "when" to span(view.hours)))
     }
 
-    private fun mine(w: WorldState, say: (String, Array<out Pair<String, String>>) -> ChatDesk.Answer, plain: (String, Array<out Pair<String, String>>) -> ChatDesk.Answer): ChatDesk.Answer {
+    private fun mine(w: WorldState, say: (String, Array<out Pair<String, String>>) -> ChatDesk.Answer, plain: (String, Array<out Pair<String, String>>) -> ChatDesk.Answer, soon: Boolean = false): ChatDesk.Answer {
         val (membership, rank) = w.membershipsByPerson[w.playerId].orEmpty().mapNotNull { m -> w.ranksById[m.rankId]?.let { m to it } }.maxByOrNull { it.second.level } ?: return plain("mycareer.none", emptyArray())
         val next = w.ranks.firstOrNull { it.track == rank.track && it.level == rank.level + 1 } ?: return plain("mycareer.top", arrayOf("rank" to rank.name))
         val days = (next.serviceHours - (w.hour - membership.joinedHour) + 23) / 24
         val missing = listOfNotNull(days.takeIf { it > 0 }?.let { "noch $it Tage Dienstzeit" }, (next.experience - w.player.condition.experience).takeIf { it > 0 }?.let { "$it Erfahrung" })
+        if (soon && days > 0) return plain("mycareer.when", arrayOf("when" to if (days == 1L) "einem Tag" else "$days Tagen"))
         return plain(if (missing.isEmpty()) "mycareer.ready" else "mycareer", arrayOf("rank" to next.name, "note" to missing.joinToString(" und ")))
     }
 
     private fun balance(w: WorldState): String {
         val own = w.player.factionId
         val lost = w.systems.count { it.ownerId == own && it.controllerId != own }; val taken = w.systems.count { it.ownerId != own && it.controllerId == own }
-        return when { lost == 0 && taken == 0 -> "Die Linien stehen, wo sie standen"; taken > lost -> "Wir haben $taken Systeme gewonnen und $lost verloren"; else -> "Wir haben $lost Systeme verloren und $taken gewonnen" }
+        fun count(n: Int) = if (n == 1) "ein System" else "$n Systeme"
+        return when { lost == 0 && taken == 0 -> "Die Linien stehen, wo sie standen"; lost == 0 -> "Wir haben ${count(taken)} dazugewonnen"; taken == 0 -> "Wir haben ${count(lost)} verloren"
+            taken > lost -> "Wir haben ${count(taken)} gewonnen und ${count(lost)} verloren"; else -> "Wir haben ${count(lost)} verloren und ${count(taken)} gewonnen" }
     }
 }

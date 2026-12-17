@@ -39,13 +39,13 @@ class ChatTest {
 
     @Test fun everySentenceIsCompleteInBothForms() {
         val person = start().player
-        val facts = listOf("name", "place", "duty", "ship", "hull", "stock", "ready", "command", "ships", "fleets", "task", "fleet", "front", "news", "advice", "battle", "outcome", "date", "rank", "next", "what", "when", "order", "reason", "note", "plan", "who", "with", "where").associateWith { "Wert" }
+        val facts = listOf("name", "place", "duty", "ship", "hull", "stock", "ready", "command", "ships", "fleets", "task", "fleet", "front", "news", "advice", "battle", "outcome", "date", "rank", "next", "what", "when", "order", "reason", "note", "plan", "who", "with", "where", "other", "reason").associateWith { "Wert" }
         for (key in Voices.keys) for (p in listOf(person, person.copy(personality = CharacterPersonality(empathy = 80)), person.copy(personality = CharacterPersonality(assertiveness = 80)))) for (familiar in listOf(true, false)) for (seed in 0L..5L) {
             val text = Voices.say(key, p, familiar, seed, facts)
             assertTrue("$key: $text", text.isNotBlank() && text.none { it in "{}|%" } && text.first().let { !it.isLetter() || it.isUpperCase() } && "  " !in text)
             if (!familiar && key !in setOf("greeting.partner", "affection.partner", "affection.friend", "own.away.partner", "own.invite", "own.goal",
                 // Only ever said between friends and partners, see ChatDesk.
-                "relation.partner", "comfort.friend", "propose.already", "return.partner", "own.back.partner")) assertTrue("$key: $text", Regex("\\b([Dd]u|[Dd]ich|[Dd]ir|[Dd]eine?[nrms]?)\\b").find(text) == null)
+                "relation.partner", "comfort.friend", "propose.already", "return.partner", "own.back.partner") + Voices.familiarOnly) assertTrue("$key: $text", Regex("\\b([Dd]u|[Dd]ich|[Dd]ir|[Dd]eine?[nrms]?)\\b").find(text) == null)
         }
     }
 

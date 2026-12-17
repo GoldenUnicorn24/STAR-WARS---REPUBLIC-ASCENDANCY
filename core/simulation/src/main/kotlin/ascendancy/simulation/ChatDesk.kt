@@ -80,7 +80,7 @@ object ChatDesk {
     }
 
     private fun speak(w: WorldState, chat: EntityId, person: Person, key: String, facts: Map<String, String> = emptyMap()): String =
-        Voices.say(key, person, familiar(w, person.id), w.seed xor person.id.value.hashCode() * 31L xor w.nextId * 7_919L xor key.hashCode().toLong(), facts + ("name" to address(w, person.id)),
+        Voices.say(key, person, familiar(w, person.id), w.seed xor person.id.value.hashCode() * 31L xor w.nextId * 7_919L xor key.hashCode().toLong(), facts.mapValues { (k, v) -> if (k == "duty") v.replace(" · ", ", ") else v } + ("name" to address(w, person.id)),
             recent = chat(w, chat)?.messages.orEmpty().filter { it.author == person.id }.takeLast(24).map { it.text })
 
     // ---- the player writes -----------------------------------------------------------------------------------------
@@ -103,7 +103,7 @@ object ChatDesk {
                 w.store(now.copy(pending = (now.pending + PendingReply(author.id, due, reading.intent.name, subject, message)).takeLast(6)))
             }
         }
-        if (voices.size == 1 && !reading.intent.official && reading.intent !in DATES && delay(w, voices[0]) == 0L) w = echo(w, chat, voices[0].id, message)
+        if (voices.size == 1 && !reading.intent.official && reading.intent !in DATES + ACK_LIKE && delay(w, voices[0]) == 0L) w = echo(w, chat, voices[0].id, message)
         return OrderResult.Applied(w)
     }
 
@@ -175,6 +175,7 @@ object ChatDesk {
             // Says which message is answered when it is no longer the one right above.
             answers = message.takeIf { id -> chat.messages.find { it.id == id }?.let { q -> w.hour - q.hour >= 2 } == true || chat.messages.any { it.id > id } }) { it.copy(topic = lead, subject = last.system?.value ?: it.subject, context = context) }
     }
+    private val ACK_LIKE = setOf(Intent.ACK, Intent.YES, Intent.NO, Intent.THANKS, Intent.UNKNOWN, Intent.FAREWELL)
     private val DATES = setOf(Intent.MEET, Intent.AVAILABLE, Intent.POSTPONE)
 
     /** A second person in the circle takes up what the first one has said. How they do it follows from how these two stand to each other. */
@@ -225,7 +226,7 @@ object ChatDesk {
             Intent.CANCEL -> cancel(w, p, ::say)
             Intent.PLANS -> say("plans", "plan" to plans(w, p))
             Intent.AVAILABLE -> available(w, p, ::say)
-            Intent.RELATION -> relation(w, p, ::say)
+            Intent.RELATION -> if (r.theme == "angry") Talk.answer(w, chat, p, r, ::say) else relation(w, p, ::say)
             Intent.PROPOSE -> propose(w, p, ::say)
             Intent.ABOUT -> say("about", "place" to w.system(p.origin).name, "duty" to p.duty, "note" to (GalacticCalendar.age(p, w.hour)).let { "$it Jahre" })
             Intent.HOBBY -> say("hobby", "what" to hobby(p))
@@ -646,7 +647,7 @@ object ChatDesk {
         val date = w.rendezvous.find { it.personId == p.id }
         val op = undertaking(w, p, Reading(Intent.OPERATION, system = chat.context.system))?.takeIf { it.open }
         return when {
-            topic == Intent.TALK && chat.context.theme == "mycareer" -> Talk.answer(w, chat, p, Reading(Intent.TALK, theme = "mycareer"), say)
+            topic == Intent.TALK && chat.context.theme == "mycareer" -> Talk.answer(w, chat, p, Reading(Intent.TALK, theme = "travel"), say)
             topic == Intent.TALK && chat.context.theme in setOf("ready", "against", "travel") -> Talk.answer(w, chat, p, Reading(Intent.TALK, theme = "travel"), say)
             topic in setOf(Intent.MEET, Intent.POSTPONE, Intent.PLANS) && date != null -> say("meet.already", arrayOf("when" to moment(w, date.hour)))
             topic in setOf(Intent.OPERATION, Intent.FRONT) && op != null && OperationDesk.next(w, op).until != null -> say("when", arrayOf("when" to moment(w, OperationDesk.next(w, op).until!!)))
@@ -796,6 +797,7 @@ object ChatDesk {
     /** Friendly words count once a day, hurtful ones every day again. Talking alone makes nobody a friend or a partner. */
     private fun weigh(w: WorldState, chat: Chat, p: Person, intent: Intent): WorldState {
         val bond = bond(w, p.id) ?: return w
+        val lastWeight = (w.chats.find { it.id == chat.id } ?: chat).lastWeight
         val day = w.hour / 24
         val change = when (intent) {
             Intent.INSULT -> -4
@@ -803,7 +805,7 @@ object ChatDesk {
             Intent.THANKS, Intent.COMPLIMENT, Intent.WELLBEING, Intent.CONGRATULATE, Intent.AFFECTION -> if (intent == Intent.AFFECTION && !friend(w, p.id)) 0 else 1
             else -> 0
         }
-        if (change == 0 || change > 0 && chat.lastWeight == day && intent != Intent.APOLOGY) return w
+        if (change == 0 || change > 0 && lastWeight == day && intent != Intent.APOLOGY) return w
         val warm = change > 0 && intent == Intent.AFFECTION && partner(w, p.id)
         val stored = (w.chats.find { it.id == chat.id } ?: chat).copy(lastWeight = day)
         return w.store(stored).copy(

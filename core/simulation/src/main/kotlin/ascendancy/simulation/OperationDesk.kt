@@ -79,6 +79,7 @@ object OperationDesk {
         for (t in troops) {
             if (!w.canCommandGround(actor, t)) return Rejection.AUTHORITY
             if (t.totalElements <= 0) return Rejection.INVALID
+            if (t.garrison) return Rejection.GARRISON
             if (w.activeGroundOpFor(t.id) != null) return Rejection.IN_BATTLE
             if (w.operationOf(t.id) != null || w.commands.any { it.campaign?.formation == t.id }) return Rejection.COMMITTED
             if (cutOff != null) { if (t.systemId != cutOff || t.embarkedFleetId != null) return Rejection.NOT_PRESENT }

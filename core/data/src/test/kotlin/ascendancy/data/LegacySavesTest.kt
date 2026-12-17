@@ -111,4 +111,39 @@ class LegacySavesTest {
         assertEquals(1, after.battleReports.count { it.battleId == session.battleId })
         after.days(20)
     }
+
+    // ---- expanded 0.3.6, save format 13 ---------------------------------------------------------------------------
+
+    @Test fun aCampaignOfTheExpandedVersionGoesOn() {
+        val w = load("v0361-campaign", 13); val mira = Encounters.companion
+        // Not one soldier is given away: garrisons are raised later, by training and from the budget of each command.
+        assertTrue(w.groundFormations.none { it.garrison })
+        val chat = w.chats.single { it.id == Chats.direct(mira) }
+        assertTrue(chat.messages.size >= 8 && !chat.pinned && chat.messages.none { it.replyTo != null })
+        val day = w.days(1)
+        assertTrue("paper first", day.groundFormations.any { it.garrison } && day.groundFormations.filter { it.garrison }.all { it.totalElements == 0 })
+        assertTrue("the transition is announced", day.chronicle.recent.any { "Garnison" in it.summary })
+        val later = w.days(90)
+        val manned = later.groundFormations.filter { it.garrison && it.totalElements > 0 }
+        assertTrue("${manned.size}", manned.size >= 6)
+        println("MESSWERT | MIGRATION 0.3.6 erweitert | Tag ${w.hour / 24} → ${later.hour / 24} | Garnisonen ${manned.size} mit ${manned.sumOf { it.totalElements }} Trupps | Konto ${w.account.balance.credits} → ${later.account.balance.credits}")
+    }
+
+    @Test fun aBattleOfTheExpandedVersionIsFinished() {
+        val w = load("v0361-battle", 13); val session = checkNotNull(w.tactical)
+        assertTrue(session.salvos.isNotEmpty())
+        var s = TacticalEngine.delegate(session); while (!s.finished) s = TacticalEngine.advance(s, 50)
+        val after = (Simulation.dispatch(w.copy(tactical = s), TacticalOrder.Conclude(EntityId("cmd.end"), w.playerId, session.battleId)) as OrderResult.Applied).world
+        assertEquals(1, after.battleReports.count { it.battleId == session.battleId })
+        after.days(10)
+    }
+
+    @Test fun aGroundBattleOfTheExpandedVersionIsFinished() {
+        val w = load("v0361-ground", 13); val session = checkNotNull(w.ground)
+        assertFalse(session.finished)
+        val end = GroundBattle.advance(GroundBattle.delegate(session), GroundSession.MAX_TICKS + 1)
+        val after = (Simulation.dispatch(w.copy(ground = end), GroundOrder.Conclude(EntityId("cmd.end"), w.playerId, session.operationId)) as OrderResult.Applied).world
+        assertEquals(1, after.groundReports.count { it.operationId == session.operationId })
+        after.days(10)
+    }
 }
