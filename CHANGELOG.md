@@ -1,5 +1,32 @@
 # Changelog — STAR WARS: REPUBLIC ASCENDANCY
 
+## [0.3.6] — Integrated Warfare & Living Galaxy (`versionCode = 16`, Save-Format `13`)
+
+### Neu
+- Bodengefechte auf eigenen Karten mit Deckung, Sicht, Moral, Wellen und fünf Zielen ([Bodenkrieg](docs/V0.3.6_GROUND_WARFARE.md)).
+- Kombinierte Operationen mit Phasen, Stab, Rückfrage und gemeinsamem Bericht ([Operationen](docs/V0.3.6_COMBINED_OPERATIONS.md)).
+- Vermisste und Gefangene mit Vertretung, Austausch, Vermittlung, Rettung und Rückkehr ([Personen](docs/V0.3.6_LIVING_CHARACTERS.md)).
+- Vollmachten für acht Aufgaben mit Grenzen und Kostenprognose.
+- Gespräche mit mehreren Fragen, Bezug auf Vorheriges und Rückfragen. Verabredungen lassen sich verschieben, Freunde reisen an.
+- Gemeinsame Erinnerungen und Stimmung in der Personalakte.
+- Wiederaufbau nach Bodenkämpfen.
+- Zehn Kartenfilter, Zeitsprung bis zur Verabredung und zum Ende einer Operation.
+- Automatische Vereinfachung der Effekte, wenn ein Gefecht ruckelt.
+
+### Geändert
+- Meldungen stehen über der Knopfleiste und schließen sich mit einem Tipp.
+- Das Spiel schweigt bei Anrufen und wird unter Ansagen leiser.
+- Häufigkeit der Nachrichten und Ruhezeit sind einstellbar.
+- Die APK trägt Baunummer und Commit im Namen.
+
+### Behoben
+- Der seltene verlorene Tipp auf „Zur Startakte“.
+- Kampagnen mit mehr als 64 Raumgefechten ließen sich nicht mehr speichern.
+- Beschriftungen brachen auf schmalen Bildschirmen in einzelne Buchstaben um.
+
+### Offen
+- Kein Gerätetest, Ton nicht angehört, wechselnde Debug-Signatur, fünfzehn fehlende Grafiken ([Stand](docs/V0.3.6_EXPANDED_IMPLEMENTATION_STATUS.md)).
+
 ## [0.3.6] — Living Galaxy & Combat Overhaul (`versionCode = 15`, Save-Format `12`)
 
 ### Neu
