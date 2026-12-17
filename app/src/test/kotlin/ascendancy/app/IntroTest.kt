@@ -72,7 +72,7 @@ class IntroTest {
         compose.onNodeWithTag("recommended_JEDI_GENERAL").performScrollTo().performClick()
         wait("origins_name_input")
         compose.onNodeWithTag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")
-        compose.onNodeWithTag("origins_begin").performClick(); wait("origins_launch_campaign")
+        compose.onward("origins_begin", "origins_launch_campaign")
         compose.onNodeWithTag("origins_launch_campaign").performClick(); wait("campaign_list"); ready()
         assertFalse(exists("intro"))
         val model = vm

@@ -152,7 +152,7 @@ class PremiumUiQaTest {
         tag("v1.COMMANDER").performScrollTo().performClick()
         waitFor("Identität")
         tag("origins_name_input").performScrollTo().performTextInput("Ari Sol")
-        tag("origins_begin").performClick()
+        compose.onward("origins_begin", "origins_launch_campaign")
         waitFor("Geprägte Fähigkeiten")
         capture("02c-neues-spiel-zusammenfassung")
         tag("origins_launch_campaign").performClick()
@@ -539,7 +539,7 @@ class PremiumUiQaTest {
         waitFor("Identität")
         tag("origins_name_input").performScrollTo().performTextInput(name)
         portrait()
-        tag("origins_begin").performClick()
+        compose.onward("origins_begin", "origins_launch_campaign")
         waitFor("Geprägte Fähigkeiten")
         tag("origins_launch_campaign").performClick()
     }

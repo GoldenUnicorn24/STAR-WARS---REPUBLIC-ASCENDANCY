@@ -146,7 +146,7 @@ class DraftInputTest {
         assertField(NAME, "Ari Sol")
         val portrait = model.originDraft!!.portrait
         assertNotNull(portrait)
-        tag("origins_begin").performClick()
+        compose.onward("origins_begin", "origins_launch_campaign")
         tag("origins_launch_campaign").performClick()
         compose.waitUntil(20_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); model.world.value != null && !model.busy }
         fun check() {
@@ -209,7 +209,7 @@ class DraftInputTest {
         tag("origins_pause_draft").performClick(); settle()
         click("Entwurf wechseln"); settle()
         click("Entwurf fortsetzen")
-        tag("origins_begin").performClick()
+        compose.onward("origins_begin", "origins_launch_campaign")
         val model = vm
         tag("origins_launch_campaign").performClick()
         compose.waitUntil(20_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); model.world.value != null && !model.busy }

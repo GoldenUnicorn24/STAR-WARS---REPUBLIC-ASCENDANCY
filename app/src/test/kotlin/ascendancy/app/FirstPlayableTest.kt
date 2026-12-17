@@ -70,7 +70,7 @@ class FirstPlayableTest {
         press("new_campaign"); press("recommended_$path")
         wait(hasTestTag("origins_name_input"), "name")
         compose.onNodeWithTag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")
-        press("origins_begin")
+        compose.onward("origins_begin", "origins_launch_campaign")
         wait(hasText("Aufbau · 80.000 Credits"), "funding in the dossier")
         press("origins_launch_campaign")
         val model = vm
@@ -230,7 +230,7 @@ class FirstPlayableTest {
         press("new_campaign"); press("templates"); press("v1.CITIZEN")
         wait(hasTestTag("origins_name_input"), "name")
         compose.onNodeWithTag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")
-        press("origins_begin"); press("origins_launch_campaign")
+        compose.onward("origins_begin", "origins_launch_campaign"); press("origins_launch_campaign")
         val model = vm
         settle { model.world.value != null }
         for (tag in listOf("today_account", "yard_facility.kuat", "duty_choices")) assertTrue(tag, compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty())

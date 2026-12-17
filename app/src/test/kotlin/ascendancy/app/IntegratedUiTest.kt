@@ -92,7 +92,7 @@ class IntegratedUiTest {
         capture("01-umfeld")
         page("IDENTITY")
         capture("00-identitaet")
-        tag("origins_begin").performClick()
+        compose.onward("origins_begin", "origins_launch_campaign")
         capture("02-startakte")
         tag("origins_launch_campaign").performClick()
         settle { model.world.value != null }
@@ -118,7 +118,7 @@ class IntegratedUiTest {
     fun jediGeneralFightsARealBattleFromTheCampaign() {
         open("templates", "v1.JEDI_GENERAL")
         text("Name", "Ari Sol")
-        tag("origins_begin").performClick()
+        compose.onward("origins_begin", "origins_launch_campaign")
         capture("10-general-startakte")
         tag("origins_launch_campaign").performClick()
         val model = vm
@@ -311,7 +311,7 @@ class IntegratedUiTest {
         open("templates", "v1.$path")
         text("Name", "Ari Sol")
         capture("30-${path.lowercase()}-identitaet")
-        tag("origins_begin").performClick()
+        compose.onward("origins_begin", "origins_launch_campaign")
         tag("origins_launch_campaign").performClick()
         val model = vm
         settle { model.world.value != null }
