@@ -39,6 +39,8 @@ data class ChatMessage(
     val proposal: ChatProposal? = null,
     /** The event, report or order this message refers to. Never a made-up one. */
     val causeId: EntityId? = null,
+    /** The message this one answers, when others came in between or when it took some time. */
+    val replyTo: Long? = null,
 )
 
 /** An answer on its way. The person writes it when they are able to, not at once. */
@@ -66,6 +68,8 @@ data class Chat(
     val topic: String? = null,
     val subject: String? = null,
     val context: ChatContext = ChatContext(),
+    /** Stays at the top of the list. */
+    val pinned: Boolean = false,
     /** Older messages that are no longer kept. */
     val dropped: Int = 0,
 ) {
@@ -81,6 +85,10 @@ data class ChatContext(
     val asked: String? = null, val options: List<EntityId> = emptyList(),
     /** How often somebody has asked to hear more about the same subject. */
     val depth: Int = 0, val hour: Long = 0,
+    /** How many messages in a row have not been understood. */
+    val misses: Int = 0,
+    /** The small subject that is being talked about. */
+    val theme: String? = null,
 )
 
 /** A private appointment both have agreed to. */

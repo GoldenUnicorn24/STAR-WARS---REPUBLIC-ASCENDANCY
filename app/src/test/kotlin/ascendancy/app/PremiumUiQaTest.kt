@@ -266,6 +266,8 @@ class PremiumUiQaTest {
         nav("PROFILE")
         waitFor("Dein Amt")
         capture("10-profil")
+        // At the lower edge a notice can cover the row for a few seconds.
+        compose.mainClock.advanceTimeBy(5_000)
         tag("campaign_list").performScrollToNode(hasTestTag("profile_file"))
         tag("profile_file").performScrollTo().assertIsDisplayed().performClick()
         waitFor("Personalakte")

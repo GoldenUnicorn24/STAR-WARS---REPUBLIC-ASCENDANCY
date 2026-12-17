@@ -60,30 +60,27 @@ internal object GalaxyDisc {
  * and where two sides meet there is a border. Computed from the controllers of this moment, so it moves with the war.
  */
 internal object Influence {
-    const val W = 110; const val H = 146
+    const val W = 220; const val H = 292
     fun image(world: WorldState): ImageBitmap {
-        val worlds = world.systems.map { Triple(it.mapX.toFloat(), it.mapY.toFloat(), it) }
-        val sides = IntArray(W * H) { -1 }; val near = FloatArray(W * H)
-        val order = world.factions.map { it.id }
-        for (cy in 0 until H) for (cx in 0 until W) {
-            val x = (cx + 0.5f) / W * 1000f; val y = (cy + 0.5f) / H * 1000f
-            var best = Float.MAX_VALUE; var who = -1
-            for ((sx, sy, system) in worlds) {
-                val reach = 1f + system.strategicValue * 0.004f
-                val d = hypot(x - sx, y - sy) / reach
-                if (d < best) { best = d; who = order.indexOf(system.controllerId) }
-            }
-            sides[cy * W + cx] = who; near[cy * W + cx] = best
-        }
+        val n = world.systems.size
+        val xs = FloatArray(n) { world.systems[it].mapX.toFloat() }; val ys = FloatArray(n) { world.systems[it].mapY.toFloat() }
+        val reach = FloatArray(n) { 1f / (1f + world.systems[it].strategicValue * 0.004f) }
+        val order = world.factions.map { it.id }; val side = IntArray(n) { order.indexOf(world.systems[it].controllerId) }
+        val tint = IntArray(order.size) { i -> world.factions[i].allegiance.let { if (it == Allegiance.NEUTRAL) 0 else allegianceColor(it).toArgb() and 0xFFFFFF } }
         val pixels = IntArray(W * H)
         for (cy in 0 until H) for (cx in 0 until W) {
-            val i = cy * W + cx; val who = sides[i]
-            if (who < 0 || near[i] > REACH) continue
-            val side = world.factions[who]
-            if (side.allegiance == Allegiance.NEUTRAL) continue
-            val border = listOf(i - 1 to (cx > 0), i + 1 to (cx < W - 1), i - W to (cy > 0), i + W to (cy < H - 1)).any { (n, inside) -> inside && (sides[n] != who || near[n] > REACH) }
-            val strength = if (border) 0.4f else 0.15f * (1f - (near[i] / REACH).pow(2) * 0.6f)
-            pixels[i] = (allegianceColor(side.allegiance).toArgb() and 0xFFFFFF) or ((strength * 255).toInt() shl 24)
+            val x = (cx + 0.5f) / W * 1000f; val y = (cy + 0.5f) / H * 1000f
+            var best = Float.MAX_VALUE; var who = -1; var other = Float.MAX_VALUE
+            for (i in 0 until n) {
+                val d = hypot(x - xs[i], y - ys[i]) * reach[i]
+                if (d < best) { if (side[i] != who) other = best; best = d; who = side[i] } else if (side[i] != who && d < other) other = d
+            }
+            if (who < 0 || tint[who] == 0 || best > REACH) continue
+            // How far it is to the edge: to the next side, or to empty space. The line is soft on both sides, so that it stays smooth at every zoom.
+            val gap = minOf((other - best) / 2f, REACH - best)
+            val line = exp(-((gap - 3.5f) / 2.6f).pow(2)) * 0.42f
+            val fill = 0.14f * (gap / 5f).coerceAtMost(1f) * (1f - (best / REACH).pow(2) * 0.5f)
+            pixels[cy * W + cx] = tint[who] or (((line + fill).coerceIn(0f, 1f) * 255).toInt() shl 24)
         }
         return Bitmap.createBitmap(pixels, W, H, Bitmap.Config.ARGB_8888).asImageBitmap()
     }

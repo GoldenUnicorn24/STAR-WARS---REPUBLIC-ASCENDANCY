@@ -13,13 +13,15 @@ enum class Intent(val official: Boolean = false) {
     /** They only mean something together with what was said before. */
     WHY, WHEN, MORE, ACK, CLARIFY,
     SUPPLY(true), REPAIR(true), CREW(true), MISSION(true), REINFORCE(true),
+    /** One of the many small subjects of [Talk], named in [Reading.theme]. */
+    TALK,
 }
 
 /** The meaning of one message together with everything in the world it names. */
 data class Reading(val intent: Intent, val system: EntityId? = null, val fleet: EntityId? = null, val ship: EntityId? = null, val person: EntityId? = null, val mission: MissionKind? = null,
     val moment: Moment = Moment(), val what: String? = null,
     /** For [Intent.CLARIFY]: who or what may be meant, and what was asked about it. */
-    val options: List<EntityId> = emptyList(), val about: Intent? = null)
+    val options: List<EntityId> = emptyList(), val about: Intent? = null, val theme: String? = null)
 
 /**
  * Reads German sentences with fixed rules: word stems with weights, and the names of systems, fleets, ships and people of this campaign.
@@ -36,7 +38,7 @@ object Intents {
         Intent.THANKS to listOf(" danke" to 4, " vielen dank" to 5, " dankbar" to 4, " verdanke" to 4),
         Intent.APOLOGY to listOf(" tut mir leid" to 6, " entschuldig" to 6, " verzeih" to 6, " sorry" to 5, " das war falsch von mir" to 6, " nicht so gemeint" to 6),
         Intent.COMPLIMENT to listOf(" gute arbeit" to 6, " gut gemacht" to 6, " stolz auf" to 6, " grossartig" to 4, " hervorragend" to 4, " beeindruck" to 5, " verlass mich auf" to 5, " kann mich auf" to 4, " du bist toll" to 6, " klasse" to 3, " starke leistung" to 6),
-        Intent.AFFECTION to listOf(" vermisse" to 7, " ich liebe" to 7, " hab dich lieb" to 7, " habe dich lieb" to 7, " denke an dich" to 7, " du fehlst" to 7, " freue mich auf dich" to 7),
+        Intent.AFFECTION to listOf(" vermiss" to 7, " ich liebe" to 7, " hab dich lieb" to 7, " habe dich lieb" to 7, " denke an dich" to 7, " du fehlst" to 7, " freue mich auf dich" to 7),
         Intent.INSULT to listOf(" idiot" to 8, " dumm" to 6, " versager" to 8, " feigling" to 8, " halt den mund" to 8, " halt die klappe" to 8, " unfaehig" to 7, " nutzlos" to 7, " hasse dich" to 8, " enttaeuschst mich" to 6, " verschwinde" to 7),
         Intent.WORRY to listOf(" mache mir sorgen" to 6, " ich habe angst" to 6, " ich bin muede" to 6, " ich bin erschoepft" to 6, " mir geht es nicht gut" to 8, " mir gehts nicht gut" to 8, " ueberfordert" to 5, " ich zweifle" to 6, " schlecht geschlafen" to 5, " schwerer tag" to 5, " harter tag" to 5),
         Intent.CONGRATULATE to listOf(" glueckwunsch" to 6, " gratulier" to 6, " herzlichen glueck" to 7),
@@ -56,7 +58,7 @@ object Intents {
         Intent.SUPPLY to listOf(" versorg" to 6, " nachversorg" to 7, " vorraete auffuell" to 8, " munitionier" to 7, " betank" to 7, " auftank" to 7, " nachschub" to 5),
         Intent.REPAIR to listOf(" reparier" to 7, " reparatur" to 6, " instand" to 6, " in die werft" to 7, " ins dock" to 7),
         Intent.CREW to listOf(" besatzung ergaenz" to 9, " besatzung auffuell" to 9, " mannschaft ergaenz" to 9, " mannschaft auffuell" to 9, " ersatz fuer die besatzung" to 9),
-        Intent.MISSION to listOf(" verlege" to 7, " verlegt" to 6, " flieg" to 6, " fliegt" to 6, " nimm kurs" to 8, " nehmen sie kurs" to 8, " kurs auf" to 7, " greif" to 6, " angriff auf" to 7, " verteidig" to 6, " sicher den orbit" to 8, " sichere " to 6, " sichert " to 6, " patrouill" to 7, " blockier" to 7, " rueckzug" to 7, " zieh dich zurueck" to 8, " ziehen sie sich zurueck" to 8),
+        Intent.MISSION to listOf(" verlege" to 7, " verlegung nach" to 8, " bereiten sie den angriff" to 9, " bereite den angriff" to 9, " verlegt" to 6, " flieg" to 6, " fliegt" to 6, " nimm kurs" to 8, " nehmen sie kurs" to 8, " kurs auf" to 7, " greif" to 6, " angriff auf" to 7, " verteidig" to 6, " sicher den orbit" to 8, " sichere " to 6, " sichert " to 6, " patrouill" to 7, " blockier" to 7, " rueckzug" to 7, " zieh dich zurueck" to 8, " ziehen sie sich zurueck" to 8),
         Intent.REINFORCE to listOf(" verstaerkung" to 8, " unterstuetz" to 6, " entsatz" to 8, " schick schiffe" to 8, " schicken sie schiffe" to 8, " hilf uns" to 6, " helfen sie uns" to 6),
     )
 
@@ -76,8 +78,10 @@ object Intents {
         val core = Lexicon.core(text).trim().split(' ')
         val full = Lexicon.tokens(text)
         val deep = Lexicon.rules.mapValues { (_, list) -> list.filter { it.matches(core) || it.matches(full) }.maxOfOrNull { it.weight } ?: 0 }
+        val talk = Talk.find(core, full)
         val total = (scores.keys + deep.keys).associateWith { maxOf(scores[it] ?: 0, deep[it] ?: 0) }
         var best = total.filterValues { it > 0 }.maxWithOrNull(compareBy<Map.Entry<Intent, Int>>({ it.value }, { -it.key.ordinal }))?.key ?: Intent.UNKNOWN
+        if (talk != null && talk.second >= (total[best] ?: 0)) return Reading(Intent.TALK, system, fleet, ship, person, theme = talk.first)
         // A bare yes or no only counts when it stands alone. Longer sentences mean something else.
         if (best in setOf(Intent.YES, Intent.NO) && words.trim().split(' ').size > 5) best = Intent.UNKNOWN
         val asks = " soll" in words || " sollte" in words || " wuerde" in words

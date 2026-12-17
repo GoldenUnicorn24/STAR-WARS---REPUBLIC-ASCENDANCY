@@ -17,9 +17,9 @@ object Voices {
         else -> Tone.CALM
     }
 
-    private class Lines(val warm: List<String> = emptyList(), val brisk: List<String> = emptyList(), val calm: List<String> = emptyList(), val all: List<String> = emptyList())
+    internal class Lines(val warm: List<String> = emptyList(), val brisk: List<String> = emptyList(), val calm: List<String> = emptyList(), val all: List<String> = emptyList(), val ordered: Boolean = false)
 
-    private val bank: Map<String, Lines> = mapOf(
+    private val bank: Map<String, Lines> = TalkLines.bank + mapOf(
         "greeting" to Lines(listOf("%name%! Schön, von {dir|Ihnen} zu hören.", "Hallo %name%. Gerade habe ich an {dich|Sie} gedacht."), listOf("%name%. Was liegt an?", "Ich höre, %name%."), listOf("Hallo %name%.", "Guten Tag, %name%. Worum geht es?")),
         "greeting.partner" to Lines(all = listOf("Da bist du ja. Ich habe auf deine Nachricht gewartet.", "Hallo du. Schön, dass du dich meldest.", "%name%. Deine Nachricht ist das Beste an diesem Tag.")),
         "farewell" to Lines(listOf("Pass auf {dich|sich} auf, %name%.", "Bis bald. Und {schlaf|schlafen Sie} zwischendurch auch mal."), listOf("Verstanden. Ende.", "Bis dann."), listOf("Bis bald, %name%.", "Auf bald. {Melde dich|Melden Sie sich}, wenn etwas ist.")),
@@ -62,7 +62,7 @@ object Voices {
         "help.staff" to Lines(all = listOf("{Du kannst|Sie können} nach Status, Front oder einem Rat fragen. Befehle bereite ich vor: versorgen, reparieren, Besatzung ergänzen oder einen Verband verlegen. Ausgeführt wird nur, was {du bestätigst|Sie bestätigen}.")),
         "help.leader" to Lines(all = listOf("{Frag|Fragen Sie} nach der Lage, nach meinem Kommando oder nach Verstärkung für ein bestimmtes System. Über meine Schiffe entscheide ich selbst.")),
         "unknown" to Lines(listOf("Das habe ich nicht verstanden. {Magst du|Mögen Sie} es anders sagen?", "Ich bin nicht sicher, was {du meinst|Sie meinen}. Geht es um mich, um die Lage oder um ein Treffen?"), listOf("Nicht verstanden. Bitte klarer.", "Unklar. Ich unternehme nichts, bis ich weiß, was gemeint ist."), listOf("Das kann ich nicht einordnen. Es passiert deshalb auch nichts.", "Ich verstehe nicht ganz. {Frag|Fragen Sie} gern nach Lage, Status oder einem Rat.")),
-        "unknown.about" to Lines(all = listOf("Was möchtest {du|Sie} über %what% wissen? Wo, wer oder wie es steht?", "%what%? Dazu kann ich etwas sagen, aber ich habe die Frage nicht verstanden.")),
+        "unknown.about" to Lines(all = listOf("Was {möchtest du|möchten Sie} über %what% wissen? Wo, wer oder wie es steht?", "%what%? Dazu kann ich etwas sagen, aber ich habe die Frage nicht verstanden.")),
         "unknown.again" to Lines(all = listOf("Wir reden aneinander vorbei. {Frag|Fragen Sie} mich nach meinem Tag, nach einem Treffen, nach jemandem, den wir kennen, oder nach der Lage.", "Ich komme nicht mit. Versuchen wir es mit einem Thema: Dienst, Freizeit, ein Einsatz oder eine Person?")),
         "clarify" to Lines(all = listOf("Wen {meinst du|meinen Sie}: %what%?", "Da gibt es mehrere. %what%?")),
         "about.whom" to Lines(all = listOf("Um wen geht es? Ein Name würde helfen.", "Von wem {redest du|reden Sie} gerade?")),
@@ -114,7 +114,7 @@ object Voices {
         "when" to Lines(all = listOf("%when%, wenn nichts dazwischenkommt.", "Ich rechne mit %when%.")),
         "when.none" to Lines(all = listOf("Einen Termin dafür habe ich nicht.", "Das steht noch nicht fest.")),
         "more.none" to Lines(all = listOf("Mehr weiß ich dazu nicht.", "Das war alles, was ich habe.")),
-        "ack" to Lines(all = listOf("So ist es.", "Eben.", "Ja. Und bei {dir|Ihnen}?")),
+        "ack" to Lines(all = listOf("So ist es.", "Schön.", "Dann ist ja gut.", "Genau so.", "Freut mich, dass wir uns einig sind.")),
         "memory.note" to Lines(all = listOf("Am %date%: %note%. Das weiß ich noch genau.", "%note%. Das war am %date%, und ich erinnere mich gern daran.")),
         "meet.none" to Lines(all = listOf("Wir haben im Moment gar nichts verabredet.", "Welches Treffen? In meinem Kalender steht nichts.")),
         "meet.cancel" to Lines(all = listOf("Schade, aber danke, dass {du|Sie} früh Bescheid {gibst|geben}. %when% ist gestrichen.", "In Ordnung. Dann ein andermal.")),
@@ -187,7 +187,7 @@ object Voices {
         fun used(raw: String): Int { val shape = Regex(fill(FACT.replace(raw, MARK)).split(MARK).joinToString(".*") { Regex.escape(it) }, RegexOption.IGNORE_CASE); return recent.indexOfLast(shape::matches) }
         val last = own.map(::used)
         val choice = own.filterIndexed { i, _ -> last[i] == last.min() }
-        return fill(choice[Random(seed).nextInt(choice.size)])
+        return fill(if (lines.ordered) choice.first() else choice[Random(seed).nextInt(choice.size)])
     }
 
     private val FACT = Regex("%[a-z]+%")

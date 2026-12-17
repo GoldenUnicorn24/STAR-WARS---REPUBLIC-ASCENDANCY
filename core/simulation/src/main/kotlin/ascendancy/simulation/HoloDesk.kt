@@ -97,6 +97,6 @@ object HoloDesk {
     /** Between these hours nobody writes without being asked. The same hour twice means no quiet time. */
     fun quiet(w: WorldState, from: Int, to: Int) = w.copy(holonet = w.holonet.copy(quietFrom = from.mod(24), quietTo = to.mod(24)))
     fun seen(w: WorldState, chat: EntityId) = w.copy(chats = w.chats.map { if (it.id == chat) it.copy(seen = it.last?.id ?: it.seen) else it })
-    fun chat(w: WorldState, chat: EntityId, muted: Boolean? = null, archived: Boolean? = null) = w.copy(chats = w.chats.map { if (it.id == chat) it.copy(muted = muted ?: it.muted, archived = archived ?: it.archived) else it })
+    fun chat(w: WorldState, chat: EntityId, muted: Boolean? = null, archived: Boolean? = null, pinned: Boolean? = null) = w.copy(chats = w.chats.map { if (it.id == chat) it.copy(muted = muted ?: it.muted, archived = archived ?: it.archived, pinned = pinned ?: it.pinned) else it })
     fun unreadChats(w: WorldState) = w.chats.filter { !it.muted && !it.archived }.sumOf { it.unread }
 }

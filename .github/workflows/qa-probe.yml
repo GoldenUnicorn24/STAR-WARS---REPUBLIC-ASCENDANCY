@@ -1,0 +1,36 @@
+name: Probe single UI tests
+# For looking into one failing UI test: runs only the tests named in tools/qa/PROBE, takes the pictures and keeps them with the test report as an artifact. Commits nothing.
+on:
+  push:
+    branches: ["claude/v0.4.0-premium-galaxy"]
+    paths: ["tools/qa/PROBE"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "21.0.5+11.0.LTS"
+          cache: gradle
+      - run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+      - continue-on-error: true
+        run: |
+          set -f
+          TESTS=$(grep -v '^#' tools/qa/PROBE | sed 's/^/--tests /' | tr '\n' ' ')
+          ./gradlew --no-daemon -DcaptureQa=true :app:testDebugUnitTest $TESTS
+      - run: |
+          mkdir -p probe && git ls-files -o docs/qa | xargs -r -I{} cp {} probe/
+          cp -r app/build/test-results/testDebugUnitTest probe/results || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: probe
+          path: probe
+          retention-days: 5
