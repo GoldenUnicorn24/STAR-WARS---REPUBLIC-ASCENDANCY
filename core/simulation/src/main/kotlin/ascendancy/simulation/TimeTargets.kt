@@ -29,7 +29,10 @@ object TimeTargets {
         val offer = w.service.takeIf { it.active == null && it.available > w.hour }?.let { Target(Kind.DUTY, "Bis zum nächsten Dienstangebot", "Dienststelle", it.available) }
         val landing = w.groundOperations.filter { op -> op.attackerFormationIds.any { id -> w.formationsById[id]?.let { w.canCommandGround(w.playerId, it) && w.autonomous(it.organizationId) == null } == true } }
             .map { Target(Kind.EVENT, "Bis zur nächsten Bodenphase", w.system(it.systemId).name, it.nextPhaseHour) }.filter { it.hour > w.hour }.minByOrNull { it.hour }
-        val known = listOfNotNull(arrival, completion, duty, offer, landing).sortedBy { it.hour }
+        val date = w.rendezvous.filter { it.hour > w.hour }.minByOrNull { it.hour }?.let { Target(Kind.EVENT, "Bis zur Verabredung", "${w.peopleById[it.personId]?.name ?: "Treffen"} · ${w.system(it.systemId).name}", it.hour) }
+        val held = w.jointOperations.filter { it.open && it.commanderId == w.playerId && it.goalHour != null && it.phase != OperationPhase.RETURN }
+            .map { Target(Kind.EVENT, "Bis zum Abschluss der Operation", it.name, it.goalHour!! + JointOperation.HOLD) }.filter { it.hour > w.hour }.minByOrNull { it.hour }
+        val known = listOfNotNull(arrival, completion, duty, offer, landing, date, held).sortedBy { it.hour }
         if (known.isEmpty()) return listOf(Target(Kind.DAY, "Einen Tag weiter", if (w.responsibilities(w.playerId).any { it.military }) "Bis zur nächsten Zuteilung" else "Bis morgen", Finance.nextAllocation(w)))
         return known.filter { it.hour - w.hour <= FARTHEST }
     }

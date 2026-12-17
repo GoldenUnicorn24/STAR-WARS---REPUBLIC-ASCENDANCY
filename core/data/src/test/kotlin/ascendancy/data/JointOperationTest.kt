@@ -125,4 +125,37 @@ class JointOperationTest {
         for (op in closed.filter { it.kind == OperationKind.CONQUEST && it.report!!.outcome == OperationOutcome.SUCCESS }) assertTrue(op.name, op.landings.isNotEmpty())
         assertTrue(closed.all { it.report!!.reward == Resources(0, 0, 0) })
     }
+
+    /** Damaged transports, a lost mandate, orders sent twice: nothing is doubled, nothing is free, and somebody can always go on. */
+    @Test fun whatGoesWrongStaysFair() {
+        // A fleet that cannot jump does not carry anybody, and says why.
+        val (base, fleet) = start()
+        val broken = base.copy(ships = base.ships.map { if (it.fleetId == fleet) it.copy(systems = it.systems.copy(hyperdrive = 0)) else it })
+        var w = planned(false, base = broken to fleet)
+        w = GroundWorlds.apply(w, OperationOrder.Proceed(id(), w.playerId, own(w).id))
+        val stuck = OperationDesk.next(w, own(w))
+        assertEquals(OperationDesk.StepKind.DEPART, stuck.kind); assertNotNull("$stuck", stuck.obstacle)
+        val fuel = w.account.balance.fuel
+        assertTrue(Simulation.dispatch(w, OperationOrder.Proceed(id(), w.playerId, own(w).id)) is OrderResult.Refused)
+        assertEquals(fuel, w.account.balance.fuel)
+        // More troops than places: refused before anything is paid.
+        val crowd = base.copy(groundFormations = base.groundFormations.map { if (it.id == exp) it.copy(units = mapOf(EntityId("unit.clone-p1") to 40)) else it })
+        assertEquals(OrderResult.Refused(Rejection.TRANSPORT_REQUIRED), Simulation.dispatch(crowd, OperationOrder.Plan(id(), crowd.playerId, OperationKind.CONQUEST, umbara, setOf(fleet), setOf(exp), false)))
+        // The same order twice moves the fleet once.
+        var ok = planned(false)
+        val go = OperationOrder.Proceed(id(), ok.playerId, own(ok).id)
+        ok = GroundWorlds.apply(ok, go)
+        assertEquals(OrderResult.AlreadyApplied, Simulation.dispatch(ok, go))
+        ok = GroundWorlds.apply(ok, OperationOrder.Proceed(id(), ok.playerId, own(ok).id))
+        assertEquals(1, ok.missions.count { it.fleetId == own(ok).fleets.single() && it.status == MissionStatus.ACTIVE })
+        // The commander loses the office on the way. The force does not vanish, and they cannot order it any more.
+        val post = ok.responsibilities(ok.playerId).first { it.fleets.isNotEmpty() }.post.id
+        val office = ok.appointmentsByPerson.getValue(ok.playerId).first { it.positionId == post }.id
+        val out = GroundWorlds.apply(ok, SocietyOrder.EndAppointment(id(), ok.playerId, office))
+        val later = Simulation.advance(out, 240, false).world
+        SaveCodec.validate(later)
+        assertTrue(later.ships.any { it.fleetId == own(ok).fleets.single() } || later.battleReports.any { own(ok).fleets.single() in it.attackerFleetIds })
+        own(later).takeIf { it.open }?.let { if (!later.canCommand(later.playerId, later.fleet(it.fleets.single()))) assertEquals(OrderResult.Refused(Rejection.AUTHORITY), Simulation.dispatch(later, OperationOrder.Proceed(id(), later.playerId, it.id))) }
+        assertTrue(later.ledger.count { it.sourceId == own(ok).id && it.reason == LedgerReason.MISSION_GRANT } <= 1)
+    }
 }
