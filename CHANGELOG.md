@@ -1,5 +1,31 @@
 # Changelog — STAR WARS: REPUBLIC ASCENDANCY
 
+## [0.4.0] — Premium Galaxy (`versionCode = 17`, Save-Format `14`)
+
+### Neu
+- RepublicOS 7: eine Schrift, eine Form, Bilder des Ortes und Akzent nach Rolle in allen Kernansichten ([Designsystem](docs/V0.4.0_REPUBLICOS_7_DESIGN_SYSTEM.md)).
+- Garnisonen mit Soll, Gründen und eigener Aufstellung in der Systemakte ([Galaxis](docs/V0.4.0_HOLONET_AND_LIVING_GALAXY.md)).
+- Lage an der Front: bedrohte Welten und Routen, mögliche Hilfe, Wiederaufbau. Neue Aufträge für Entsatz, Hilfsgüter, Geleit und Unruhen.
+- „Deine Geschichte“: persönliche Chronik aus echten Ereignissen.
+- HoloNet versteht 69 Alltagsthemen, Nachrichten haben einen Aufmacher mit Bild.
+- Raumgefecht mit gerechnetem Himmel, Planeten, Briefing, sichtbarem Start und Landung, Marken in der Fernansicht ([Gefechte](docs/V0.4.0_COMBAT_AND_AUDIO.md)).
+- Bodengefecht mit gemalten Landschaften, Figuren und Fahrzeugen statt Punkten.
+- Atmosphäre als vierter Tonregler, zwei neue Klänge.
+
+### Geändert
+- Die Schiffsakte zeigt Panzerung, Schilde, Waffen, Antrieb, Munition, Treibstoff, Vorräte und Besatzung einzeln.
+- Vertretungen bringen beschädigte Schiffe selbst in die Werft.
+- Trupps auf engem Raum rücken im Bild auseinander.
+- Auf schmalen Bildschirmen bleiben Datum und Konto in der Kopfzeile vollständig.
+- Der Ton verstummt, wenn der Kopfhörer abgezogen wird.
+
+### Behoben
+- Auswahl der Vorlagen konnte auf kleinen Bildschirmen endlos rollen.
+- Falsche Artikel bei Kommandos in den Nachrichten.
+
+### Offen
+- Kein Gerätetest, Ton und Gespräche von keinem Menschen abgenommen, 24 fehlende Bilder, kein orbitales Feuer ([Stand](docs/V0.4.0_IMPLEMENTATION_STATUS.md)).
+
 ## [0.3.6] — Integrated Warfare & Living Galaxy (`versionCode = 16`, Save-Format `13`)
 
 ### Neu

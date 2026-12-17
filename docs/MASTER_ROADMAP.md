@@ -2,7 +2,7 @@
 
 Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termine. V1.0 ist ein Ausgangspunkt, kein Ende.
 
-## Im Spiel (0.3.6, erweitert)
+## Im Spiel (0.4.0)
 
 - Ein Start mit eigener Geschichte (7 Kapitel, 20 Entscheidungen) oder 13 Vorlagen, darunter Jedi-General, Klonsoldat und Bürger
 - Gemeinsames Rechtesystem mit mehreren Ämtern und begrenztem Budgetrahmen
@@ -25,13 +25,19 @@ Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termin
 - Gefangennahme, Vertretung, Austausch, Rettung und Rückkehr, auch für die eigene Figur
 - Gemeinsame Erinnerungen, Verabredungen mit Reisezeit, Gespräche mit Zusammenhang nach festen Regeln
 - Kartenfilter nach Fragen, automatische Vereinfachung bei Rucklern
-- 71 Systeme, 145 Himmelskörper, 194 von 203 Grafiken
+- Durchgehendes Design RepublicOS 7 in allen Kernansichten
+- Garnisonen nach Bedeutung und Lage, Lage an der Front, Aufträge aus der echten Lage
+- Persönliche Chronik
+- Gespräche über 69 Alltagsthemen, Nachrichtenportal mit Bildern
+- Raumgefecht mit Himmel, Planeten und Briefing, Bodengefecht mit Landschaften und Figuren
+- Atmosphäre als eigener Tonregler
+- 71 Systeme, 145 Himmelskörper, 194 von 203 Pflichtgrafiken
 
 ## Geplant
 
 | Version | Schwerpunkt |
 | --- | --- |
-| 0.4.0 | Abnahme der integrierten Alpha auf echten Geräten. Der Umfang ist gebaut, die Punkte unten fehlen |
+| 0.4.0 | gebaut, Abnahme auf echten Geräten und 24 Bilder fehlen |
 | 0.5 | persönliche Kämpfe, Jedi- und dunkle Laufbahn |
 | 0.6 | Kriegswirtschaft. Unternehmen und Märkte nur getrennt und optional |
 | 0.7 | Politik und Diplomatie |
@@ -39,20 +45,19 @@ Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termin
 | 0.9 | Beta, 2.5D-Politur |
 | 1.0 | vollständiges integriertes Indie-Spiel |
 
-### Was bis 0.4.0 fehlt
+### Was zur Abnahme von 0.4.0 fehlt
 
 | Punkt | Wer |
 | --- | --- |
 | Bildrate, Wärme, Speicher, Samsung-Tastatur und TalkBack am Galaxy S26 Ultra | Test am Gerät |
 | Update über eine vorhandene Installation mit fester Signatur | Secret `ASCENDANCY_DEBUG_KEYSTORE`, danach Test am Gerät |
-| Sechs Draufsichten kleiner Maschinen, neun Planetenmotive | [Bildaufträge](V0.3.6_EXPANDED_ASSET_AUDIT.md) |
+| Sechs Draufsichten kleiner Maschinen, neun von Bodeneinheiten, neun Welten | [Bildaufträge](../ASCENDANCY_V0.4_Missing_Assets.txt) |
 | Balance, Klang und Gespräche | Rückmeldung von Spielern |
 
 ### Danach vorgesehen
 
-- Draufsichten für neun Bodeneinheiten
-- Mehr Garnisonen, damit weniger Welten kampflos fallen
 - Orbitale Unterstützung als begrenzte Spielregel
-- Mehr Satzvarianten in den Gesprächen
+- Verteidigungsstationen und planetare Schilde, wenn sie sich sauber in die Regeln fügen
+- 2.5D nur als gesonderter Auftrag
 
 3D bleibt eine Möglichkeit nach 1.0. Vor einer öffentlichen Verbreitung sind die Star-Wars-Rechte gesondert zu klären.

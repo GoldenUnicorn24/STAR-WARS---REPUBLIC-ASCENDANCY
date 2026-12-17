@@ -1,30 +1,30 @@
-# Republic Ascendancy · 0.3.6 Integrated Warfare & Living Galaxy
+# Republic Ascendancy · 0.4.0 Premium Galaxy
 
-**Spielbare Alpha in Entwicklung** · versionCode 16 · Save-Format 13 · vollständig offline
+**Spielbare Alpha in Entwicklung, noch nicht abgenommen** · versionCode 17 · Save-Format 14 · vollständig offline
 
 **Zum Ausprobieren:** [Erste Schritte, bekannte Probleme und Rückmeldung](docs/ANLEITUNG_FRIENDS_PLAYTEST.md)
 
-Du spielst eine Person in der Galaxis von 22 VSY. Empfohlen ist der Einstieg als Jedi-General oder Flottenkapitän: Schiffe bauen, Truppen ausbilden, Aufträge annehmen, zum Einsatz fliegen, das Gefecht im Hochformat selbst führen, reparieren und weiterziehen. Daneben gibt es eine eigene Geschichte mit sieben Kapiteln und weitere vorbereitete Biografien bis zum Bürger ohne Befehlsgewalt.
+Du spielst eine Person in der Galaxis von 22 VSY. Empfohlen ist der Einstieg als Jedi-General oder Flottenkapitän: Schiffe bauen, Truppen ausbilden, Aufträge annehmen, Raum- und Bodengefechte im Hochformat selbst führen, reparieren und weiterziehen. Daneben gibt es eine eigene Geschichte mit sieben Kapiteln und weitere vorbereitete Biografien bis zum Bürger ohne Befehlsgewalt. Der Krieg geht auch ohne dich weiter.
 
-Seit 0.3.6 geht der Krieg auch ohne dich weiter. Andere Kommandos bauen, blockieren und erobern, Versorgung läuft von selbst, und mit Partnerin, Stab und Kommandeuren kannst du schreiben.
+Neu in 0.4.0 sind ein durchgehendes Design, Gefechte mit gerechneten Himmeln und Landschaften, begründete Garnisonen, eine Lage an der Front, eine persönliche Chronik und Gespräche, die Alltagssätze verstehen.
 
-Neu sind Bodengefechte auf eigenen Karten, Operationen vom Anmarsch bis zum Bericht, Gefangenschaft als Spielregel, Vollmachten und Gespräche mit Zusammenhang.
-
-| Bodengefecht | Operation | Unterhaltung |
+| Heute | Raumgefecht | Bodengefecht |
 | --- | --- | --- |
-| ![Boden](docs/qa/v0.3.6-expanded/05-bodengefecht-kontakt.webp) | ![Operation](docs/qa/v0.3.6-expanded/27-operation-abschluss.webp) | ![Gespräch](docs/qa/v0.3.6-expanded/22-holonet-zwei-fragen.webp) |
+| ![Heute](docs/qa/v0.4.0/nachher-03-heute.webp) | ![Raum](docs/qa/v0.4.0/nachher-40-raumgefecht.webp) | ![Boden](docs/qa/v0.4.0/11-boden-nah-siedlung.webp) |
 
-| Heute | Chat mit vorbereitetem Befehl | Salve im Gefecht |
+| Galaxis | Schiffsakte | HoloNet |
 | --- | --- | --- |
-| ![Heute](docs/qa/v0.3.6/93-heute-holonet.webp) | ![Chat](docs/qa/v0.3.6/91-chat-befehl.webp) | ![Salve](docs/qa/v0.3.6/21-salve-2.webp) |
+| ![Galaxis](docs/qa/v0.4.0/nachher-10-galaxis.webp) | ![Schiff](docs/qa/v0.4.0/nachher-22-schiff.webp) | ![Nachrichten](docs/qa/v0.4.0/nachher-33-nachrichten.webp) |
 
-**Erweiterte 0.3.6:** [Stand](docs/V0.3.6_EXPANDED_IMPLEMENTATION_STATUS.md) · [Testbericht](docs/V0.3.6_EXPANDED_TEST_REPORT.md) · [Bodenkrieg](docs/V0.3.6_GROUND_WARFARE.md) · [Operationen](docs/V0.3.6_COMBINED_OPERATIONS.md) · [Personen](docs/V0.3.6_LIVING_CHARACTERS.md) · [Grafikprüfung](docs/V0.3.6_EXPANDED_ASSET_AUDIT.md) · [Fahrplan](docs/MASTER_ROADMAP.md)
+**0.4.0:** [Stand](docs/V0.4.0_IMPLEMENTATION_STATUS.md) · [Testbericht](docs/V0.4.0_TEST_REPORT.md) · [RepublicOS 7](docs/V0.4.0_REPUBLICOS_7_DESIGN_SYSTEM.md) · [HoloNet und Galaxis](docs/V0.4.0_HOLONET_AND_LIVING_GALAXY.md) · [Gefechte und Ton](docs/V0.4.0_COMBAT_AND_AUDIO.md) · [Grafikprüfung](docs/V0.4.0_ASSET_AUDIT.md) · [fehlende Bilder](ASCENDANCY_V0.4_Missing_Assets.txt) · [Fahrplan](docs/MASTER_ROADMAP.md)
+
+**Erweiterte 0.3.6:** [Stand](docs/V0.3.6_EXPANDED_IMPLEMENTATION_STATUS.md) · [Testbericht](docs/V0.3.6_EXPANDED_TEST_REPORT.md) · [Bodenkrieg](docs/V0.3.6_GROUND_WARFARE.md) · [Operationen](docs/V0.3.6_COMBINED_OPERATIONS.md) · [Personen](docs/V0.3.6_LIVING_CHARACTERS.md) · [Grafikprüfung](docs/V0.3.6_EXPANDED_ASSET_AUDIT.md)
 
 **Erster Stand 0.3.6:** [Stand](docs/V0.3.6_IMPLEMENTATION_STATUS.md) · [Testbericht](docs/V0.3.6_TEST_REPORT.md) · [Versorgung](docs/V0.3.6_LOGISTICS.md) · [HoloNet](docs/V0.3.6_HOLONET.md) · [Lebendige Galaxis](docs/V0.3.6_LIVING_GALAXY.md) · [Gefechtsdarstellung](docs/V0.3.6_COMBAT_VFX.md)
 
-**Grundlagen:** [Wirtschaft](docs/V0.3.5.1_ECONOMY.md) · [Hardpoints](docs/TACTICAL_HARDPOINTS.md) · [Waffenkatalog](docs/V0.3.5_WEAPON_CATALOG.md) · [Designsystem](docs/REPUBLICOS_6_DESIGN_SYSTEM.md) · [Gefechtsarchitektur](docs/V0.3.5_BATTLE_ARCHITECTURE.md) · [Grafikprüfung](docs/V0.3.5_ASSET_AUDIT.md) · [Ämter und Kommando](docs/V0.3.4_AUTHORITY_AND_COMMAND.md) · [Begegnungen](docs/V0.3.4_RELATIONSHIPS_AND_ENCOUNTERS.md) · [Fahrplan](docs/MASTER_ROADMAP.md)
+**Grundlagen:** [Wirtschaft](docs/V0.3.5.1_ECONOMY.md) · [Hardpoints](docs/TACTICAL_HARDPOINTS.md) · [Waffenkatalog](docs/V0.3.5_WEAPON_CATALOG.md) · [Designsystem](docs/REPUBLICOS_6_DESIGN_SYSTEM.md) · [Gefechtsarchitektur](docs/V0.3.5_BATTLE_ARCHITECTURE.md) · [Grafikprüfung](docs/V0.3.5_ASSET_AUDIT.md) · [Ämter und Kommando](docs/V0.3.4_AUTHORITY_AND_COMMAND.md) · [Begegnungen](docs/V0.3.4_RELATIONSHIPS_AND_ENCOUNTERS.md)
 
-Das Debug-Artefakt heißt `republic-ascendancy-v0.3.6-b16-<Commit>-debug`. Vor jedem Wechsel der App-Datei den Spielstand extern sichern: Passt die Signatur nicht, lässt sich die neue APK nicht über die alte installieren. Eine ältere App liest Format 13 nicht.
+Das Debug-Artefakt heißt `republic-ascendancy-v0.4.0-b17-<Commit>-debug`. Vor jedem Wechsel der App-Datei den Spielstand extern sichern: Passt die Signatur nicht, lässt sich die neue APK nicht über die alte installieren. Eine ältere App liest Format 14 nicht.
 
 ## Bisheriger Stand 0.3.2
 
