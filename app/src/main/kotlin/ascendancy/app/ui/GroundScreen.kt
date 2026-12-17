@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ascendancy.app.CampaignViewModel
 import ascendancy.app.battle.BattleQuality
+import ascendancy.app.battle.QualityGuard
 import ascendancy.app.battle.GroundTimeline
 import ascendancy.designsystem.*
 import ascendancy.model.*
@@ -78,11 +79,12 @@ internal fun GroundScreen(world: WorldState, session: GroundSession, model: Camp
     var header by remember { mutableIntStateOf(0) }
     var console by remember { mutableIntStateOf(0) }
     val keys = with(density) { if (over) 0f else 58.dp.toPx() }
+    val guard = remember(session.operationId, model.battleQuality) { QualityGuard() }
     Box(Modifier.fillMaxSize().background(Republic.Oled).testTag("ground_screen")) {
         GroundField(
-            session, timeline, view, chosen, model.battleSpeed, if (model.animationsEnabled) model.battleQuality else BattleQuality.LOW,
+            session, timeline, view, chosen, model.battleSpeed, if (model.animationsEnabled) guard.level(model.battleQuality) else BattleQuality.LOW,
             header.toFloat(), console + keys, Modifier.fillMaxSize(), republic = world.factions.first { it.id == world.player.factionId }.allegiance != Allegiance.SEPARATIST, shown = { shown = it },
-            layers = GroundLayers(ranges || aim == GroundAim.ATTACK && chosen.size == 1, terrain, meter), onHold = ::toggle, sound = model.audio::battle,
+            layers = GroundLayers(ranges || aim == GroundAim.ATTACK && chosen.size == 1, terrain, meter), onHold = ::toggle, sound = model.audio::battle, guard = guard.takeIf { model.autoQuality && model.animationsEnabled },
         ) { x, y, squad ->
             when {
                 aim == GroundAim.MOVE -> order(SquadOrder.MOVE, x, y)
@@ -143,6 +145,7 @@ internal fun GroundScreen(world: WorldState, session: GroundSession, model: Camp
                                 Eyebrow("EFFEKTE", Republic.Subtle)
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     BattleQuality.entries.forEach { level -> PremiumFilterChip(level.label, model.battleQuality == level, { model.chooseQuality(level) }, Modifier.testTag("ground_quality_${level.name}")) } }
+                                Caption(if (guard.steps == 0) model.battleQuality.note else "Für dieses Gefecht auf „${guard.level(model.battleQuality).label}“ vereinfacht, weil das Bild stockte.")
                                 PremiumSwitchRow("Messwerte", "Bilder je Sekunde, Bildzeiten und Speicher, während das Gefecht läuft.", meter, { meter = it; if (!it) view.stopMeter() }, Modifier.testTag("ground_layer_meter"))
                             }
                             GroundDrawer.NONE -> Unit

@@ -127,10 +127,14 @@ class CommandCenterTest {
         compose.waitForIdle()
         compose.onNodeWithTag("hardpoint_inspector").assertExists()
         capture("44-bewaffnung")
-        compose.onNodeWithTag("armament_compare").performScrollTo().performClick()
+        // A notice from before may still stand at the bottom of the page. It is closed like everywhere, with one tap on it.
+        compose.onNodeWithTag("armament_compare").performScrollTo()
+        val covered = compose.onAllNodesWithTag("notice").fetchSemanticsNodes().map { it.boundsInRoot }
+        if (covered.isNotEmpty()) { compose.onNodeWithTag("notice").performClick(); compose.waitForIdle() }
+        compose.onNodeWithTag("armament_compare").performClick()
         runCatching { wait(hasTestTag("compare_hull.providence")) }.onFailure { error ->
             fun at(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().map { "${it.boundsInRoot} ${it.config.getOrNull(SemanticsProperties.Text)} ${it.config.getOrNull(SemanticsProperties.StateDescription)}" }
-            throw AssertionError("Vergleich geht nicht auf: ${at("armament_compare")}, Meldung ${at("notice")}", error)
+            throw AssertionError("Vergleich geht nicht auf: ${at("armament_compare")}, Meldung vorher $covered, jetzt ${at("notice")}", error)
         }
         compose.onNodeWithTag("compare_hull.providence").performScrollTo().performClick()
         compose.onAllNodesWithTag("compare_row").onLast().performScrollTo()

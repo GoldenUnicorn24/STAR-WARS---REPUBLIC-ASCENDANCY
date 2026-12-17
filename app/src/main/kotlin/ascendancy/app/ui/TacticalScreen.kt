@@ -133,6 +133,7 @@ internal fun TacticalScreen(
     // The round keys float above the console. Ships must not begin under them.
     val keys = with(density) { if (over) 0f else 58.dp.toPx() }
 
+    val guard = remember(session.battleId, model.battleQuality) { ascendancy.app.battle.QualityGuard() }
     Box(Modifier.fillMaxSize().background(Republic.Oled).testTag("tactical_screen")) {
         Backdrop(session.systemId)
         Battlefield(
@@ -142,7 +143,8 @@ internal fun TacticalScreen(
             view = view,
             selected = chosen,
             speed = model.battleSpeed,
-            quality = if (model.animationsEnabled) model.battleQuality else ascendancy.app.battle.BattleQuality.LOW,
+            quality = if (model.animationsEnabled) guard.level(model.battleQuality) else ascendancy.app.battle.BattleQuality.LOW,
+            guard = guard.takeIf { model.autoQuality && model.animationsEnabled },
             sound = model.audio::battle,
             top = header.toFloat(),
             bottom = console + keys,
@@ -246,7 +248,7 @@ internal fun TacticalScreen(
                                 Eyebrow("EFFEKTE", Republic.Subtle)
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     ascendancy.app.battle.BattleQuality.entries.forEach { level -> PremiumFilterChip(level.label, model.battleQuality == level, { model.chooseQuality(level) }, Modifier.testTag("quality_${level.name}")) } }
-                                Caption(model.battleQuality.note)
+                                Caption(if (guard.steps == 0) model.battleQuality.note else "Für dieses Gefecht auf „${guard.level(model.battleQuality).label}“ vereinfacht, weil das Bild stockte.")
                                 PremiumSwitchRow("Messwerte", "Bilder je Sekunde, Bildzeiten und Speicher, während das Gefecht läuft.", meter, { meter = it; if (!it) view.stopMeter() }, Modifier.testTag("layer_meter"))
                             }
                             Drawer.NONE -> Unit

@@ -177,6 +177,7 @@ internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {
             ascendancy.app.battle.BattleQuality.entries.forEach { level -> PremiumFilterChip(level.label, model.battleQuality == level, { model.chooseQuality(level) }, Modifier.testTag("settings_quality_${level.name}")) }
         }
         Caption(model.battleQuality.note)
+        PremiumSwitchRow("Bei Rucklern vereinfachen", "Nimmt Effekte aus einem Gefecht, das dein Gerät nicht flüssig zeichnet. Regeln und Tempo bleiben gleich.", model.autoQuality, model::toggleAutoQuality, Modifier.testTag("settings_auto_quality"))
 
         Text("Hilfe", style = Os.title, color = Os.text)
         OsRow("Einführung erneut ansehen", "Fünf kurze Seiten. Deine Spielstände bleiben unberührt.", Modifier.testTag("intro_replay"),

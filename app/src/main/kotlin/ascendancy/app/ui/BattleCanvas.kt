@@ -108,6 +108,8 @@ internal fun Battlefield(
     onHardpointTap: (TacticalUnit, Hardpoint) -> Unit = { _, _ -> },
     /** Receives every sound of the battle with its side of the picture and how close it is. */
     sound: (Cue, Float, Float) -> Unit = { _, _, _ -> },
+    /** Lowers the level when the pictures come too slowly. Without it the chosen level stays. */
+    guard: QualityGuard? = null,
     onTap: (Int, Int, TacticalUnit?) -> Unit,
 ) {
     val tap by rememberUpdatedState(onTap)
@@ -121,6 +123,8 @@ internal fun Battlefield(
     val bars by rememberUpdatedState(top to bottom)
     val measure by rememberUpdatedState(layers.meter)
     val hear by rememberUpdatedState(sound)
+    val pace by rememberUpdatedState(guard)
+    val level by rememberUpdatedState(quality)
     // Read only while drawing. A moving bolt redraws the canvas and recomposes nothing.
     val frame = remember(session.battleId) { mutableLongStateOf(0L) }
     val running = speed > 0 || session.finished
@@ -135,6 +139,7 @@ internal fun Battlefield(
         while (true) {
             val now = withFrameNanos { it }
             if (measure) view.frame(now - last, state, timeline.flights.size)
+            pace?.let { it.frame(now - last, level.ordinal + it.steps) }
             timeline.advance(((now - last) / 1e9f).coerceAtMost(0.1f) * TacticalSession.TICKS_PER_SECOND * speed.coerceAtLeast(1))
             last = now
             if (timeline.cues.isNotEmpty()) {

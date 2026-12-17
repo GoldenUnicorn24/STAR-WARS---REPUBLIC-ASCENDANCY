@@ -62,7 +62,7 @@ private val Dust = Color(0xFF8E8577)
 internal fun GroundField(
     session: GroundSession, timeline: GroundTimeline, view: GroundView, selected: Set<String>, speed: Int, quality: BattleQuality,
     top: Float, bottom: Float, modifier: Modifier, republic: Boolean, shown: (GroundSession) -> Unit, layers: GroundLayers,
-    onHold: (GroundSquad) -> Unit, sound: (Cue, Float, Float) -> Unit, onTap: (Int, Int, GroundSquad?) -> Unit,
+    onHold: (GroundSquad) -> Unit, sound: (Cue, Float, Float) -> Unit, guard: QualityGuard? = null, onTap: (Int, Int, GroundSquad?) -> Unit,
 ) {
     val tap by rememberUpdatedState(onTap)
     val hold by rememberUpdatedState(onHold)
@@ -71,6 +71,8 @@ internal fun GroundField(
     val bars by rememberUpdatedState(top to bottom)
     val measure by rememberUpdatedState(layers.meter)
     val hear by rememberUpdatedState(sound)
+    val pace by rememberUpdatedState(guard)
+    val level by rememberUpdatedState(quality)
     val flip = !session.playerAttacks
     // Read only while drawing. A shot on its way redraws the canvas and recomposes nothing.
     val frame = remember(session.operationId) { mutableLongStateOf(0L) }
@@ -86,6 +88,7 @@ internal fun GroundField(
         while (true) {
             val now = withFrameNanos { it }
             if (measure) view.frame(now - last, state.squads.count { it.active }, timeline.shots.size)
+            pace?.let { it.frame(now - last, level.ordinal + it.steps) }
             timeline.advance(((now - last) / 1e9f).coerceAtMost(0.1f) * GroundSession.TICKS_PER_SECOND * speed.coerceAtLeast(1))
             last = now
             if (timeline.cues.isNotEmpty()) {

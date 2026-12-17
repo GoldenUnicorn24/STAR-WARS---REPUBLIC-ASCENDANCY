@@ -34,6 +34,7 @@ import ascendancy.simulation.GroundCommand
 import ascendancy.simulation.GroundEngine
 import ascendancy.simulation.GroundOrder
 import ascendancy.simulation.TacticalCommand
+import ascendancy.simulation.MapLens
 import ascendancy.simulation.WarDesk
 import ascendancy.simulation.TacticalOrder
 import ascendancy.simulation.FlightPlan
@@ -69,6 +70,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     var effectVolume by mutableIntStateOf(audio.effects); private set
     var uiVolume by mutableIntStateOf(audio.ui); private set
     var battleQuality by mutableStateOf(ascendancy.app.battle.BattleQuality.HIGH); private set
+    /** Takes light out of a battle that this phone cannot draw smoothly. */
+    var autoQuality by mutableStateOf(true); private set
     var animationsEnabled by mutableStateOf(true)
         private set
     var favorites by mutableStateOf(emptySet<String>())
@@ -77,6 +80,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         private set
     var readDispatches by mutableStateOf(emptySet<String>())
         private set
+    var galaxyLens by mutableStateOf(MapLens.ALL); private set
     var galaxyFilter by mutableStateOf("Alle")
         private set
     var reportFilter by mutableStateOf("Alle")
@@ -542,6 +546,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         if (store) { preference("musicVolume", music.toString()); preference("effectVolume", effects.toString()); preference("uiVolume", ui.toString()) }
     }
 
+    fun toggleAutoQuality(value: Boolean) { autoQuality = value; preference("autoQuality", value.toString()) }
+
     fun chooseQuality(value: ascendancy.app.battle.BattleQuality) {
         battleQuality = value
         preference("battleQuality", value.name)
@@ -551,6 +557,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         animationsEnabled = value
         preference("animationsEnabled", value.toString())
     }
+
+    fun lookFor(value: MapLens) { galaxyLens = value; preference("galaxyLens", value.name) }
 
     fun filterGalaxy(value: String) {
         galaxyFilter = value
@@ -643,6 +651,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                 suspend fun volume(name: String, usual: Int) = repository.preference(name)?.toIntOrNull()?.coerceIn(0, 100) ?: usual
                 volumes(volume("musicVolume", musicVolume), volume("effectVolume", effectVolume), volume("uiVolume", uiVolume), store = false)
                 battleQuality = repository.preference("battleQuality")?.let { name -> ascendancy.app.battle.BattleQuality.entries.find { it.name == name } } ?: battleQuality
+                autoQuality = repository.preference("autoQuality") != "false"
+                galaxyLens = repository.preference("galaxyLens")?.let { name -> MapLens.entries.find { it.name == name } } ?: MapLens.ALL
                 favorites = readKeys("favorites").toSet()
                 recent = readKeys("recent")
                 readDispatches = world.value?.service?.readReports.orEmpty()

@@ -3,6 +3,7 @@ package ascendancy.app
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -40,7 +41,8 @@ class GroundFlowTest {
     @get:Rule val chain: RuleChain = RuleChain.outerRule(FreshAppRule()).around(campaign).around(compose)
     private val vm get() = compose.runOnIdle { ViewModelProvider(compose.activity)[CampaignViewModel::class.java] }
 
-    private fun wait(tag: String) = compose.waitUntil(30_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+    private fun wait(tag: String) { runCatching { compose.waitUntil(30_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() } }
+        .onFailure { throw AssertionError("$tag fehlt. Zu sehen: " + compose.onAllNodes(SemanticsMatcher("Kennung") { n -> n.config.contains(SemanticsProperties.TestTag) }).fetchSemanticsNodes().joinToString { "${it.config[SemanticsProperties.TestTag]} ${it.boundsInRoot}" }, it) } }
     private fun settle(done: () -> Boolean = { true }) { val model = vm; compose.waitUntil(30_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); !model.busy && done() }; compose.waitForIdle() }
     private fun tap(tag: String, scroll: Boolean = false) { wait(tag); compose.onNodeWithTag(tag).let { if (scroll) it.performScrollTo(); it.assertIsEnabled().performClick() }; compose.waitForIdle() }
     private fun capture(name: String) {

@@ -50,6 +50,7 @@ import ascendancy.app.art.Artwork
 import ascendancy.app.art.hasArtwork
 import ascendancy.designsystem.*
 import ascendancy.model.*
+import ascendancy.simulation.MapLens
 import ascendancy.simulation.MilitaryRules
 import ascendancy.simulation.Quote
 import ascendancy.simulation.Rejection
@@ -89,8 +90,14 @@ internal fun Galaxy(
     var previewSystemId by rememberSaveable { mutableStateOf<String?>(null) }
     val place = rememberSaveable(saver = MapPlace.Saver) { MapPlace() }
 
-    val visible = remember(world.systems, world.factions, filter) {
-        world.systems.filter { filter == "Alle" || allegianceLabel(world.allegiance(it)) == filter }
+    val lens = model.galaxyLens
+    val visible = remember(world, filter, lens) {
+        val wanted = if (lens == MapLens.ALL) null else lens.systems(world)
+        world.systems.filter { (filter == "Alle" || allegianceLabel(world.allegiance(it)) == filter) && (wanted == null || it.id in wanted) }
+    }
+    val lensRow: @Composable () -> Unit = {
+        ScrollableTabs(MapLens.entries.map { it.label }, lens.label, { label -> model.lookFor(MapLens.entries.first { it.label == label }) }, Modifier.testTag("map_lens"))
+        if (visible.isEmpty() && lens != MapLens.ALL) Caption(lens.none)
     }
     val sorted = remember(visible, query) {
         visible.filter { it.name.contains(query.trim(), true) || it.region.contains(query.trim(), true) }.sortedBy { it.name }
@@ -153,8 +160,8 @@ internal fun Galaxy(
                 CompactIconPill(
                     icon = Glyphs.Layers,
                     contentDescription = "Filter, Ebenen und Legende",
-                    label = if (filter != "Alle") filter else "Ebenen",
-                    active = showFilters || filter != "Alle",
+                    label = if (lens != MapLens.ALL) lens.label else if (filter != "Alle") filter else "Ebenen",
+                    active = showFilters || filter != "Alle" || lens != MapLens.ALL,
                     onClick = { showFilters = !showFilters },
                     modifier = Modifier.testTag("map_filter_toggle"),
                 )
@@ -164,6 +171,7 @@ internal fun Galaxy(
             }
             AnimatedVisibility(showFilters) {
                 Column(Modifier.fillMaxWidth().background(Republic.Base).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    lensRow()
                     ScrollableTabs(listOf("Alle", "Republik", "Separatisten", "Neutral"), filter, model::filterGalaxy)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         MapToggleChip("Routen", showRoutes) { showRoutes = !showRoutes }
@@ -233,6 +241,7 @@ internal fun Galaxy(
             selected = filter,
             onSelect = model::filterGalaxy,
         )
+        lensRow()
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val sideBySide = wide && maxWidth >= 610.dp && selected == null
             if (sideBySide) {
