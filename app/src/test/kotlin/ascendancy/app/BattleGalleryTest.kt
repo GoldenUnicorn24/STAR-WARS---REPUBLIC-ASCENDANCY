@@ -69,6 +69,41 @@ class BattleGalleryTest {
         return session
     }
 
+    /**
+     * Numbers for three sizes of battle: simulation, timeline and a full software drawing of the page on the test computer.
+     * They compare sizes and quality levels with each other. They say nothing about the frame rate of a phone, whose graphics chip draws differently.
+     */
+    @Test fun threeSizesMeasured() {
+        val start = System.nanoTime(); BattleVfx.shared; val vfx = (System.nanoTime() - start) / 1_000_000
+        val loading = System.nanoTime(); val catalog = runBlocking { ArtCatalog.load(compose.activity) }; val art = (System.nanoTime() - loading) / 1_000_000
+        println("MESSWERT | LADEN | Effektbilder $vfx ms | Bildverzeichnis $art ms")
+        val world = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander())
+        fun side(attacker: Boolean, count: Int, wings: Int): List<TacticalUnit> {
+            val hulls = if (attacker) listOf("venator", "arquitens", "acclamator", "arquitens") else listOf("providence", "munificent", "recusant", "munificent")
+            val ships = List(count) { i -> TestFleet.ship(hulls[i % 4], attacker, if (attacker) 4_600 - (i / 8) * 1_400 else 10_400 + (i / 8) * 1_400, 700 + (i % 8) * 1_080, id = "$attacker-$i") }
+            return ships + List(wings) { i -> TestFleet.ship(if (attacker) listOf("v-19", "arc-170")[i % 2] else listOf("vulture", "hyena")[i % 2], attacker, if (attacker) 6_600 else 8_800, 900 + (i % 9) * 930, hull = 1_400, carrier = ships.first().id.value, id = "$attacker-wing-$i") }
+        }
+        for ((name, ships, wings) in listOf(Triple("klein", 2, 1), Triple("mittel", 7, 4), Triple("groß", 20, 8))) {
+            var session = TacticalEngine.delegate(TestFleet.session(*(side(true, ships, wings) + side(false, ships, wings)).toTypedArray()))
+            val timeline = BattleTimeline(session)
+            val ticking = System.nanoTime()
+            repeat(200) { session = TacticalEngine.advance(session, 1); timeline.push(session); timeline.advance(1f) }
+            val tick = (System.nanoTime() - ticking) / 200_000
+            for (quality in BattleQuality.entries) {
+                val view = BattleView()
+                compose.runOnUiThread { compose.activity.setContent { RepublicTheme { ProvideArt(catalog) { Battlefield(world, session, timeline, view, emptySet(), 0, quality, 0f, 0f, Modifier.fillMaxSize(), {}, Layers(), {}, onTap = { _, _, _ -> }) } } } }
+                repeat(6) { Thread.sleep(60); compose.waitForIdle() }
+                val times = compose.runOnIdle {
+                    val root = compose.activity.window.decorView.rootView
+                    val image = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+                    List(24) { timeline.advance(0.05f); root.invalidate(); val t = System.nanoTime(); root.draw(Canvas(image)); (System.nanoTime() - t) / 1_000 }.drop(4).sorted()
+                }
+                val heap = Runtime.getRuntime().let { (it.totalMemory() - it.freeMemory()) / (1024 * 1024) }
+                println("MESSWERT | GEFECHT | $name | ${session.units.size} Einheiten | $quality | Takt $tick µs | Zeichnen Mitte ${times[times.size / 2] / 1000.0} ms, langsamste ${times.last() / 1000.0} ms | ${timeline.effects.size} Effekte, ${flying(timeline)} Geschosse | Speicher $heap MB")
+            }
+        }
+    }
+
     @Test fun allClassesInOneUprightScene() {
         val republic = listOf("venator", "acclamator", "arquitens", "pelta", "consular", "cr90")
         val separatists = listOf("lucrehulk", "providence", "munificent", "recusant")
@@ -97,7 +132,7 @@ class BattleGalleryTest {
         val units = arrayOf(TestFleet.ship("venator", true, 5_500, 4_500, id = "v"), TestFleet.ship("providence", false, 9_600, 4_700, id = "p"))
         scene("21-salve", TestFleet.session(*units), focus = setOf(EntityId("v"), EntityId("p")), frames = listOf(0f, 3f, 3f, 4f)) { s, line -> s.tick > 20 && flying(line) >= 6 }
         scene("22-huellentreffer", TestFleet.session(*units.map { it.copy(shields = 0) }.toTypedArray()), focus = setOf(EntityId("p"))) { _, line -> line.effects.count { it.kind == ascendancy.app.battle.EffectKind.HULL } >= 3 }
-        scene("23-zerstoerung", TestFleet.session(units[0], units[1].copy(shields = 0, hull = 1_500, canJump = false)), focus = setOf(EntityId("v"), EntityId("p"))) { _, line -> line.effects.any { it.kind == ascendancy.app.battle.EffectKind.EXPLOSION && (it.age(line.clock) ?: 0f) > 0.2f } }
+        scene("23-zerstoerung", TestFleet.session(units[0], units[1].copy(shields = 0, hull = 1_500, canJump = false), TestFleet.ship("arquitens", true, 12_400, 5_600, 1_800, id = "x")), focus = setOf(EntityId("v"), EntityId("x")), frames = listOf(0f, 3f, 8f)) { _, line -> line.effects.any { it.kind == ascendancy.app.battle.EffectKind.EXPLOSION && (it.age(line.clock) ?: 0f) > 0.2f } }
     }
 
     /** Fighters meet, bombers launch torpedoes, close defense answers. */

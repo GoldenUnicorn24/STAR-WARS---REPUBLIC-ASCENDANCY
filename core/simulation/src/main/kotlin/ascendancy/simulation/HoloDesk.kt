@@ -59,7 +59,10 @@ object HoloDesk {
     /** News for everybody. Events of one operation on one day are one story, and careers of one day are one list. */
     fun news(w: WorldState): List<HoloItem> {
         val hidden = w.hidden
-        val events = w.chronicle.recent.filter { e -> e.kind.category() != null && e.people.none { it in hidden } &&
+        // The careers of strangers are in the chronicle. News are the known ones, the leaders and whoever serves with the player.
+        val circle = w.relationshipsByPerson[w.playerId].orEmpty().map { it.to }.toSet() + w.membershipsByPerson[w.playerId].orEmpty().map { it.organizationId }.toSet().let { own -> w.memberships.filter { it.organizationId in own }.map { it.personId } }
+        fun known(e: WorldEvent) = e.kind.category() != HoloCategory.PEOPLE || e.kind == EventKind.CASUALTY || e.people.any { it in circle || it == w.playerId || w.peopleById[it]?.important == true }
+        val events = w.chronicle.recent.filter { e -> e.kind.category() != null && known(e) && e.people.none { it in hidden } &&
             // Quarrels and small postings are private or belong to the files, not to the news.
             !(e.kind == EventKind.CONFLICT && e.systemId == null) && !(e.kind in setOf(EventKind.CONFLICT, EventKind.RELATIONSHIP) && e.cause in setOf("Nachricht", "Verabredung")) }
         return events.groupBy { e -> val category = e.kind.category()!!

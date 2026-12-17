@@ -42,9 +42,9 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
         if (!guided) item(key = "guide") { GuideCard(world, model, go, open) }
     }
     val aside: LazyListScope.() -> Unit = {
+        item { DailyBrief(world, model, go, open) }
         item { Requests(world, open) }
         item { Condition(world.player) }
-        item { DailyBrief(world, model, go, open) }
     }
     if (wide) Row(Modifier.fillMaxSize()) {
         CampaignList(Modifier.weight(1.15f)) {

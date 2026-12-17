@@ -253,7 +253,7 @@ internal object WorldScheduler {
         }
         val relation = world.relationshipsByPerson[npc.id].orEmpty().filter {
             it.to != world.playerId && world.hour >= it.cooldownUntil
-        }.minByOrNull { it.lastInteractionHour ?: 0 }
+        }.minByOrNull { it.lastInteractionHour ?: 0L }
         val colleague = relation?.to ?: world.memberships.firstOrNull {
             it.organizationId in memberships && it.personId != npc.id && it.personId != world.playerId &&
                 world.relationshipsByPerson[npc.id].orEmpty().none { existing -> existing.to == it.personId }
