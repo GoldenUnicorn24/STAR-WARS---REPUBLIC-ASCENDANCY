@@ -28,7 +28,7 @@ jobs:
           cp tools/legacy/WriteLegacySaves.kt ../old/core/data/src/test/kotlin/ascendancy/data/
           mkdir -p core/data/src/test/resources/legacy
           export LEGACY_OUT="$PWD/core/data/src/test/resources/legacy"
-          cd ../old && ./gradlew --no-daemon :core:data:testDebugUnitTest --tests "*WriteLegacySaves"
+          cd ../old; set -o pipefail; timeout 600 ./gradlew --no-daemon :core:data:testDebugUnitTest --tests "*WriteLegacySaves" --info | grep -v "^$" | tail -60
           ls -l "$LEGACY_OUT"
       - run: |
           git config user.name "github-actions[bot]"

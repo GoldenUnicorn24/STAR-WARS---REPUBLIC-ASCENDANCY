@@ -29,12 +29,15 @@ class WriteLegacySaves {
             w = Simulation.advance(w, 24, false).world
         }
         write("v0351-campaign", w)
+        // The first battle of the recommended start, stopped while the first salvo is in flight.
+        w = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol", circle = CircleMode.NONE).commander())
         run(SocietyOrder.Board(id(), w.playerId, fleet))
         run(MilitaryOrder.IssueMission(id(), w.playerId, fleet, MissionKind.ATTACK, EntityId("system.umbara")))
-        while (w.battles.isEmpty()) w = Simulation.advance(w, 100, true).world
+        var guard = 0
+        while (w.battles.isEmpty()) { check(guard++ < 40); w = Simulation.advance(w, 24, false).world }
         run(TacticalOrder.Begin(id(), w.playerId, w.battles.first().id))
         var session = TacticalEngine.delegate(w.tactical!!)
-        while (session.salvos.isEmpty()) session = TacticalEngine.advance(session, 1)
+        repeat(600) { if (session.salvos.isEmpty()) session = TacticalEngine.advance(session, 1) }
         write("v0351-battle", w.copy(tactical = session))
         val citizen = OpeningScenario.create(LifePath.CITIZEN.draft().copy(name = "Ari Sol").commander())
         var c = citizen; repeat(12) { c = Simulation.advance(c, 100, false).world }
