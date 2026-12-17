@@ -127,7 +127,7 @@ class PremiumTourTest {
     }
 
     @Test fun spaceBattle() {
-        ready(); tap("continue_campaign"); wait("battle_map"); settle(); capture("40-raumgefecht")
+        ready(); tap("continue_campaign"); wait("battlefield"); settle(); capture("40-raumgefecht")
         assertNotNull(vm.battle.value)
     }
 

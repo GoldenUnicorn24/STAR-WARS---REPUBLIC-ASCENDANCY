@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: temurin
@@ -25,8 +27,19 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
       # The same UI tests as in CI draw the running app. All names and pictures in them are synthetic.
+      # "vorher" draws the unchanged app of 0.3.6 (a339b83) with the same saves and the same walk.
+      - name: Choose the version
+        run: |
+          if [ "$(head -1 docs/qa/v0.4.0/RENDER)" = vorher ]; then
+            rm -rf app/src/main core/*/src/main
+            git checkout a339b83fc989856d5e24baa3092d3cc6161489ba -- app/src/main core/model/src/main core/simulation/src/main core/data/src/main core/designsystem/src/main
+            find app/src/test -name '*.kt' ! -name PremiumTourTest.kt ! -name FreshAppRule.kt ! -name TestTour.kt ! -name TestGround.kt ! -name Onward.kt -delete
+            echo "TESTS=--tests *PremiumTourTest" >> "$GITHUB_ENV"
+          else
+            echo "TESTS=--tests *BattleGalleryTest --tests *GroundGalleryTest --tests *GroundFlowTest --tests *ExpandedTourTest --tests *PremiumTourTest" >> "$GITHUB_ENV"
+          fi
       - name: Render the app
-        run: ./gradlew --no-daemon -DcaptureQa=true :app:testDebugUnitTest --tests "*BattleGalleryTest" --tests "*GroundGalleryTest" --tests "*GroundFlowTest" --tests "*ExpandedTourTest" --tests "*PremiumTourTest"
+        run: set -f; ./gradlew --no-daemon -DcaptureQa=true :app:testDebugUnitTest $TESTS
       - name: Commit renderings
         run: |
           sudo apt-get install -y webp >/dev/null
@@ -52,6 +65,7 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git reset -q; git checkout -q HEAD -- app core
           git add docs/qa
           git commit -m "Add renderings of the running 0.4.0 from the UI tests" || exit 0
           git pull --rebase && git push
