@@ -78,7 +78,7 @@ internal fun DailyBrief(world: WorldState, model: CampaignViewModel, go: (Destin
     val state = holoState(world)
     val fleets = world.fleets.filter { world.attended(it) && world.shipsByFleet[it.id].orEmpty().isNotEmpty() }
     val urgent = HoloDesk.visible(world, state.service).filter { it.urgent && HoloDesk.unread(world, it) }.take(2)
-    val letters = world.chats.filter { !it.muted && !it.archived && it.unread > 0 }.sortedByDescending { it.last?.hour ?: 0 }
+    val letters = world.chats.filter { !it.muted && !it.archived && it.unread > 0 }.sortedByDescending { it.last?.hour ?: 0L }
     val done = remember(world.fleets, world.hour / 24) { buildList {
         for (fleet in fleets) fleet.supply?.takeIf { world.hour - it.hour < 24 && it.delivered.total + it.serviced + it.repaired > 0 }?.let { note ->
             add("${fleet.name}: " + listOfNotNull(note.delivered.total.takeIf { it > 0 }?.let { "${number(it.toLong())} Einheiten Nachschub" }, note.serviced.takeIf { it > 0 }?.let { "$it ${if (it == 1) "Staffel" else "Staffeln"} versorgt" },

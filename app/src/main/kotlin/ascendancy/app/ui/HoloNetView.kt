@@ -220,7 +220,7 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
     val text = query.trim()
     // A group is shown as soon as it has members, a direct chat as soon as somebody has written.
     val all = world.chats.map { chat -> groups.find { it.id == chat.id }?.let { chat.copy(members = it.members) } ?: chat } + groups.filter { g -> world.chats.none { it.id == g.id } }
-    val shown = all.filter { it.archived == archive && (text.isEmpty() || it.name.contains(text, true) || it.messages.any { m -> m.text.contains(text, true) }) }.sortedWith(compareByDescending<Chat> { it.last?.hour ?: -1 }.thenByDescending { it.last?.id ?: 0 })
+    val shown = all.filter { it.archived == archive && (text.isEmpty() || it.name.contains(text, true) || it.messages.any { m -> m.text.contains(text, true) }) }.sortedWith(compareByDescending<Chat> { it.last?.hour ?: -1L }.thenByDescending { it.last?.id ?: 0L })
     val others = contacts.filter { p -> world.chats.none { it.id == Chats.direct(p.id) } && (text.isEmpty() || p.name.contains(text, true) || p.duty.contains(text, true)) }
     CampaignList {
         item(key = "chat_search") { PremiumTextField(query, { query = it.take(60) }, "Name oder Nachricht suchen", leadingIcon = Glyphs.Search) }
