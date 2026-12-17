@@ -16,6 +16,9 @@ sealed interface OperationOrder : Order {
 
 /** Follows the operations of both sides. It reads what has happened and never invents a result. */
 object OperationDesk {
+    /** Hours between two looks of the staff at a delegated operation. */
+    const val WATCH = 6L
+
     enum class StepKind(val label: String) {
         GATHER("Verbände zusammenziehen"), EMBARK("Truppen einschiffen"), DEPART("Aufbrechen"), WAIT("Unterwegs"), SPACE("Raumgefecht entscheiden"), CLEAR("Orbit freikämpfen"),
         LAND("Landung befehlen"), GROUND("Bodengefecht entscheiden"), GARRISON("Garnison ausschiffen"), REFIT("Truppen versorgen"), HOLD("Lage halten"), RETURN("Heimkehr befehlen"),
@@ -258,6 +261,8 @@ object OperationDesk {
             if (!op.open) { if (op.commanderId == w.playerId) ask = true; continue }
             if (op.campaignId != null) continue
             if (op.delegated && op.question == null) {
+                // Fixed watches, so that the same campaign never depends on how far somebody lets the clock run at once.
+                if (w.hour % WATCH != 0L) continue
                 val step = next(w, op)
                 val doubt = if (op.accepted) null else doubt(w, op, step)
                 if (doubt != null) { w = w.put(op.copy(question = doubt).noted(w, "Rückfrage: $doubt")); ask = true; w = post(w, op, "Rückfrage zu ${op.name}: $doubt") }
@@ -319,9 +324,10 @@ object OperationDesk {
             else -> if (op.phase == OperationPhase.MARCH) OperationPhase.MARCH else OperationPhase.BRIEFING
         }
         if (phase != op.phase) op = op.copy(phase = phase, phaseHour = w.hour, accepted = false, question = null).noted(w, phase.label)
-        if (phase == OperationPhase.SECURE && op.goalHour != null && w.hour - op.goalHour!! >= JointOperation.HOLD) return close(w, op, OperationOutcome.SUCCESS, if (op.kind == OperationKind.RELIEF) "${w.system(op.target).name} ist gesichert" else "${w.system(op.target).name} steht unter eigener Kontrolle")
+        val watch = w.hour % WATCH == 0L
+        if (watch && phase == OperationPhase.SECURE && op.goalHour != null && w.hour - op.goalHour!! >= JointOperation.HOLD) return close(w, op, OperationOutcome.SUCCESS, if (op.kind == OperationKind.RELIEF) "${w.system(op.target).name} ist gesichert" else "${w.system(op.target).name} steht unter eigener Kontrolle")
         if (phase == OperationPhase.RETURN && fleets.all { it.voyage == null && it.systemId == op.home }) return close(w, op, if (op.partly) OperationOutcome.PARTIAL else OperationOutcome.SUCCESS, "Alle Verbände sind zurück")
-        if (phase <= OperationPhase.MARCH && w.hour >= op.deadline) return close(w, op, OperationOutcome.FAILED, "Das Zeitfenster ist verstrichen")
+        if (watch && phase <= OperationPhase.MARCH && w.hour >= op.deadline) return close(w, op, OperationOutcome.FAILED, "Das Zeitfenster ist verstrichen")
         // Nobody left who could land. The ships are still there, the goal is not.
         if (phase == OperationPhase.LANDING && troops.none { it.systemId == op.target }) return close(w, op, OperationOutcome.FAILED, "Die Landungstruppen sind nicht mehr einsatzfähig")
         return if (op == w.jointOperations.first { it.id == id }) w else w.put(op)

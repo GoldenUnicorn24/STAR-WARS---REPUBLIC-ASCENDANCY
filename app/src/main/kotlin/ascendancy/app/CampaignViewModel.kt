@@ -144,6 +144,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         now != null && contact(now, before) != null -> "Feindkontakt über ${now.system(contact(now, before)!!.systemId).name}"
         now != null && now.playerId in now.captivity && before?.playerId?.let { it in before.captivity } == false -> "Du bist in Gewahrsam der Gegenseite"
         now != null && now.groundOperations.any { op -> op.startHour == now.hour && op.attackerFactionId != now.player.factionId && GroundEngine.concerns(now, op) } -> "Gegnerische Landung auf ${now.system(now.groundOperations.last { it.startHour == now.hour && it.attackerFactionId != now.player.factionId }.systemId).name}"
+        now != null && now.jointOperations.any { op -> op.open && op.question != null && op.commanderId == now.playerId && before?.jointOperations?.find { it.id == op.id }?.question == null } -> "Der Einsatzstab hat eine Rückfrage"
+        now != null && now.jointOperations.any { op -> op.commanderId == now.playerId && before?.jointOperations?.find { it.id == op.id }?.phase?.let { it != op.phase } == true } -> now.jointOperations.last { op -> op.commanderId == now.playerId && before?.jointOperations?.find { it.id == op.id }?.phase != op.phase }.let { "${it.name}: ${it.phase.label}" }
         now != null && EncounterDesk.open(now) != null && before?.let(EncounterDesk::open) == null -> "Eine Begegnung wartet auf Heute"
         now?.service?.active?.let { it.done != before?.service?.active?.done || it.phase != before.service.active?.phase } == true -> "Neuer Stand im Dienstjournal"
         else -> "Krisenpause · Meldung aus Vulpter"

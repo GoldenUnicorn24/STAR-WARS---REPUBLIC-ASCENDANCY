@@ -344,6 +344,19 @@ internal fun LazyListScope.productionRegister(world: WorldState, open: (Detail) 
 // ------------------------------------------------------------------ Operationen
 
 internal fun LazyListScope.operationsRegister(world: WorldState, open: (Detail) -> Unit) {
+    val plans = world.visibleOperations()
+    val (mine, allied) = plans.filter { it.open }.partition { it.commanderId == world.playerId }
+    val command = world.fleets.any { world.canCommand(world.playerId, it) }
+    if (command || plans.isNotEmpty()) {
+        item(key = "joint_head") { OsSection("Operationen", note = if (mine.isEmpty()) null else "${mine.size} eigene") }
+        if (command) item(key = "joint_plan") { SecondaryAction("Operation planen", { open(Detail(DetailKind.OPERATION_PLAN)) }, Modifier.fillMaxWidth().testTag("plan_operation"), Glyphs.Flag) }
+        items(mine, key = { it.id.value }) { OperationRow(world, it, open) }
+        if (allied.isNotEmpty()) item(key = "joint_allied") { OsSection("Verbündete Kommandos") }
+        items(allied, key = { it.id.value }) { OperationRow(world, it, open) }
+        val closed = plans.filter { !it.open }.sortedByDescending { it.endHour }
+        if (closed.isNotEmpty()) item(key = "joint_closed") { OsSection("Abgeschlossene Operationen") }
+        items(closed.take(12), key = { it.id.value }) { OperationRow(world, it, open) }
+    }
     val missions = world.missions.filter { it.status == MissionStatus.ACTIVE && world.fleetsById[it.fleetId]?.factionId == world.player.factionId }
     if (world.battles.isNotEmpty() || world.groundOperations.isNotEmpty() || missions.isNotEmpty()) {
         item(key = "op_head") { OsSection("Laufend") }

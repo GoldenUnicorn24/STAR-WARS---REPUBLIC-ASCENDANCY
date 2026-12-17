@@ -231,6 +231,10 @@ internal fun WorldState.brief(report: Dispatch): Brief {
             category = "PERSÖNLICH", channel = "Privat", title = if (destination.isBlank()) "Persönliche Nachricht" else "Begegnung · $destination",
             body = report.detail.orEmpty(), color = Color(0xFFE09CC0), senderId = null,
         )
+        DispatchKind.OPERATION -> Brief(
+            category = "OPERATION", channel = "Militär", title = "Einsatzstab · $destination",
+            body = report.detail.orEmpty(), color = Republic.Blue, senderId = null,
+        )
         DispatchKind.CUSTODY -> Brief(
             category = "PERSONAL", channel = "Militär", title = "Vermisste und Gefangene",
             body = report.detail.orEmpty(), color = Republic.Amber, senderId = null,

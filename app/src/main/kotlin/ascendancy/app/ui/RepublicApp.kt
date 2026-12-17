@@ -46,13 +46,13 @@ internal enum class Destination(val title: String, val icon: ImageVector) {
 internal enum class DetailKind {
     FLEET, SHIP, SYSTEM, PERSON, YARD, REPORT, COURSE, BUILD, LEDGER,
     BODY, ORGANIZATION, ORGANIZATIONS, POSITION, CHRONICLE, EVENT,
-    FORMATION, TRAINING, BATTLE, GROUND_OP, CHAT, CUSTODY,
+    FORMATION, TRAINING, BATTLE, GROUND_OP, CHAT, CUSTODY, OPERATION, OPERATION_PLAN,
 }
 
 private val recordKinds = setOf(
     DetailKind.FLEET, DetailKind.SHIP, DetailKind.SYSTEM, DetailKind.PERSON, DetailKind.REPORT,
     DetailKind.YARD, DetailKind.BODY, DetailKind.ORGANIZATION, DetailKind.POSITION, DetailKind.EVENT,
-    DetailKind.FORMATION, DetailKind.TRAINING, DetailKind.BATTLE, DetailKind.GROUND_OP,
+    DetailKind.FORMATION, DetailKind.TRAINING, DetailKind.BATTLE, DetailKind.GROUND_OP, DetailKind.OPERATION,
 )
 
 internal data class Detail(

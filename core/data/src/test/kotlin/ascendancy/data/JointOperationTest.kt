@@ -11,7 +11,7 @@ class JointOperationTest {
     private var n = 0
     private fun id() = EntityId("cmd.joint-${n++}")
 
-    private fun start(troops: Map<String, Int> = mapOf("clone-p1" to 8, "arc-trooper" to 2), garrison: Map<String, Int> = mapOf("b1" to 3)): Pair<WorldState, EntityId> {
+    private fun start(troops: Map<String, Int> = mapOf("clone-p1" to 6, "arc-trooper" to 1), garrison: Map<String, Int> = mapOf("b1" to 3)): Pair<WorldState, EntityId> {
         val w = GroundWorlds.general()
         fun map(m: Map<String, Int>) = m.mapKeys { EntityId("unit.${it.key}") }
         val fleet = w.fleets.first { w.canCommand(w.playerId, it) && w.shipsByFleet[it.id].orEmpty().size > 1 }.id
@@ -39,7 +39,7 @@ class JointOperationTest {
         // Paid once and never again.
         val grants = w.ledger.filter { it.sourceId == op.id && it.reason == LedgerReason.MISSION_GRANT }
         assertEquals(1, grants.size); assertEquals(report.reward, grants.single().change)
-        val later = Simulation.advance(w, 24 * 10, false).world
+        var later = w; repeat(10) { later = Simulation.advance(later, 24, false).world }
         assertEquals(1, later.ledger.count { it.sourceId == op.id && it.reason == LedgerReason.MISSION_GRANT }); assertEquals(op.report, later.jointOperations.single { it.id == op.id }.report)
         assertTrue(Simulation.dispatch(later, OperationOrder.Proceed(id(), w.playerId, op.id)) is OrderResult.Refused)
     }

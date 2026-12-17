@@ -32,6 +32,7 @@ import ascendancy.app.art.hasArtwork
 import ascendancy.designsystem.*
 import ascendancy.model.*
 import ascendancy.simulation.BuildupRules
+import ascendancy.simulation.OperationDesk
 import ascendancy.simulation.Order
 import ascendancy.simulation.Quote
 import ascendancy.simulation.Rules
@@ -84,6 +85,8 @@ internal fun DetailContent(
                     DetailKind.TRAINING -> "Ausbildungsstätte"
                     DetailKind.BATTLE -> "Raumgefecht"
                     DetailKind.GROUND_OP -> "Bodenoperation"
+                    DetailKind.OPERATION -> "Operation"
+                    DetailKind.OPERATION_PLAN -> "Planung"
                     DetailKind.CUSTODY -> "Vermisste und Gefangene"
                     DetailKind.CHAT -> world.chatFile(subject)?.name ?: "Unterhaltung"
                 },
@@ -144,6 +147,8 @@ internal fun DetailContent(
                 DetailKind.BATTLE -> if (subject != null) BattleFile(world, subject, model, open, resumeBattle) else Missing()
                 DetailKind.GROUND_OP -> if (subject != null) GroundOpFile(world, subject, model, open, resumeBattle) else Missing()
                 DetailKind.CUSTODY -> CustodyFile(world, model, open)
+                DetailKind.OPERATION -> world.jointOperations.find { it.id == subject }?.let { OperationFile(world, it, model, open) } ?: Missing()
+                DetailKind.OPERATION_PLAN -> OperationPlanner(world, subject, detail.auxiliary?.let { a -> OperationKind.entries.find { it.name == a.value } }, model, open, close)
                 DetailKind.CHAT -> Missing()
             }
             InlineNotice(model)
@@ -669,6 +674,9 @@ private fun SystemFile(world: WorldState, system: StarSystem, model: CampaignVie
                 }
             }
 
+            world.visibleOperations().filter { it.open && it.target == system.id }.forEach { op -> FileLink(op.name, op.phase.label, Glyphs.Flag, Republic.Blue) { open(Detail(DetailKind.OPERATION, op.id)) } }
+            if (world.fleets.any { world.canCommand(world.playerId, it) } && OperationKind.entries.any { k -> OperationDesk.targets(world, k, world.player.factionId).any { it.id == system.id } })
+                SecondaryAction("Operation hier planen", { open(Detail(DetailKind.OPERATION_PLAN, system.id)) }, Modifier.fillMaxWidth().testTag("system_plan"), Glyphs.Flag)
             RepublicSectionHeader("Präsenz & Einrichtungen", "STATIONIERUNG")
             if (stationed.isEmpty() && yards.isEmpty() && installations.isEmpty() && localGround.isEmpty()) {
                 EmptyStatePanel(Glyphs.Public, "Keine stationierten Einheiten", "Für ${system.name} sind derzeit keine Verbände oder Einrichtungen verzeichnet.")
@@ -1076,6 +1084,7 @@ private fun ReportFile(world: WorldState, report: Dispatch, open: (Detail) -> Un
         world.groundReports.find { it.id == report.subjectId }?.let { battle ->
             RepublicRow(title = "Bodenbericht", subtitle = battle.summary, icon = Glyphs.Flag, onClick = { open(Detail(DetailKind.GROUND_OP, battle.id)) }, trailing = { RowArrow() })
         }
+        world.jointOperations.find { it.id == report.causeId }?.let { op -> RepublicRow(title = op.name, subtitle = op.report?.cause ?: op.phase.label, icon = Glyphs.Flag, onClick = { open(Detail(DetailKind.OPERATION, op.id)) }, trailing = { RowArrow() }) }
         if (report.kind == DispatchKind.CUSTODY) RepublicRow(title = "Vermisste und Gefangene", subtitle = "Alle offenen und abgeschlossenen Fälle", icon = Glyphs.Badge, onClick = { open(Detail(DetailKind.CUSTODY)) }, trailing = { RowArrow() })
         world.ships.find { it.id == report.subjectId }?.let { ship ->
             world.fleetsById[ship.fleetId]?.let { fleet ->

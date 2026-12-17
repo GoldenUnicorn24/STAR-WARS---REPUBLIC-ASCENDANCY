@@ -848,6 +848,7 @@ object Simulation {
             world.trainingOrders.filter { it.status == OrderStatus.ACTIVE }.forEach { next = minOf(next, it.readyHour) }
             world.battles.forEach { next = minOf(next, it.nextPhaseHour) }
             world.groundOperations.forEach { next = minOf(next, it.nextPhaseHour) }
+            if (world.jointOperations.any { it.open && it.campaignId == null }) next = minOf(next, (world.hour / OperationDesk.WATCH + 1) * OperationDesk.WATCH)
             world.journeys.forEach { next = minOf(next, it.arrivalHour) }
             world.appointments.forEach { it.endsHour?.let { hour -> next = minOf(next, hour) } }
             world.delegations.forEach { next = minOf(next, it.endsHour) }

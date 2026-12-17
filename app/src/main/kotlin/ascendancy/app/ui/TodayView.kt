@@ -268,6 +268,7 @@ private fun OwnCommand(world: WorldState, model: CampaignViewModel, go: (Destina
             OsRow("Bodenoperation auf ${world.system(op.systemId).name}", "${op.phase.label} · nächste Phase in ${duration(op.nextPhaseHour - world.hour)}", state = "Läuft", tint = Os.warning,
                 lead = { Icon(Glyphs.Flag, null, Modifier.size(22.dp), tint = Os.warning) }) { open(Detail(DetailKind.GROUND_OP, op.id)) }
         }
+        world.jointOperations.filter { it.open && it.commanderId == world.playerId }.forEach { OperationRow(world, it, open) }
         world.custody.count { it.open && it.personId != world.playerId && it.factionId == world.player.factionId && CustodyDesk.answers(world, world.playerId, it) }.let { n ->
             if (n > 0) OsRow("Vermisste und Gefangene", if (n == 1) "Ein offener Fall" else "$n offene Fälle", Modifier.testTag("today_custody"), state = "Ansehen", tint = Os.warning,
                 lead = { Icon(Glyphs.Badge, null, Modifier.size(22.dp), tint = Os.warning) }) { open(Detail(DetailKind.CUSTODY)) }
