@@ -125,7 +125,7 @@ private fun FinishedGroundOp(world: WorldState, report: GroundReport, model: Cam
     Text("${report.goal.label} · ${sys.name}", style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
     Caption(report.summary)
     CompactMetricStrip(listOf(
-        Triple("AUSGANG", if (!involved) report.grade.label else if (won == null) "Teilweise" else if (won) "Erfolg" else "Niederlage", if (won == true) Republic.Mint else if (won == null) Republic.Amber else Republic.Red),
+        Triple("AUSGANG", if (!involved) report.grade?.label ?: "Entschieden" else if (won == null) "Teilweise" else if (won) "Erfolg" else "Niederlage", if (won == true) Republic.Mint else if (won == null) Republic.Amber else Republic.Red),
         Triple("FÜHRUNG", if (report.led) "Persönlich" else "Offiziere", Republic.Blue),
         Triple("DAUER", duration(report.durationHours.toLong()), Republic.Paper),
     ), Modifier.testTag("ground_report"))

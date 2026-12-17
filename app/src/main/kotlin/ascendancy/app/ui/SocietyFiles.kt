@@ -1998,6 +1998,6 @@ private fun chronicleBucket(kind: EventKind): String = when (kind) {
     EventKind.ORGANIZATION, EventKind.MEMBERSHIP, EventKind.DELEGATION, EventKind.CONTRACT_ENDED -> "Organisation"
     EventKind.RELATIONSHIP, EventKind.BIRTHDAY -> "Beziehung"
     EventKind.FLEET_MOVEMENT, EventKind.PRODUCTION, EventKind.READINESS, EventKind.CONFLICT,
-    EventKind.OFFENSIVE, EventKind.BLOCKADE, EventKind.TERRITORY, EventKind.CASUALTY -> "Militär"
+    EventKind.OFFENSIVE, EventKind.BLOCKADE, EventKind.TERRITORY, EventKind.CASUALTY, EventKind.CAPTIVITY -> "Militär"
     EventKind.SHORTAGE, EventKind.CRISIS -> "System"
 }

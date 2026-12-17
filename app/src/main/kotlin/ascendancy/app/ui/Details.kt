@@ -87,6 +87,8 @@ internal fun DetailContent(
                     DetailKind.GROUND_OP -> "Bodenoperation"
                     DetailKind.OPERATION -> "Operation"
                     DetailKind.OPERATION_PLAN -> "Planung"
+                    DetailKind.MANDATES -> "Delegation"
+                    DetailKind.MANDATE_PLAN -> "Vollmacht"
                     DetailKind.CUSTODY -> "Vermisste und Gefangene"
                     DetailKind.CHAT -> world.chatFile(subject)?.name ?: "Unterhaltung"
                 },
@@ -148,6 +150,8 @@ internal fun DetailContent(
                 DetailKind.GROUND_OP -> if (subject != null) GroundOpFile(world, subject, model, open, resumeBattle) else Missing()
                 DetailKind.CUSTODY -> CustodyFile(world, model, open)
                 DetailKind.OPERATION -> world.jointOperations.find { it.id == subject }?.let { OperationFile(world, it, model, open) } ?: Missing()
+                DetailKind.MANDATES -> MandateFile(world, model, open)
+                DetailKind.MANDATE_PLAN -> MandatePlanner(world, model, close)
                 DetailKind.OPERATION_PLAN -> OperationPlanner(world, subject, detail.auxiliary?.let { a -> OperationKind.entries.find { it.name == a.value } }, model, open, close)
                 DetailKind.CHAT -> Missing()
             }

@@ -116,6 +116,11 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
         items(yards, key = { it.id.value }) { yard -> YardRow(world, yard, open) }
     }
     item(key = "offices") { Column { OsSection(if (duties.size > 1) "Deine Ämter" else "Dein Amt"); Offices(world, duties, open) } }
+    if (military || world.standingOrders.any { it.grantorId == world.playerId }) item(key = "mandates") {
+        val running = world.standingOrders.filter { it.grantorId == world.playerId && it.status == RoutineStatus.ACTIVE }
+        OsRow("Delegation", when { running.any { it.scope?.question != null } -> "Eine Vertretung hat eine Rückfrage"; running.isEmpty() -> "Routine an eine Vertretung übergeben"; else -> "${running.size} laufend · ${running.sumOf { it.completed }} Maßnahmen" },
+            Modifier.testTag("manage_mandates"), tint = if (running.any { it.scope?.question != null }) Os.warning else Os.quiet, lead = { Icon(Glyphs.Handshake, null, Modifier.size(22.dp), tint = Os.action) }) { open(Detail(DetailKind.MANDATES)) }
+    }
     if (world.custody.any { it.factionId == world.player.factionId || it.holderId == world.player.factionId }) item(key = "custody") {
         val cases = world.custody.filter { it.open && it.factionId == world.player.factionId }
         OsRow("Vermisste und Gefangene", if (cases.isEmpty()) "Keine offenen Fälle" else "${cases.size} offene Fälle · ${number(cases.sumOf { it.men }.toLong())} Personen",
@@ -134,6 +139,7 @@ private class Alert(val title: String, val note: String, val word: String, val t
 /** Only what somebody has to decide. At most four, the most urgent first. */
 private fun WorldState.alerts(fleets: List<Fleet>, ships: List<Ship>): List<Alert> = buildList {
     jointOperations.filter { it.open && it.question != null && it.commanderId == playerId }.forEach { add(Alert(it.name, it.question.orEmpty(), "Entscheiden", Os.danger, Glyphs.Flag, Detail(DetailKind.OPERATION, it.id))) }
+    standingOrders.filter { it.grantorId == playerId && it.status == RoutineStatus.ACTIVE && it.scope?.question != null }.forEach { add(Alert("Rückfrage deiner Vertretung", it.scope?.question.orEmpty(), "Antworten", Os.warning, Glyphs.Handshake, Detail(DetailKind.MANDATES))) }
     battles.filter { b -> fleets.any { activeBattleForFleet(it.id)?.id == b.id } }.forEach { add(Alert("Gefecht über ${system(it.systemId).name}", "Phase ${it.phase.label}. Du kannst selbst führen oder den Stab entscheiden lassen.", "Jetzt", Os.danger, Glyphs.Crosshair, Detail(DetailKind.BATTLE, it.id))) }
     ships.filter { it.condition < 60 || it.systems.weapons < 50 || it.systems.engines < 50 }.let { hurt -> if (hurt.isNotEmpty()) add(Alert(if (hurt.size == 1) "${hurt[0].name} beschädigt" else "${hurt.size} Schiffe beschädigt",
         hurt.minBy { it.condition }.let { "Am schwersten: ${it.name}, Hülle ${it.condition} %" }, "Reparatur", Os.warning, Glyphs.Construction, if (hurt.size == 1) Detail(DetailKind.SHIP, hurt[0].id) else Detail(DetailKind.FLEET, hurt.minBy { it.condition }.fleetId))) }

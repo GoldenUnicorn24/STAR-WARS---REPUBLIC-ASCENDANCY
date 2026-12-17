@@ -197,7 +197,7 @@ internal fun FleetStaffSection(world: WorldState, fleet: Fleet, model: CampaignV
         onConfirm = { model.submitNaval({ sheet = false }) { id, _ -> order.copy(id = id) } },
         confirmEnabled = problem == null && !model.busy, confirmDisabledReason = problem?.let(::rejectionText),
     ) {
-        FilterLine(RoutineKind.entries.map { it.label }, kind.label) { label -> kind = RoutineKind.entries.first { it.label == label } }
+        FilterLine(RoutineKind.SINGLE.map { it.label }, kind.label) { label -> kind = RoutineKind.SINGLE.first { it.label == label } }
         Eyebrow("ZUSTÄNDIG")
         deputies.forEach { person ->
             RepublicRow(person.name, person.duty, onClick = { deputy = person.id.value }, leading = { PersonPortrait(world, person.id, 38) },

@@ -204,10 +204,10 @@ internal fun GroundField(
                 val length = (if (shot.heavy) 15 else 10) * px / hypot(to.x - from.x, to.y - from.y).coerceAtLeast(1f)
                 val head = lerp(from, to, part); val tail = lerp(from, to, (part - length).coerceAtLeast(0f))
                 val color = tone(shot.attacker)
-                if (quality != BattleQuality.LOW) drawLine(color.copy(alpha = 0.35f), tail, head, (if (shot.heavy) 7 else 4.5f) * px, StrokeCap.Round, blendMode = BlendMode.Plus)
-                drawLine(color, tail, head, (if (shot.heavy) 3 else 1.75f) * px, StrokeCap.Round)
+                if (quality != BattleQuality.LOW) drawLine(color.copy(alpha = 0.35f), tail, head, (if (shot.heavy) 7f else 4.5f) * px, StrokeCap.Round, blendMode = BlendMode.Plus)
+                drawLine(color, tail, head, (if (shot.heavy) 3f else 1.75f) * px, StrokeCap.Round)
                 drawLine(Color.White.copy(alpha = 0.85f), lerp(tail, head, 0.4f), head, (if (shot.heavy) 1.25f else 0.75f) * px, StrokeCap.Round)
-                if (quality != BattleQuality.LOW && part < 0.18f) drawCircle(color.copy(alpha = 0.5f), (if (shot.heavy) 7 else 3.5f) * px, from, blendMode = BlendMode.Plus)
+                if (quality != BattleQuality.LOW && part < 0.18f) drawCircle(color.copy(alpha = 0.5f), (if (shot.heavy) 7f else 3.5f) * px, from, blendMode = BlendMode.Plus)
             }
             for (hit in timeline.hits) {
                 val age = (clock - hit.tick) / GroundTimeline.HIT_TICKS
