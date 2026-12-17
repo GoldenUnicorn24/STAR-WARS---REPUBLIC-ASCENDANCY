@@ -213,12 +213,12 @@ class CommandCenterTest {
         val captain = ascendancy.simulation.ChatDesk.staff(world()).first { p -> world().ships.any { it.commanderId == p.id } }
         val chat = Chats.direct(captain.id)
         fun messages() = world().chats.find { it.id == chat }?.messages.orEmpty()
-        fun write(text: String) {
+        fun write(text: String, answers: Int = 1) {
             val before = messages().size
             compose.onNodeWithTag("chat_input").performTextInput(text)
             compose.waitForIdle()
             compose.onNodeWithTag("chat_send").performClick()
-            settle(model) { messages().size >= before + 2 }
+            settle(model) { messages().size >= before + 1 + answers }
         }
         nav("HOLONET")
         capture("90-chats-anfang")
@@ -235,7 +235,7 @@ class CommandCenterTest {
         compose.onNodeWithTag("proposal_yes").performClick()
         settle(model) { world().fleet(EntityId("fleet.first")).voyage != null }
         assertEquals(ProposalState.ACCEPTED, messages().first { it.id == offer.id }.proposal!!.state)
-        write("Blaue Banane")
+        write("Blaue Banane", answers = 0)
         // The captain is in hyperspace now, so the answer may still be on its way.
         capture("92-chat-antwort")
         back()

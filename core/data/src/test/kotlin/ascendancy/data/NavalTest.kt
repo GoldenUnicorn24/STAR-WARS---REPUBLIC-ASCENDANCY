@@ -61,8 +61,9 @@ class NavalTest {
             val rich = creative.copy(rules = creative.rules.copy(unlimitedResources = true))
             val paid = apply(rich, command)
             val done = reload(Simulation.advance(Simulation.advance(paid, 100, false).world, 100, false).world)
-            val repShipsStart = start.ships.filter { start.fleet(it.fleetId).factionId == start.player.factionId }
-            val repShipsDone = done.ships.filter { done.fleet(it.fleetId).factionId == start.player.factionId }
+            // The independent commands build with their own money at the same time.
+            val repShipsStart = start.ships.filter { start.attended(start.fleet(it.fleetId)) }
+            val repShipsDone = done.ships.filter { done.attended(done.fleet(it.fleetId)) }
             assertEquals(hull.id, repShipsDone.last().hullId)
             assertEquals(repShipsStart.size + 1, repShipsDone.size)
         }

@@ -20,5 +20,8 @@ internal fun WorldState.withoutCommands(): WorldState {
         groundFormations = groundFormations.filterNot { it.id.value.startsWith("cadre.") }, fleets = fleets, ships = ships.filter { s -> fleets.any { it.id == s.fleetId } })
 }
 
+/** A migrated campaign without what 0.3.6 has added to it. What is left has to be the old campaign, to the last credit. */
+internal fun WorldState.asBefore(): WorldState = withoutCommands().copy(holonet = HoloSettings())
+
 /** Battles the player takes part in. Others may be fought far away at the same time. */
 internal fun WorldState.contacts(): List<SpaceBattle> = battles.filter { WarDesk.concerns(this, it.attackerFleetIds + it.defenderFleetIds) }

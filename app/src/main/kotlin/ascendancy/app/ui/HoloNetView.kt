@@ -168,7 +168,10 @@ private fun HoloRow(world: WorldState, item: HoloItem, archived: Boolean, model:
             else item.reports.firstOrNull()?.let { open(Detail(DetailKind.REPORT, it)) } ?: item.events.firstOrNull()?.let { open(Detail(DetailKind.EVENT, it)) }
         }.semantics(mergeDescendants = true) { stateDescription = listOfNotNull("ungelesen".takeIf { unread }, "dringend".takeIf { item.urgent }, if (single) null else if (expanded) "aufgeklappt" else "eingeklappt").joinToString() }
             .heightIn(min = 56.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(tint.copy(alpha = if (unread) 0.20f else 0.08f)), contentAlignment = Alignment.Center) { Icon(icon(item.category), null, Modifier.size(18.dp), tint = if (unread) tint else Os.quiet) }
+            // A single report shows who has sent it, a summary and the news show what it is about.
+            val sender = if (single) item.reports.singleOrNull()?.let { id -> world.dispatches.find { it.id == id } }?.let(world::sender) else null
+            if (sender != null) PersonPortrait(world, sender.id, 36)
+            else Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(tint.copy(alpha = if (unread) 0.20f else 0.08f)), contentAlignment = Alignment.Center) { Icon(icon(item.category), null, Modifier.size(18.dp), tint = if (unread) tint else Os.quiet) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal, color = if (unread) Os.text else Os.quiet)
                 Text(if (single) "${item.category.label} · ${clockTime(item.hour)}" else "${item.lines.size} Meldungen · ${item.lines.joinToString(" · ")}", style = Os.note, color = Os.quiet, maxLines = if (expanded) 1 else 2, overflow = TextOverflow.Ellipsis)

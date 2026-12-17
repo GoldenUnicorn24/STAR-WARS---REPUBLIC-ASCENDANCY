@@ -165,12 +165,11 @@ object Commands {
         if (w.systemsById[home]?.controllerId != faction) return start
         if (seat.parent == null && (organization !in w.organizationsById || position !in w.positionsById)) return start
         if (seat.parent != null && EntityId(seat.parent) !in w.organizationsById) return start
-        val cis = seat.faction == "cis"
         val account = if (seat.parent == null) w.accounts.firstOrNull { it.ownerId == organization }?.id ?: return start else EntityId("account.${seat.org}")
         if (seat.parent != null) {
             w = w.copy(
                 organizations = w.organizations + Organization(organization, seat.name, "Führt eigene Schiffe und Truppen rund um ${w.system(home).name}.", faction,
-                    EntityId(seat.parent), home, accountId = account, foundedHour = w.hour, artwork = AssetId(if (cis) "org.cis-fleet" else "org.patrol")),
+                    EntityId(seat.parent), home, accountId = account, foundedHour = w.hour, artwork = w.organizationsById.getValue(EntityId(seat.parent)).artwork),
                 positions = w.positions + Position(position, organization, EntityId("role.fleet-command"), "Kommando · ${seat.name}", PositionKind.LEAD, EntityId("rank.navy.captain")),
                 accounts = w.accounts + Account(account, faction, start(w.rules.funding), organization))
             w = staff(w, seat, organization, position, home, faction)
