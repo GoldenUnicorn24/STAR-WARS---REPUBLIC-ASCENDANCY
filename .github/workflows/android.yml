@@ -134,7 +134,7 @@ jobs:
           ./gradlew --no-daemon --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process '-Dorg.gradle.jvmargs=-Xmx1280m -Dfile.encoding=UTF-8' :core:data:connectedDebugAndroidTest :app:connectedDebugAndroidTest || test_status=$?
           adb logcat -d > build/emulator-qa/logcat.log 2>&1 || true
           grep -E "BATTLE_PROFILE|GROUND_PROFILE|TAP_REPEATED" build/emulator-qa/logcat.log || true
-          if [ "$test_status" != 0 ]; then grep -A45 -E "FATAL EXCEPTION|TestRunner: (failed|----- begin exception)" build/emulator-qa/logcat.log | cut -c1-220 | head -260; fi
+          if [ "$test_status" != 0 ]; then grep -A90 -E "FATAL EXCEPTION|TestRunner: (failed|----- begin exception)" build/emulator-qa/logcat.log | cut -c1-220 | head -260; fi
           # The same build without a test harness: random touches, text and rotations against the plain app.
           adb install -r app/build/outputs/apk/debug/app-debug.apk
           for seed in 34 203; do
