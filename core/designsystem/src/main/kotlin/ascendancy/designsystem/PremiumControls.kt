@@ -50,6 +50,12 @@ val LocalPressSound = staticCompositionLocalOf<() -> Unit> { {} }
 /** TEMPORARY */
 object Trace { val lines = java.util.Collections.synchronizedList(ArrayList<String>()); fun add(s: String) { lines += "${System.nanoTime() / 1_000_000} ${SystemClock.uptimeMillis()} $s" } }
 
+@Composable private fun Watch(label: String, active: Boolean, source: MutableInteractionSource) {
+    androidx.compose.runtime.SideEffect { Trace.add("compose $label active=$active") }
+    androidx.compose.runtime.DisposableEffect(Unit) { Trace.add("enter $label"); onDispose { Trace.add("leave $label") } }
+    androidx.compose.runtime.LaunchedEffect(source) { source.interactions.collect { Trace.add("$label ${it::class.simpleName}") } }
+}
+
 enum class ButtonVisualState {
     NORMAL,
     LOADING,
@@ -121,6 +127,7 @@ fun PremiumPrimaryButton(
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction, active)
     val safeClick = rememberDebouncedAction(cooldownMs = cooldownMs, onClick = onClick)
+    Watch(label, active, interaction)
 
     val fill by animateColorAsState(
         targetValue = when {
@@ -216,6 +223,7 @@ fun PremiumSecondaryButton(
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction, active)
     val safeClick = rememberDebouncedAction(cooldownMs = cooldownMs, onClick = onClick)
+    Watch(label, active, interaction)
 
     val textColor = when {
         !enabled -> Republic.Subtle
