@@ -225,7 +225,8 @@ internal fun validateLivingWorld(world: WorldState) {
     }
     require(world.wish == null || world.wish!!.personId in people && world.wish!!.personId != world.playerId) { "Ungültige Zuteilung." }
     require(world.standingOrders.size <= 64 && world.standingOrders.all {
-        it.grantorId in people && it.deputyId in people && it.limit.covers(it.spent) && it.spent.covers(zero) && it.startHour in 0..now
+        it.grantorId in people && it.deputyId in people && it.limit.covers(it.spent) && it.spent.covers(zero) && it.startHour in 0..now &&
+            it.scope.let { s -> s == null || s.kinds.isNotEmpty() && s.reserve.covers(zero) && s.log.size <= 16 && s.homes.values.all { home -> home in systems } && s.trips.values.all { hour -> hour in 0..now } }
     }) { "Ungültiger Routineauftrag." }
     world.tactical?.let { session ->
         val battle = world.battles.singleOrNull { it.id == session.battleId }

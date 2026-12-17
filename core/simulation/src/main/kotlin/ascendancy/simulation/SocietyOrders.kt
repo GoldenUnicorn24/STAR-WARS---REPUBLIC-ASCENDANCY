@@ -38,6 +38,10 @@ sealed interface SocietyOrder : Order {
         override val id: EntityId, override val actor: EntityId, val deputy: EntityId, val fleet: EntityId,
         val kind: RoutineKind, val limit: Resources, val days: Int,
     ) : SocietyOrder
+    /** Several tasks for chosen units. The checks are the same as if the deputy had ordered everything alone. */
+    data class Entrust(override val id: EntityId, override val actor: EntityId, val deputy: EntityId, val scope: RoutineScope, val limit: Resources, val days: Int) : SocietyOrder
+    /** Pause, go on, or answer a question of the deputy. Null leaves that part alone. */
+    data class Instruct(override val id: EntityId, override val actor: EntityId, val routine: EntityId, val paused: Boolean? = null, val deputy: EntityId? = null) : SocietyOrder
     data class Post(override val id: EntityId, override val actor: EntityId, val person: EntityId, val posting: ServicePosting) : SocietyOrder
     data class Revoke(override val id: EntityId, override val actor: EntityId, val routine: EntityId) : SocietyOrder
     /** Writes a message. [chat] may be the id of a direct chat that does not exist yet. */
@@ -116,6 +120,8 @@ internal class SocietyChange(private val initial: WorldState, private val order:
             is SocietyOrder.Commission -> return CommissionBoard.answer(world, order)
             is SocietyOrder.Assign -> return RoutineDesk.assign(world, order)
             is SocietyOrder.Post -> return PostingDesk.apply(world, order)
+            is SocietyOrder.Entrust -> return MandateDesk.entrust(world, order)
+            is SocietyOrder.Instruct -> return MandateDesk.instruct(world, order)
             is SocietyOrder.Endure -> return CustodyDesk.endure(world, order)
             is SocietyOrder.Negotiate -> return CustodyDesk.negotiate(world, order)
             is SocietyOrder.Free -> return CustodyDesk.free(world, order)

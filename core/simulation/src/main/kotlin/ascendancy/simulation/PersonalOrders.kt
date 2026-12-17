@@ -291,7 +291,7 @@ object RoutineDesk {
         if (!w.canCommand(order.actor, fleet)) return Rejection.AUTHORITY
         if (order.deputy == order.actor || order.deputy !in w.peopleById) return Rejection.INVALID
         if (!w.canCommand(order.deputy, fleet)) return Rejection.QUALIFICATIONS
-        if (order.limit !in limits || order.days !in 1..60) return Rejection.INVALID
+        if (order.limit !in limits || order.days !in 1..60 || order.kind !in RoutineKind.SINGLE) return Rejection.INVALID
         if (w.standingOrders.any { it.fleetId == fleet.id && it.kind == order.kind && it.status == RoutineStatus.ACTIVE }) return Rejection.ALREADY_EXISTS
         return null
     }
@@ -310,12 +310,14 @@ object RoutineDesk {
     internal fun revoke(w: WorldState, order: SocietyOrder.Revoke): OrderResult {
         val job = w.standingOrders.find { it.id == order.routine } ?: return OrderResult.Refused(Rejection.INVALID)
         if (job.status != RoutineStatus.ACTIVE) return OrderResult.Refused(Rejection.INVALID)
-        if (job.grantorId != order.actor && w.fleetsById[job.fleetId]?.let { w.canCommand(order.actor, it) } != true) return OrderResult.Refused(Rejection.AUTHORITY)
+        if (job.grantorId != order.actor && (job.scope != null || w.fleetsById[job.fleetId]?.let { w.canCommand(order.actor, it) } != true)) return OrderResult.Refused(Rejection.AUTHORITY)
         return OrderResult.Applied(close(w, job.copy(report = "Widerrufen. ${job.completed} Maßnahmen bleiben wirksam."), RoutineStatus.REVOKED))
     }
 
-    private fun close(w: WorldState, job: StandingOrder, status: RoutineStatus): WorldState {
+    internal fun close(w: WorldState, job: StandingOrder, status: RoutineStatus): WorldState {
         val done = job.copy(status = status)
+        if (job.scope != null) return w.copy(nextId = w.nextId + 1, standingOrders = w.standingOrders.map { if (it.id == job.id) done else it },
+            dispatches = w.dispatches + Dispatch(EntityId("dispatch.run.${w.nextId}"), w.hour, DispatchKind.ROUTINE, job.deputyId, w.peopleById[job.deputyId]?.locationId, "Vollmacht · ${status.label}. ${job.report}", job.id))
         val fleet = w.fleetsById[job.fleetId]
         return w.copy(nextId = w.nextId + 1, standingOrders = w.standingOrders.map { if (it.id == job.id) done else it },
             dispatches = w.dispatches + Dispatch(EntityId("dispatch.run.${w.nextId}"), w.hour, DispatchKind.ROUTINE, job.deputyId, fleet?.systemId,
@@ -325,6 +327,7 @@ object RoutineDesk {
     internal fun day(start: WorldState): WorldState {
         var w = start
         for (job in start.standingOrders.filter { it.status == RoutineStatus.ACTIVE }) {
+            if (job.scope != null) { w = MandateDesk.day(w, job); continue }
             val fleet = w.fleetsById[job.fleetId]
             if (fleet == null || !w.canCommand(job.grantorId, fleet) && !Custody.absent(w, job.grantorId) || !w.canCommand(job.deputyId, fleet)) {
                 w = close(w, job.copy(report = "Auftrag oder Vertretung hat kein gültiges Mandat mehr."), RoutineStatus.INVALID); continue
