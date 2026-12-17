@@ -132,7 +132,7 @@ class ExpandedTourTest {
     @Config(sdk = [34], qualifiers = "w360dp-h740dp-xhdpi")
     @Test fun smallScreenLargeType() {
         open()
-        tap("nav_MANAGE"); wait("manage_mandates")
+        tap("nav_MANAGE"); wait("command_figures")
         tap("manage_mandates"); settle(); capture("40-klein-delegation"); touchable(); back()
         tap(hasText("Einsätze") and isSelectable(), "Einsätze"); wait("plan_operation"); tap("plan_operation"); wait("operation_planner"); capture("42-klein-operation"); touchable(); back()
         tap("nav_HOLONET"); wait("chat_settings"); tap("chat_settings"); wait("chat_pace"); capture("43-klein-holonet"); touchable()

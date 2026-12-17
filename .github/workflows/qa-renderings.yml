@@ -32,13 +32,15 @@ jobs:
         run: |
           if [ "$(head -1 docs/qa/v0.4.0/RENDER)" = vorher ]; then
             rm -rf app/src/main core/*/src/main
-            git checkout a339b83fc989856d5e24baa3092d3cc6161489ba -- app/src/main core/model/src/main core/simulation/src/main core/data/src/main core/designsystem/src/main
+            git checkout a339b83fc989856d5e24baa3092d3cc6161489ba -- app/build.gradle.kts app/src/main core/model/src/main core/simulation/src/main core/data/src/main core/designsystem/src/main
             find app/src/test -name '*.kt' ! -name PremiumTourTest.kt ! -name FreshAppRule.kt ! -name TestTour.kt ! -name TestGround.kt ! -name Onward.kt -delete
             echo "TESTS=--tests *PremiumTourTest" >> "$GITHUB_ENV"
           else
             echo "TESTS=--tests *BattleGalleryTest --tests *GroundGalleryTest --tests *GroundFlowTest --tests *ExpandedTourTest --tests *PremiumTourTest" >> "$GITHUB_ENV"
           fi
+      # Pictures are taken of every page that can be reached. Whether the tests pass is decided by the other workflow alone.
       - name: Render the app
+        continue-on-error: true
         run: set -f; ./gradlew --no-daemon -DcaptureQa=true :app:testDebugUnitTest $TESTS
       - name: Commit renderings
         run: |
