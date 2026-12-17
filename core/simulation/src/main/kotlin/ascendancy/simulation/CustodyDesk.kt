@@ -173,7 +173,7 @@ object CustodyDesk {
         val text: String
         var done = r.copy(status = status, endHour = w.hour, negotiation = null, dueHour = null).noted(status.label)
         if (r.personId != null) {
-            val person = w.peopleById.getValue(r.personId)
+            val person = w.peopleById.getValue(r.personId!!)
             val own = w.system(r.systemId).controllerId == person.factionId
             val place = if (own) r.systemId else w.systems.filter { LogisticsDesk.base(w, it.id, person.factionId) }.minWithOrNull(compareBy({ s -> w.system(r.systemId).let { (it.mapX - s.mapX) * (it.mapX - s.mapX) + (it.mapY - s.mapY) * (it.mapY - s.mapY) } }, { it.id.value }))?.id ?: person.origin
             val days = (if (person.condition.health < 60) 8 else 4) + ((w.hour - r.hour) / (20 * DAY)).coerceAtMost(6)
@@ -205,7 +205,7 @@ object CustodyDesk {
             val holder = w.appointments.firstOrNull { it.positionId == position.id }
             val free = holder == null || holder.actingFor == person.id
             val member = w.membershipsByPerson[person.id].orEmpty().any { it.organizationId == position.organizationId }
-            if (!free || !member || office.endsHour != null && office.endsHour <= w.hour || position.exclusive && w.appointmentsByPerson[person.id].orEmpty().any { it.active(w.hour) && w.positionsById[it.positionId]?.exclusive == true }) { gone += position.name; continue }
+            if (!free || !member || office.endsHour?.let { it <= w.hour } == true || position.exclusive && w.appointmentsByPerson[person.id].orEmpty().any { it.active(w.hour) && w.positionsById[it.positionId]?.exclusive == true }) { gone += position.name; continue }
             w = w.copy(appointments = w.appointments - listOfNotNull(holder).toSet() + office, applications = w.applications.filterNot { it.positionId == position.id })
             back += position.name
         }
@@ -321,7 +321,7 @@ object CustodyDesk {
             CaptiveAction.ASK -> if (r.negotiation != null) Rejection.ALREADY_EXISTS else if (w.hour < r.retryHour) Rejection.COOLDOWN else null
             CaptiveAction.SUPPORT -> if (r.supportHour?.let { w.hour - it < 3 * DAY } == true) Rejection.COOLDOWN else null
             CaptiveAction.PREPARE -> if (r.preparedHour != null) Rejection.ALREADY_EXISTS else null
-            CaptiveAction.ATTEMPT -> if (r.preparedHour == null) Rejection.INVALID else if (w.hour - r.preparedHour < 7 * DAY) Rejection.COOLDOWN else if (w.player.condition.health < 40) Rejection.QUALIFICATIONS else null
+            CaptiveAction.ATTEMPT -> if (r.preparedHour == null) Rejection.INVALID else if (w.hour - r.preparedHour!! < 7 * DAY) Rejection.COOLDOWN else if (w.player.condition.health < 40) Rejection.QUALIFICATIONS else null
             CaptiveAction.ACCEPT, CaptiveAction.DECLINE -> if (offered) null else Rejection.INVALID
         }
     }

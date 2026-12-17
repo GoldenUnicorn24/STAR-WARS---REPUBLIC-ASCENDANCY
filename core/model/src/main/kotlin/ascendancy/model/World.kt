@@ -236,7 +236,7 @@ data class BuildOrder(
 @Serializable
 enum class DispatchKind {
     NAVAL, BRIEFING, DEPARTURE, ARRIVAL, ORDER, COMMISSIONED, DISRUPTION, RELIEF, COMMERCE,
-    BATTLE, GROUND_OP, SQUADRON, TRAINING, MISSION, ENCOUNTER, ROUTINE, CUSTODY,
+    BATTLE, GROUND_OP, SQUADRON, TRAINING, MISSION, ENCOUNTER, ROUTINE, CUSTODY, OPERATION,
 }
 
 @Serializable
@@ -325,6 +325,7 @@ data class WorldState(
     val tactical: TacticalSession? = null,
     val ground: GroundSession? = null,
     val custody: List<CustodyRecord> = emptyList(),
+    val jointOperations: List<JointOperation> = emptyList(),
     val wish: PostingWish? = null,
     /** One-time grants this campaign has received. They are never paid twice. */
     val grants: Set<String> = emptySet(),

@@ -212,6 +212,7 @@ object SaveCodec {
             addAll(world.journeys.map { it.id })
             addAll(world.standingOrders.map { it.id })
             addAll(world.custody.map { it.id })
+            addAll(world.jointOperations.map { it.id })
         }
         require(ids.all { it.value.matches(ID) } && ids.toSet().size == ids.size) { "Entitäts-IDs sind ungültig: " + ids.groupingBy { it.value }.eachCount().filter { it.value > 1 || !it.key.matches(ID) }.keys.take(3) }
         require(ids.all {

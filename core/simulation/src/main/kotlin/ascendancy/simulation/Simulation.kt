@@ -57,9 +57,13 @@ object Simulation {
         if (world.ground != null && order !is GroundOrder) return OrderResult.Refused(Rejection.IN_BATTLE)
         if (world.tactical != null && order !is TacticalOrder) return OrderResult.Refused(Rejection.IN_BATTLE)
         if (order is BulkOrder) return BulkRules.apply(world, order)
+        if (order is OperationOrder) return when (val result = OperationDesk.handle(world, order)) {
+            is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
+            else -> result
+        }
         val change = Change(world)
         when (order) {
-            is BulkOrder -> error("Collective orders are split before")
+            is BulkOrder, is OperationOrder -> error("Collective orders are split before")
             is TacticalOrder.Begin -> change.beginBattle(order)?.let { return OrderResult.Refused(it) }
             is TacticalOrder.Conclude -> {
                 val hours = change.concludeBattle(order) ?: return OrderResult.Refused(Rejection.INVALID)
@@ -933,6 +937,9 @@ object Simulation {
             val beforeDuty = world.service.active
             val openBefore = EncounterDesk.open(world)
             world = DutyDesk.tick(world)
+            val (followed, decision) = OperationDesk.tick(world)
+            world = followed
+            if (decision) return true
             if (world.playerId in world.captivity && world.captivity.getValue(world.playerId).hour == world.hour) return true
             // Somebody lands where the player answers for the troops.
             if (world.groundOperations.any { it.startHour == world.hour && it.attackerFactionId != world.player.factionId && GroundEngine.concerns(world, it) }) return true

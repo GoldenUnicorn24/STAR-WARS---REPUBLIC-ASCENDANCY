@@ -146,7 +146,7 @@ object WarDesk {
 
     private fun open(start: WorldState, c: SectorCommand, kind: CampaignKind, target: EntityId, fleets: Set<EntityId>, strength: Int, formation: EntityId? = null, note: String?): WorldState {
         val campaign = Campaign(EntityId("campaign.run.${start.nextId}"), kind, target, start.hour, fleets, strength, formation)
-        val w = start.copy(nextId = start.nextId + 1).command(c.copy(campaign = campaign, help = if (kind == CampaignKind.DEFENCE) null else c.help))
+        val w = start.copy(nextId = start.nextId + 1).command(c.copy(campaign = campaign, help = if (kind == CampaignKind.DEFENCE) null else c.help)).let { OperationDesk.follow(it, c, campaign) }
         if (note == null) return w
         return w.recordEvent(if (kind == CampaignKind.BLOCKADE) EventKind.BLOCKADE else EventKind.OFFENSIVE, campaign.id, c.name, note, setOfNotNull(w.leaderOf(c)?.id), setOf(c.organizationId), target)
     }

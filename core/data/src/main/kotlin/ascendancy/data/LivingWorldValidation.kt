@@ -174,6 +174,15 @@ internal fun validateLivingWorld(world: WorldState) {
         require(session.points.all { it.hold in -1_000..1_000 } && session.shots.distinctBy { it.id }.size == session.shots.size && session.shots.all { it.id < session.serial && it.damage >= 0 && it.arrival > session.tick })
     }
 
+    require(world.jointOperations.count { it.open } <= JointOperation.OPEN && world.jointOperations.count { !it.open } <= JointOperation.KEPT && world.jointOperations.all { op ->
+        op.target in systems && op.home in systems && op.factionId in factions && op.commanderId in people && op.startHour in 0..now && op.phaseHour in 0..now && op.log.size <= JointOperation.LOG && op.spent.covers(zero) &&
+            op.open == (op.report == null) && op.open == (op.endHour == null) && (op.goalHour == null || op.goalHour in op.startHour..now)
+    }) { "Ungültige Operation." }
+    // One force serves one operation at a time.
+    world.jointOperations.filter { it.open && it.campaignId == null }.let { open ->
+        require(open.flatMap { it.fleets }.let { it.size == it.toSet().size } && open.flatMap { it.formations }.let { it.size == it.toSet().size }) { "Ein Verband ist doppelt verplant." }
+    }
+
     // Nobody is in two places: whoever is held has no office, no command, no journey and no ship.
     require(world.custody.size <= Custody.RECORDS && world.custody.all { r ->
         r.factionId in factions && r.holderId in factions && r.factionId != r.holderId && r.systemId in systems && r.hour in 0..now && r.men > 0 && (r.personId == null || r.personId in people) &&

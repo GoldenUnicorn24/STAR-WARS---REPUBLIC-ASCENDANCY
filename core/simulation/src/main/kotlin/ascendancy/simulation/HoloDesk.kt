@@ -21,9 +21,9 @@ data class HoloItem(
 
 /** Sorts what has happened for the reader. It never changes anything and never adds anything: every line stands for a real report or event. */
 object HoloDesk {
-    private val ALARM = setOf(DispatchKind.BATTLE, DispatchKind.DISRUPTION, DispatchKind.GROUND_OP, DispatchKind.ENCOUNTER, DispatchKind.CUSTODY)
+    private val ALARM = setOf(DispatchKind.BATTLE, DispatchKind.DISRUPTION, DispatchKind.GROUND_OP, DispatchKind.ENCOUNTER, DispatchKind.CUSTODY, DispatchKind.OPERATION)
     private fun DispatchKind.category() = when (this) {
-        DispatchKind.BATTLE, DispatchKind.GROUND_OP, DispatchKind.DISRUPTION -> HoloCategory.BATTLE
+        DispatchKind.BATTLE, DispatchKind.GROUND_OP, DispatchKind.DISRUPTION, DispatchKind.OPERATION -> HoloCategory.BATTLE
         DispatchKind.ORDER, DispatchKind.COMMISSIONED, DispatchKind.SQUADRON, DispatchKind.TRAINING -> HoloCategory.PRODUCTION
         DispatchKind.COMMERCE, DispatchKind.RELIEF -> HoloCategory.SUPPLY
         DispatchKind.BRIEFING, DispatchKind.ENCOUNTER, DispatchKind.ROUTINE, DispatchKind.CUSTODY -> HoloCategory.STAFF
