@@ -47,9 +47,12 @@ internal fun BoxScope.SpaceBackdrop(system: EntityId, view: BattleView) {
     val key = system.value.substringAfter('.')
     val art = AssetId(system.value)
     val photo = key in fromOrbit && hasArtwork(art)
-    val sky by produceState<ImageBitmap?>(null, key) { value = withContext(Dispatchers.Default) { image(VfxPixels.sky(key.hashCode())) } }
-    val globe by produceState<ImageBitmap?>(null, key) {
-        if (!photo) value = withContext(Dispatchers.Default) { val (land, sea) = globes[key] ?: (0xFF8C96A4 to 0xFF4A5666); image(VfxPixels.globe(key.hashCode(), land.toInt(), sea.toInt())) } }
+    var sky by remember(key) { mutableStateOf<ImageBitmap?>(null) }
+    var globe by remember(key) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(key, photo) {
+        sky = withContext(Dispatchers.Default) { image(VfxPixels.sky(key.hashCode())) }
+        if (!photo) globe = withContext(Dispatchers.Default) { val (land, sea) = globes[key] ?: (0xFF8C96A4 to 0xFF4A5666); image(VfxPixels.globe(key.hashCode(), land.toInt(), sea.toInt())) }
+    }
     // Read while drawing only: dragging the view composes nothing.
     fun shift(width: Float, height: Float, depth: Float) = view.drift().let { Offset((it.x * depth).coerceIn(-width * 0.1f, width * 0.1f), (it.y * depth).coerceIn(-height * 0.06f, height * 0.06f)) }
     Canvas(Modifier.matchParentSize().clipToBounds()) {
