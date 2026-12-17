@@ -733,7 +733,7 @@ internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrig
             Stage("22 VSY · Neues Spiel", if (templates) "Dienstakten" else "Dein Weg", Modifier.bleed(top = 16.dp),
                 if (templates) "Eigene Figuren mit festem Werdegang" else "Entscheide selbst oder übernimm einen Posten.", height = 280.dp,
                 media = { Artwork(ArtCatalog.Opening, Modifier.matchParentSize()) })
-            PremiumTertiaryButton("Zurück", { if (templates) templates = false else back() }, Modifier.offset(x = (-12).dp, y = (-10).dp), color = Republic.Paper)
+            PremiumTertiaryButton("Zurück", { if (templates) templates = false else back() }, Modifier, color = Republic.Paper)
         }
         if (!templates) {
             if (previous != null) {
