@@ -34,7 +34,7 @@ class WriteLegacySaves {
         run(SocietyOrder.Board(id(), w.playerId, fleet))
         run(MilitaryOrder.IssueMission(id(), w.playerId, fleet, MissionKind.ATTACK, EntityId("system.umbara")))
         var guard = 0
-        while (w.battles.isEmpty()) { check(guard++ < 40); w = Simulation.advance(w, 24, false).world }
+        while (w.battles.isEmpty()) { check(guard++ < 400); w = Simulation.advance(w, 4, true).world }
         run(TacticalOrder.Begin(id(), w.playerId, w.battles.first().id))
         var session = TacticalEngine.delegate(w.tactical!!)
         repeat(600) { if (session.salvos.isEmpty()) session = TacticalEngine.advance(session, 1) }
