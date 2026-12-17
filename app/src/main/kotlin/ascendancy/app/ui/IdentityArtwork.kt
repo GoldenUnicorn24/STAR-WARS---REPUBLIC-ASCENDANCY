@@ -225,6 +225,7 @@ internal fun eventKindColor(kind: EventKind): Color = when (kind) {
     EventKind.OFFENSIVE, EventKind.BLOCKADE, EventKind.TERRITORY -> Republic.Amber
     EventKind.FLEET_MOVEMENT, EventKind.PRODUCTION, EventKind.READINESS -> Republic.Crimson
     EventKind.CAPTIVITY -> Republic.Amber
+    EventKind.REBUILT -> Republic.Mint
     EventKind.CONTRACT_ENDED -> Republic.Neutral
 }
 

@@ -905,6 +905,6 @@ object GroundEngine {
             groundOperations = nextWorld.groundOperations.filterNot { it.id == op.id },
             groundReports = (nextWorld.groundReports + report).takeLast(64),
         )
-        return nextWorld to report
+        return Recovery.struck(nextWorld, op.systemId, occupationChanged, atkLostElements + defLostElements) to report
     }
 }

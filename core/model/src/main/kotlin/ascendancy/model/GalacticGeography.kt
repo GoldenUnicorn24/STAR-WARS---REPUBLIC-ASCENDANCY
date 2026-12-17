@@ -67,4 +67,10 @@ data class LocalEconomy(
     val security: Int,
     val shortage: Boolean = false,
     val demographicsVersion: Int = 0,
+    /** Set after ground fighting, until the world is as before. */
+    val rebuild: Rebuild? = null,
 )
+
+/** What the world had before the fighting and is being rebuilt to. */
+@Serializable
+data class Rebuild(val sinceHour: Long, val infrastructure: Int, val security: Int, val battles: Int = 0)

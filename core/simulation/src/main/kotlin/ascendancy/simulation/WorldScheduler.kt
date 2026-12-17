@@ -69,7 +69,7 @@ internal object WorldScheduler {
             }
         }
         if (GalacticCalendar.date(world.hour).day == 1) world = economy(world)
-        world = CareerDesk.day(WarDesk.day(world))
+        world = CareerDesk.day(WarDesk.day(Recovery.day(world)))
         if (day < 5) return world
 
         val candidates = start.people.asSequence().filter { it.id != start.playerId }.partition { it.important }
@@ -287,7 +287,8 @@ internal object WorldScheduler {
         val recovered = mutableListOf<StarSystem>()
         val systems = start.systems.map { system ->
             val old = system.economy ?: return@map system
-            val available = old.stock + old.output
+            val yield = Recovery.yield(system)
+            val available = old.stock + if (yield == 100) old.output else Resources(old.output.credits * yield / 100, old.output.alloy * yield / 100, old.output.fuel * yield / 100)
             val shortage = !available.covers(old.demand)
             val delta = available - old.demand
             val stock = Resources(delta.credits.coerceIn(0, 10_000), delta.alloy.coerceIn(0, 10_000), delta.fuel.coerceIn(0, 10_000))

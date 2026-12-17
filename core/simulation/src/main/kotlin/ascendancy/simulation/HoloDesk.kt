@@ -52,7 +52,7 @@ object HoloDesk {
         EventKind.TERRITORY, EventKind.OFFENSIVE, EventKind.CONFLICT, EventKind.CRISIS -> HoloCategory.FRONT
         EventKind.BLOCKADE -> HoloCategory.BLOCKADES
         EventKind.PROMOTION, EventKind.APPOINTMENT, EventKind.CASUALTY, EventKind.RESIGNATION, EventKind.DISMISSAL, EventKind.TRANSFER, EventKind.CAPTIVITY -> HoloCategory.PEOPLE
-        EventKind.SHORTAGE, EventKind.ORGANIZATION, EventKind.CONTRACT_ENDED -> HoloCategory.ECONOMY
+        EventKind.SHORTAGE, EventKind.REBUILT, EventKind.ORGANIZATION, EventKind.CONTRACT_ENDED -> HoloCategory.ECONOMY
         else -> null
     }
 

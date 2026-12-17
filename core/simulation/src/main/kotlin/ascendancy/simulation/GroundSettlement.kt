@@ -108,7 +108,7 @@ internal object GroundSettlement {
             // The exact record of old battles is dropped, their result stays.
             groundReports = (world.groundReports + report).takeLast(64).let { list -> val edge = list.size - RECORDS; list.mapIndexed { i, r -> if (i < edge && r.record != null) r.copy(record = null) else r } },
         )
-        return next to report
+        return Recovery.struck(next, op.systemId, conquered, lostA + lostD) to report
     }
 
     private const val RECORDS = 12

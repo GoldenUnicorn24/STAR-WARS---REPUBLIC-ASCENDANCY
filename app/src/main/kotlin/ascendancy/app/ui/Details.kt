@@ -35,6 +35,7 @@ import ascendancy.simulation.BuildupRules
 import ascendancy.simulation.OperationDesk
 import ascendancy.simulation.Order
 import ascendancy.simulation.Quote
+import ascendancy.simulation.Recovery
 import ascendancy.simulation.Rules
 import ascendancy.simulation.TimeTargets
 
@@ -564,6 +565,14 @@ private fun SystemFile(world: WorldState, system: StarSystem, model: CampaignVie
         )
         if (econ.shortage) {
             StatusBadge("Aktiver Materialengpass im System", Republic.Amber)
+        }
+        Recovery.outlook(world, system)?.let { plan ->
+            Column(Modifier.fillMaxWidth().testTag("rebuild"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                OsSection("Wiederaufbau", note = plan.days?.let { if (it <= 1) "noch etwa ein Tag" else "noch etwa $it Tage" } ?: "ruht")
+                SkillBarRow("Infrastruktur", econ.infrastructure, accent = Republic.Blue)
+                SkillBarRow("Sicherheit", econ.security, accent = conditionColor(econ.security))
+                Caption("${plan.reason} Bis dahin bringt ${system.name} ${plan.percent} % der üblichen Erträge." + if (plan.percent < Recovery.SLOW) " Werften und Akademien arbeiten nur jeden zweiten Tag." else "")
+            }
         }
     }
 

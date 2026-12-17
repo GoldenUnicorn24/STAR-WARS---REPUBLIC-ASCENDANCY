@@ -95,7 +95,7 @@ object WarDesk {
     /** Daily means of one command. They follow the systems it can really use: lost and blockaded ones pay nothing. */
     fun income(w: WorldState, c: SectorCommand): Resources {
         val side = faction(w, c)
-        val value = area(w, c).filter { it.controllerId == side && it.id !in w.blockades }.sumOf { it.strategicValue }.toLong()
+        val value = area(w, c).filter { it.controllerId == side && it.id !in w.blockades }.sumOf { it.strategicValue * Recovery.yield(it) / 100 }.toLong()
         val percent = when (w.rules.funding) { Funding.BUILDUP -> 100; Funding.RESERVE -> 60; Funding.STANDARD -> 45 }
         val credits = (if (value == 0L) 120 else 420 + value * 13 / 10) * percent / 100
         return Resources(credits, credits / 48, credits / 40)
@@ -297,8 +297,8 @@ object WarDesk {
                 val garrison = w.groundFormations.filter { it.systemId == t.id && it.factionId == t.controllerId && it.embarkedFleetId == null && it.totalElements > 0 }.map { it.id }.toSet()
                 own * 100 >= (fleet * 130).coerceAtLeast(6_000) && landing * 100 >= (if (garrison.isEmpty()) 0 else GroundEngine.formationPower(w, garrison) * 140)
             }
-            .sortedByDescending { it.strategicValue + if (it.ownerId == side) 60 else 0 }.take(10)
-            .mapNotNull { t -> flight(w, c, leader, main, t.id)?.let { t to t.strategicValue + (if (t.ownerId == side) 60 else 0) - it.hours / 2 } }
+            .sortedByDescending { it.strategicValue + (if (it.ownerId == side) 60 else 0) + unsettled(it) }.take(10)
+            .mapNotNull { t -> flight(w, c, leader, main, t.id)?.let { t to t.strategicValue + (if (t.ownerId == side) 60 else 0) + unsettled(t) - it.hours / 2 } }
             .maxWithOrNull(compareBy({ it.second }, { it.first.id.value }))?.first?.let { it to troops }
     }
 
@@ -307,6 +307,9 @@ object WarDesk {
      * only blockade them. Who wants to take such a world has to do it in person.
      */
     private fun fortress(w: WorldState, s: StarSystem) = s.strategicValue >= 98 || LogisticsDesk.base(w, s.id, s.controllerId)
+
+    /** A world that has not settled yet is easier to win back. */
+    private fun unsettled(s: StarSystem) = if (s.economy?.rebuild != null && s.economy!!.security < 40) 10 else 0
 
     /** Somebody else is already there, be it the player on an assignment, or the last attempt is not long ago and failed. */
     private fun avoided(w: WorldState, c: SectorCommand, side: EntityId, target: EntityId) =

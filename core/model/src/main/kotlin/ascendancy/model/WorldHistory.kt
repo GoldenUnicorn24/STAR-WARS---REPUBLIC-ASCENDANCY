@@ -12,6 +12,7 @@ enum class EventKind(val label: String, val prominent: Boolean = false) {
     SHORTAGE("Engpass", true), READINESS("Bereitschaft", true), CRISIS("Krise", true),
     FLEET_MOVEMENT("Flottenbewegung", true), PRODUCTION("Produktion", true), CONTRACT_ENDED("Vertrag abgelaufen", true),
     OFFENSIVE("Offensive", true), BLOCKADE("Blockade", true), TERRITORY("Machtwechsel", true), CASUALTY("Verwundung", true), CAPTIVITY("Gefangenschaft", true),
+    REBUILT("Wiederaufbau", true),
 }
 
 @Serializable
