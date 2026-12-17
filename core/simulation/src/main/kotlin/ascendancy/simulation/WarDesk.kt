@@ -274,7 +274,7 @@ object WarDesk {
         val drive = 22 + leader.personality.ambition / 5
         if (dice < drive) {
             offensive(w, c, leader, main, side)?.let { (target, troops) -> return open(w, c, CampaignKind.OFFENSIVE, target.id, setOf(main.id), ships.size, troops.id,
-                if (target.ownerId == side) "${leader.name} führt die ${c.name} zur Rückeroberung von ${target.name}" else "${leader.name} führt die ${c.name} gegen ${target.name}") }
+                if (target.ownerId == side) "${leader.name} führt ${if (c.name.endsWith("kommando")) "das" else "die"} ${c.name} zur Rückeroberung von ${target.name}" else "${leader.name} führt ${if (c.name.endsWith("kommando")) "das" else "die"} ${c.name} gegen ${target.name}") }
             if (ships.size >= 4) lane(w, c, leader, main, side)?.let { return open(w, c, CampaignKind.BLOCKADE, it.id, if (ships.size < 6) setOf(main.id) else emptySet(), 3, note = "${c.name} will den Orbit von ${it.name} sperren") }
         }
         // No troops left at home and no room for another cadre: the fleet fetches the regiment that has been away longest.

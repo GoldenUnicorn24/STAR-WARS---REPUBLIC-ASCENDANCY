@@ -112,7 +112,7 @@ object Voices {
         "outcome.lost" to Lines(all = listOf("%place% haben wir verloren. %note%.", "Bei %place% war nichts zu holen. %note%.")),
         "outcome.open" to Lines(all = listOf("Bei %place% hat niemand wirklich gewonnen. %note%.", "Unentschieden, wenn man so will. %place% bleibt umkämpft. %note%.")),
         "outcome.none" to Lines(all = listOf("Es gab noch kein Gefecht unter {deinem|Ihrem} Kommando, über das ich berichten könnte.", "Noch haben wir nichts gewonnen und nichts verloren.")),
-        "why" to Lines(all = listOf("%reason%.", "Ganz einfach: %reason%.")),
+        "why" to Lines(all = listOf("%reason%.", "Da gibt es nichts zu raten. %reason%.")),
         "why.none" to Lines(all = listOf("Worauf {beziehst du dich|beziehen Sie sich}?", "Das lässt sich nicht in einem Satz erklären. Was genau {möchtest du|möchten Sie} wissen?")),
         "when" to Lines(all = listOf("%when%, wenn nichts dazwischenkommt.", "Ich rechne mit %when%.")),
         "when.none" to Lines(all = listOf("Einen Termin dafür habe ich nicht.", "Das steht noch nicht fest.")),

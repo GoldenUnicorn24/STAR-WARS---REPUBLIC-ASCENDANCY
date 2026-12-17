@@ -328,7 +328,7 @@ object ChatDesk {
         val shut = w.blockades.keys.filter { w.system(it).controllerId == own }.map { w.system(it).name }
         val parts = listOfNotNull(
             shut.takeIf { it.isNotEmpty() }?.let { "Der Gegner sperrt den Orbit von ${it.joinToString(" und ")}" },
-            lost.takeIf { it.isNotEmpty() }?.let { "${if (it.size == 1) "Verloren ist" else "Verloren sind"} ${it.take(3).joinToString(", ") { s -> s.name }}${if (it.size > 3) " und ${it.size - 3} weitere" else ""}" },
+            lost.takeIf { it.isNotEmpty() }?.let { "${it.take(3).joinToString(", ") { s -> s.name }}${if (it.size > 3) " und ${it.size - 3} weitere" else ""} ${if (it.size == 1) "ist" else "sind"} verloren" },
             taken.takeIf { it.isNotEmpty() }?.let { "Wir halten zusätzlich ${it.take(3).joinToString(", ") { s -> s.name }}${if (it.size > 3) " und ${it.size - 3} weitere" else ""}" },
         )
         return if (parts.isEmpty()) "Die Front ist ruhig, keine Seite hat Boden verloren." else parts.joinToString(". ") + "."
