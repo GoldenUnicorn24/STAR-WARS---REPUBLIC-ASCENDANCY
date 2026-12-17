@@ -84,6 +84,8 @@ internal fun DetailContent(
                     DetailKind.ORGANIZATIONS -> "Organisationsverzeichnis"
                     DetailKind.POSITION -> "Dienstposten"
                     DetailKind.CHRONICLE -> "Chronik"
+                    DetailKind.FRONT -> "Lage an der Front"
+                    DetailKind.STORY -> "Deine Geschichte"
                     DetailKind.EVENT -> "Ereignisakte"
                     DetailKind.FORMATION -> "Bodenverband"
                     DetailKind.TRAINING -> "Ausbildungsstätte"
@@ -146,9 +148,11 @@ internal fun DetailContent(
                 DetailKind.ORGANIZATIONS -> OrganizationDirectory(world, model, open)
                 DetailKind.POSITION -> world.positionsById[subject]?.let { PositionFile(world, it, model, open) } ?: Missing()
                 DetailKind.CHRONICLE -> ChronicleFile(world, open)
+                DetailKind.FRONT -> FrontFile(world, open)
+                DetailKind.STORY -> StoryFile(world, open)
                 DetailKind.EVENT -> world.chronicle.searchable().find { it.id == subject }?.let { EventFile(world, it, open) } ?: Missing()
                 DetailKind.FORMATION -> world.groundFormations.find { it.id == subject }?.let { GroundFormationFile(world, it, model, open) } ?: Missing()
-                DetailKind.TRAINING -> world.facilities.find { it.id == subject }?.let { TrainingFacilityFile(world, it, model, open) } ?: Missing()
+                DetailKind.TRAINING -> world.facilities.find { it.id == subject }?.let { TrainingFacilityFile(world, it, model, open, detail.target) } ?: Missing()
                 DetailKind.BATTLE -> if (subject != null) BattleFile(world, subject, model, open, resumeBattle) else Missing()
                 DetailKind.GROUND_OP -> if (subject != null) GroundOpFile(world, subject, model, open, resumeBattle) else Missing()
                 DetailKind.CUSTODY -> CustodyFile(world, model, open)
@@ -479,7 +483,7 @@ private fun SystemFile(world: WorldState, system: StarSystem, model: CampaignVie
             if (contested) StatusBadge("Umkämpft", Republic.Amber)
             FactionBadge(faction)
         }, media = { PlaceBackdrop(artwork, accent) })
-    Control(world, system)
+    Control(world, system, model, open)
     TravelCard(world, system, model)
     system.economy?.let { econ ->
         KeyFigures(listOf(

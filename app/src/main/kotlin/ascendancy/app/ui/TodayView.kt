@@ -40,6 +40,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
         val guided = world.service.guide.mode == GuideMode.ON
         if (guided) item(key = "guide") { GuideCard(world, model, go, open) }
         item(key = "own_command") { OwnCommand(world, model, go, open) }
+        item(key = "front") { FrontPanel(world, open) }
         if (!guided) item(key = "guide") { GuideCard(world, model, go, open) }
     }
     val aside: LazyListScope.() -> Unit = {

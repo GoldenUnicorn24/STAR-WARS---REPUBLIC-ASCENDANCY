@@ -472,6 +472,7 @@ internal fun Profile(
                 }
             }
         }
+        item(key = "story") { StoryPanel(world, open) }
         item(key = "files") {
             Column {
                 OsSection("Akte")

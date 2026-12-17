@@ -326,6 +326,7 @@ data class WorldState(
     val ground: GroundSession? = null,
     val custody: List<CustodyRecord> = emptyList(),
     val jointOperations: List<JointOperation> = emptyList(),
+    val story: LifeStory = LifeStory(),
     val wish: PostingWish? = null,
     /** One-time grants this campaign has received. They are never paid twice. */
     val grants: Set<String> = emptySet(),

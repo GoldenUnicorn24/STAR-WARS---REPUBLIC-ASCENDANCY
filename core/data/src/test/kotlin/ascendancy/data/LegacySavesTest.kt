@@ -122,7 +122,7 @@ class LegacySavesTest {
         assertTrue(chat.messages.size >= 8 && !chat.pinned && chat.messages.none { it.replyTo != null })
         val day = w.days(1)
         assertTrue("paper first", day.groundFormations.any { it.garrison } && day.groundFormations.filter { it.garrison }.all { it.totalElements == 0 })
-        assertTrue("the transition is announced", day.chronicle.recent.any { "Garnison" in it.summary })
+        assertTrue("the transition is announced", day.chronicle.recent.any { "Garnison" in it.effect })
         val later = w.days(90)
         val manned = later.groundFormations.filter { it.garrison && it.totalElements > 0 }
         assertTrue("${manned.size}", manned.size >= 6)

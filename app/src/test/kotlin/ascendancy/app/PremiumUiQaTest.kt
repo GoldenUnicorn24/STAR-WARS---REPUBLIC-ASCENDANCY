@@ -429,7 +429,8 @@ class PremiumUiQaTest {
         openFleet(ship.fleetId.value)
         clickTag("reform")
         tap("Transfer")
-        scrollDetailAndTap("Aurora")
+        // The page under the dialog names the same fleet.
+        compose.onNode(hasText("Aurora", substring = true) and hasClickAction() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
         compose.onNode(hasText(ship.name) and hasClickAction() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
         captureSheet("34-transfer")
         tap("Transfer bestätigen")

@@ -422,15 +422,20 @@ object WarDesk {
         for (group in w.squadrons.filter { it.missing > 0 && it.carrierShipId != null && mine.any { s -> s.id == it.carrierShipId } }) yield(MilitaryOrder.ReplenishSquadron(id, leader.id, group.id))
         // Troops before ships: a fleet alone takes no planet.
         val school = w.facilities.firstOrNull { it.kind == (if (republic) FacilityKind.ACADEMY else FacilityKind.FOUNDRY) && it.systemId !in w.blockades && w.canTrainAt(leader.id, it) }
+        // A command fills the places that are free now. The waiting line of a school belongs to everybody, the player first.
+        var places = if (school == null) 0 else school.slots - w.trainingOrders.count { it.facilityId == school.id }
         if (school != null && balance.credits > 1_500) for (g in w.groundFormations.filter { !it.garrison && it.organizationId == c.organizationId && it.embarkedFleetId == null && it.id != c.campaign?.formation }.sortedBy { it.id.value }) {
             val goal = if (w.system(g.systemId).ownerId == side) 8 else 5
             val pending = w.trainingOrders.count { it.targetFormationId == g.id }
+            if (places <= 0) break
             if (g.totalElements + pending >= goal || pending >= 2) continue
+            places--
             val type = if (republic) listOf("clone-p1", "at-rt", "clone-p1", "arc-trooper") else listOf("b1", "b2", "b1", "droideka")
             yield(MilitaryOrder.TrainGroundUnit(id, leader.id, school.id, EntityId("unit.${type[(g.totalElements + pending) % type.size]}"), g.id))
         }
-        // Then the garrisons, one squad at a time and only from what is left over. The weakest important world comes first.
-        if (school != null && balance.credits > 3_200 && w.trainingOrders.none { o -> w.formationsById[o.targetFormationId]?.let { it.garrison && it.organizationId == c.organizationId } == true })
+        // Then the garrisons, one squad at a time, only from what is left over and only while the school has nothing else to do.
+        // Nobody else, the player least of all, has to wait for them. The weakest important world comes first.
+        if (school != null && balance.credits > 3_200 && places == school.slots && w.trainingOrders.none { o -> w.formationsById[o.targetFormationId]?.let { it.garrison && it.organizationId == c.organizationId } == true })
             w.groundFormations.filter { it.garrison && it.organizationId == c.organizationId && w.system(it.systemId).controllerId == side && it.systemId !in w.blockades }
                 .map { it to Defence.wanted(w, w.system(it.systemId)) - it.totalElements }.filter { it.second > 0 }
                 .maxWithOrNull(compareBy({ it.second }, { w.system(it.first.systemId).strategicValue }, { it.first.id.value }))?.first

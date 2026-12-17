@@ -181,9 +181,10 @@ class LivingCommandsTest {
         val commanders = w.ships.mapNotNull { it.commanderId }
         assertEquals("one ship each", commanders.size, commanders.distinct().size)
         assertTrue(w.commands.all { w.leaderOf(it) != null })
-        val events = w.chronicle.searchable()
-        assertTrue(events.any { it.kind == EventKind.CASUALTY })
-        for (event in events.filter { it.kind == EventKind.CASUALTY }) assertTrue(w.battleReports.size == 64 || w.battleReports.any { it.battleId == event.triggerId })
+        // Three different wars: in each of them every wound has its battle, and in at least one somebody was hurt.
+        val wars = listOf(w, start(seed = 7).days(100), start(seed = 4_711).days(100))
+        assertTrue(wars.any { war -> war.chronicle.searchable().any { it.kind == EventKind.CASUALTY } })
+        for (war in wars) for (event in war.chronicle.searchable().filter { it.kind == EventKind.CASUALTY }) assertTrue(war.battleReports.size == 64 || war.battleReports.any { it.battleId == event.triggerId })
         val north = w.command("north"); val old = w.leaderOf(north)!!
         w = w.copy(appointments = w.appointments.filterNot { it.positionId == north.positionId }).days(8)
         SaveCodec.validate(w)

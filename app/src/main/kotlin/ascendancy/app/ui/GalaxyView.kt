@@ -99,10 +99,15 @@ internal fun Galaxy(
         val wanted = if (lens == MapLens.ALL) null else lens.systems(world)
         world.systems.filter { (filter == "Alle" || allegianceLabel(world.allegiance(it)) == filter) && (wanted == null || it.id in wanted) }
     }
+    val threats = remember(world) { ascendancy.simulation.FrontDesk.of(world).count { it.kind == ascendancy.simulation.FrontDesk.Kind.THREAT } }
+    val front: @Composable () -> Unit = { TextButton({ open(Detail(DetailKind.FRONT)) }, Modifier.heightIn(min = 48.dp).testTag("open_front")) { Text(when (threats) { 0 -> "Lage an der Front"; 1 -> "Lage · 1 bedrohte Welt"; else -> "Lage · $threats bedrohte Welten" }, color = if (threats > 0) Os.danger else Os.action) } }
     val lensRow: @Composable () -> Unit = {
         ScrollableTabs(MapLens.entries.map { it.label }, lens.label, { label -> model.lookFor(MapLens.entries.first { it.label == label }) }, Modifier.testTag("map_lens"))
         // One question at a time, and the answer in words as well.
-        if (lens != MapLens.ALL) Text(if (visible.isEmpty()) lens.none else "${visible.size} ${if (visible.size == 1) "System" else "Systeme"} · ${lens.about}", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = Os.note, color = Os.quiet)
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(if (lens == MapLens.ALL) "" else if (visible.isEmpty()) lens.none else "${visible.size} ${if (visible.size == 1) "System" else "Systeme"} · ${lens.about}", Modifier.weight(1f), style = Os.note, color = Os.quiet)
+            front()
+        }
     }
     val sorted = remember(visible, query) {
         visible.filter { it.name.contains(query.trim(), true) || it.region.contains(query.trim(), true) }.sortedBy { it.name }

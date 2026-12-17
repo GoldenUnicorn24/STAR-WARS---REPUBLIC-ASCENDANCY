@@ -152,6 +152,7 @@ internal fun validateLivingWorld(world: WorldState) {
             (!f.garrison || f.embarkedFleetId == null) && f.readiness in 0..100 && f.morale in 0..100 && f.supply in 0..100 && f.wounded >= 0 && f.experience in 0..100 &&
             f.damaged.all { (u, count) -> count > 0 && count <= (f.units[u] ?: 0) } && f.returned.all { (u, men) -> u in GroundUnitCatalog.specs && men > 0 }
     }) { "Ungültiger Bodenverband." }
+    require(world.story.entries.let { list -> list.size <= LifeStory.LIMIT && list.map { it.key }.toSet().size == list.size && list.all { e -> e.hour in 0..now && e.title.isNotBlank() && e.people.all { it in people } && (e.placeId == null || e.placeId in systems) } }) { "Ungültige persönliche Chronik." }
     require(world.trainingOrders.all { t ->
         t.facilityId in world.facilitiesById && t.unitTypeId in GroundUnitCatalog.specs &&
             t.targetFormationId in world.formationsById && t.factionId in factions &&

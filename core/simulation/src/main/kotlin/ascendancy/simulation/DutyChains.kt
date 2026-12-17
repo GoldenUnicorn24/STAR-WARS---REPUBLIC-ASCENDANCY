@@ -56,6 +56,8 @@ internal object DutyChains {
             if (enemy.isEmpty() || w.flight(fleet.id, MissionKind.ATTACK, system.id) == null) null
             else system.takeIf { CombatEngine.forecast(w, setOf(fleet.id), enemy.map { it.id }.toSet(), system.id).maxWinPct >= 45 }
         }
+        // A world of the own side that is cut off comes before everything else, if the fleet can win there.
+        relief(w, fleet)?.let { return strike(w, org, issuer, fleet, it) }
         val strike = blockade?.takeIf { w.service.serial % 2 == 0L }
         if (strike == null && unit != null && (unit.embarkedFleetId == fleet.id || MilitaryRules.embarkFormation(w, w.playerId, unit.id, fleet.id) == null)) {
             fun promising(system: EntityId): Boolean {
@@ -70,8 +72,15 @@ internal object DutyChains {
         return escort(w, org, issuer, fleet)
     }
 
+    private fun relief(w: WorldState, fleet: Fleet): StarSystem? = w.systems.filter { it.controllerId == fleet.factionId && it.id != fleet.systemId }.filter { s ->
+        val enemy = WarDesk.hostiles(w, fleet.factionId, s.id)
+        // Who is already under way there needs no second order.
+        enemy.isNotEmpty() && w.commands.none { it.campaign?.kind == CampaignKind.DEFENCE && it.campaign?.target == s.id } && w.flight(fleet.id, MissionKind.ATTACK, s.id) != null &&
+            CombatEngine.forecast(w, setOf(fleet.id), enemy, s.id).maxWinPct >= 45
+    }.maxWithOrNull(compareBy({ it.strategicValue }, { it.id.value }))
+
     private fun strike(w: WorldState, org: EntityId, issuer: EntityId, fleet: Fleet, target: StarSystem) =
-        chain(w, org, issuer, DutyKind.STRIKE, "Blockade brechen · ${target.name}", Skill.STRATEGY, target.id, listOf(
+        chain(w, org, issuer, DutyKind.STRIKE, (if (target.controllerId == fleet.factionId) "Entsatz für " else "Blockade brechen · ") + target.name, Skill.STRATEGY, target.id, listOf(
             DutyStep(StepKind.READY, "${fleet.name} versorgt und einsatzbereit", fleet.systemId),
             DutyStep(StepKind.DEPLOY, "Anflug auf ${target.name}", target.id),
             DutyStep(StepKind.HOLD, "Orbit freikämpfen", target.id),
@@ -88,9 +97,14 @@ internal object DutyChains {
     private fun escort(w: WorldState, org: EntityId, issuer: EntityId, fleet: Fleet): Duty? {
         val home = fleet.systemId
         val friendly = w.systems.filter { it.controllerId == w.player.factionId && it.id != home }
-        val port = (friendly.drop((w.service.serial % friendly.size.coerceAtLeast(1)).toInt()) + friendly)
-            .firstOrNull { (w.flight(fleet.id, MissionKind.ESCORT, it.id)?.hours ?: Int.MAX_VALUE) <= 96 } ?: return null
-        return chain(w, org, issuer, DutyKind.ESCORT, "Geleitschutz nach ${port.name}", Skill.TACTICS, port.id, listOf(
+        fun near(s: StarSystem) = (w.flight(fleet.id, MissionKind.ESCORT, s.id)?.hours ?: Int.MAX_VALUE) <= 96
+        // Two of three convoys go where the war has left a reason for them. The third keeps the ordinary traffic going.
+        val rebuilding = friendly.filter { it.economy?.rebuild != null }.sortedByDescending { it.strategicValue }
+        val exposed = friendly.filter { s -> w.routesBySystem[s.id].orEmpty().any { r -> WarDesk.hostiles(w, fleet.factionId, if (r.from == s.id) r.to else r.from).isNotEmpty() } }.sortedByDescending { it.strategicValue }
+        val reason = when ((w.service.serial % 3).toInt()) { 0 -> rebuilding + exposed; 1 -> exposed + rebuilding; else -> emptyList() }.firstOrNull(::near)
+        val port = reason ?: (friendly.drop((w.service.serial % friendly.size.coerceAtLeast(1)).toInt()) + friendly).firstOrNull(::near) ?: return null
+        val title = when { reason == null -> "Geleitschutz nach "; port.economy?.rebuild != null -> "Hilfsgüter nach "; else -> "Bedrohte Route nach " } + port.name
+        return chain(w, org, issuer, DutyKind.ESCORT, title, Skill.TACTICS, port.id, listOf(
             DutyStep(StepKind.READY, "${fleet.name} versorgt und einsatzbereit", home),
             DutyStep(StepKind.DEPLOY, "Geleit nach ${port.name}", port.id),
             DutyStep(StepKind.HOLD, "Korridor über ${port.name} sichern", port.id, 24),
@@ -112,7 +126,7 @@ internal object DutyChains {
                 fleet?.let { DutyStep(StepKind.READY, "${it.name} versorgt und einsatzbereit", it.systemId) }), fleet?.id))
             if (fleet == null) return@buildList
             escort(w, org, issuer, fleet)?.let(::add)
-            val contact = w.systems.filter { MilitaryRules.isHostileFaction(w, faction, it.controllerId) }.mapNotNull { system ->
+            val contact = w.systems.filter { MilitaryRules.isHostileFaction(w, faction, it.controllerId) || it.controllerId == faction && it.id != fleet.systemId }.mapNotNull { system ->
                 val enemy = w.fleets.filter { it.systemId == system.id && it.voyage == null && MilitaryRules.isHostileFaction(w, faction, it.factionId) && !w.shipsByFleet[it.id].isNullOrEmpty() }
                 val plan = if (enemy.isEmpty()) null else w.flight(fleet.id, MissionKind.ATTACK, system.id)
                 val chance = if (plan == null) 0 else CombatEngine.forecast(w, setOf(fleet.id), enemy.map { it.id }.toSet(), system.id).maxWinPct

@@ -67,8 +67,10 @@ object DutyDesk {
                 job(DutyKind.TRAINING, "Schutzdienst · ${team.name}", Skill.LEADERSHIP, w.system(team.systemId)).copy(unit = team.id)
             index == 3 && port != null -> job(DutyKind.PATROL, "Patrouille · ${fleet.name}", Skill.TACTICS, port)
             index == 0 -> job(DutyKind.TRAINING, b.drill, b.skill, local)
-            index == 1 -> job(DutyKind.MEDIATION, b.dispute, Skill.DIPLOMACY)
-            else -> job(DutyKind.AUDIT, b.review, Skill.INTELLIGENCE)
+            index == 1 -> systems.filter { (it.economy?.security ?: 100) < 45 }.let { list -> list.getOrNull((record.serial % list.size.coerceAtLeast(1)).toInt()) }?.takeIf { record.serial > 4 }
+                ?.let { job(DutyKind.MEDIATION, "Unruhen auf ${it.name} schlichten", Skill.DIPLOMACY, it) } ?: job(DutyKind.MEDIATION, b.dispute, Skill.DIPLOMACY)
+            else -> systems.filter { it.economy?.rebuild != null }.let { list -> list.getOrNull((record.serial % list.size.coerceAtLeast(1)).toInt()) }?.takeIf { record.serial > 4 }
+                ?.let { job(DutyKind.AUDIT, "Kriegsschäden auf ${it.name} aufnehmen", Skill.INTELLIGENCE, it) } ?: job(DutyKind.AUDIT, b.review, Skill.INTELLIGENCE)
         }
     }
 

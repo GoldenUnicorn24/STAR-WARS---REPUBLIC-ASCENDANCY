@@ -438,7 +438,12 @@ internal fun GroundFormationFile(
         if (embarkedFleet == null) {
             // Cut off on a world the enemy controls: fight on or break out.
             if (MilitaryRules.isHostileFaction(world, formation.factionId, system.controllerId)) LandingChoice(world, formation, system, model, open)
-            PremiumPrimaryButton(
+            if (formation.garrison) {
+                Caption("Eine Garnison bleibt auf ihrer Welt. Soll: ${Defence.wanted(world, system)} Trupps. Verstärkung kommt aus der Ausbildung.")
+                val school = world.facilities.firstOrNull { it.kind in setOf(FacilityKind.ACADEMY, FacilityKind.FOUNDRY) && world.organizationsById[it.organizationId]?.factionId == formation.factionId && world.canTrainAt(world.playerId, it) }
+                if (school != null) PremiumPrimaryButton("Trupps ausbilden", { open(Detail(DetailKind.TRAINING, school.id, target = formation.id)) }, Modifier.fillMaxWidth().testTag("garrison_train"), Glyphs.Shield)
+            }
+            else PremiumPrimaryButton(
                 label = "Auf Flotte einschiffen",
                 onClick = { showEmbarkSheet = true },
                 modifier = Modifier.fillMaxWidth().testTag("embark_formation"),
@@ -554,6 +559,7 @@ internal fun TrainingFacilityFile(
     facility: Facility,
     model: CampaignViewModel,
     open: (Detail) -> Unit,
+    wanted: EntityId? = null,
 ) {
     val catalog = currentArtCatalog()
     val system = world.system(facility.systemId)
@@ -638,8 +644,8 @@ internal fun TrainingFacilityFile(
 
     val spec = chosenUnit
     if (spec != null) {
-        // The own unit first. Others are possible targets as well, if the mandate covers them.
-        val choices = factionFormations.sortedByDescending { world.canCommandGround(world.playerId, it) }
+        // The own unit first. Others are possible targets as well, if the mandate covers them. Garrisons are reached from their world, or the list would hold half the map.
+        val choices = factionFormations.filter { !it.garrison || it.id == wanted }.sortedWith(compareByDescending<GroundFormation> { it.id == wanted }.thenByDescending { world.canCommandGround(world.playerId, it) })
         var targetId by remember(spec.id) { mutableStateOf(choices.firstOrNull()?.id) }
         val target = targetId
         if (target == null) { Caption("Es gibt keinen Verband, der die Einheit aufnehmen kann.", color = Republic.Amber); return }

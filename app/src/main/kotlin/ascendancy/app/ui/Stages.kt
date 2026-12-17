@@ -124,7 +124,7 @@ internal fun GaugeLine(label: String, value: Int, modifier: Modifier = Modifier)
 
 /** Who has the say here. Property, troops, orbit and blockade are four different things and stand on four lines. */
 @Composable
-internal fun Control(world: WorldState, system: StarSystem) {
+internal fun Control(world: WorldState, system: StarSystem, model: ascendancy.app.CampaignViewModel? = null, open: (Detail) -> Unit = {}) {
     val control = remember(world, system.id) { SystemControl.of(world, system.id) }
     fun side(id: EntityId?) = world.factions.find { it.id == id }
     Column(Modifier.fillMaxWidth().plate().padding(horizontal = Os.l, vertical = Os.s).testTag("control")) {
@@ -133,8 +133,19 @@ internal fun Control(world: WorldState, system: StarSystem) {
         ControlLine("Im Orbit", when (control.orbit) { SystemControl.Orbit.NOBODY -> "keine Kriegsschiffe"; SystemControl.Orbit.CONTESTED -> "umkämpft"; else -> side(control.orbitSide)?.name.orEmpty() },
             when (control.orbit) { SystemControl.Orbit.NOBODY -> Os.quiet; SystemControl.Orbit.CONTESTED -> Os.danger; else -> allegianceColor(side(control.orbitSide)?.allegiance ?: Allegiance.NEUTRAL) })
         ControlLine("Verkehr", control.blockedSince?.let { "gesperrt seit ${galacticDate(it)}" } ?: "frei", if (control.blockedSince != null) Os.danger else Os.good)
-        ControlLine("Garnison", if (control.garrison == 0) "keine" else "${number(control.garrison.toLong())} Personen", if (control.garrison == 0) Os.warning else Os.text)
+        ControlLine("Garnison", if (control.garrison == 0) (if (control.wanted == 0) "keine" else "keine, Soll ${control.wanted} Trupps") else "${number(control.garrison.toLong())} Personen" + if (control.wanted > 0) " · ${control.squads} von ${control.wanted} Trupps" else "",
+            if (control.wanted == 0) Os.quiet else if (control.squads * 2 < control.wanted) Os.danger else if (control.squads < control.wanted) Os.warning else Os.good)
         if (control.invaders > 0) ControlLine("Gegner am Boden", "${number(control.invaders.toLong())} Personen", Os.danger)
+        // Why this number, so that nobody has to guess what the world needs.
+        val reasons = remember(world, system.id) { Defence.reasons(world, system) }
+        if (reasons.isNotEmpty()) Text("Soll: " + reasons.joinToString { "${it.label} ${if (it.squads > 0 && it != reasons.first()) "+" else ""}${it.squads}".replace("-", "−") }, Modifier.padding(vertical = Os.xs), style = Os.note, color = Os.quiet)
+        if (model != null) {
+            val garrison = Defence.of(world, system.id)
+            when {
+                garrison != null && world.canCommandGround(world.playerId, garrison) -> SecondaryAction("Garnison öffnen und ausbilden", { open(Detail(DetailKind.FORMATION, garrison.id)) }, Modifier.fillMaxWidth().testTag("garrison_open"), Glyphs.Flag)
+                MilitaryRules.raiseGarrison(world, world.playerId, system.id) == null -> SecondaryAction("Garnison aufstellen", { model.submit { id, actor -> MilitaryOrder.RaiseGarrison(id, actor, system.id) } }, Modifier.fillMaxWidth().testTag("garrison_raise"), Glyphs.Flag, enabled = !model.busy)
+            }
+        }
     }
 }
 
