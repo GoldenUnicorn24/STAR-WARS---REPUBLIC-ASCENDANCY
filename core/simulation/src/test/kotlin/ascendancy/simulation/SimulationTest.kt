@@ -141,14 +141,19 @@ class SimulationTest {
     fun longSimulationsPreserveBalancesAndEntitiesAcrossSeeds() {
         for (seed in listOf(7L, OpeningScenario.SEED, -80L)) {
             var world = OpeningScenario.create(CommanderDraft("Ada Sol", start.player.origin, 34, ""), seed)
+            // The enemy may attack the fleet in Kuat. What the base then delivers is the only thing that costs anything.
+            var supplied = Resources(0, 0, 0)
             for (years in listOf(1, 5, 20)) {
                 val limit = years * 365L * 24L
                 while (world.hour < limit) {
+                    val before = world.hour
                     world = Simulation.advance(world, minOf(100L, limit - world.hour).toInt(), false).world
+                    supplied = world.ledger.filter { it.hour > before && it.reason == LedgerReason.RESUPPLY }.fold(supplied) { sum, it -> sum + it.change }
                 }
                 assertEquals(limit, world.hour)
-                assertEquals(260 + limit / 24 * 12, world.account.balance.alloy)
-                assertEquals(160 + limit / 24 * 8, world.account.balance.fuel)
+                assertTrue("$supplied", supplied.alloy in -600..0)
+                assertEquals(260 + limit / 24 * 12 + supplied.alloy, world.account.balance.alloy)
+                assertEquals(160 + limit / 24 * 8 + supplied.fuel, world.account.balance.fuel)
                 assertEquals(world.account.balance, world.ledger.fold(start.account.balance + world.archivedLedger) { a, e -> a + e.change })
                 assertTrue(world.ledger.size <= 1024)
                 assertTrue(world.chronicle.recent.size <= 512)
