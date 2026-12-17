@@ -43,7 +43,7 @@ object WarDesk {
     }
 
     /** Fleets the command may use. An order the player gave in person stays in force until they cancel it. */
-    internal fun fleets(w: WorldState, c: SectorCommand) = w.fleets.filter { f ->
+    fun fleets(w: WorldState, c: SectorCommand) = w.fleets.filter { f ->
         f.organizationId == c.organizationId && w.shipsByFleet[f.id].orEmpty().isNotEmpty() &&
             w.missions.none { it.fleetId == f.id && it.status == MissionStatus.ACTIVE && it.issuedBy == w.playerId }
     }
@@ -434,6 +434,30 @@ object WarDesk {
         val order = if (republic) listOf(wanted, "acclamator", "arquitens") else listOf(wanted, "recusant")
         val hull = order.map { EntityId("hull.$it") }.firstNotNullOfOrNull { id -> w.hullsById[id]?.takeIf { NavalCatalog.permitted(w, yard, it) } } ?: return null
         return hull.id.takeIf { balance.covers(hull.cost + Resources(800, 10, 30)) }
+    }
+
+    // ---- asked for help ------------------------------------------------------------------------------------------
+
+    sealed interface Help {
+        class Coming(val world: WorldState, val ships: Int) : Help
+        data object Busy : Help
+        data object Weak : Help
+        data object Quiet : Help
+    }
+
+    /** Somebody asks this command for help at [place]. It comes if it has nothing more important to do and can expect to win. */
+    internal fun request(w: WorldState, c: SectorCommand, place: EntityId): Help {
+        val side = faction(w, c)
+        val enemy = power(w, hostiles(w, side, place))
+        if (enemy == 0 || w.systemsById[place]?.controllerId != side) return Help.Quiet
+        val plan = c.campaign
+        if (plan != null && (plan.kind != CampaignKind.PATROL || plan.arrived == null && plan.fleets.any { w.fleetsById[it]?.voyage != null })) return Help.Busy
+        val leader = w.leaderOf(c) ?: return Help.Busy
+        val free = fleets(w, c).filter { idle(w, it) && fit(w, it) && flight(w, c, leader, it, place) != null }
+        if (free.isEmpty()) return Help.Busy
+        val force = assemble(w, free, enemy * 110 / 100)
+        if (force.isEmpty()) return Help.Weak
+        return Help.Coming(open(w, c.copy(campaign = null), CampaignKind.DEFENCE, place, force, 0, note = "${c.name} folgt der Bitte um Verstärkung für ${w.system(place).name}"), force.sumOf { w.warships(it).size })
     }
 
     // ---- battles -------------------------------------------------------------------------------------------------

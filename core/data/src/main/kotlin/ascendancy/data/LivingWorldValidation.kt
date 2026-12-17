@@ -169,6 +169,13 @@ internal fun validateLivingWorld(world: WorldState) {
     require(world.operations.size <= Commands.RECORDS && world.operations.all { it.target in systems && it.startHour <= it.endHour && it.endHour <= now })
     require(world.blockades.all { (system, since) -> system in systems && since in 0..now })
 
+    require(world.chats.distinctBy { it.id }.size == world.chats.size && world.chats.all { c ->
+        c.members.isNotEmpty() && c.members.all { it in people && it != world.playerId } && c.messages.size <= Chats.MESSAGES && c.pending.size <= 6 &&
+            c.messages.zipWithNext().all { (a, b) -> a.id < b.id && a.hour <= b.hour } && c.messages.all { it.author in people && it.hour in 0..now && it.text.length <= 1_000 }
+    }) { "Ungültige Unterhaltung." }
+    require(world.rendezvous.all { it.personId in people && it.systemId in systems && it.hour > now })
+    require(world.holonet.archived.size <= 512 && world.holonet.read.size <= 512)
+
     // V0.3.4: personal movement, first meetings, routine jobs and the battle being led
     require(world.people.all { it.aboard == null || world.fleetsById[it.aboard]?.let { fleet -> fleet.systemId == it.locationId } == true }) {
         "Eine Person ist an zwei Orten gemeldet."

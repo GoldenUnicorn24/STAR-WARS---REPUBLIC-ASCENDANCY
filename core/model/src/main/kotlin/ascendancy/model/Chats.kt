@@ -1,0 +1,97 @@
+package ascendancy.model
+
+import kotlinx.serialization.Serializable
+
+/** Two people, the personal circle, or the staff of a command. Private and official conversations never share a chat. */
+@Serializable
+enum class ChatKind(val label: String) { DIRECT("Direkt"), CIRCLE("Freundeskreis"), STAFF("Führungsstab") }
+
+/** What a message can ask the player to decide. Nothing happens before the player has confirmed it. */
+@Serializable
+enum class ProposalKind(val label: String) {
+    MEETING("Verabredung"), SUPPLY("Versorgung"), REPAIR("Reparatur"), CREW("Besatzung"), MISSION("Einsatzbefehl"), REINFORCE("Bitte um Verstärkung"),
+}
+
+@Serializable
+enum class ProposalState(val label: String) { OPEN("Offen"), ACCEPTED("Bestätigt"), DECLINED("Abgelehnt"), EXPIRED("Verfallen"), REFUSED("Nicht möglich") }
+
+@Serializable
+data class ChatProposal(
+    val kind: ProposalKind,
+    val label: String,
+    /** Fleet of a military proposal, person of a meeting. */
+    val subject: EntityId,
+    val target: EntityId? = null,
+    val mission: MissionKind? = null,
+    /** When a meeting takes place. */
+    val hour: Long? = null,
+    val state: ProposalState = ProposalState.OPEN,
+    val untilHour: Long,
+    val note: String? = null,
+)
+
+@Serializable
+data class ChatMessage(
+    val id: Long,
+    val hour: Long,
+    val author: EntityId,
+    val text: String,
+    val proposal: ChatProposal? = null,
+    /** The event, report or order this message refers to. Never a made-up one. */
+    val causeId: EntityId? = null,
+)
+
+/** An answer on its way. The person writes it when they are able to, not at once. */
+@Serializable
+data class PendingReply(val author: EntityId, val dueHour: Long, val intent: String, val subject: String? = null, val messageId: Long)
+
+@Serializable
+data class Chat(
+    val id: EntityId,
+    val kind: ChatKind,
+    val name: String,
+    /** Everybody except the player. */
+    val members: Set<EntityId>,
+    val messages: List<ChatMessage> = emptyList(),
+    val pending: List<PendingReply> = emptyList(),
+    /** Id of the last message the player has seen. */
+    val seen: Long = 0,
+    val muted: Boolean = false,
+    val archived: Boolean = false,
+    /** Last time somebody wrote without being asked. Keeps the chat quiet. */
+    val lastInitiative: Long = 0,
+    /** Last day on which friendly or hurtful words changed the relationship. */
+    val lastWeight: Long = -1,
+    /** Last subject of the conversation, so that a short answer is understood. */
+    val topic: String? = null,
+    val subject: String? = null,
+    /** Older messages that are no longer kept. */
+    val dropped: Int = 0,
+) {
+    val unread get() = messages.count { it.id > seen }
+    val last get() = messages.lastOrNull()
+}
+
+/** A private appointment both have agreed to. */
+@Serializable
+data class Rendezvous(val id: EntityId, val personId: EntityId, val hour: Long, val systemId: EntityId, val what: String, val chatId: EntityId)
+
+/** How the player wants to be informed. Nothing here hides anything from the chronicle. */
+@Serializable
+data class HoloSettings(
+    /** Everything before this hour counts as known. Set when an older campaign changes over, so that nothing floods in. */
+    val since: Long = 0,
+    val muted: Set<String> = emptySet(),
+    val archived: Set<String> = emptySet(),
+    val read: Set<String> = emptySet(),
+    /** For each area: everything up to this hour has been read. */
+    val readUntil: Map<String, Long> = emptyMap(),
+)
+
+object Chats {
+    const val MESSAGES = 120
+    const val TEXT = 240
+    val CIRCLE = EntityId("chat.group.circle")
+    val STAFF = EntityId("chat.group.staff")
+    fun direct(person: EntityId) = EntityId("chat.direct.${person.value.removePrefix("person.")}")
+}

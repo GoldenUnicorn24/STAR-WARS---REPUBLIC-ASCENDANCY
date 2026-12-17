@@ -330,6 +330,9 @@ data class WorldState(
     val operations: List<CampaignRecord> = emptyList(),
     /** Systems whose orbit is held by the enemy of their controller, and since when. */
     val blockades: Map<EntityId, Long> = emptyMap(),
+    val chats: List<Chat> = emptyList(),
+    val rendezvous: List<Rendezvous> = emptyList(),
+    val holonet: HoloSettings = HoloSettings(),
     /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
     @kotlinx.serialization.Transient val payer: EntityId? = null,
 ) {

@@ -40,6 +40,10 @@ sealed interface SocietyOrder : Order {
     ) : SocietyOrder
     data class Post(override val id: EntityId, override val actor: EntityId, val person: EntityId, val posting: ServicePosting) : SocietyOrder
     data class Revoke(override val id: EntityId, override val actor: EntityId, val routine: EntityId) : SocietyOrder
+    /** Writes a message. [chat] may be the id of a direct chat that does not exist yet. */
+    data class Say(override val id: EntityId, override val actor: EntityId, val chat: EntityId, val text: String) : SocietyOrder
+    /** Answers a proposal in a chat. Only this carries out what the message has prepared. */
+    data class Decide(override val id: EntityId, override val actor: EntityId, val chat: EntityId, val message: Long, val accept: Boolean) : SocietyOrder
     data class Interact(override val id: EntityId, override val actor: EntityId, val other: EntityId, val interaction: Interaction) : SocietyOrder
 }
 
@@ -98,6 +102,8 @@ internal class SocietyChange(private val initial: WorldState, private val order:
         val actor = actor ?: return OrderResult.Refused(Rejection.INVALID)
         val rejection = when (order) {
             is SocietyOrder.Review -> return ServiceReview.apply(world, order)
+            is SocietyOrder.Say -> return ChatDesk.say(world, order)
+            is SocietyOrder.Decide -> return ChatDesk.decide(world, order)
             is SocietyOrder.Service -> return DutyDesk.execute(world, order)
             is SocietyOrder.Meet -> return EncounterDesk.answer(world, order)
             is SocietyOrder.Commission -> return CommissionBoard.answer(world, order)

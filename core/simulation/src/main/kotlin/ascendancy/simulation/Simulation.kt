@@ -806,6 +806,7 @@ object Simulation {
             world.appointments.forEach { it.endsHour?.let { hour -> next = minOf(next, hour) } }
             world.delegations.forEach { next = minOf(next, it.endsHour) }
             world.contracts.forEach { next = minOf(next, it.endsHour) }
+            ChatDesk.next(world)?.let { next = minOf(next, it) }
             for (person in world.people) {
                 val born = person.birthHour ?: continue
                 if (!person.important) continue
@@ -895,7 +896,7 @@ object Simulation {
             if (hour % GalacticCalendar.DAY == 0L) {
                 world = WorldScheduler.day(world.copy(dailyNpcCommands = emptySet()))
             }
-            world = EncounterDesk.tick(PostingDesk.tick(TravelRules.arrive(world)))
+            world = ChatDesk.tick(EncounterDesk.tick(PostingDesk.tick(TravelRules.arrive(world))))
             val beforeDuty = world.service.active
             val openBefore = EncounterDesk.open(world)
             world = DutyDesk.tick(world)

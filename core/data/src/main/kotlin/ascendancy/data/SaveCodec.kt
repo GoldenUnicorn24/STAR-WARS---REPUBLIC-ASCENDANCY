@@ -52,7 +52,7 @@ object SaveCodec {
         // Format 11 adds the funding rule, one-time grants, the help and the number of the last paid assignment. Accounts stay as they are.
         val armed = HardpointMigration.apply(sanitized)
         // Format 12: supply ships get their store, ships their file, munition and fuel are counted on their own. Nothing is repaired, refilled or announced.
-        val hardpoints = if (envelope.version < 12) PortraitAssignments.initialize(Commands.install(LogisticsSetup.migrate(armed), fresh = false)) else armed
+        val hardpoints = if (envelope.version < 12) PortraitAssignments.initialize(Commands.install(LogisticsSetup.migrate(armed), fresh = false)).let { it.copy(holonet = HoloSettings(since = it.hour)) } else armed
         validate(hardpoints)
         return Decoded(hardpoints, envelope.version, envelope.version != VERSION || hardpoints != original)
     }
