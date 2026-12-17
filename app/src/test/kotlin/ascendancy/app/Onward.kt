@@ -7,7 +7,10 @@ import java.util.concurrent.TimeUnit
 
 /** One step of the way into a campaign, for tests that are about something else. Exactly one tap, then the next page has to appear. */
 internal fun ComposeTestRule.onward(from: String, to: String) {
-    onNodeWithTag(from).assertIsEnabled().performClick()
+    // A card further down the page has to be brought into view first, as with a finger.
+    val node = onNodeWithTag(from).assertIsEnabled()
+    runCatching { node.performScrollTo() }
+    node.performClick()
     runCatching { waitUntil(20_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); onAllNodes(hasTestTag(to)).fetchSemanticsNodes().isNotEmpty() } }
         .onFailure { throw AssertionError("$to did not appear after one tap on $from", it) }
     breath()
