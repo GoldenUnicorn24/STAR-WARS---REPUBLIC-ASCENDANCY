@@ -52,11 +52,17 @@ jobs:
           sha256sum app/build/outputs/apk/debug/app-debug.apk
           "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk
           "${ANDROID_HOME}/build-tools/35.0.0/aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk | head -1
+      # One name per build, so that nobody confuses two versions that are both called 0.3.6.
+      - name: Name the APK
+        run: |
+          CODE=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
+          echo "APK_NAME=republic-ascendancy-v0.3.6-b${CODE}-${GITHUB_SHA::7}-debug" >> "$GITHUB_ENV"
+          mkdir -p build/apk && cp app/build/outputs/apk/debug/app-debug.apk "build/apk/republic-ascendancy-v0.3.6-b${CODE}-${GITHUB_SHA::7}-debug.apk"
       - name: Upload debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: republic-ascendancy-v0.3.6-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ${{ env.APK_NAME }}
+          path: build/apk/*.apk
           if-no-files-found: error
       - name: Upload reports
         if: always()
@@ -126,7 +132,7 @@ jobs:
           test_status=0
           ./gradlew --no-daemon --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process '-Dorg.gradle.jvmargs=-Xmx1280m -Dfile.encoding=UTF-8' :core:data:connectedDebugAndroidTest :app:connectedDebugAndroidTest || test_status=$?
           adb logcat -d -t 6000 > build/emulator-qa/logcat.log 2>&1 || true
-          grep -E "BATTLE_PROFILE|TAP_REPEATED" build/emulator-qa/logcat.log || true
+          grep -E "BATTLE_PROFILE|GROUND_PROFILE|TAP_REPEATED" build/emulator-qa/logcat.log || true
           if [ "$test_status" != 0 ]; then grep -A45 -E "FATAL EXCEPTION|TestRunner: (failed|----- begin exception)" build/emulator-qa/logcat.log | cut -c1-220 | head -260; fi
           # The same build without a test harness: random touches, text and rotations against the plain app.
           adb install -r app/build/outputs/apk/debug/app-debug.apk
