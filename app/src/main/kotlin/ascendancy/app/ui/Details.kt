@@ -980,6 +980,7 @@ private fun CourseFile(world: WorldState, fleet: Fleet, detail: Detail, model: C
                 }
                 val travelers = if (ship == null) world.shipsByFleet[fleet.id].orEmpty() else listOf(ship)
                 val range = travelers.minOf { it.rangeInLegs }
+                plan.legs.drop(1).dropLast(1).filter { it in world.blockades }.let { if (it.isNotEmpty()) Caption("Umweg wegen gesperrter Orbits: ${it.joinToString { id -> world.system(id).name }}, je ${Rules.DETOUR} Stunden", color = Os.warning) }
                 Caption("Vorrat für $range Etappen · Route mit ${plan.legs.size - 1} Etappen")
                 if (range < plan.legs.size - 1 && !world.rules.unlimitedResources) {
                     Caption("Nothilfe eingerechnet · je fehlender Schiffsetappe 2 Treibstoff zusätzlich.", color = Republic.Amber)

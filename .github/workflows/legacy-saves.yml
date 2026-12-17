@@ -1,0 +1,38 @@
+name: Write saves with version 0.3.5.1
+on:
+  push:
+    branches: ["claude/v0.3.6-living-galaxy-combat-overhaul"]
+    paths: ["tools/legacy/**"]
+permissions:
+  contents: write
+jobs:
+  write:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "21.0.5+11.0.LTS"
+          cache: gradle
+      - run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+      - name: Play the old version
+        run: |
+          git worktree add ../old 49176e4d4955e08503cfc248f82934e36bb6b5e1
+          cp tools/legacy/WriteLegacySaves.kt ../old/core/data/src/test/kotlin/ascendancy/data/
+          mkdir -p core/data/src/test/resources/legacy
+          export LEGACY_OUT="$PWD/core/data/src/test/resources/legacy"
+          cd ../old && ./gradlew --no-daemon :core:data:testDebugUnitTest --tests "*WriteLegacySaves"
+          ls -l "$LEGACY_OUT"
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add core/data/src/test/resources/legacy
+          git commit -m "Add saves written by version 0.3.5.1" || exit 0
+          git pull --rebase && git push

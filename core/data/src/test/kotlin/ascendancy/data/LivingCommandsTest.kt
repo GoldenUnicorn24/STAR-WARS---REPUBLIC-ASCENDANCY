@@ -132,6 +132,18 @@ class LivingCommandsTest {
         assertEquals(0L, GalacticCalendar.DAY % 24)
     }
 
+    /** A held orbit on the way costs time. The blockade itself is flown at directly. */
+    @Test fun blockadesSlowTheTraffic() {
+        val w = start()
+        fun hours(x: WorldState, to: String) = (Rules.flight(x, x.playerId, EntityId("fleet.first"), EntityId("system.$to")) as Quote.Available).value
+        val free = hours(w, "naboo")
+        val held = w.copy(blockades = mapOf(free.legs[1] to 0L))
+        val slow = hours(held, "naboo")
+        assertTrue(slow.hours in free.hours + 1..free.hours + Rules.DETOUR)
+        val name = free.legs[1].value.removePrefix("system.")
+        assertEquals(hours(w, name).hours, hours(held, name).hours)
+    }
+
     /** The admiral gives an order to a fleet of a subordinate command. It stays in force, and the command does not touch that fleet. */
     @Test fun ordersOfThePlayerStayInForce() {
         var w = start(LifePath.SUPREME).days(12)

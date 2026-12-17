@@ -434,7 +434,7 @@ private fun StarChartMap(
     val crisisSystems = (world.systems.filter { it.economy?.shortage == true || it.occupied }.map { it.id } + conflictSystems).toMutableSet()
     if (world.corridor.status == CorridorStatus.DISRUPTED) crisisSystems += world.corridor.systemId
     val targetFocus = world.systemsById[selected] ?: world.systemsById[world.player.locationId]
-    val moving = world.fleets.filter { it.voyage != null }
+    val moving = world.fleets.filter { it.voyage != null && world.attended(it) }
     val maxZoom = 7f
 
     val hostileFactions = remember(world) {
@@ -625,8 +625,12 @@ private fun StarChartMap(
                     // Active fleet transit vectors
                     for (fleet in world.fleets) {
                         val flight = fleet.voyage ?: continue
+                        // Enemy courses are only known when they lead into space that the own side holds.
+                        if (MilitaryRules.isHostileFaction(world, world.player.factionId, fleet.factionId) && world.system(flight.legs.last()).controllerId != world.player.factionId) continue
                         val pairs = flight.legs.zipWithNext()
-                        var elapsed = world.hour - flight.departureHour
+                        // Detours around held orbits are spread over the whole way.
+                        val direct = pairs.sumOf { (from, to) -> world.routesBySystem[from].orEmpty().find { it.from == to || it.to == to }?.hours ?: 0 }.toLong()
+                        var elapsed = (world.hour - flight.departureHour) * direct / (flight.arrivalHour - flight.departureHour).coerceAtLeast(1)
                         for ((from, to) in pairs) {
                             val leg = world.routesBySystem[from].orEmpty().find { it.from == to || it.to == to } ?: continue
                             val a = screen(world.system(from))

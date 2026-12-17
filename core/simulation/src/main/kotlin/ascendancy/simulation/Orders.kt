@@ -122,6 +122,9 @@ object Rules {
         return Quote.Available(FlightPlan(path.legs, path.hours, if (free) 0 else fuel))
     }
 
+    /** Hours lost at every orbit on the way that the enemy holds. */
+    const val DETOUR = 12
+
     internal data class Path(val legs: List<EntityId>, val hours: Int)
 
     internal fun shortestPath(
@@ -141,6 +144,7 @@ object Rules {
         }.map { it.id }.toSet()
         val open = world.systems.filterNot { it.controllerId in hostile }.map { it.id }.toMutableSet()
         open += origin
+        val held = world.blockades.keys.filter { id -> world.systemsById[id]?.controllerId == factionId }.toSet()
         if (allowHostileDestination) open += destination
         if (destination !in open) return null
         val comparator = compareBy<Path> { it.hours }.thenBy { it.legs.last().value }
@@ -157,7 +161,9 @@ object Rules {
                 if (neighbor !in open) continue
                 // Only enter a hostile destination as the final leg, not as transit through enemy space.
                 if (allowHostileDestination && neighbor == destination && last in hostile && last != origin) continue
-                val hours = current.hours.toLong() + route.hours
+                // A held orbit on the way means waiting and a detour. Who wants to break the blockade flies straight at it.
+                val detour = if (neighbor != destination && neighbor in held) DETOUR else 0
+                val hours = current.hours.toLong() + route.hours + detour
                 if (hours < (distances[neighbor] ?: Int.MAX_VALUE)) {
                     distances[neighbor] = hours.toInt()
                     pending.add(Path(current.legs + neighbor, hours.toInt()))
