@@ -89,12 +89,12 @@ class GroundDeviceTest {
         compose.runOnUiThread { model.playBattle(1); android.view.Choreographer.getInstance().postFrameCallback(counter) }
         compose.waitUntil(60_000) { model.ground.value!!.let { it.finished || it.tick >= first + 120 } }
         val seconds = (System.nanoTime() - start) / 1e9
-        compose.runOnUiThread { model.playBattle(0) }
+        val taken = compose.runOnUiThread { model.playBattle(0); frames.toList() }
         settle()
         val session = model.ground.value!!
-        val gaps = frames.zipWithNext { a, b -> (b - a) / 1e6 }.sorted()
-        Log.i("RepublicOS", "GROUND_PROFILE squads=${session.squads.size} ticks=${session.tick - first} seconds=%.1f frames=${frames.size} fps=%.1f p50_ms=%.1f p95_ms=%.1f"
-            .format(seconds, frames.size / seconds, gaps.getOrElse(gaps.size / 2) { 0.0 }, gaps.getOrElse(gaps.size * 95 / 100) { 0.0 }))
+        val gaps = taken.zipWithNext { a, b -> (b - a) / 1e6 }.sorted()
+        Log.i("RepublicOS", "GROUND_PROFILE squads=${session.squads.size} ticks=${session.tick - first} seconds=%.1f frames=${taken.size} fps=%.1f p50_ms=%.1f p95_ms=%.1f"
+            .format(seconds, taken.size / seconds, gaps.getOrElse(gaps.size / 2) { 0.0 }, gaps.getOrElse(gaps.size * 95 / 100) { 0.0 }))
         // The system rebuilds the page in the middle of the fight.
         compose.activityRule.scenario.recreate()
         node("ground_screen"); settle()

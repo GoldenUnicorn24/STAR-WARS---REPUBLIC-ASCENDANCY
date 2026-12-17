@@ -79,11 +79,12 @@ class TacticalFlowTest {
         compose.waitUntil(60_000) { vm.battle.value!!.tick >= firstTick + 150 }
         val seconds = (System.nanoTime() - start) / 1e9
         // A running battle draws every frame, so there is no idle moment to wait for.
-        compose.runOnUiThread { vm.playBattle(0) }
+        // The list of frames belongs to the main thread. It is copied there, while no frame can be added.
+        val taken = compose.runOnUiThread { vm.playBattle(0); frames.toList() }
         val session = vm.battle.value!!
-        val gaps = frames.zipWithNext { a, b -> (b - a) / 1e6 }.sorted()
-        Log.i("RepublicOS", "BATTLE_PROFILE units=${session.units.size} ticks=${session.tick - firstTick} seconds=%.1f frames=${frames.size} fps=%.1f p95_ms=%.1f"
-            .format(seconds, frames.size / seconds, gaps.getOrElse(gaps.size * 95 / 100) { 0.0 }))
+        val gaps = taken.zipWithNext { a, b -> (b - a) / 1e6 }.sorted()
+        Log.i("RepublicOS", "BATTLE_PROFILE units=${session.units.size} ticks=${session.tick - firstTick} seconds=%.1f frames=${taken.size} fps=%.1f p95_ms=%.1f"
+            .format(seconds, taken.size / seconds, gaps.getOrElse(gaps.size * 95 / 100) { 0.0 }))
         assertTrue(session.units.filter { it.commanded && !it.squadron }.any { it.x > 3_000 })
         assertEquals("the battle does not turn the phone", orientation, compose.activity.resources.configuration.orientation)
         // The group is still selected from the first order.

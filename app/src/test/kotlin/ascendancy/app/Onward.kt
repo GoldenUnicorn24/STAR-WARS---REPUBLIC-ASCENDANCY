@@ -18,3 +18,8 @@ internal fun ComposeTestRule.onward(from: String, to: String) {
 
 /** Nobody presses the next button in the same third of a second. The app takes that for the second half of a double tap. */
 internal fun ComposeTestRule.breath() { ShadowLooper.idleMainLooper(350, TimeUnit.MILLISECONDS); waitForIdle() }
+
+/** A notice lies over the lower edge for a few seconds. Whoever wants the row below it waits until it is gone, and so does the test. */
+internal fun ComposeTestRule.quiet() {
+    if (onAllNodesWithTag("notice").fetchSemanticsNodes().isNotEmpty()) { mainClock.advanceTimeBy(6_000); waitForIdle() }
+}

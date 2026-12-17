@@ -62,6 +62,7 @@ class ExpandedTourTest {
         wait(m, what)
         val node = compose.onAllNodes(m).onFirst()
         runCatching { node.performScrollTo() }
+        compose.quiet()
         node.performClick(); compose.waitForIdle()
     }
     private fun tap(tag: String) = tap(hasTestTag(tag), tag)
@@ -73,7 +74,8 @@ class ExpandedTourTest {
         File(File("../docs/qa/v0.3.6-expanded").canonicalFile.apply { mkdirs() }, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
     private fun open() {
-        compose.waitUntil(30_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); seen(hasTestTag("continue_campaign") and isEnabled()) }
+        runCatching { compose.waitUntil(30_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); seen(hasTestTag("continue_campaign") and isEnabled()) } }
+            .onFailure { throw AssertionError("Kein Stand zum Fortsetzen: arbeitet ${vm.busy}, Welt ${vm.world.value != null}, Meldung ${vm.notice}, Stände ${vm.slots.map { it.kind }}", it) }
         tap("continue_campaign"); wait("campaign_list"); settle()
     }
 

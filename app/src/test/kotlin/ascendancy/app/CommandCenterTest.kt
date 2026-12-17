@@ -63,6 +63,7 @@ class CommandCenterTest {
     /** One tap. If the target is not on the screen, the scroll before it is counted as well. */
     private fun tap(matcher: SemanticsMatcher) {
         wait(hasTestTag("campaign_list") or matcher)
+        compose.quiet()
         if (compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) { compose.onNodeWithTag("campaign_list").performScrollToNode(matcher); scrolls++ }
         val node = compose.onAllNodes(matcher).onFirst()
         val whole = node.fetchSemanticsNode().let { it.boundsInRoot.width >= it.size.width - 1 && it.boundsInRoot.height >= it.size.height / 2 }

@@ -393,7 +393,9 @@ class PremiumUiQaTest {
         }
         fun clickTag(id: String) {
             waitForTag(id)
-            tag(id).performScrollTo().performClick()
+            tag(id).performScrollTo()
+            compose.quiet()
+            tag(id).performClick()
             settle()
         }
         openFirstFleet()
