@@ -309,4 +309,50 @@ class MigrationAndRestartTest {
         assertEquals(Funding.STANDARD, repository.world.value!!.rules.funding)
         repository.close()
     }
+
+    /** The same for a fight on the ground: the process ends in the middle, the fight goes on where it was and is booked once. */
+    @Test fun groundBattleAndOperationSurviveProcessEnd() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val name = "ground-${UUID.randomUUID()}.db"
+        val first = CampaignRepository(context, name)
+        first.start(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol", circle = CircleMode.NONE).commander())
+        first.desk { GroundWorlds.landed(mapOf("clone-p1" to 6), mapOf("b1" to 4), it) }
+        val player = first.world.value!!.playerId
+        assertTrue(first.order(MilitaryOrder.StartGroundOp(id(), player, GroundWorlds.exp, GroundWorlds.umbara)) is OrderResult.Applied)
+        val op = first.world.value!!.groundOperations.single { GroundWorlds.exp in it.attackerFormationIds }.id
+        assertTrue(first.order(GroundOrder.Begin(id(), player, op)) is OrderResult.Applied)
+        first.fightGround(80)
+        val hour = first.world.value!!.hour
+        first.advance(24, true)
+        assertEquals("campaign time waits for the battle", hour, first.world.value!!.hour)
+        val paused = first.ground.value
+        assertEquals(80, paused!!.tick)
+        first.checkpoint()
+        val second = CampaignRepository(context, name)
+        second.resumeLatest()
+        assertEquals(paused, second.ground.value)
+        // Right before the result is taken over: finished, but not yet part of the campaign.
+        second.delegateGround(); second.checkpoint()
+        assertTrue(second.ground.value!!.finished)
+        val third = CampaignRepository(context, name)
+        third.resumeLatest()
+        assertEquals(second.ground.value, third.ground.value)
+        assertTrue(third.world.value!!.groundReports.isEmpty())
+        val conclude = GroundOrder.Conclude(id(), player, op)
+        assertTrue(third.order(conclude) is OrderResult.Applied)
+        assertEquals(OrderResult.AlreadyApplied, third.order(conclude))
+        assertTrue(third.order(conclude.copy(id = id())) is OrderResult.Refused)
+        // A prisoner, an appointment and a running operation are part of every save.
+        third.desk { w -> w.copy(rendezvous = listOf(Rendezvous(EntityId("date.run.1"), w.people.first { it.id != w.playerId && it.id !in w.hidden }.id, w.hour + 30, w.player.locationId, "ein Abendessen", Chats.direct(w.people.first { it.id != w.playerId && it.id !in w.hidden }.id)))) }
+        repeat(10) { third.advance(24, false) }
+        val booked = third.world.value
+        third.close()
+        val last = CampaignRepository(context, name)
+        last.resumeLatest()
+        assertEquals(booked, last.world.value); assertNull(last.ground.value)
+        assertEquals(1, last.world.value!!.groundReports.count { it.operationId == op })
+        first.close(); second.close(); last.close()
+        context.deleteDatabase(name)
+        Unit
+    }
 }

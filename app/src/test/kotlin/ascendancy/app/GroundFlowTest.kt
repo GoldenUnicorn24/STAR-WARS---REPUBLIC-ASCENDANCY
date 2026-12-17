@@ -33,7 +33,7 @@ class GroundFlowTest {
         override fun before() = runBlocking {
             val store = CampaignRepository(ApplicationProvider.getApplicationContext())
             store.start(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol", circle = CircleMode.NONE).commander())
-            store.desk { TestGround.orbit(it, units = mapOf("clone-p1" to 6, "arc-trooper" to 1), enemy = mapOf("b1" to 4, "b2" to 1)) }
+            store.desk { TestGround.orbit(it, units = mapOf("clone-p1" to 6, "arc-trooper" to 1), enemy = mapOf("b1" to 5, "b2" to 2, "droideka" to 1)) }
             store.close()
         }
     }
@@ -69,10 +69,11 @@ class GroundFlowTest {
         tap("ground_orders"); wait("formation_WEDGE"); capture("04-bodengefecht-befehle"); tap("ground_orders")
         val model = vm
         compose.runOnIdle { model.playBattle(2) }
-        compose.waitUntil(60_000) { ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS); model.ground.value!!.tick >= 260 }
+        compose.waitUntil(60_000) { ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS); model.ground.value!!.let { s -> s.tick >= 260 || s.squads.any { it.active && it.strength < it.strengthMax * 9 / 10 } } }
         compose.runOnIdle { model.playBattle(0) }; settle(); capture("05-bodengefecht-kontakt")
         // Android rebuilds the page in the middle of the battle. It goes on exactly where it was.
         val before = model.ground.value!!
+        assertFalse("das Gefecht läuft noch", before.finished)
         compose.activityRule.scenario.recreate(); wait("ground_screen"); settle()
         assertEquals(before, vm.ground.value)
         val troops = vm.world.value!!.formationsById.getValue(TestGround.troops)
