@@ -176,7 +176,21 @@ data class CharacterMemory(
     val otherId: EntityId?,
     val event: EventKind,
     val impact: Int,
-)
+    val placeId: EntityId? = null,
+    /** What happened, in a few words. Only for things that are in the chronicle of this campaign. */
+    val note: String? = null,
+) {
+    /** Never pushed out by everyday things. */
+    val milestone get() = impact >= 6 || impact <= -8 || event == EventKind.CAPTIVITY || event == EventKind.PROMOTION
+}
+
+/** Adds a memory. When there are too many, old everyday ones go first, then similar ones, and milestones last. */
+fun Person.remembering(memory: CharacterMemory): Person {
+    val limit = if (important) 16 else 4
+    var list = memories + memory
+    while (list.size > limit) list = list - (list.dropLast(1).firstOrNull { !it.milestone } ?: list.first())
+    return copy(memories = list)
+}
 
 @Serializable
 enum class RelationshipType {

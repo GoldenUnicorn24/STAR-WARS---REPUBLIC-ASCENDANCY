@@ -92,7 +92,7 @@ object CustodyDesk {
             rendezvous = w.rendezvous.filterNot { it.personId == person.id || person.id == w.playerId })
         val now = w.peopleById.getValue(person.id)
         w = w.person(now.copy(aboard = null, locationId = place, condition = now.condition.copy(stress = (now.condition.stress + 25).coerceAtMost(100), morale = (now.condition.morale - 20).coerceAtLeast(10)),
-            memories = (now.memories + CharacterMemory(w.hour, null, EventKind.CAPTIVITY, -8)).takeLast(16)))
+            memories = now.remembering(CharacterMemory(w.hour, null, EventKind.CAPTIVITY, -8)).memories))
         // A running assignment of a captured player lapses without blame.
         val duty = w.service.active?.takeIf { person.id == w.playerId && !it.phase.terminal }
         if (duty != null) w = DutyDesk.finish(w, duty, DutyPhase.INVALID)
@@ -140,7 +140,7 @@ object CustodyDesk {
     internal fun takenWithShip(w: WorldState, person: Person, report: BattleReport): Boolean = !person.knownCharacter && report.victorFactionId != null && report.victorFactionId != person.factionId &&
         w.commands.isNotEmpty() && dice(w, report.id.value + person.id.value, 4).chance(22)
 
-    internal fun afterShip(w: WorldState, person: Person, report: BattleReport, organization: EntityId?): WorldState =
+    fun afterShip(w: WorldState, person: Person, report: BattleReport, organization: EntityId?): WorldState =
         capture(w, person, checkNotNull(report.victorFactionId), report.systemId, CustodyCause.SHIP_LOST, report.id, organization)
 
     /** The player was on board of a fleet that no longer exists. */
@@ -178,7 +178,7 @@ object CustodyDesk {
             val place = if (own) r.systemId else w.systems.filter { LogisticsDesk.base(w, it.id, person.factionId) }.minWithOrNull(compareBy({ s -> w.system(r.systemId).let { (it.mapX - s.mapX) * (it.mapX - s.mapX) + (it.mapY - s.mapY) * (it.mapY - s.mapY) } }, { it.id.value }))?.id ?: person.origin
             val days = (if (person.condition.health < 60) 8 else 4) + ((w.hour - r.hour) / (20 * DAY)).coerceAtMost(6)
             w = w.person(person.copy(locationId = place, condition = person.condition.copy(morale = (person.condition.morale + 15).coerceAtMost(100), stress = (person.condition.stress - 10).coerceAtLeast(0)),
-                memories = (person.memories + CharacterMemory(w.hour, null, EventKind.CAPTIVITY, 6)).takeLast(16)))
+                memories = person.remembering(CharacterMemory(w.hour, null, EventKind.CAPTIVITY, 6)).memories))
             done = done.copy(leaveUntil = maxOf(r.leaveUntil ?: 0, w.hour + days * DAY))
             text = "${person.name} ist zurück auf ${w.system(place).name}: ${status.label.lowercase()} nach ${(w.hour - r.hour) / DAY} Tagen"
         } else {

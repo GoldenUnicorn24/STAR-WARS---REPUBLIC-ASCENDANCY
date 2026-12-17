@@ -6,11 +6,20 @@ import ascendancy.model.*
 enum class Intent(val official: Boolean = false) {
     UNKNOWN, GREETING, FAREWELL, WELLBEING, THANKS, APOLOGY, COMPLIMENT, AFFECTION, INSULT, WORRY, CONGRATULATE,
     MEET, LOCATION, ACTIVITY, STATUS, FRONT, NEWS, ADVICE, MEMORY, CAREER, GOALS, HELP, YES, NO,
+    /** Appointments, private life and what people are to each other. */
+    CANCEL, POSTPONE, PLANS, AVAILABLE, RELATION, PROPOSE, ABOUT, HOBBY, COMFORT, RETURN, SMALLTALK,
+    /** Other people, undertakings and results. */
+    OPINION, WHO, WHERE, OPERATION, OUTCOME,
+    /** They only mean something together with what was said before. */
+    WHY, WHEN, MORE, ACK, CLARIFY,
     SUPPLY(true), REPAIR(true), CREW(true), MISSION(true), REINFORCE(true),
 }
 
 /** The meaning of one message together with everything in the world it names. */
-data class Reading(val intent: Intent, val system: EntityId? = null, val fleet: EntityId? = null, val ship: EntityId? = null, val person: EntityId? = null, val mission: MissionKind? = null)
+data class Reading(val intent: Intent, val system: EntityId? = null, val fleet: EntityId? = null, val ship: EntityId? = null, val person: EntityId? = null, val mission: MissionKind? = null,
+    val moment: Moment = Moment(), val what: String? = null,
+    /** For [Intent.CLARIFY]: who or what may be meant, and what was asked about it. */
+    val options: List<EntityId> = emptyList(), val about: Intent? = null)
 
 /**
  * Reads German sentences with fixed rules: word stems with weights, and the names of systems, fleets, ships and people of this campaign.
@@ -62,8 +71,13 @@ object Intents {
         val fleet = w.fleets.filter { w.attended(it) && named(it.name) }.maxByOrNull { it.name.length }?.id
         val ship = w.ships.filter { named(it.name) || named(it.name.substringAfter(' ', "")) }.maxByOrNull { it.name.length }?.id
         val person = w.people.filter { it.id != w.playerId && it.id !in w.hidden && (named(it.name) || named(it.name.substringAfterLast(' '))) }.maxByOrNull { it.name.length }?.id
-        val scores = stems.mapValues { (_, list) -> list.filter { it.first in words }.let { hits -> if (hits.isEmpty()) 0 else hits.maxOf { it.second } + hits.size - 1 } }
-        var best = scores.filterValues { it > 0 }.maxWithOrNull(compareBy<Map.Entry<Intent, Int>>({ it.value }, { -it.key.ordinal }))?.key ?: Intent.UNKNOWN
+        val same = " " + Lexicon.tokens(text).joinToString(" ") + " "
+        val scores = stems.mapValues { (_, list) -> list.filter { it.first in words || it.first in same }.let { hits -> if (hits.isEmpty()) 0 else hits.maxOf { it.second } + hits.size - 1 } }
+        val core = Lexicon.core(text).trim().split(' ')
+        val full = Lexicon.tokens(text)
+        val deep = Lexicon.rules.mapValues { (_, list) -> list.filter { it.matches(core) || it.matches(full) }.maxOfOrNull { it.weight } ?: 0 }
+        val total = (scores.keys + deep.keys).associateWith { maxOf(scores[it] ?: 0, deep[it] ?: 0) }
+        var best = total.filterValues { it > 0 }.maxWithOrNull(compareBy<Map.Entry<Intent, Int>>({ it.value }, { -it.key.ordinal }))?.key ?: Intent.UNKNOWN
         // A bare yes or no only counts when it stands alone. Longer sentences mean something else.
         if (best in setOf(Intent.YES, Intent.NO) && words.trim().split(' ').size > 5) best = Intent.UNKNOWN
         val asks = " soll" in words || " sollte" in words || " wuerde" in words

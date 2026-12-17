@@ -39,6 +39,7 @@ class TacticalFlowTest {
         tag("origins_begin").performClick()
         // The keyboard may still be closing and move the bar with the button. One tap has to be enough all the same.
         compose.waitForIdle()
+        tag("origins_launch_campaign"); Thread.sleep(400)
         tag("origins_launch_campaign").performClick()
         val vm = compose.runOnIdle { ViewModelProvider(compose.activity)[CampaignViewModel::class.java] }
         fun settle(done: () -> Boolean = { true }) { compose.waitUntil(45_000) { !vm.busy && done() }; compose.waitForIdle() }

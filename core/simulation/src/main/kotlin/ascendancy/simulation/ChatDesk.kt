@@ -37,7 +37,7 @@ object ChatDesk {
 
     fun contacts(w: WorldState): List<Person> = (ties(w).sortedByDescending { it.trust + it.sympathy + it.affection }.mapNotNull { w.peopleById[it.to] } + supervisors(w) + staff(w) + leaders(w)).distinctBy { it.id }
 
-    fun reachable(w: WorldState, person: EntityId) = contacts(w).any { it.id == person }
+    fun reachable(w: WorldState, person: EntityId) = person !in w.captivity && w.playerId !in w.captivity && contacts(w).any { it.id == person }
 
     private val close = setOf(RelationshipType.FRIEND, RelationshipType.CLOSE_FRIEND, RelationshipType.PARTNER, RelationshipType.SPOUSE, RelationshipType.FAMILY)
     private fun partner(w: WorldState, person: EntityId) = bond(w, person)?.types.orEmpty().any { it == RelationshipType.PARTNER || it == RelationshipType.SPOUSE }
@@ -82,13 +82,14 @@ object ChatDesk {
         if (order.actor != start.playerId || text.isEmpty() || text.length > Chats.TEXT || text.any(Char::isISOControl)) return OrderResult.Refused(Rejection.INVALID)
         val chat = chat(start, order.chat) ?: return OrderResult.Refused(Rejection.RELATIONSHIP_REQUIRED)
         if (chat.kind == ChatKind.DIRECT && !reachable(start, chat.members.single())) return OrderResult.Refused(Rejection.RELATIONSHIP_REQUIRED)
-        val reading = Intents.read(start, text, chat.topic)
+        val readings = Dialogue.understand(start, chat, text)
+        val reading = readings.first()
         val message = start.nextId
         var w = add(start, chat.id, start.playerId, text)
         val subject = listOf(reading.system?.value, reading.fleet?.value, reading.ship?.value, reading.mission?.name).joinToString("|") { it.orEmpty() }
         for (author in answering(w, chat, reading)) {
             val due = w.hour + delay(w, author)
-            w = if (due == w.hour) reply(w, chat.id, author.id, reading, message) else {
+            w = if (due == w.hour) reply(w, chat.id, author.id, readings, message) else {
                 val now = chat(w, chat.id)!!
                 w.store(now.copy(pending = (now.pending + PendingReply(author.id, due, reading.intent.name, subject, message)).takeLast(6)))
             }
@@ -127,26 +128,47 @@ object ChatDesk {
     /** Why somebody does not answer at once, for the screen. */
     fun absence(w: WorldState, person: Person): String? {
         val ship = w.ships.find { it.commanderId == person.id }?.let { w.fleet(it.fleetId) } ?: w.fleetsById[person.aboard]
-        return when { ship != null && w.inBattle(ship) -> "im Gefecht"; person.condition.health < 40 -> "im Lazarett"; ship?.voyage != null -> "im Hyperraum"; w.travelling(person.id) -> "auf Reisen"; else -> null }
+        return when { person.id in w.captivity -> "nicht erreichbar"; ship != null && w.inBattle(ship) -> "im Gefecht"; person.condition.health < 40 -> "im Lazarett"; ship?.voyage != null -> "im Hyperraum"; w.travelling(person.id) -> "auf Reisen"; else -> null }
     }
 
-    private fun reply(start: WorldState, chatId: EntityId, author: EntityId, reading: Reading, message: Long): WorldState {
+    private fun reply(start: WorldState, chatId: EntityId, author: EntityId, readings: List<Reading>, message: Long): WorldState {
         val person = start.peopleById[author] ?: return start
+        if (author in start.captivity) return start
         val chat = chat(start, chatId) ?: return start
-        var w = weigh(start, chat, person, reading.intent)
-        val (text, proposal, cause) = answer(w, chat, person, reading)
-        w = add(w, chatId, author, text, proposal, cause) { it.copy(topic = reading.intent.name, subject = reading.system?.value) }
-        return w
+        var w = start
+        val answers = mutableListOf<Answer>()
+        // In a group one subject is enough for one person.
+        for (reading in if (chat.kind == ChatKind.DIRECT) readings else readings.take(1)) {
+            w = weigh(w, chat, person, reading.intent)
+            val one = answer(w, chat, person, reading)
+            one.change?.let { w = it(w) }
+            if (answers.none { it.text == one.text }) answers += one
+        }
+        val last = readings.last()
+        val kept = chat.context.takeIf { w.hour - it.hour <= 96 } ?: ChatContext()
+        val lead = if (last.intent in CARRIED) chat.topic else last.intent.name
+        val context = ChatContext(last.system ?: kept.system, last.person ?: kept.person, last.ship ?: if (last.person != null) null else kept.ship, last.fleet ?: kept.fleet, kept.operation,
+            asked = if (last.intent == Intent.CLARIFY) (last.about ?: Intent.WHERE).name else null, options = if (last.intent == Intent.CLARIFY) last.options else emptyList(),
+            depth = if (last.intent == Intent.MORE) kept.depth + 1 else if (last.intent in CARRIED) kept.depth else 0, hour = w.hour)
+        return add(w, chatId, author, answers.joinToString(" ") { it.text }, answers.firstNotNullOfOrNull { it.proposal }, answers.firstNotNullOfOrNull { it.cause }) { it.copy(topic = lead, subject = last.system?.value ?: it.subject, context = context) }
     }
+    /** They continue a subject instead of opening a new one. */
+    private val CARRIED = setOf(Intent.WHY, Intent.WHEN, Intent.MORE, Intent.ACK, Intent.YES, Intent.NO, Intent.CLARIFY, Intent.THANKS)
 
-    private data class Answer(val text: String, val proposal: ChatProposal? = null, val cause: EntityId? = null)
+    private class Answer(val text: String, val proposal: ChatProposal? = null, val cause: EntityId? = null, val change: ((WorldState) -> WorldState)? = null) {
+        fun copy(proposal: ChatProposal? = this.proposal, cause: EntityId? = this.cause, change: ((WorldState) -> WorldState)? = this.change) = Answer(text, proposal, cause, change)
+    }
 
     private fun answer(w: WorldState, chat: Chat, p: Person, r: Reading): Answer {
         fun say(key: String, vararg facts: Pair<String, String>) = Answer(speak(w, chat.id, p, key, facts.toMap()))
         val c = p.condition
         val open = chat.messages.lastOrNull { it.proposal?.state == ProposalState.OPEN }
         return when (r.intent) {
-            Intent.UNKNOWN -> say("unknown")
+            Intent.UNKNOWN -> {
+                val named = r.person?.let { w.peopleById[it]?.name } ?: r.system?.let { w.system(it).name } ?: r.ship?.let { id -> w.ships.find { it.id == id }?.name } ?: r.fleet?.let { w.fleetsById[it]?.name }
+                if (named != null) say("unknown.about", "what" to named) else if (chat.topic == Intent.UNKNOWN.name) say("unknown.again") else say("unknown")
+            }
+            Intent.CLARIFY -> say("clarify", "what" to r.options.mapNotNull { id -> w.peopleById[id]?.let { it.name + " (" + it.duty + ")" } ?: w.ships.find { it.id == id }?.name }.joinToString(" oder "))
             Intent.GREETING -> if (partner(w, p.id)) say("greeting.partner") else say("greeting")
             Intent.FAREWELL -> say("farewell")
             Intent.WELLBEING -> say(when { c.health < 70 -> "well.hurt"; c.morale < 40 -> "well.low"; c.stress >= 50 -> "well.tired"; else -> "well.good" })
@@ -157,7 +179,28 @@ object ChatDesk {
             Intent.INSULT -> say("insult")
             Intent.WORRY -> say("worry")
             Intent.CONGRATULATE -> say(if (promotion(w, p, 21) != null) "congrats" else "congrats.none")
-            Intent.MEET -> meeting(w, chat, p, say("meet.cold"), ::say)
+            Intent.MEET -> meeting(w, p, r, say("meet.cold"), ::say)
+            Intent.POSTPONE -> postpone(w, p, r, say("meet.cold"), ::say)
+            Intent.CANCEL -> cancel(w, p, ::say)
+            Intent.PLANS -> say("plans", "plan" to plans(w, p))
+            Intent.AVAILABLE -> available(w, p, ::say)
+            Intent.RELATION -> relation(w, p, ::say)
+            Intent.PROPOSE -> propose(w, p, ::say)
+            Intent.ABOUT -> say("about", "place" to w.system(p.origin).name, "duty" to p.duty, "note" to (GalacticCalendar.age(p, w.hour)).let { "$it Jahre" })
+            Intent.HOBBY -> say("hobby", "what" to hobby(p))
+            Intent.COMFORT -> say(if (friend(w, p.id)) "comfort.friend" else "comfort")
+            Intent.RETURN -> say(if (partner(w, p.id)) "return.partner" else if (friend(w, p.id)) "return.friend" else "return.other").let { a ->
+                if (friend(w, p.id) && w.together(w.playerId, p.id) && w.rendezvous.none { it.personId == p.id }) offer(w, p, Moment(), null)?.let { a.copy(proposal = it) } ?: a else a }
+            Intent.SMALLTALK -> say("smalltalk")
+            Intent.OPINION -> opinion(w, p, r, ::say)
+            Intent.WHO -> who(w, p, r, ::say)
+            Intent.WHERE -> whereabouts(w, p, r, ::say)
+            Intent.OPERATION -> operation(w, p, r, ::say)
+            Intent.OUTCOME -> outcome(w, p, ::say)
+            Intent.WHY -> why(w, chat, p, ::say)
+            Intent.WHEN -> `when`(w, chat, p, ::say)
+            Intent.MORE -> more(w, chat, p, ::say)
+            Intent.ACK -> say("ack")
             Intent.LOCATION -> location(w, p).let { (key, place) -> say(key, "place" to place) }
             Intent.ACTIVITY -> say("duty", "duty" to p.duty)
             Intent.STATUS -> status(w, p, r, ::say)
@@ -229,10 +272,10 @@ object ChatDesk {
         return if (parts.isEmpty()) "Die Front ist ruhig, keine Seite hat Boden verloren." else parts.joinToString(". ") + "."
     }
 
-    /** The newest real event of some weight. People know what is in the chronicle, nothing more. */
-    private fun news(w: WorldState): WorldEvent? = w.chronicle.recent.asReversed().take(120)
+    /** Real events of some weight, the newest first. People know what is in the chronicle, nothing more. */
+    private fun stories(w: WorldState): List<WorldEvent> = w.chronicle.recent.asReversed().take(120)
         .filter { it.kind in setOf(EventKind.TERRITORY, EventKind.OFFENSIVE, EventKind.BLOCKADE, EventKind.CASUALTY, EventKind.PROMOTION, EventKind.CRISIS) && w.hour - it.hour < 14 * 24 && it.people.none { p -> p in w.hidden || p == w.playerId } }
-        .let { list -> list.firstOrNull { it.kind == EventKind.TERRITORY && w.hour - it.hour < 72 } ?: list.firstOrNull() }
+    private fun news(w: WorldState): WorldEvent? = stories(w).let { list -> list.firstOrNull { it.kind == EventKind.TERRITORY && w.hour - it.hour < 72 } ?: list.firstOrNull() }
 
     /** Looks for what really is wrong, in the order in which a careful officer would. */
     internal fun advice(w: WorldState, p: Person): String {
@@ -264,6 +307,7 @@ object ChatDesk {
         if (battle != null) return say("memory.battle", arrayOf("battle" to "${w.system(battle.systemId).name}, am ${date(battle.endHour)}",
             "outcome" to if (battle.victorFactionId == w.player.factionId) "Wir haben den Orbit gehalten." else "Wir sind nicht alle zurückgekommen, wie wir losgeflogen sind.")).copy(cause = battle.battleId)
         val shared = p.memories.lastOrNull { it.otherId == w.playerId && it.impact > 0 }
+        if (shared?.note != null) return say("memory.note", arrayOf("date" to date(shared.hour), "note" to shared.note!!))
         return if (shared != null) say("memory.shared", arrayOf("date" to date(shared.hour))) else say("memory.none", emptyArray())
     }
 
@@ -287,20 +331,259 @@ object ChatDesk {
     private fun slot(w: WorldState): Long { val evening = w.hour / 24 * 24 + 19; return if (evening - w.hour >= 2) evening else evening + 24 }
     fun moment(w: WorldState, hour: Long): String = when (hour / 24 - w.hour / 24) { 0L -> "heute um ${hour % 24} Uhr"; 1L -> "morgen um ${hour % 24} Uhr"; else -> "am ${date(hour)} um ${hour % 24} Uhr" }
 
-    private fun offer(w: WorldState, p: Person): ChatProposal {
-        val hour = slot(w)
-        val list = if (friend(w, p.id)) evenings else workouts + evenings.take(1)
-        val what = list[Math.floorMod(p.id.value.hashCode() + (w.hour / 24).toInt(), list.size)]
-        return ChatProposal(ProposalKind.MEETING, "${what.replaceFirstChar { it.uppercase() }} · ${moment(w, hour)} · ${w.system(p.locationId).name}", p.id, p.locationId, hour = hour, untilHour = hour, note = what)
+    /** The hour that fits best with what was asked: the wanted day and hour, otherwise the next free evening. */
+    private fun appointment(w: WorldState, moment: Moment): Long {
+        val today = w.hour / 24 * 24
+        val clock = moment.clock ?: 19
+        val wanted = today + (moment.day ?: 0) * 24 + clock
+        return if (moment.day == null && moment.clock == null) slot(w) else if (wanted - w.hour >= 2) wanted else wanted + 24
     }
 
-    private fun meeting(w: WorldState, chat: Chat, p: Person, cold: Answer, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+    /** Hours the player needs to get there, 0 at the same place, null when there is no way in time. */
+    private fun journey(w: WorldState, place: EntityId): Int? = if (w.player.locationId == place && !w.travelling(w.playerId)) 0 else (TravelRules.quote(w, w.playerId, place) as? Quote.Available)?.value?.hours
+
+    /** A proposal this person can keep: they are free at that hour, and the player can be there. */
+    private fun offer(w: WorldState, p: Person, moment: Moment, wish: String?): ChatProposal? {
+        val hour = appointment(w, moment)
+        if (p.id in w.captivity || w.playerId in w.captivity || w.travelling(p.id)) return null
+        val fleet = w.ships.find { it.commanderId == p.id }?.let { w.fleet(it.fleetId) } ?: w.fleetsById[p.aboard]
+        if (fleet != null && (fleet.voyage != null || w.inBattle(fleet))) return null
+        val way = journey(w, p.locationId) ?: return null
+        if (w.hour + way > hour) return null
+        val list = if (friend(w, p.id)) evenings else workouts + evenings.take(1)
+        val what = wish ?: list[Math.floorMod(p.id.value.hashCode() + (w.hour / 24).toInt(), list.size)]
+        return ChatProposal(ProposalKind.MEETING, "${what.replaceFirstChar { it.uppercase() }} · ${moment(w, hour)} · ${w.system(p.locationId).name}" + if (way > 0) " · Anreise $way Stunden" else "", p.id, p.locationId, hour = hour, untilHour = hour - way, note = what)
+    }
+    private fun offer(w: WorldState, p: Person): ChatProposal = offer(w, p, Moment(), null) ?: slot(w).let { hour -> ChatProposal(ProposalKind.MEETING, "${evenings[0].replaceFirstChar { it.uppercase() }} · ${moment(w, hour)} · ${w.system(p.locationId).name}", p.id, p.locationId, hour = hour, untilHour = hour, note = evenings[0]) }
+
+    private fun meeting(w: WorldState, p: Person, r: Reading, cold: Answer, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
         w.rendezvous.find { it.personId == p.id }?.let { return say("meet.already", arrayOf("when" to moment(w, it.hour))) }
         val bond = bond(w, p.id)
         if (bond == null || bond.sympathy < 12 && !friend(w, p.id) || hurt(w, p) && bond.sympathy < 40) return cold
-        if (!w.together(w.playerId, p.id)) return say("meet.away", arrayOf("place" to w.system(p.locationId).name))
-        val offer = offer(w, p)
-        return say("meet.offer", arrayOf("what" to offer.note!!, "when" to moment(w, offer.hour!!), "place" to w.system(p.locationId).name)).copy(proposal = offer)
+        val offer = offer(w, p, r.moment, r.what) ?: return say("meet.away", arrayOf("place" to w.system(p.locationId).name))
+        return say("meet.offer", arrayOf("what" to offer.note!!, "with" to offer.note!!.replace(Regex("^ein "), "einem ").replace(Regex("^eine "), "einer ").replace(Regex("^einem (ruhiges|gemeinsamer) "), "einem \$1 ").replace("ruhiges", "ruhigen").replace("gemeinsamer", "gemeinsamen"), "when" to moment(w, offer.hour!!), "place" to w.system(p.locationId).name)).copy(proposal = offer)
+    }
+
+    private fun postpone(w: WorldState, p: Person, r: Reading, cold: Answer, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        val date = w.rendezvous.find { it.personId == p.id } ?: return if (r.moment == Moment()) say("meet.none", emptyArray()) else meeting(w, p, r, cold, say)
+        if (date.moves >= 2) return say("meet.move.no", arrayOf("when" to moment(w, date.hour)))
+        val wanted = if (r.moment == Moment()) Moment((date.hour / 24 - w.hour / 24).toInt() + 1, (date.hour % 24).toInt()) else if (r.moment.clock == null) r.moment.copy(clock = (date.hour % 24).toInt()) else r.moment
+        val offer = offer(w, p, wanted, date.what) ?: return say("meet.away", arrayOf("place" to w.system(p.locationId).name))
+        return say("meet.move", arrayOf("when" to moment(w, offer.hour!!), "what" to date.what)).copy(proposal = offer)
+    }
+
+    /** Taking back an appointment costs nothing if it happens in time, and a little sympathy if it does not. */
+    private fun cancel(w: WorldState, p: Person, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        val date = w.rendezvous.find { it.personId == p.id } ?: return say("meet.none", emptyArray())
+        val late = date.hour - w.hour < 6
+        return say(if (late) "meet.cancel.late" else "meet.cancel", arrayOf("when" to moment(w, date.hour))).copy(change = { called(it, date, late) })
+    }
+    private fun called(w: WorldState, date: Rendezvous, late: Boolean) = w.copy(rendezvous = w.rendezvous - date, relationships = if (!late) w.relationships else w.relationships.map { b -> if (b.from == date.personId && b.to == w.playerId) b.copy(sympathy = (b.sympathy - 2).coerceAtLeast(0)) else b })
+        .recordEvent(EventKind.RELATIONSHIP, date.id, "Verabredung", "${w.player.name} sagt eine Verabredung mit ${w.peopleById.getValue(date.personId).name} ab", setOf(date.personId, w.playerId), systemId = date.systemId)
+
+    /** The same two decisions from the calendar, without writing a message. */
+    internal fun change(w: WorldState, order: SocietyOrder.Appointment): OrderResult {
+        val date = w.rendezvous.find { it.id == order.date } ?: return OrderResult.Refused(Rejection.INVALID)
+        if (order.actor != w.playerId) return OrderResult.Refused(Rejection.AUTHORITY)
+        val p = w.peopleById.getValue(date.personId)
+        fun tell(x: WorldState, key: String, vararg facts: Pair<String, String>) = add(x, date.chatId, p.id, speak(x, date.chatId, p, key, facts.toMap()))
+        if (!order.postpone) return OrderResult.Applied(tell(called(w, date, date.hour - w.hour < 6), if (date.hour - w.hour < 6) "meet.cancel.late" else "meet.cancel", "when" to moment(w, date.hour)))
+        if (date.moves >= 2) return OrderResult.Refused(Rejection.COOLDOWN)
+        val offer = offer(w, p, Moment((date.hour / 24 - w.hour / 24).toInt() + 1, (date.hour % 24).toInt()), date.what) ?: return OrderResult.Refused(Rejection.NOT_PRESENT)
+        val moved = date.copy(hour = offer.hour!!, systemId = offer.target!!, moves = date.moves + 1)
+        return OrderResult.Applied(tell(w.copy(rendezvous = w.rendezvous.map { if (it.id == date.id) moved else it }), "meet.accepted", "when" to moment(w, moved.hour), "place" to w.system(moved.systemId).name))
+    }
+
+    // ---- private life ----------------------------------------------------------------------------------------------
+
+    /** What somebody has before them, put together from their real ship, orders, appointments and condition. */
+    internal fun plans(w: WorldState, p: Person): String {
+        val ship = w.ships.find { it.commanderId == p.id }
+        val fleet = ship?.let { w.fleet(it.fleetId) } ?: w.fleetsById[p.aboard]
+        val command = leads(w, p)
+        return listOfNotNull(
+            w.rendezvous.find { it.personId == p.id }?.let { "${moment(w, it.hour).replaceFirstChar { c -> c.uppercase() }} sehen wir uns, darauf freue ich mich" },
+            if (p.condition.health < 60) "Erst einmal gesund werden, sagen die Ärzte" else null,
+            w.journeys.find { it.personId == p.id }?.let { "Ankunft auf ${w.system(it.legs.last()).name} in ${it.arrivalHour - w.hour} Stunden" },
+            fleet?.voyage?.let { "In ${it.arrivalHour - w.hour} Stunden erreichen wir ${w.system(it.legs.last()).name}" },
+            ship?.takeIf { w.inRepair(it) }?.let { "Die ${it.name} liegt in der Werft, ich stehe daneben und warte" },
+            command?.campaign?.let { "${it.kind.label} ${w.system(it.target).name}, das bestimmt gerade alles" },
+            w.groundFormations.find { it.commanderId == p.id }?.let { f -> w.trainingOrders.filter { it.targetFormationId == f.id }.size.takeIf { it > 0 }?.let { n -> "Wir bekommen ${if (n == 1) "einen neuen Trupp" else "$n neue Trupps"}, die wollen eingewiesen werden" } },
+        ).take(2).ifEmpty { listOf("Dienst wie immer: ${p.duty}", "Am Abend habe ich nichts vor") }.joinToString(". ") + "."
+    }
+
+    private fun available(w: WorldState, p: Person, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        val fleet = w.ships.find { it.commanderId == p.id }?.let { w.fleet(it.fleetId) } ?: w.fleetsById[p.aboard]
+        val back = listOfNotNull(fleet?.voyage?.arrivalHour, w.journeys.find { it.personId == p.id }?.arrivalHour).maxOrNull()
+        return when {
+            back != null -> say("free.later", arrayOf("when" to moment(w, back)))
+            w.rendezvous.any { it.personId == p.id } -> say("meet.already", arrayOf("when" to moment(w, w.rendezvous.first { it.personId == p.id }.hour)))
+            else -> say("free.now", arrayOf("when" to moment(w, slot(w))))
+        }
+    }
+
+    private fun relation(w: WorldState, p: Person, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        val b = bond(w, p.id) ?: return say("relation.new", emptyArray())
+        val last = p.memories.lastOrNull { it.otherId == w.playerId && it.note != null && it.impact > 0 }
+        return when {
+            hurt(w, p) -> say("relation.hurt", emptyArray())
+            partner(w, p.id) -> say("relation.partner", emptyArray())
+            last != null && (friend(w, p.id) || b.trust >= 45) -> say("relation.shared", arrayOf("note" to last.note!!))
+            friend(w, p.id) -> say("relation.friend", emptyArray())
+            b.rivalry >= 40 -> say("relation.rival", emptyArray())
+            b.respect >= 45 || b.trust >= 45 -> say("relation.respect", emptyArray())
+            else -> say("relation.new", emptyArray())
+        }
+    }
+
+    /** Such a question is never settled by a message. It belongs to a meeting, between adults, and either side may say no. */
+    private fun propose(w: WorldState, p: Person, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        val b = bond(w, p.id)
+        val adults = GalacticCalendar.age(p, w.hour) >= 18 && GalacticCalendar.age(w.player, w.hour) >= 18
+        return when {
+            partner(w, p.id) -> say("propose.already", emptyArray())
+            !adults || w.playerId in w.captivity || b == null || RelationshipType.FAMILY in b.types -> say("propose.no", emptyArray())
+            b.affection >= 30 && b.trust >= 35 -> say("propose.person", emptyArray())
+            else -> say("propose.no", emptyArray())
+        }
+    }
+
+    /** A taste, not an event. It follows from the character and never changes. */
+    private fun hobby(p: Person): String {
+        val list = when (Voices.tone(p)) {
+            Tone.WARM -> listOf("kochen, am liebsten für andere", "Briefe von Hand schreiben", "alte Lieder sammeln", "auf Märkten herumlaufen und nichts kaufen")
+            Tone.BRISK -> listOf("laufen, bis der Kopf leer ist", "Holoschach, und zwar um zu gewinnen", "Maschinen zerlegen und wieder zusammensetzen", "klettern, wo es geht")
+            Tone.CALM -> listOf("lesen, wenn es still ist", "Sternkarten zeichnen", "einen kleinen Garten pflegen, so klein wie eine Kiste", "lange Spaziergänge ohne Ziel")
+        }
+        return list[Math.floorMod(p.id.value.hashCode(), list.size)]
+    }
+
+    // ---- other people and undertakings -----------------------------------------------------------------------------
+
+    private fun knows(w: WorldState, p: Person, other: Person) = other.factionId == p.factionId && (other.important || w.relationshipsByPerson[p.id].orEmpty().any { it.to == other.id } || w.membershipsByPerson[p.id].orEmpty().map { it.organizationId }.intersect(w.membershipsByPerson[other.id].orEmpty().map { it.organizationId }.toSet()).isNotEmpty())
+
+    private fun opinion(w: WorldState, p: Person, r: Reading, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        val other = r.person?.let { w.peopleById[it] } ?: return if (r.system != null || chatTopic(r)) say("front", arrayOf("front" to front(w))) else say("about.whom", emptyArray())
+        if (other.id == p.id) return relation(w, p, say)
+        val b = w.relationshipsByPerson[p.id].orEmpty().find { it.to == other.id }
+        val name = arrayOf("who" to other.name)
+        return when {
+            other.factionId != p.factionId -> say("opinion.enemy", name)
+            b == null -> say(if (knows(w, p, other)) "opinion.known" else "opinion.unknown", arrayOf("who" to other.name, "duty" to other.duty))
+            b.rivalry >= 35 || b.trust < 20 -> say("opinion.bad", name)
+            b.trust >= 45 || b.respect >= 50 -> say("opinion.good", name)
+            else -> say("opinion.known", arrayOf("who" to other.name, "duty" to other.duty))
+        }
+    }
+    private fun chatTopic(r: Reading) = r.fleet != null
+
+    private fun who(w: WorldState, p: Person, r: Reading, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        val other = r.person?.let { w.peopleById[it] } ?: r.ship?.let { id -> w.ships.find { it.id == id }?.commanderId?.let { w.peopleById[it] } } ?: r.system?.let { s -> w.commands.firstOrNull { it.home == s }?.let { w.leaderOf(it) } } ?: return say("about.whom", emptyArray())
+        if (other.factionId != p.factionId || !knows(w, p, other)) return say("opinion.unknown", arrayOf("who" to other.name))
+        val post = w.appointmentsByPerson[other.id].orEmpty().firstOrNull { it.active(w.hour) }?.let { w.positionsById[it.positionId]?.name }
+        return say("who", arrayOf("who" to other.name, "duty" to (post ?: other.duty)))
+    }
+
+    private fun whereabouts(w: WorldState, p: Person, r: Reading, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        r.ship?.let { id -> w.ships.find { it.id == id } }?.let { ship ->
+            val fleet = w.fleet(ship.fleetId)
+            return if (fleet.factionId != p.factionId) say("where.enemy", arrayOf("who" to "die ${ship.name}")) else say("where.ship", arrayOf("ship" to ship.name, "place" to (fleet.voyage?.let { "auf dem Weg nach ${w.system(it.legs.last()).name}" } ?: "bei ${w.system(fleet.systemId).name}")))
+        }
+        val other = r.person?.let { w.peopleById[it] } ?: return say("about.whom", emptyArray())
+        if (other.id == p.id) return location(w, p).let { (key, place) -> say(key, arrayOf("place" to place)) }
+        val case = Custody.of(w, other.id)
+        val name = "who" to other.name
+        return when {
+            case != null && other.factionId == p.factionId -> if (case.known(w.hour)) say("where.held", arrayOf(name, "place" to w.system(case.systemId).name)) else say("where.missing", arrayOf(name))
+            other.factionId != p.factionId -> say("where.enemy", arrayOf(name))
+            !knows(w, p, other) -> say("where.unknown", arrayOf(name))
+            else -> location(w, other).let { (key, place) -> say("where.person", arrayOf(name, "place" to if (key == "place.travel") "unterwegs nach $place" else "auf $place")) }
+        }
+    }
+
+    private fun official(w: WorldState, p: Person) = staff(w).any { it.id == p.id } || leads(w, p) != null || supervisors(w).any { it.id == p.id }
+
+    private fun undertaking(w: WorldState, p: Person, r: Reading): JointOperation? {
+        val all = w.jointOperations.filter { it.factionId == w.player.factionId && (it.open || w.hour - (it.endHour ?: 0) < 30 * 24) }
+        val wanted = r.system?.let { s -> all.filter { it.target == s } } ?: all
+        return wanted.sortedWith(compareByDescending<JointOperation> { it.open }.thenByDescending { it.commanderId == w.playerId || it.commanderId == p.id }.thenByDescending { it.startHour }).firstOrNull()
+    }
+
+    private fun operation(w: WorldState, p: Person, r: Reading, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        val op = undertaking(w, p, r)
+        if (op == null) {
+            val duty = w.service.active?.takeUnless { it.phase.terminal }
+            return if (duty != null && r.system == null) say("op.duty", arrayOf("duty" to duty.title)) else say("op.none", emptyArray())
+        }
+        val facts = arrayOf("battle" to op.name, "place" to w.system(op.target).name)
+        if (!official(w, p)) return say(if (op.open) "op.heard" else "op.heard.over", facts + ("outcome" to (op.report?.outcome?.label ?: "")))
+        return if (op.open) say("op.running", facts + ("note" to op.phase.label) + ("next" to OperationDesk.next(w, op).text)).copy(cause = op.id) else say("op.closed", facts + ("outcome" to op.report!!.outcome.label) + ("reason" to op.report!!.cause)).copy(cause = op.id)
+    }
+
+    private fun outcome(w: WorldState, p: Person, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        val own = w.fleets.filter { w.attended(it) }.map { it.id }.toSet()
+        val space = w.battleReports.lastOrNull { (it.attackerFleetIds + it.defenderFleetIds).any { f -> f in own } }
+        val ground = w.groundReports.lastOrNull { g -> g.formations.any { id -> w.formationsById[id]?.let { w.canCommandGround(w.playerId, it) } == true } }
+        if (space == null && ground == null) return say("outcome.none", emptyArray())
+        if (ground != null && ground.endHour >= (space?.endHour ?: 0)) {
+            val attacked = ground.attackerFactionId == w.player.factionId
+            val won = ground.victorFactionId == w.player.factionId
+            return say(if (won) "outcome.won" else if (ground.victorFactionId == null) "outcome.open" else "outcome.lost", arrayOf("place" to w.system(ground.systemId).name, "note" to "${(if (attacked) ground.attackerLosses else ground.defenderLosses).let { if (it == 0) "Kein Trupp ging verloren" else if (it == 1) "Ein Trupp fehlt" else "$it Trupps fehlen" }}, ${if (attacked) ground.attackerWounded else ground.defenderWounded} Verwundete")).copy(cause = ground.operationId)
+        }
+        val report = checkNotNull(space)
+        val lost = if (report.attackerFactionId == w.player.factionId) report.attackerShipsBefore - report.attackerShipsAfter else report.defenderShipsBefore - report.defenderShipsAfter
+        return say(if (report.victorFactionId == w.player.factionId) "outcome.won" else if (report.victorFactionId == null) "outcome.open" else "outcome.lost", arrayOf("place" to w.system(report.systemId).name, "note" to if (lost <= 0) "Alle Schiffe sind noch da" else "Wir haben ${ships(lost)} verloren")).copy(cause = report.battleId)
+    }
+
+    // ---- what was meant by a short word ----------------------------------------------------------------------------
+
+    private fun why(w: WorldState, chat: Chat, p: Person, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        val topic = Intent.entries.find { it.name == chat.topic }
+        val reason = when (topic) {
+            Intent.WELLBEING, Intent.COMFORT -> when {
+                p.condition.health < 70 -> w.chronicle.recent.lastOrNull { it.kind == EventKind.CASUALTY && p.id in it.people }?.let { "Mich hat es erwischt, am ${date(it.hour)}" } ?: "Die Verletzung braucht ihre Zeit"
+                p.condition.stress >= 50 -> w.battleReports.lastOrNull { b -> w.hour - b.endHour < 20 * 24 && b.staff.any { s -> w.ships.any { it.id == s.id && it.commanderId == p.id } } }?.let { "${w.system(it.systemId).name} steckt mir noch in den Knochen" } ?: "Zu viel Dienst und zu wenig Schlaf"
+                p.condition.morale < 40 -> "Es gab in letzter Zeit wenig, worauf man sich freuen konnte"
+                else -> p.memories.lastOrNull { it.impact > 0 && it.note != null }?.let { "Ich denke an: ${it.note}" } ?: "Es gibt keinen besonderen Grund. Auch das ist schön"
+            }
+            Intent.MEET, Intent.POSTPONE, Intent.AVAILABLE -> when { w.travelling(p.id) || w.ships.find { it.commanderId == p.id }?.let { w.fleet(it.fleetId).voyage } != null -> "Ich bin unterwegs und kann vorher nicht weg"; !w.together(w.playerId, p.id) -> "Ich bin auf ${w.system(p.locationId).name}, und bis dahin ist es ein Stück"; (bond(w, p.id)?.sympathy ?: 0) < 12 -> "Wir kennen uns einfach noch nicht gut genug"; else -> "Mein Dienstplan lässt nichts anderes zu" }
+            Intent.REINFORCE -> leads(w, p)?.let { task(w, it) } ?: "Ich habe keine Schiffe, über die ich entscheiden könnte"
+            Intent.FRONT, Intent.NEWS, Intent.OPERATION -> w.operations.lastOrNull()?.note?.let { "Weil zuletzt Folgendes passiert ist: $it" } ?: "Weil beide Seiten ihre Kräfte sammeln"
+            Intent.ADVICE -> "Weil ich in den Meldungen nichts Dringenderes sehe"
+            Intent.RELATION -> if (hurt(w, p)) "Weil mir deine Worte nachgehen" else "Weil man so etwas an dem misst, was jemand tut"
+            else -> null
+        } ?: return say("why.none", emptyArray())
+        // The reason for a private feeling is told to friends, not to everybody.
+        if (topic == Intent.RELATION && !familiar(w, p.id)) return say("why.none", emptyArray())
+        return say("why", arrayOf("reason" to reason.removeSuffix(".")))
+    }
+
+    private fun `when`(w: WorldState, chat: Chat, p: Person, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        val topic = Intent.entries.find { it.name == chat.topic }
+        val fleet = w.ships.find { it.commanderId == p.id }?.let { w.fleet(it.fleetId) } ?: w.fleetsById[p.aboard]
+        val arrival = fleet?.voyage?.arrivalHour ?: w.journeys.find { it.personId == p.id }?.arrivalHour
+        val date = w.rendezvous.find { it.personId == p.id }
+        val op = undertaking(w, p, Reading(Intent.OPERATION, system = chat.context.system))?.takeIf { it.open }
+        return when {
+            topic in setOf(Intent.MEET, Intent.POSTPONE, Intent.PLANS) && date != null -> say("meet.already", arrayOf("when" to moment(w, date.hour)))
+            topic in setOf(Intent.OPERATION, Intent.FRONT) && op != null && OperationDesk.next(w, op).until != null -> say("when", arrayOf("when" to moment(w, OperationDesk.next(w, op).until!!)))
+            arrival != null -> say("when", arrayOf("when" to moment(w, arrival)))
+            topic in setOf(Intent.MEET, Intent.AVAILABLE, Intent.PLANS) -> say("free.now", arrayOf("when" to moment(w, slot(w))))
+            else -> say("when.none", emptyArray())
+        }
+    }
+
+    private fun more(w: WorldState, chat: Chat, p: Person, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        val depth = (if (w.hour - chat.context.hour <= 96) chat.context.depth else 0) + 1
+        return when (Intent.entries.find { it.name == chat.topic }) {
+            Intent.NEWS -> stories(w).getOrNull(depth)?.let { e -> say("news", arrayOf("news" to sentence(e.effect))).copy(cause = e.id) } ?: say("more.none", emptyArray())
+            Intent.MEMORY, Intent.RELATION -> p.memories.filter { it.otherId == w.playerId && it.note != null }.sortedByDescending { it.hour }.getOrNull(depth)?.let { say("memory.note", arrayOf("date" to date(it.hour), "note" to it.note!!)) } ?: say("more.none", emptyArray())
+            Intent.STATUS, Intent.OPERATION -> if (official(w, p)) say("advice", arrayOf("advice" to advice(w, p))) else say("more.none", emptyArray())
+            Intent.FRONT -> w.jointOperations.lastOrNull { it.factionId == w.player.factionId && it.open }?.let { op -> say("op.heard", arrayOf("battle" to op.name, "place" to w.system(op.target).name)) } ?: stories(w).getOrNull(depth - 1)?.let { say("news", arrayOf("news" to sentence(it.effect))).copy(cause = it.id) } ?: say("more.none", emptyArray())
+            Intent.ABOUT, Intent.HOBBY, Intent.WELLBEING, Intent.PLANS, Intent.ACTIVITY -> if (depth % 2 == 1) say("hobby", arrayOf("what" to hobby(p))) else say("goal.${(p.goals.maxByOrNull { it.weight }?.kind ?: GoalKind.TRAIN).name}", emptyArray())
+            Intent.WHO, Intent.OPINION, Intent.WHERE -> chat.context.person?.let { id -> opinion(w, p, Reading(Intent.OPINION, person = id), say) } ?: say("more.none", emptyArray())
+            else -> say("more.none", emptyArray())
+        }
     }
 
     // ---- orders ----------------------------------------------------------------------------------------------------
@@ -393,7 +676,7 @@ object ChatDesk {
         return when (proposal.kind) {
             ProposalKind.MEETING -> {
                 val place = checkNotNull(proposal.target)
-                val date = Rendezvous(EntityId("date.run.${start.nextId}"), person.id, checkNotNull(proposal.hour), place, proposal.note ?: "Zeit zu zweit", chat.id)
+                val date = Rendezvous(EntityId("date.run.${start.nextId}"), person.id, checkNotNull(proposal.hour), place, proposal.note ?: "Zeit zu zweit", chat.id, moves = start.rendezvous.find { it.personId == person.id }?.let { it.moves + 1 } ?: 0)
                 OrderResult.Applied(start.copy(nextId = start.nextId + 1, rendezvous = start.rendezvous.filterNot { it.personId == person.id } + date).mark(ProposalState.ACCEPTED)
                     .tell("meet.accepted", "when" to moment(start, date.hour), "place" to start.system(place).name))
             }
@@ -441,14 +724,14 @@ object ChatDesk {
                 affection = (it.affection + if (warm) 1 else if (change < 0) -2 else 0).coerceIn(0, 100), rivalry = (it.rivalry + if (change < 0) 2 else 0).coerceIn(0, 100)) },
             people = if (change in 0..1) w.people else w.people.map { if (it.id != p.id) it else it.copy(
                 memories = if (intent == Intent.APOLOGY) it.memories.filterNot { m -> m.otherId == w.playerId && m.impact < 0 } + CharacterMemory(w.hour, w.playerId, EventKind.RELATIONSHIP, change)
-                    else (it.memories + CharacterMemory(w.hour, w.playerId, EventKind.CONFLICT, change * 2)).takeLast(if (it.important) 16 else 4)) })
+                    else it.remembering(CharacterMemory(w.hour, w.playerId, EventKind.CONFLICT, change * 2)).memories) })
             .let { if (change < 0) it.recordEvent(EventKind.CONFLICT, p.id, "Nachricht", "${p.name} ist nach einer Nachricht verärgert", setOf(p.id, w.playerId)) else it }
     }
 
     // ---- time passes -----------------------------------------------------------------------------------------------
 
     /** The next hour at which an answer or a meeting is due. */
-    internal fun next(w: WorldState): Long? = (w.chats.flatMap { it.pending }.map { it.dueHour } + w.rendezvous.map { it.hour }).filter { it > w.hour }.minOrNull()
+    internal fun next(w: WorldState): Long? = (w.chats.flatMap { it.pending }.map { it.dueHour } + w.rendezvous.map { it.hour } + (w.hour / 24 * 24 + hour(w)).let { if (it > w.hour) it else it + 24 }).filter { it > w.hour }.minOrNull()
 
     internal fun tick(start: WorldState): WorldState {
         var w = start
@@ -459,11 +742,31 @@ object ChatDesk {
             val wait = delay(w, person)
             if (wait > 0) { w = w.store(w.chats.first { it.id == chat.id }.let { it.copy(pending = it.pending + due.copy(dueHour = w.hour + wait)) }); continue }
             val parts = due.subject.orEmpty().split('|').map { it.ifEmpty { null } } + List(4) { null }
-            w = reply(w, chat.id, due.author, Reading(Intent.valueOf(due.intent), parts[0]?.let(::EntityId), parts[1]?.let(::EntityId), parts[2]?.let(::EntityId), mission = parts[3]?.let(MissionKind::valueOf)), due.messageId)
+            val now = w.chats.first { it.id == chat.id }
+            // Read again with the whole sentence, as long as the message is still there.
+            val readings = now.messages.find { it.id == due.messageId }?.let { Dialogue.understand(w, now, it.text) }?.takeIf { it.first().intent.name == due.intent }
+                ?: listOf(Reading(Intent.valueOf(due.intent), parts[0]?.let(::EntityId), parts[1]?.let(::EntityId), parts[2]?.let(::EntityId), mission = parts[3]?.let(MissionKind::valueOf)))
+            w = reply(w, chat.id, due.author, readings, due.messageId)
         }
         for (date in start.rendezvous.filter { it.hour <= start.hour }) w = held(w, date)
-        if (w.hour % 24 == 0L && w.hour > start.holonet.since) w = day(w)
+        for (date in w.rendezvous) w = excused(w, date)
+        if (w.hour % 24 == 0L && w.hour > start.holonet.since) w = tidy(w)
+        if (w.hour % 24 == hour(w).toLong() && w.hour > start.holonet.since) w = day(w)
         return w
+    }
+
+    /** The hour at which people write on their own: in the morning, but never inside the quiet time. */
+    fun hour(w: WorldState): Int { val s = w.holonet; fun quiet(h: Int) = if (s.quietFrom == s.quietTo) false else if (s.quietFrom < s.quietTo) h in s.quietFrom until s.quietTo else h >= s.quietFrom || h < s.quietTo
+        return (0..23).map { (9 + it) % 24 }.firstOrNull { !quiet(it) } ?: 9 }
+
+    /** Duty comes in between: whoever is sent away tells it in time instead of simply staying away. */
+    private fun excused(w: WorldState, date: Rendezvous): WorldState {
+        val p = w.peopleById[date.personId] ?: return w
+        val fleet = w.ships.find { it.commanderId == p.id }?.let { w.fleet(it.fleetId) } ?: w.fleetsById[p.aboard]
+        val leaving = fleet?.voyage?.let { it.arrivalHour > date.hour || it.legs.last() != date.systemId } ?: w.journeys.find { it.personId == p.id }?.let { it.arrivalHour > date.hour || it.legs.last() != date.systemId } ?: false
+        if (p.id !in w.captivity && !leaving) return w
+        val next = w.copy(rendezvous = w.rendezvous - date)
+        return if (p.id in w.captivity || w.player.aboard == fleet?.id) next else add(next, date.chatId, p.id, speak(next, date.chatId, p, "meet.excuse", mapOf("when" to moment(w, date.hour))), cause = date.id)
     }
 
     private fun held(start: WorldState, date: Rendezvous): WorldState {
@@ -477,7 +780,7 @@ object ChatDesk {
             relationships = w.relationships.map { r -> if (bond == null || setOf(r.from, r.to) != setOf(w.playerId, person.id) || !came && r.id != bond.id) r else
                 r.copy(trust = (r.trust + delta).coerceIn(0, 100), sympathy = (r.sympathy + delta).coerceIn(0, 100), affection = (r.affection + if (came && warm) 3 else 0).coerceIn(0, 100), lastInteractionHour = w.hour) },
             people = w.people.map { p -> when {
-                p.id == person.id -> p.copy(memories = (p.memories + CharacterMemory(w.hour, w.playerId, if (came) EventKind.RELATIONSHIP else EventKind.CONFLICT, delta)).takeLast(if (p.important) 16 else 4), condition = p.condition.copy(stress = (p.condition.stress - if (came) 8 else 0).coerceAtLeast(0)))
+                p.id == person.id -> p.remembering(CharacterMemory(w.hour, w.playerId, if (came) EventKind.RELATIONSHIP else EventKind.CONFLICT, delta, date.systemId, "${date.what} auf ${w.system(date.systemId).name}".takeIf { came })).copy(condition = p.condition.copy(stress = (p.condition.stress - if (came) 8 else 0).coerceAtLeast(0)))
                 p.id == w.playerId && came -> p.copy(condition = p.condition.copy(stress = (p.condition.stress - 8).coerceAtLeast(0), morale = (p.condition.morale + 3).coerceAtMost(100)))
                 else -> p } })
         val place = w.system(date.systemId).name
@@ -487,22 +790,26 @@ object ChatDesk {
 
     private class Idea(val weight: Int, val chat: EntityId, val person: Person, val key: String, val facts: Map<String, String> = emptyMap(), val proposal: ChatProposal? = null, val cause: EntityId? = null, val urgent: Boolean = false)
 
-    /** Once a day: people write on their own, if something has happened that concerns them. Never more than [INITIATIVES] in all. */
-    private fun day(start: WorldState): WorldState {
-        var w = start.copy(chats = start.chats.map { chat ->
+    private fun tidy(start: WorldState): WorldState = start.copy(chats = start.chats.map { chat ->
             val people = groups(start).find { it.id == chat.id }?.members ?: chat.members
             chat.copy(members = people, messages = if (chat.messages.none { it.proposal?.state == ProposalState.OPEN && start.hour > it.proposal!!.untilHour }) chat.messages else chat.messages.map {
                 if (it.proposal?.state == ProposalState.OPEN && start.hour > it.proposal!!.untilHour) it.copy(proposal = it.proposal!!.copy(state = ProposalState.EXPIRED)) else it })
         })
-        if (w.tactical != null) return w
-        var left = INITIATIVES
+
+    /** Once a day: people write on their own, if something has happened that concerns them. Never more than [INITIATIVES] in all. */
+    private fun day(start: WorldState): WorldState {
+        var w = start
+        if (w.tactical != null || w.ground != null || w.playerId in w.captivity) return w
+        val pace = w.holonet.pace
+        val rest = when (pace) { ChatPace.RARE -> QUIET * 2; ChatPace.NORMAL -> QUIET; ChatPace.OFTEN -> QUIET / 2 }
+        var left = when (pace) { ChatPace.RARE -> 1; ChatPace.NORMAL -> INITIATIVES; ChatPace.OFTEN -> INITIATIVES + 1 }
         val wrote = mutableSetOf<EntityId>()
         for (idea in ideas(w).sortedWith(compareByDescending<Idea> { it.weight }.thenBy { it.chat.value }.thenBy { it.person.id.value })) {
             if (left == 0) break
             val chat = chat(w, idea.chat) ?: continue
             if (idea.person.id in wrote || delay(w, idea.person) > 0) continue
             if (chat.messages.any { it.causeId != null && it.causeId == idea.cause && it.author == idea.person.id }) continue
-            if (chat.unread >= 3 || w.hour - chat.lastInitiative < (if (idea.urgent) 12 else QUIET) && chat.lastInitiative > 0) continue
+            if (chat.unread >= 3 || w.hour - chat.lastInitiative < (if (idea.urgent) 12 else rest) && chat.lastInitiative > 0 || pace == ChatPace.RARE && idea.weight < 45 || chat.muted && !idea.urgent) continue
             w = add(w, chat.id, idea.person.id, speak(w, chat.id, idea.person, idea.key, idea.facts), idea.proposal, idea.cause) { it.copy(lastInitiative = w.hour) }
             wrote += idea.person.id
             left--
@@ -516,7 +823,7 @@ object ChatDesk {
         val ids = fleets.map { it.id }.toSet()
         val recent = w.battleReports.lastOrNull { w.hour - it.endHour <= 24 && ((it.attackerFleetIds + it.defenderFleetIds).any { f -> f in ids || f == w.player.aboard }) }
         // People who are close. They write because of what they know: battles, silence, the same place, their own life.
-        for (person in ties(w).filter { r -> r.types.any { it in close } || r.sympathy >= 40 }.mapNotNull { w.peopleById[it.to] }) {
+        for (person in ties(w).filter { r -> (r.types.any { it in close } || r.sympathy >= 40) && r.to !in w.captivity }.mapNotNull { w.peopleById[it.to] }) {
             val chat = Chats.direct(person.id)
             val talk = w.chats.find { it.id == chat }
             val silence = w.hour - maxOf(talk?.last?.hour ?: 0L, bond(w, person.id)?.lastInteractionHour ?: 0L)
@@ -526,6 +833,8 @@ object ChatDesk {
             w.chronicle.recent.lastOrNull { it.kind == EventKind.CASUALTY && person.id in it.people && w.hour - it.hour <= 48 && person.condition.health < 70 }?.let { add(Idea(85, chat, person, "own.hurt", cause = it.id)) }
             if (w.together(w.playerId, person.id) && friend(w, person.id) && silence >= 5 * 24 && w.rendezvous.none { it.personId == person.id } && day % 2 == 0L) offer(w, person).let { o ->
                 add(Idea(60, chat, person, "own.invite", mapOf("place" to w.system(person.locationId).name, "when" to moment(w, o.hour!!), "what" to o.note!!), o)) }
+            w.custody.lastOrNull { it.personId == w.playerId && !it.open && w.hour - it.endHour!! in 0..96 }?.let { add(Idea(95, chat, person, if (partner) "own.back.partner" else "own.back", cause = it.id)) }
+            w.custody.lastOrNull { it.personId == person.id && !it.open && w.hour - it.endHour!! in 0..96 }?.let { add(Idea(94, chat, person, "own.returned", mapOf("place" to w.system(person.locationId).name), cause = it.id)) }
             if (w.player.condition.stress >= 60 && silence >= 4 * 24) add(Idea(55, chat, person, "own.stress"))
             if (silence >= (if (partner) 6 else 11) * 24) add(Idea(if (partner) 50 else 40, chat, person, if (partner) "own.away.partner" else "own.away", mapOf("place" to w.system(person.locationId).name, "duty" to person.duty)))
             if (partner && day % 17 == 9L && silence >= 3 * 24) add(Idea(35, chat, person, "own.goal"))

@@ -128,6 +128,7 @@ class CommandCenterTest {
         compose.onNodeWithTag("hardpoint_inspector").assertExists()
         capture("44-bewaffnung")
         compose.onNodeWithTag("armament_compare").performScrollTo().performClick()
+        wait(hasTestTag("compare_hull.providence"))
         compose.onNodeWithTag("compare_hull.providence").performScrollTo().performClick()
         compose.onAllNodesWithTag("compare_row").onLast().performScrollTo()
         compose.onAllNodesWithTag("compare_row").assertCountEquals(10)

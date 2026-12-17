@@ -64,6 +64,8 @@ class StartTapTest {
         compose.onNodeWithTag("origins_begin").performTouchInput { click(); advanceEventTime(60); click() }
         wait("origins_launch_campaign")
         assertEquals("ein Schritt, nicht zwei", 1, model.originDraft?.stepIndex)
+        assertNull("der zweite Tipp startet nichts", model.world.value)
+        ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS); compose.waitForIdle()
         compose.onNodeWithTag("origins_launch_campaign").performTouchInput { click(); advanceEventTime(60); click() }
         wait("campaign_list")
         compose.waitUntil(20_000) { pump(); !model.busy }

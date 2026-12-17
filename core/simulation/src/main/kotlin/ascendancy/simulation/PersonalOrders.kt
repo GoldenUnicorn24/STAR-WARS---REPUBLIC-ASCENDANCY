@@ -197,9 +197,9 @@ object EncounterDesk {
         val relations = if (known != null) w.relationships else w.relationships +
             bond(w.nextId, w.playerId, person.id, base) + bond(w.nextId + 1, person.id, w.playerId, if (warm) base - 2 else 3)
         val kind = if (warm) EventKind.RELATIONSHIP else EventKind.CONFLICT
-        fun remembering(p: Person, other: EntityId) = p.copy(memories = (p.memories + CharacterMemory(w.hour, other, kind, if (warm) 6 else -1)).takeLast(16))
+        fun meeting(p: Person, other: EntityId) = p.remembering(CharacterMemory(w.hour, other, kind, if (warm) 6 else -1, e.systemId))
         val met = update(w.copy(nextId = w.nextId + 2, relationships = relations, people = w.people.map {
-            when (it.id) { w.playerId -> remembering(it, person.id); person.id -> remembering(it, w.playerId); else -> it }
+            when (it.id) { w.playerId -> meeting(it, person.id); person.id -> meeting(it, w.playerId); else -> it }
         }), e.copy(phase = EncounterPhase.MET, metHour = w.hour))
         return OrderResult.Applied(met.recordEvent(kind, order.id, "Begegnung",
             if (warm) "${person.name} und du kommen ins Gespräch." else "${person.name} bleibt auf Abstand. Ihr kennt jetzt eure Namen.",

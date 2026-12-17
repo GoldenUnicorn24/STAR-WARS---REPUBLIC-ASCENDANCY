@@ -65,6 +65,7 @@ data class Chat(
     /** Last subject of the conversation, so that a short answer is understood. */
     val topic: String? = null,
     val subject: String? = null,
+    val context: ChatContext = ChatContext(),
     /** Older messages that are no longer kept. */
     val dropped: Int = 0,
 ) {
@@ -72,9 +73,25 @@ data class Chat(
     val last get() = messages.lastOrNull()
 }
 
+/** What a conversation is about at the moment, so that "und dort?", "warum?" or "den zweiten" can be understood. */
+@Serializable
+data class ChatContext(
+    val system: EntityId? = null, val person: EntityId? = null, val ship: EntityId? = null, val fleet: EntityId? = null, val operation: EntityId? = null,
+    /** The other side has asked which of [options] was meant. The answer belongs to this intent. */
+    val asked: String? = null, val options: List<EntityId> = emptyList(),
+    /** How often somebody has asked to hear more about the same subject. */
+    val depth: Int = 0, val hour: Long = 0,
+)
+
 /** A private appointment both have agreed to. */
 @Serializable
-data class Rendezvous(val id: EntityId, val personId: EntityId, val hour: Long, val systemId: EntityId, val what: String, val chatId: EntityId)
+data class Rendezvous(val id: EntityId, val personId: EntityId, val hour: Long, val systemId: EntityId, val what: String, val chatId: EntityId,
+    /** How often it has been put off. */
+    val moves: Int = 0)
+
+/** How often people write without being asked. Urgent messages of the staff always arrive. */
+@Serializable
+enum class ChatPace(val label: String, val note: String) { RARE("Selten", "Höchstens eine Nachricht am Tag, nur aus gutem Grund."), NORMAL("Normal", "Höchstens zwei Nachrichten am Tag."), OFTEN("Öfter", "Bis zu drei Nachrichten am Tag.") }
 
 /** How the player wants to be informed. Nothing here hides anything from the chronicle. */
 @Serializable
@@ -86,6 +103,9 @@ data class HoloSettings(
     val read: Set<String> = emptySet(),
     /** For each area: everything up to this hour has been read. */
     val readUntil: Map<String, Long> = emptyMap(),
+    val pace: ChatPace = ChatPace.NORMAL,
+    /** Between these hours nobody writes without being asked. Equal: no quiet time. */
+    val quietFrom: Int = 22, val quietTo: Int = 7,
 )
 
 object Chats {

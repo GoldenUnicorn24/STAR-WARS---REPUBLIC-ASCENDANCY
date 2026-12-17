@@ -214,6 +214,9 @@ internal fun OriginsPrologueScreen(
             }
         }
 
+        // Two fast taps on the button that turns the page must not press whatever appears under the finger: the second one belongs to the first.
+        var turned by remember { mutableLongStateOf(0L) }
+        fun settled() = android.os.SystemClock.uptimeMillis() - turned > 300
         // Bottom Action Footer
         Surface(
             color = Republic.Base,
@@ -231,6 +234,7 @@ internal fun OriginsPrologueScreen(
                     val last = page == draft.pages.last()
                     // The dossier is one touch away from every page. Nobody has to walk through all of them.
                     val begin = {
+                        turned = android.os.SystemClock.uptimeMillis()
                         if (blocked == null) updateDraft { it.copy(homeworldId = OriginsEngine.effectiveHomeworld(it).value, stepIndex = 1) }
                     }
                     val label = if (preset) "Zur Startakte" else "Zum Prolog"
@@ -265,13 +269,13 @@ internal fun OriginsPrologueScreen(
                 } else {
                     SecondaryAction(
                         label = "Überarbeiten",
-                        onClick = { updateDraft { it.copy(stepIndex = scenes.size) } },
+                        onClick = { if (settled()) updateDraft { it.copy(stepIndex = scenes.size) } },
                         modifier = Modifier.weight(0.42f),
                     )
                     PrimaryAction(
                         label = if (model.busy) "Erstelle Welt …" else "Kampagne starten",
                         onClick = {
-                            if (!model.busy && blocked == null && circleReady) {
+                            if (settled() && !model.busy && blocked == null && circleReady) {
                                 model.startFromDraft(onComplete)
                             }
                         },

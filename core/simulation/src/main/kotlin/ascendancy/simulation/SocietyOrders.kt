@@ -42,6 +42,8 @@ sealed interface SocietyOrder : Order {
     data class Entrust(override val id: EntityId, override val actor: EntityId, val deputy: EntityId, val scope: RoutineScope, val limit: Resources, val days: Int) : SocietyOrder
     /** Pause, go on, or answer a question of the deputy. Null leaves that part alone. */
     data class Instruct(override val id: EntityId, override val actor: EntityId, val routine: EntityId, val paused: Boolean? = null, val deputy: EntityId? = null) : SocietyOrder
+    /** Puts off or takes back something that was arranged. */
+    data class Appointment(override val id: EntityId, override val actor: EntityId, val date: EntityId, val postpone: Boolean) : SocietyOrder
     data class Post(override val id: EntityId, override val actor: EntityId, val person: EntityId, val posting: ServicePosting) : SocietyOrder
     data class Revoke(override val id: EntityId, override val actor: EntityId, val routine: EntityId) : SocietyOrder
     /** Writes a message. [chat] may be the id of a direct chat that does not exist yet. */
@@ -110,7 +112,7 @@ internal class SocietyChange(private val initial: WorldState, private val order:
 
     fun apply(): OrderResult {
         val actor = actor ?: return OrderResult.Refused(Rejection.INVALID)
-        if (actor.id in world.captivity && order !is SocietyOrder.Endure && order !is SocietyOrder.EditPerson) return OrderResult.Refused(Rejection.CAPTIVE)
+        if (actor.id in world.captivity && order !is SocietyOrder.Endure && order !is SocietyOrder.EditPerson && (order as? SocietyOrder.Service)?.action != DutyAction.FILE) return OrderResult.Refused(Rejection.CAPTIVE)
         val rejection = when (order) {
             is SocietyOrder.Review -> return ServiceReview.apply(world, order)
             is SocietyOrder.Say -> return ChatDesk.say(world, order)
@@ -122,6 +124,7 @@ internal class SocietyChange(private val initial: WorldState, private val order:
             is SocietyOrder.Post -> return PostingDesk.apply(world, order)
             is SocietyOrder.Entrust -> return MandateDesk.entrust(world, order)
             is SocietyOrder.Instruct -> return MandateDesk.instruct(world, order)
+            is SocietyOrder.Appointment -> return ChatDesk.change(world, order)
             is SocietyOrder.Endure -> return CustodyDesk.endure(world, order)
             is SocietyOrder.Negotiate -> return CustodyDesk.negotiate(world, order)
             is SocietyOrder.Free -> return CustodyDesk.free(world, order)
@@ -426,7 +429,7 @@ internal class SocietyChange(private val initial: WorldState, private val order:
                 val partner = when (it.id) { actor.id -> other.id; other.id -> actor.id; else -> return@map it }
                 val memory = CharacterMemory(now, partner, kind, delta)
                 it.copy(
-                    memories = (it.memories + memory).takeLast(if (it.important) 16 else 4),
+                    memories = it.remembering(memory).memories,
                     skills = if (accepted && interaction == Interaction.TRAIN) it.skills.improve(Skill.COMBAT, 1) else it.skills,
                     condition = if (accepted && interaction == Interaction.SUPPORT && it.id == otherId) {
                         it.condition.copy(stress = (it.condition.stress - 8).coerceAtLeast(0))

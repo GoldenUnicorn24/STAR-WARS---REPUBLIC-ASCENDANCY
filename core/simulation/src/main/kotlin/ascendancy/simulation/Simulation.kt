@@ -28,7 +28,7 @@ object BuildupRules {
 
 object Simulation {
     fun dispatch(world: WorldState, order: Order): OrderResult = when (val result = execute(world, order)) {
-        is OrderResult.Applied -> GuideDesk.observe(result.world).let { if (it === result.world) result else OrderResult.Applied(it) }
+        is OrderResult.Applied -> GuideDesk.observe(Archive.anchor(result.world)).let { if (it === result.world) result else OrderResult.Applied(it) }
         else -> result
     }
 
@@ -147,9 +147,9 @@ object Simulation {
         val change = Change(world)
         val end = Math.addExact(world.hour, hours.toLong())
         while (change.world.hour < end) {
-            if (change.step(end) && pauseAtCrisis) return AdvanceResult(GuideDesk.observe(change.world), crisis = true)
+            if (change.step(end) && pauseAtCrisis) return AdvanceResult(GuideDesk.observe(Archive.anchor(change.world)), crisis = true)
         }
-        return AdvanceResult(GuideDesk.observe(change.world), crisis = false)
+        return AdvanceResult(GuideDesk.observe(Archive.anchor(change.world)), crisis = false)
     }
 
     /** Runs to a fixed hour, see [TimeTargets]. Always stops where the player is needed, whatever the setting of the running clock says. */
