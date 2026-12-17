@@ -31,6 +31,30 @@ class StartLoopTest(private val round: Int) {
     }
     private fun wait(step: String, matcher: SemanticsMatcher) = try { compose.waitUntil(8_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() } }
         catch (error: Throwable) { throw AssertionError("ROUND $round lost at $step: " + look() + "\nTRACE\n" + ascendancy.designsystem.Trace.lines.takeLast(60).joinToString("\n"), error) }
+    private fun call(target: Any, prefix: String, vararg args: Any?): Any? = runCatching {
+        var type: Class<*>? = target.javaClass
+        while (type != null) { type.declaredMethods.firstOrNull { it.name.startsWith(prefix) && it.parameterCount == args.size }?.let { it.isAccessible = true; return@runCatching it.invoke(target, *args) }; type = type.superclass }
+        "no $prefix"
+    }.getOrElse { "error " + (it.cause ?: it) }
+    private fun dump(root: androidx.compose.ui.node.RootForTest, at: androidx.compose.ui.geometry.Offset) = compose.runOnIdle {
+        fun mark(s: String) = ascendancy.designsystem.Trace.add("DUMP $s")
+        val node = call(root, "getRoot")!!
+        fun name(n: Any): String { val config = call(n, "getCollapsedSemantics"); return "${n.javaClass.simpleName}@${System.identityHashCode(n)} placed=${call(n, "isPlaced")} size=${call(n, "getWidth")}x${call(n, "getHeight")} z=${call(n, "getZIndex")} deact=${call(n, "isDeactivated")} sem=${config.toString().take(90).replace('\n', ' ')}" }
+        fun walk(n: Any, depth: Int) {
+            val outer = call(n, "getOuterCoordinator")!!
+            val inner = call(n, "getInnerCoordinator")!!
+            mark("  ".repeat(depth) + name(n) + " pos=${call(outer, "getPosition")} layer=${call(outer, "getLayer")?.javaClass?.simpleName}/${call(outer, "getLastLayerAlpha")} innerlayer=${call(inner, "getLayer")?.javaClass?.simpleName}")
+            if (depth < 9) (call(n, "getChildren") as? List<*>)?.forEach { walk(it!!, depth + 1) }
+        }
+        walk(node, 0)
+        val type = Class.forName("androidx.compose.ui.node.HitTestResult")
+        val result = type.getDeclaredConstructor().also { it.isAccessible = true }.newInstance()
+        val packed = (at.x.toRawBits().toLong() shl 32) or (at.y.toRawBits().toLong() and 0xFFFFFFFFL)
+        val method = node.javaClass.declaredMethods.first { it.name.startsWith("hitTest-") && it.parameterCount == 4 }
+        method.isAccessible = true
+        runCatching { method.invoke(node, packed, result, true, true) }.onFailure { mark("hit error ${it.cause ?: it}") }
+        for (hit in (result as List<*>)) mark("HIT ${hit!!.javaClass.name} in ${call(hit, "getCoordinator")?.let { c -> call(c, "getLayoutNode")?.let(::name) }}")
+    }
     @Test fun start() {
         ascendancy.designsystem.Trace.lines.clear()
         fun mark(s: String) = ascendancy.designsystem.Trace.add("TEST $s")
@@ -62,10 +86,14 @@ class StartLoopTest(private val round: Int) {
         mark("begin at ${node().boundsInRoot} clock=${compose.mainClock.currentTime} disabled=${node().config.contains(SemanticsProperties.Disabled)}")
         if (route == "compose") compose.onNodeWithTag("origins_begin").performClick() else touch(route)
         compose.waitForIdle(); mark("begun clock=${compose.mainClock.currentTime}")
+        if (clicked() && round == 2) throw AssertionError("GOOD ONE\nTRACE\n" + ascendancy.designsystem.Trace.lines.takeLast(30).joinToString("\n"))
+        if (clicked() && round == 3) { dump(node().root!!, androidx.compose.ui.geometry.Offset(328f, 2637f)); throw AssertionError("GOOD DUMP\nTRACE\n" + ascendancy.designsystem.Trace.lines.takeLast(200).joinToString("\n")) }
         if (!clicked()) {
-            mark("LOST, now by hand"); touch("view"); touch("decor"); compose.waitForIdle()
+            mark("LOST, now by hand"); dump(node().root!!, node().boundsInRoot.center); touch("view"); compose.waitForIdle()
+            repeat(40) { ShadowLooper.idleMainLooper(50, TimeUnit.MILLISECONDS) }; compose.waitForIdle(); mark("two seconds later"); touch("decor"); compose.waitForIdle()
+            compose.onNodeWithTag("origins_name_input").performClick(); compose.waitForIdle(); mark("tapped the name field"); touch("decor"); compose.waitForIdle()
             if (!clicked()) { compose.onNodeWithTag("origins_begin").performClick(); compose.waitForIdle(); mark("again performClick clicked=${clicked()}") }
-            throw AssertionError("ROUND $round route=$route lost\nTRACE\n" + ascendancy.designsystem.Trace.lines.takeLast(40).joinToString("\n"))
+            throw AssertionError("ROUND $round route=$route lost\nTRACE\n" + ascendancy.designsystem.Trace.lines.takeLast(260).joinToString("\n"))
         }
         wait("launch", hasTestTag("origins_launch_campaign"))
         mark("launch"); compose.onNodeWithTag("origins_launch_campaign").performClick(); mark("launched")
