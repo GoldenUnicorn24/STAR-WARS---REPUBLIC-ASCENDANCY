@@ -62,6 +62,11 @@ class GroundGalleryTest {
             val colors = HashSet<Int>(); for (y in 0 until picture.height step 23) for (x in 0 until picture.width step 17) colors += picture.getPixel(x, y)
             assertTrue("$name ${colors.size}", colors.size > 400)
             save("10-boden-$name", picture)
+            // The same moment from close up: squads are groups of figures, vehicles can be told apart.
+            val near = GroundView()
+            show(session, line, near, BattleQuality.HIGH, session.squads.filter { it.attacker && it.active }.take(1).map { it.id }.toSet())
+            compose.runOnUiThread { near.focus(false, 0f, 0f, line.poses().filter { p -> session.shots.any { it.from == p.squad.id } }) }; compose.waitForIdle()
+            save("11-boden-nah-$name", image())
         }
     }
 

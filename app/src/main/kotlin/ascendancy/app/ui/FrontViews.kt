@@ -36,9 +36,9 @@ internal fun FrontPanel(world: WorldState, open: (Detail) -> Unit) {
 @Composable
 internal fun HotspotCard(world: WorldState, spot: FrontDesk.Hotspot, open: (Detail) -> Unit) {
     val color = tint(spot.kind)
-    Box(Modifier.fillMaxWidth().plate(Republic.Base, edge = color.copy(alpha = 0.4f)).clickable(role = Role.Button, onClickLabel = "System öffnen") { open(Detail(DetailKind.SYSTEM, spot.system)) }.testTag("hotspot.${spot.kind.name}.${spot.system.value}")) {
+    Box(Modifier.fillMaxWidth().plate(Republic.Base, edge = color.copy(alpha = 0.4f)).clickable(role = Role.Button, onClickLabel = "System öffnen") { open(Detail(DetailKind.SYSTEM, spot.other ?: spot.system)) }.testTag("hotspot.${spot.kind.name}.${spot.system.value}")) {
         Box(Modifier.matchParentSize()) {
-            PlaceBackdrop(world.placeArt(spot.system), color)
+            PlaceBackdrop(world.placeArt(spot.other ?: spot.system), color)
             Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Republic.Base, Republic.Base.copy(alpha = 0.9f), Republic.Base.copy(alpha = 0.35f)))))
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = Os.l, vertical = Os.m), verticalArrangement = Arrangement.spacedBy(3.dp)) {

@@ -211,7 +211,8 @@ class BattleGalleryTest {
         var w = OpeningScenario.create(LifePath.COMMANDER.draft().copy(name = "Ari Sol", circle = CircleMode.NONE).commander())
         fun run(o: ascendancy.simulation.Order) { w = (ascendancy.simulation.Simulation.dispatch(w, o) as ascendancy.simulation.OrderResult.Applied).world }
         val own = w.fleets.first { w.canCommand(w.playerId, it) && w.shipsByFleet[it.id].orEmpty().size > 1 }.id
-        run(ascendancy.simulation.SocietyOrder.Board(EntityId("cmd.g${n++}"), w.playerId, own))
+        // Whoever is on board already stays there.
+        if (w.player.aboard != own) (ascendancy.simulation.Simulation.dispatch(w, ascendancy.simulation.SocietyOrder.Board(EntityId("cmd.g${n++}"), w.playerId, own)) as? ascendancy.simulation.OrderResult.Applied)?.let { w = it.world }
         run(ascendancy.simulation.MilitaryOrder.IssueMission(EntityId("cmd.g${n++}"), w.playerId, own, MissionKind.ATTACK, umbara))
         while (w.battles.none { own in it.attackerFleetIds + it.defenderFleetIds }) { check(n++ < 400); w = ascendancy.simulation.Simulation.advance(w, 4, true).world }
         run(ascendancy.simulation.TacticalOrder.Begin(EntityId("cmd.g.begin"), w.playerId, w.battles.first { own in it.attackerFleetIds + it.defenderFleetIds }.id))

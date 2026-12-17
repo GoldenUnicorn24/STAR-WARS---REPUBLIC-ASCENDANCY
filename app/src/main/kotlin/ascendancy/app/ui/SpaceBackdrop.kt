@@ -68,11 +68,13 @@ internal fun BoxScope.SpaceBackdrop(system: EntityId, view: BattleView) {
         val wide = if (upright) maxWidth * 1.8f else maxWidth * 1.06f
         Box(Modifier.align(Alignment.TopEnd).requiredSize(wide, wide * 9f / 16f).offsetRight(wide - maxWidth).graphicsLayer {
             val p = shift(size.width, size.height, 0.05f); translationX = p.x; translationY = p.y
+            // The picture thins out towards the bottom and the left, so that the computed sky goes on without a seam.
+            alpha = 0.6f; compositingStrategy = CompositingStrategy.Offscreen
         }) {
-            Artwork(art, Modifier.matchParentSize().graphicsLayer { alpha = 0.6f }, contentScale = ContentScale.Crop)
+            Artwork(art, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
             Canvas(Modifier.matchParentSize()) {
-                drawRect(Brush.verticalGradient(0f to Republic.Oled.copy(alpha = 0.25f), 0.45f to Color.Transparent, 1f to Republic.Oled))
-                drawRect(Brush.horizontalGradient(0f to Republic.Oled, 0.35f to Color.Transparent))
+                drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.85f), 0.3f to Color.Black, 0.6f to Color.Black.copy(alpha = 0.7f), 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.3f to Color.Black), blendMode = BlendMode.DstIn)
             }
         }
     }

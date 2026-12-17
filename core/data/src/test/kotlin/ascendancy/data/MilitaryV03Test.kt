@@ -243,7 +243,7 @@ class MilitaryV03Test {
         val decoded = SaveCodec.decode(asV4)
         assertEquals(4, decoded.sourceVersion)
         assertTrue(decoded.needsBackup)
-        assertEquals(start, decoded.world)
+        assertEquals("only the personal chronicle is begun", start, decoded.world.copy(story = start.story))
         val reEncoded = SaveCodec.decode(SaveCodec.encode(decoded.world))
         assertEquals(SaveCodec.VERSION, reEncoded.sourceVersion)
         assertFalse(reEncoded.needsBackup)

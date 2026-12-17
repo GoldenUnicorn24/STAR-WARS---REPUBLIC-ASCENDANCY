@@ -38,14 +38,15 @@ object FrontDesk {
                 val s = w.system(plan.target)
                 add(Hotspot(Kind.OFFENSIVE, s.id, s.name, listOf(if (plan.kind == CampaignKind.BLOCKADE) "${c.name} sperrt den Orbit" else "${c.name} greift an", way(w, plan.fleets, s.id) ?: "Der Verband sammelt sich"), weight = 600 + s.strategicValue))
             }
-            // A lane is in danger when an enemy squadron is one jump away from a world of the own side.
-            for (r in w.routes) {
-                val (own, foreign) = when { w.system(r.from).controllerId == side && w.system(r.to).controllerId != side -> r.from to r.to; w.system(r.to).controllerId == side && w.system(r.from).controllerId != side -> r.to to r.from; else -> continue }
-                if (own in threatened) continue
-                val near = WarDesk.hostiles(w, side, foreign); val ships = near.sumOf { w.warships(it).size }
+            // Lanes are in danger when an enemy squadron is one jump away from worlds of the own side. One entry for each of these squadrons.
+            val lanes = w.routes.mapNotNull { r -> when { w.system(r.from).controllerId == side && w.system(r.to).controllerId != side -> Triple(r.from, r.to, r.hours); w.system(r.to).controllerId == side && w.system(r.from).controllerId != side -> Triple(r.to, r.from, r.hours); else -> null } }
+                .filter { it.first !in threatened }.groupBy { it.second }
+            for ((foreign, near) in lanes) {
+                val ships = WarDesk.hostiles(w, side, foreign).sumOf { w.warships(it).size }
                 if (ships == 0) continue
-                val s = w.system(own)
-                add(Hotspot(Kind.ROUTE, own, "${s.name} – ${w.system(foreign).name}", listOf("$ships feindliche Kriegsschiffe bei ${w.system(foreign).name}".replace("1 feindliche Kriegsschiffe", "1 feindliches Kriegsschiff"), "Eine Etappe von ${s.name}, ${r.hours} Std."), relief(w, side, own), help(w, side, own), 300 + s.strategicValue, foreign))
+                val worlds = near.sortedWith(compareByDescending<Triple<EntityId, EntityId, Int>> { w.system(it.first).strategicValue }.thenBy { it.first.value }); val first = worlds.first()
+                val names = worlds.map { w.system(it.first).name }.let { if (it.size == 1) it[0] else it.dropLast(1).joinToString() + " und " + it.last() }
+                add(Hotspot(Kind.ROUTE, first.first, w.system(foreign).name, listOf(if (ships == 1) "1 feindliches Kriegsschiff steht dort" else "$ships feindliche Kriegsschiffe stehen dort", "Eine Etappe von $names, ab ${worlds.minOf { it.third }} Std."), relief(w, side, first.first), help(w, side, first.first), 300 + w.system(first.first).strategicValue, foreign))
             }
             for (s in w.systems) {
                 if (s.controllerId != side || s.id in threatened) continue

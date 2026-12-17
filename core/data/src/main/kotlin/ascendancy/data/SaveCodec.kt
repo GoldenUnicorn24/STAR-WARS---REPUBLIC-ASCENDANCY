@@ -1,6 +1,7 @@
 package ascendancy.data
 
 import ascendancy.model.*
+import ascendancy.simulation.StoryDesk
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -56,7 +57,9 @@ object SaveCodec {
         // Format 12: supply ships get their store, ships their file, munition and fuel are counted on their own. Nothing is repaired, refilled or announced.
         val hardpoints = if (envelope.version < 12) PortraitAssignments.initialize(Commands.install(LogisticsSetup.migrate(armed), fresh = false)).let { it.copy(holonet = HoloSettings(since = it.hour)) } else armed
         validate(hardpoints)
-        return Decoded(hardpoints, envelope.version, envelope.version != VERSION || hardpoints != original)
+        // The personal chronicle begins with what the chronicle of an older campaign still knows about the player.
+        val told = if (envelope.version < 14) StoryDesk.day(hardpoints) else hardpoints
+        return Decoded(told, envelope.version, envelope.version != VERSION || told != original)
     }
 
     /**

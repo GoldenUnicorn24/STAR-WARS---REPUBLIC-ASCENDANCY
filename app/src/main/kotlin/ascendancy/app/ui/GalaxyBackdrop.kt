@@ -77,7 +77,7 @@ internal object Influence {
             }
             if (who < 0 || tint[who] == 0 || best > REACH) continue
             // How far it is to the edge: to the next side, or to empty space. The line is soft on both sides, so that it stays smooth at every zoom.
-            val gap = minOf((other - best) / 2f, REACH - best)
+            val gap = minOf((other - best) / 2f, REACH - best, minOf(minOf(x, 1000f - x), minOf(y, 1000f - y)))
             val line = exp(-((gap - 3.5f) / 2.6f).pow(2)) * 0.42f
             val fill = 0.14f * (gap / 5f).coerceAtMost(1f) * (1f - (best / REACH).pow(2) * 0.5f)
             pixels[cy * W + cx] = tint[who] or (((line + fill).coerceIn(0f, 1f) * 255).toInt() shl 24)

@@ -183,7 +183,7 @@ private fun Cover(world: WorldState, item: HoloItem, model: CampaignViewModel, o
             Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, top = 84.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Overline("${place.name} · ${timestamp(item.hour)}", tint)
                 Text(item.title, style = MaterialTheme.typography.headlineMedium, color = Os.text)
-                item.lines.filter { it != item.title }.take(3).forEach { Text(it, style = Os.body, color = Os.quiet) }
+                item.lines.filter { it != item.title }.take(3).forEach { Text(if (it.last() in ".!?") it else "$it.", style = Os.body, color = Os.quiet) }
             }
         }
         Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
@@ -214,7 +214,7 @@ private fun Story(world: WorldState, item: HoloItem, model: CampaignViewModel, o
             if (unread) Box(Modifier.padding(top = 6.dp).size(8.dp).clip(CircleShape).background(if (item.urgent) Os.warning else Os.action))
         }
         if (expanded) Column(Modifier.padding(start = 98.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            item.lines.forEach { Text(it, style = Os.body, color = Os.text) }
+            item.lines.forEach { Text(if (it.last() in ".!?") it else "$it.", style = Os.body, color = Os.text) }
             NewsDesk.impact(world, item).take(3).forEach { FactLine(it.label, it.value, tint = if (it.bad) Os.warning else Os.text) }
             Text("Quelle: ${NewsDesk.service(world)}", style = Os.note, color = Os.faint)
             Row {

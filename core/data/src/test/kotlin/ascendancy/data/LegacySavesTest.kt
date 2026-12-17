@@ -118,6 +118,8 @@ class LegacySavesTest {
         val w = load("v0361-campaign", 13); val mira = Encounters.companion
         // Not one soldier is given away: garrisons are raised later, by training and from the budget of each command.
         assertTrue(w.groundFormations.none { it.garrison })
+        // The personal chronicle opens with what really happened, and every page has its source.
+        assertTrue(w.story.entries.map { it.title }.toString(), w.story.entries.size >= 2 && w.story.until == w.hour && w.story.entries.all { it.hour <= w.hour })
         val chat = w.chats.single { it.id == Chats.direct(mira) }
         assertTrue(chat.messages.size >= 8 && !chat.pinned && chat.messages.none { it.replyTo != null })
         val day = w.days(1)
