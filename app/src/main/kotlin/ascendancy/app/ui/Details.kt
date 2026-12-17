@@ -649,24 +649,8 @@ private fun SystemFile(world: WorldState, system: StarSystem, model: CampaignVie
             }
         }
         "Wirtschaft & Orbit" -> {
-            RepublicSectionHeader("Politische Lage", "BESITZ & KONTROLLE")
+            RepublicSectionHeader("Lage im Raum")
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Politischer Eigentümer", style = MaterialTheme.typography.bodyMedium, color = Republic.Muted)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FactionEmblem(ownerFaction.allegiance, size = 16, showMedallion = false)
-                        Text(ownerFaction.name, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
-                    }
-                }
-                RepublicHairline()
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Tatsächliche Kontrolle", style = MaterialTheme.typography.bodyMedium, color = Republic.Muted)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FactionEmblem(controllerFaction.allegiance, size = 16, showMedallion = false)
-                        Text(controllerFaction.name, style = MaterialTheme.typography.titleSmall, color = if (contested) Republic.Amber else Republic.Paper)
-                    }
-                }
-                RepublicHairline()
                 KeyValueRow("Region", system.region)
                 world.sectors.find { it.id == system.sectorId }?.let {
                     RepublicHairline()
