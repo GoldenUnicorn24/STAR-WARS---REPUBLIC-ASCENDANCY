@@ -134,7 +134,7 @@ internal fun GroundField(
                     if (view.area == Size.Zero) return null
                     val camera = view.current(flip, bars.first, bars.second)
                     val reach = maxOf(24.dp.toPx(), 70f * camera.scale)
-                    return timeline.poses().map { it to hypot(camera.screenX(it.x) - touch.x, camera.screenY(it.y) - touch.y) }.filter { it.second < reach }.minByOrNull { it.second }?.first?.squad
+                    return timeline.stands().map { it to hypot(camera.screenX(it.x) - touch.x, camera.screenY(it.y) - touch.y) }.filter { it.second < reach }.minByOrNull { it.second }?.first?.squad
                 }
                 detectTapGestures(onLongPress = { touch -> under(touch)?.let(hold) }) { touch ->
                     if (view.area == Size.Zero) return@detectTapGestures
@@ -152,7 +152,7 @@ internal fun GroundField(
         fun place(x: Float, y: Float) = Offset(camera.screenX(x), camera.screenY(y))
         fun place(x: Int, y: Int) = place(x.toFloat(), y.toFloat())
         val s = camera.scale
-        val poses = timeline.poses()
+        val poses = timeline.stands()
         clipRect {
             map?.let { picture ->
                 val size = Size(GroundCamera.WIDTH * s, GroundCamera.HEIGHT * s)

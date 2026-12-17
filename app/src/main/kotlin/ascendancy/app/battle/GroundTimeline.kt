@@ -2,6 +2,9 @@ package ascendancy.app.battle
 
 import ascendancy.model.*
 import ascendancy.simulation.GroundBattle
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
 
 /**
  * The only translation between the ground map and the screen. The attackers land at the lower edge of the map. Whoever defends sees the
@@ -99,6 +102,7 @@ class GroundTimeline(first: GroundSession) {
             }
             clock - hit.tick > HIT_TICKS
         }
+        makeRoom(ticks)
     }
 
     /** Everything the player's side may see, between the two steps around the clock. */
@@ -114,7 +118,52 @@ class GroundTimeline(first: GroundSession) {
         }
     }
 
+    private val aside = HashMap<String, FloatArray>()
+
+    /**
+     * The poses as they are drawn: squads that share a place in the rules step aside so that each of them can be seen and touched.
+     * At most [ASIDE] units, never to rest in a wall or in water, and the rules never hear of it.
+     */
+    fun stands(): List<GroundPose> = poses().map { pose ->
+        aside[pose.squad.id]?.let { (dx, dy) -> GroundPose(pose.squad, pose.x + dx, pose.y + dy, pose.heading, pose.walking) } ?: pose
+    }
+
+    /** Moves everyone a little closer to the place that leaves room for the neighbours. Never a jump. */
+    private fun makeRoom(ticks: Float) {
+        val poses = poses()
+        val x = FloatArray(poses.size) { poses[it].x }; val y = FloatArray(poses.size) { poses[it].y }
+        repeat(3) {
+            for (i in poses.indices) for (j in i + 1 until poses.size) {
+                val dx = x[j] - x[i]; val dy = y[j] - y[i]
+                val gap = hypot(dx, dy)
+                if (gap >= APART) continue
+                // Two on the very same spot still need a direction. It belongs to the pair and fades out with distance.
+                val angle = (i * 7 + j * 13) % 16 * 0.3927f
+                val vx = dx + 12f * cos(angle); val vy = dy + 12f * sin(angle)
+                val long = hypot(vx, vy).coerceAtLeast(1f)
+                val push = (APART - gap) / 2f
+                x[i] -= vx / long * push; y[i] -= vy / long * push; x[j] += vx / long * push; y[j] += vy / long * push
+            }
+        }
+        val land = shown
+        fun closed(x: Float, y: Float) = x < 0 || y < 0 || land.terrain((x / 100).toInt(), (y / 100).toInt()).let { it == Terrain.BLOCK || it == Terrain.WATER }
+        poses.forEachIndexed { i, pose ->
+            var dx = x[i] - pose.x; var dy = y[i] - pose.y
+            val far = hypot(dx, dy)
+            if (far > ASIDE) { dx *= ASIDE / far; dy *= ASIDE / far }
+            if (closed(pose.x + dx, pose.y)) dx = 0f
+            if (closed(pose.x + dx, pose.y + dy)) dy = 0f
+            val at = aside.getOrPut(pose.squad.id) { FloatArray(2) }
+            val way = hypot(dx - at[0], dy - at[1]); val step = STEP * ticks
+            val part = if (way <= step) 1f else step / way
+            at[0] += (dx - at[0]) * part; at[1] += (dy - at[1]) * part
+        }
+    }
+
     companion object {
+        const val APART = 122f
+        const val ASIDE = 90f
+        const val STEP = 8f
         const val DELAY = 1.5f
         const val HIT_TICKS = 11f
         const val MAX_SHOTS = 160
