@@ -106,8 +106,7 @@ class IntegratedUiTest {
         assertEquals(theirs, world.portraits[Encounters.companion])
         assertTrue(Encounters.companion in world.unmet)
         nav("HOLONET")
-        compose.onAllNodesWithText("Mira Voss", substring = true).assertCountEquals(0)
-        tag("contacts_HoloNet").performClick()
+        for (page in listOf("Chats", "Meldungen", "Nachrichten", "Menschen")) { tag("contacts_$page").performClick(); compose.waitForIdle(); compose.onAllNodesWithText("Mira Voss", substring = true).assertCountEquals(0) }
         nav("PROFILE")
         compose.onAllNodesWithTag("post_position.harbor-hand").assertCountEquals(1)
         nav("MANAGE")
@@ -137,7 +136,7 @@ class IntegratedUiTest {
         assertEquals("fleet.first", world().player.aboard?.value)
         assertEquals("system.umbara", world().fleet(EntityId("fleet.first")).voyage!!.legs.last().value)
         var guard = 0
-        while (world().battles.isEmpty()) { check(guard++ < 12); press("duty_time") }
+        while (world().battles.none { ascendancy.simulation.WarDesk.concerns(world(), it.attackerFleetIds + it.defenderFleetIds) }) { check(guard++ < 12); press("duty_time") }
         val before = world()
         press("duty_battle")
         wait("AKTIVES RAUMGEFECHT")
@@ -290,9 +289,10 @@ class IntegratedUiTest {
             }
         }
         nav("HOLONET")
+        tag("contacts_Menschen").performClick(); compose.waitForIdle()
         tag("close_contact").assertIsDisplayed()
         capture("24-kontakte")
-        compose.onAllNodesWithText("Akte und Treffen").onFirst().performClick()
+        compose.onAllNodesWithText("Akte").onFirst().performClick()
         tag("posting_open").performScrollTo()
         capture("25-partner-akte")
         tag("posting_open").performClick()

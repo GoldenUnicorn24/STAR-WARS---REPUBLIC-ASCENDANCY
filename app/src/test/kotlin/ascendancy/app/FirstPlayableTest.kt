@@ -107,7 +107,8 @@ class FirstPlayableTest {
         order("quick_order_hull.consular", "Bauauftrag verbindlich erteilen", more = 1)
         press(hasText("Staffeln") and isSelectable(), "Staffeln")
         order("quick_craft_craft.v-19", "Staffelauftrag erteilen", more = 1)
-        assertEquals(5, world.orders.size)
+        fun mine() = world.orders.filter { it.accountId == world.account.id }
+        assertEquals(5, mine().size)
         quiet(); capture("83-werft-warteschlange"); back()
         nav("MANAGE"); press(hasText("Produktion") and isSelectable(), "Produktion")
         press("school_facility.tipoca")
@@ -117,9 +118,9 @@ class FirstPlayableTest {
 
         // The clock jumps from one finished order to the next. Everything arrives in the own command.
         var guard = 0
-        while (world.orders.isNotEmpty()) { check(guard++ < 12) { "${world.orders}" }; val hour = world.hour; press("time_jump"); settle { world.hour > hour } }
-        assertEquals(3, world.ships.count { ".run." in it.id.value && world.canCommand(world.playerId, world.fleet(it.fleetId)) })
-        assertEquals(2, world.squadrons.count { ".run." in it.id.value && it.factionId == world.player.factionId })
+        while (mine().isNotEmpty()) { check(guard++ < 12) { "${world.orders}" }; val hour = world.hour; press("time_jump"); settle { world.hour > hour } }
+        assertEquals(3, world.ships.count { ".run." in it.id.value && world.attended(world.fleet(it.fleetId)) })
+        assertEquals(2, world.squadrons.count { g -> ".run." in g.id.value && g.factionId == world.player.factionId && world.ships.none { it.id == g.carrierShipId && !world.attended(world.fleet(it.fleetId)) } })
         assertTrue("build time is real: ${world.hour}", world.hour >= 120)
         compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
         quiet(); capture("84-heute-nach-bau")
@@ -165,7 +166,7 @@ class FirstPlayableTest {
         assertTrue(world.ledger.any { it.reason == LedgerReason.REPAIR || it.reason == LedgerReason.RESUPPLY })
         nav("TODAY")
         guard = 0
-        while (world.orders.any { it.repairOf != null }) { check(guard++ < 12); press("time_jump") }
+        while (mine().any { it.repairOf != null }) { check(guard++ < 12); press("time_jump") }
 
         // The second mission is a choice again, not the end of a chain.
         compose.waitUntil(20_000) { idle(); compose.onAllNodesWithTag("duty_accept").fetchSemanticsNodes().isNotEmpty() }
@@ -189,7 +190,7 @@ class FirstPlayableTest {
         settle { world.service.active?.kind == DutyKind.STRIKE }
         press("duty_board"); press("duty_step")
         var guard = 0
-        while (world.battles.isEmpty()) { check(guard++ < 20); press("time_jump") }
+        while (world.battles.none { ascendancy.simulation.WarDesk.concerns(world, it.attackerFleetIds + it.defenderFleetIds) }) { check(guard++ < 20); press("time_jump") }
         press("duty_battle"); press("battle_lead")
         val model = vm
         settle { model.battle.value != null }

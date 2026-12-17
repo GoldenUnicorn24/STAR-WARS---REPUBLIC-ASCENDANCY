@@ -218,6 +218,11 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /** Reading, muting and putting away. Nothing of it changes the campaign. */
+    fun desk(change: (WorldState) -> WorldState) {
+        viewModelScope.launch { try { repository.desk(change) } catch (error: Exception) { showError(error, "Die Einstellung konnte nicht gespeichert werden.") } }
+    }
+
     fun guide(mode: ascendancy.model.GuideMode) = perform("Starthilfe konnte nicht geändert werden.") { repository.guide(mode) }
 
     fun adoptBuildup(done: () -> Unit) = perform("Regelsatz konnte nicht gewechselt werden.") {
@@ -374,6 +379,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
             is OrderResult.Applied -> {
                 val event = result.world.chronicle.recent.lastOrNull()?.takeIf { it.triggerId == command.id }
                 notice = when (command) {
+                    // The answer stands in the chat. A second notice would only cover it.
+                    is ascendancy.simulation.SocietyOrder.Say, is ascendancy.simulation.SocietyOrder.Decide -> notice
                     is ascendancy.simulation.SocietyOrder -> event?.effect ?: "Gespeichert"
                     is TacticalOrder -> notice
                     else -> "Auftrag erteilt"

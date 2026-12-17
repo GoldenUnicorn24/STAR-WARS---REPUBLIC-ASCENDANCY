@@ -193,7 +193,7 @@ class CommandCenterTest {
         capture("52-karte-legende")
         compose.onNodeWithTag("map_filter_toggle").performClick()
 
-        task("Person nach Organisation finden") { nav("HOLONET"); tap(hasTestTag("filter_Mein Dienst")) }
+        task("Person nach Organisation finden") { nav("HOLONET"); tap(hasTestTag("contacts_Menschen")); tap(hasTestTag("filter_Mein Dienst")) }
         capture("53-kontakte-filter")
         val shown = compose.onAllNodes(SemanticsMatcher("person") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("person_") == true }).fetchSemanticsNodes()
         assertTrue(shown.isNotEmpty())
@@ -204,6 +204,63 @@ class CommandCenterTest {
         task("Training öffnen") { nav("PROFILE"); tap("profile_skills") }
         compose.onNodeWithText("Kommando & Gefecht", substring = true).assertExists()
         assertNotNull(model.world.value)
+    }
+
+    /** F by touch: write, get an answer out of the world, confirm a prepared order, then read what a week brings. */
+    @Test fun chatsReportsAndNews() {
+        val model = start()
+        fun world() = model.world.value!!
+        val captain = ascendancy.simulation.ChatDesk.staff(world()).first { p -> world().ships.any { it.commanderId == p.id } }
+        val chat = Chats.direct(captain.id)
+        fun messages() = world().chats.find { it.id == chat }?.messages.orEmpty()
+        fun write(text: String) {
+            val before = messages().size
+            compose.onNodeWithTag("chat_input").performTextInput(text)
+            compose.waitForIdle()
+            compose.onNodeWithTag("chat_send").performClick()
+            settle(model) { messages().size >= before + 2 }
+        }
+        nav("HOLONET")
+        capture("90-chats-anfang")
+        tap("chat_new_${captain.id.value}")
+        write("Wie ist der Status?")
+        assertTrue(texts(), messages().last().text.contains("Hülle"))
+        audit("Chat")
+        write("Verlege den 1. Einsatzverband nach Naboo")
+        val offer = messages().last()
+        assertEquals(ProposalKind.MISSION, offer.proposal!!.kind)
+        assertNull("nothing has been ordered yet", world().fleet(EntityId("fleet.first")).voyage)
+        capture("91-chat-befehl")
+        audit("Vorschlag")
+        compose.onNodeWithTag("proposal_yes").performClick()
+        settle(model) { world().fleet(EntityId("fleet.first")).voyage != null }
+        assertEquals(ProposalState.ACCEPTED, messages().first { it.id == offer.id }.proposal!!.state)
+        write("Blaue Banane")
+        // The captain is in hyperspace now, so the answer may still be on its way.
+        capture("92-chat-antwort")
+        back()
+        repeat(3) { compose.runOnIdle { model.nextDuty(100) }; settle(model) }
+        while (ascendancy.simulation.EncounterDesk.open(world()) != null && world().hour < 200) { compose.runOnIdle { model.nextDuty(50) }; settle(model) }
+        nav("TODAY")
+        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("daily_brief")); compose.waitForIdle()
+        capture("93-heute-holonet")
+        nav("HOLONET"); capture("94-chats"); audit("Chats")
+        tap("contacts_Meldungen"); capture("95-meldungen"); audit("Meldungen")
+        val groups = ascendancy.simulation.HoloDesk.service(world()) { it.detail.orEmpty() }.filter { it.lines.isNotEmpty() }
+        groups.firstOrNull()?.let { group ->
+            compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("holo_${group.id}"))
+            compose.onNode(hasClickAction() and hasAnyAncestor(hasTestTag("holo_${group.id}"))).performClick(); compose.waitForIdle()
+            capture("96-meldungen-aufgeklappt"); audit("Tagesbericht")
+            compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
+        }
+        tap("holo_settings"); capture("97-meldungen-anpassen"); audit("Kategorien")
+        tap("holo_mute_PRODUCTION")
+        settle(model) { "PRODUCTION" in world().holonet.muted }
+        tap("contacts_Nachrichten"); capture("98-nachrichten"); audit("Nachrichten")
+        nav("MANAGE")
+        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("allied_commands")); compose.waitForIdle()
+        capture("99-kommandos"); audit("Kommandos")
+        tap("command_command.north"); capture("99-kommando-akte"); audit("Kommandoakte")
     }
 
     /** Sixty ships in one register: found by name, class and state, ordered, and chosen together. */
@@ -261,11 +318,12 @@ class CommandCenterTest {
         fun fleets() = compose.onAllNodes(SemanticsMatcher("fleet") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("fleet_card_") == true }).fetchSemanticsNodes()
             .map { it.config[SemanticsProperties.TestTag] }.toSet()
         val both = fleets()
-        assertEquals(2, both.size)
+        // The patrol has a second flotilla since 0.3.6. Every fleet of both offices is there, and no other.
+        assertEquals(world.fleets.filter { it.organizationId?.value in setOf("org.first", "org.patrol") }.map { "fleet_card_${it.id.value}" }.toSet(), both)
         capture("56-zwei-aemter")
         compose.onNodeWithTag("office_pick_position.patrol").performScrollTo().performClick()
         compose.waitForIdle()
-        assertEquals(1, fleets().size)
+        assertEquals(world.fleets.count { it.organizationId?.value == "org.patrol" }, fleets().size)
         compose.onNodeWithTag("office_all").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(both, fleets())
@@ -301,6 +359,7 @@ class CommandCenterTest {
         nav("GALAXY"); capture("$prefix-galaxis")
         nav("PROFILE"); capture("$prefix-person"); check()
         nav("HOLONET"); capture("$prefix-kontakte"); check()
+        for (page in listOf("Meldungen", "Nachrichten", "Menschen")) { tap("contacts_$page"); check() }
     }
 
     @Test fun mainPagesAreNamedAndLargeEnoughToTouch() { start(); walk("60-412dp") { audit("412 dp") } }

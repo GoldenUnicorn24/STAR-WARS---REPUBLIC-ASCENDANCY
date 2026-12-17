@@ -37,34 +37,14 @@ import ascendancy.app.art.Artwork
 import ascendancy.app.art.hasArtwork
 import ascendancy.designsystem.*
 import ascendancy.model.*
+import ascendancy.simulation.ChatDesk
 import ascendancy.simulation.DutyDesk
 import ascendancy.simulation.DutyAction
 import ascendancy.simulation.SocietyOrder
 import ascendancy.simulation.PostingDesk
 
-/** People first, messages second. Both were one long page before. */
 @Composable
-internal fun Contacts(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
-    var page by rememberSaveable { mutableStateOf("Menschen") }
-    val unread = world.dispatches.count { it.id.value !in model.readDispatches }
-    Column(Modifier.fillMaxSize()) {
-        BarType { Row(Modifier.fillMaxWidth().background(Republic.Oled).padding(horizontal = Republic.Inset, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf("Menschen", "HoloNet").forEach { name ->
-                val active = page == name
-                Surface({ page = name }, Modifier.weight(1f).heightIn(min = 48.dp).testTag("contacts_$name"), shape = Republic.SmallCorner, color = if (active) Republic.BlueDim else Color.Transparent) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(if (name == "HoloNet" && unread > 0) "$name · $unread neu" else name, style = MaterialTheme.typography.labelLarge, color = if (active) Republic.Paper else Republic.Muted)
-                    }
-                }
-            }
-        } }
-        RepublicHairline()
-        Box(Modifier.weight(1f)) { if (page == "Menschen") People(world, open) else HoloNet(world, model, open) }
-    }
-}
-
-@Composable
-private fun People(world: WorldState, open: (Detail) -> Unit) {
+internal fun People(world: WorldState, open: (Detail) -> Unit) {
     val openQuick = LocalQuickActionOpener.current
     val me = world.player
     var query by rememberSaveable { mutableStateOf("") }
@@ -132,7 +112,8 @@ internal fun CloseContact(world: WorldState, person: Person, open: (Detail) -> U
         val ship = world.ships.find { it.commanderId == person.id }
         val troops = world.groundFormations.find { it.commanderId == person.id }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SecondaryAction("Akte und Treffen", { open(Detail(DetailKind.PERSON, person.id)) }, Modifier.weight(1f), Glyphs.Handshake)
+            if (ChatDesk.reachable(world, person.id)) SecondaryAction("Schreiben", { open(Detail(DetailKind.CHAT, Chats.direct(person.id))) }, Modifier.weight(1f).testTag("close_write"), Glyphs.Article)
+            SecondaryAction("Akte", { open(Detail(DetailKind.PERSON, person.id)) }, Modifier.weight(1f), Glyphs.Handshake)
             if (ship != null) SecondaryAction(ship.name, { open(Detail(DetailKind.SHIP, ship.id)) }, Modifier.weight(1f), Glyphs.Ship)
             else if (troops != null) SecondaryAction("Verband", { open(Detail(DetailKind.FORMATION, troops.id)) }, Modifier.weight(1f), Glyphs.Flag)
         }
@@ -179,79 +160,5 @@ internal fun PostingSection(world: WorldState, person: Person, model: CampaignVi
         answers.filter { it.second is PostingDesk.Answer.Blocked }.forEach { (posting, answer) ->
             Caption("${if (posting == ServicePosting.INDEPENDENT) "Entbinden" else posting.label}: ${(answer as PostingDesk.Answer.Blocked).reason}") }
         Caption("Die Rechte kommen nur aus dem Posten und enden mit ihm.")
-    }
-}
-
-@Composable
-internal fun HoloNet(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
-    val reports = remember(world.dispatches, world.people, world.appointments, world.fleets, world.shipyards, model.reportFilter, query) {
-        val q = query.trim()
-        world.dispatches.asReversed().filter { dispatch ->
-            val categoryMatch = when (model.reportFilter) {
-                "Personal", "Lage" -> false
-                "Flotte" -> dispatch.kind in setOf(
-                    DispatchKind.NAVAL, DispatchKind.ARRIVAL, DispatchKind.DEPARTURE, DispatchKind.BRIEFING,
-                    DispatchKind.BATTLE, DispatchKind.GROUND_OP, DispatchKind.SQUADRON, DispatchKind.TRAINING, DispatchKind.MISSION,
-                )
-                "Werft" -> dispatch.kind in setOf(DispatchKind.ORDER, DispatchKind.COMMISSIONED, DispatchKind.SQUADRON)
-                "Versorgung" -> dispatch.kind in setOf(DispatchKind.DISRUPTION, DispatchKind.RELIEF, DispatchKind.COMMERCE)
-                else -> true
-            }
-            if (!categoryMatch) return@filter false
-            if (q.isEmpty()) return@filter true
-            val brief = world.brief(dispatch)
-            val sender = world.sender(dispatch)?.name.orEmpty()
-            brief.title.contains(q, true) || brief.body.contains(q, true) ||
-                brief.category.contains(q, true) || sender.contains(q, true)
-        }
-    }
-    val events = world.chronicle.recent.asReversed().filter {
-        val category = model.reportFilter
-        val relevant = when (category) {
-            "Personal" -> it.people.isNotEmpty() && it.kind !in setOf(EventKind.FLEET_MOVEMENT, EventKind.PRODUCTION)
-            "Lage" -> it.people.isEmpty() && it.kind != EventKind.CRISIS
-            else -> false
-        }
-        relevant && listOf(it.kind.label, it.effect, it.cause).any { value -> value.contains(query.trim(), true) }
-    }
-    CampaignList {
-        item {
-            PremiumTextField(
-                value = query,
-                onValueChange = { query = it.take(60) },
-                placeholder = "Bericht, Absender oder System filtern",
-                leadingIcon = Glyphs.Search,
-            )
-        }
-        item {
-            ScrollableTabs(
-                options = listOf("Alle", "Flotte", "Werft", "Versorgung", "Personal", "Lage"),
-                selected = model.reportFilter,
-                onSelect = model::filterReports,
-            )
-        }
-        if (reports.isEmpty() && events.isEmpty()) {
-            item {
-                EmptyStatePanel(
-                    icon = Glyphs.Sensors,
-                    title = "Keine Meldungen",
-                    body = "Zu diesem Filter liegen aktuell keine HoloNet-Einsatzberichte vor.",
-                )
-            }
-        }
-        items(reports, key = { it.id.value }) { report ->
-            ReportRow(world, report, unread = report.id.value !in model.readDispatches, showPreview = true) {
-                model.markDispatchRead(report.id)
-                open(Detail(DetailKind.REPORT, report.id))
-            }
-            RepublicHairline()
-        }
-        items(events, key = { it.id.value }) { event ->
-            HoloEventRow(world, event) { open(Detail(DetailKind.EVENT, event.id)) }
-            RepublicHairline()
-        }
-        item { FileLink("Chronik öffnen", "Ereignisse und Jahresarchiv durchsuchen", Glyphs.Article) { open(Detail(DetailKind.CHRONICLE)) } }
-
     }
 }

@@ -46,7 +46,7 @@ internal enum class Destination(val title: String, val icon: ImageVector) {
 internal enum class DetailKind {
     FLEET, SHIP, SYSTEM, PERSON, YARD, REPORT, COURSE, BUILD, LEDGER,
     BODY, ORGANIZATION, ORGANIZATIONS, POSITION, CHRONICLE, EVENT,
-    FORMATION, TRAINING, BATTLE, GROUND_OP,
+    FORMATION, TRAINING, BATTLE, GROUND_OP, CHAT,
 }
 
 private val recordKinds = setOf(
@@ -204,7 +204,8 @@ fun RepublicApp(model: CampaignViewModel) {
                     IntroScreen(replay, repeated = true, { replay = it }, { replay = -1 })
                     return@BoxWithConstraints
                 }
-                val unreadCount = snapshot?.dispatches?.count { it.id.value !in model.readDispatches } ?: 0
+                // Personal messages and reports count. News of the galaxy wait quietly in their own area.
+                val unreadCount = snapshot?.let { holoState(it).badge } ?: 0
 
                 Crossfade(
                     targetState = page,

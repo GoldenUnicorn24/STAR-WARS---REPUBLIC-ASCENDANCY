@@ -152,6 +152,10 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
         result.crisis
     }
 
+    suspend fun desk(change: (WorldState) -> WorldState) = serial {
+        commit(change(merged(current.value ?: return@serial)))
+    }
+
     suspend fun guide(mode: ascendancy.model.GuideMode) = serial {
         commit(GuideDesk.choose(merged(current.value ?: return@serial), mode))
     }

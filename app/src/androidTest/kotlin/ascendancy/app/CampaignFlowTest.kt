@@ -154,7 +154,7 @@ class CampaignFlowTest {
     private fun nav(destination: String) {
         tag("nav_$destination").performClick()
         compose.waitForIdle()
-        if (destination == "HOLONET") { tag("contacts_HoloNet").performClick(); compose.waitForIdle() }
+        if (destination == "HOLONET") { tag("contacts_Meldungen").performClick(); compose.waitForIdle() }
     }
 
     private fun tap(text: String) {

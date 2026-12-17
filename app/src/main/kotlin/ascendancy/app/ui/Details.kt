@@ -84,6 +84,7 @@ internal fun DetailContent(
                     DetailKind.TRAINING -> "Ausbildungsstätte"
                     DetailKind.BATTLE -> "Raumgefecht"
                     DetailKind.GROUND_OP -> "Bodenoperation"
+                    DetailKind.CHAT -> world.chatFile(subject)?.name ?: "Unterhaltung"
                 },
                 style = MaterialTheme.typography.titleMedium,
                 color = Republic.Paper,
@@ -98,11 +99,16 @@ internal fun DetailContent(
                     )
                 }
             }
+            if (detail.kind == DetailKind.CHAT) world.chatFile(subject)?.let { ChatActions(world, it, model, open) }
             if (!embedded) {
                 ClockPill(model.speed, clock)
             }
         } }
         RepublicHairline()
+        if (detail.kind == DetailKind.CHAT) {
+            Box(Modifier.weight(1f)) { world.chatFile(subject)?.let { ChatRoom(world, it, model) } ?: Missing() }
+            return@Column
+        }
 
         Column(
             modifier = Modifier
@@ -136,6 +142,7 @@ internal fun DetailContent(
                 DetailKind.TRAINING -> world.facilities.find { it.id == subject }?.let { TrainingFacilityFile(world, it, model, open) } ?: Missing()
                 DetailKind.BATTLE -> if (subject != null) BattleFile(world, subject, model, open, resumeBattle) else Missing()
                 DetailKind.GROUND_OP -> if (subject != null) GroundOpFile(world, subject, model, open) else Missing()
+                DetailKind.CHAT -> Missing()
             }
             InlineNotice(model)
             // Room below, so that the last button can be moved clear of a notice.
@@ -648,6 +655,7 @@ private fun SystemFile(world: WorldState, system: StarSystem, model: CampaignVie
             val localBattles = world.battles.filter { it.systemId == system.id }
             val localOps = world.groundOperations.filter { it.systemId == system.id }
 
+            BlockadeNote(world, system)
             localBattles.forEach { battle ->
                 FileLink("Aktives Raumgefecht · ${battle.phase.label}", "Gefechtsführung & Direktiven öffnen", Glyphs.Shield, Republic.Red) {
                     open(Detail(DetailKind.BATTLE, battle.id))

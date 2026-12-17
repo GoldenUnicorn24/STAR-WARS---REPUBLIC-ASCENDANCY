@@ -23,6 +23,8 @@ internal class RegisterState(what: String = "Verbände", query: String = "", fil
     var sort by mutableStateOf(sort)
     var chosen by mutableStateOf(chosen)
     var choosing by mutableStateOf(choosing)
+    /** Ships of other commands of the own side. Off as long as the player has ships of their own. */
+    var allied by mutableStateOf(false)
 
     fun toggle(id: String) { chosen = if (id in chosen) chosen - id else chosen + id }
     fun stop() { chosen = emptyList(); choosing = false }
@@ -160,7 +162,7 @@ private fun ShipCare(world: WorldState, ships: List<Ship>, state: RegisterState,
 
 internal fun LazyListScope.fleetRegister(world: WorldState, state: RegisterState, model: CampaignViewModel, military: Boolean, open: (Detail) -> Unit) {
     val all = world.rules.mode == GameMode.CREATIVE
-    val fleets = world.fleets.filter { all || it.factionId == world.player.factionId }.sortedWith(compareByDescending<Fleet> { world.canCommand(world.playerId, it) }.thenBy { it.name })
+    val fleets = world.fleets.filter { all || it.factionId == world.player.factionId }.sortedWith(compareByDescending<Fleet> { world.attended(it) }.thenByDescending { world.canCommand(world.playerId, it) }.thenBy { it.name })
     item(key = "fleet_what") {
         Column(verticalArrangement = Arrangement.spacedBy(Os.s)) {
             PremiumSegmentedControl(listOf("Verbände", "Schiffe", "Staffeln"), state.what, { it }, { state.what = it; state.query = ""; state.filter = RegisterState.ALL; state.sort = "Name"; state.stop() })
@@ -168,7 +170,13 @@ internal fun LazyListScope.fleetRegister(world: WorldState, state: RegisterState
         }
     }
     when (state.what) {
-        "Schiffe" -> shipList(world, world.ships.filter { ship -> fleets.any { it.id == ship.fleetId } }, state, model, open)
+        "Schiffe" -> {
+            val everyone = world.ships.filter { ship -> fleets.any { it.id == ship.fleetId } }
+            val own = everyone.filter { world.attended(world.fleet(it.fleetId)) }
+            if (own.isNotEmpty() && own.size < everyone.size) item(key = "ships_scope") {
+                PremiumFilterChip("Auch andere Kommandos (${everyone.size - own.size})", state.allied, { state.allied = !state.allied; state.stop() }, Modifier.testTag("ships_allied")) }
+            shipList(world, if (state.allied || own.isEmpty()) everyone else own, state, model, open)
+        }
         "Staffeln" -> {
             val wings = world.squadrons.filter { all || it.factionId == world.player.factionId }
             val text = state.query.trim()
@@ -307,7 +315,7 @@ internal fun YardRow(world: WorldState, yard: Shipyard, open: (Detail) -> Unit) 
     val jobs = world.activeOrdersAt(yard.id)
     val next = jobs.minByOrNull { it.readyHour }
     OsRow(yard.name, world.system(yard.systemId).name + "\n" + (next?.let { "${shipyardOrderDisplay(world, it).name} bis ${timestamp(it.readyHour)}" } ?: "Kein Auftrag in Arbeit"), Modifier.testTag("yard_${yard.id.value}"),
-        value = "${(yard.slots - jobs.size).coerceAtLeast(0)} frei", state = "${world.queuedOrdersAt(yard.id).size} warten",
+        value = "${(yard.slots - jobs.size).coerceAtLeast(0)} frei", state = if (yard.systemId in world.blockades) "gesperrt" else "${world.queuedOrdersAt(yard.id).size} warten", tint = if (yard.systemId in world.blockades) Os.danger else Os.quiet,
         lead = { if (next != null) ClassThumb(shipyardOrderDisplay(world, next).artwork, craft = next.squadronClassId != null) else Box(Modifier.size(64.dp, 42.dp), contentAlignment = Alignment.Center) { Icon(Glyphs.Construction, null, Modifier.size(22.dp), tint = Os.quiet) } }) { open(Detail(DetailKind.YARD, yard.id)) }
 }
 

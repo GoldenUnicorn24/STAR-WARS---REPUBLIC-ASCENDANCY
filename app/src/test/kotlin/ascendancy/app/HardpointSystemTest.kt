@@ -117,8 +117,8 @@ class HardpointSystemTest {
             run(SocietyOrder.Board(EntityId("cmd.hp-${seq++}"), world.playerId, fleet))
         }
         run(MilitaryOrder.IssueMission(EntityId("cmd.hp-${seq++}"), world.playerId, fleet, MissionKind.ATTACK, EntityId("system.umbara")))
-        while (world.battles.isEmpty()) world = Simulation.advance(world, 100, true).world
-        run(TacticalOrder.Begin(EntityId("cmd.hp-${seq++}"), world.playerId, world.battles.single().id))
+        while (world.battles.none { WarDesk.concerns(world, it.attackerFleetIds + it.defenderFleetIds) }) world = Simulation.advance(world, 100, true).world
+        run(TacticalOrder.Begin(EntityId("cmd.hp-${seq++}"), world.playerId, world.battles.single { WarDesk.concerns(world, it.attackerFleetIds + it.defenderFleetIds) }.id))
         val begun = checkNotNull(world.tactical)
         val legacyUnits = begun.units.map { unit ->
             unit.copy(weapons = listOf(BatteryState("legacy.heavy.port", cooldown = 5, ammo = 0, out = false, step = 1), BatteryState("legacy.torpedo", cooldown = 0, ammo = 12, out = false, step = 0)))

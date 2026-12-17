@@ -81,7 +81,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
     val fleets = world.fleets.filter { world.canCommand(world.playerId, it) && (office == null || office.fleets.any { f -> f.id == it.id }) }
     val troops = world.groundFormations.filter { world.canCommandGround(world.playerId, it) && (office == null || office.formations.any { f -> f.id == it.id }) }
     val posts = duties.filter { it.military }
-    val ships = fleets.flatMap { world.shipsByFleet[it.id].orEmpty() }
+    val ships = fleets.filter { world.attended(it) }.ifEmpty { fleets }.flatMap { world.shipsByFleet[it.id].orEmpty() }
     item(key = "head") {
         Column(verticalArrangement = Arrangement.spacedBy(Os.m)) {
             Text(if (military) "Kommando" else "Dienst", style = MaterialTheme.typography.displayMedium, color = Os.text)
@@ -97,14 +97,17 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
                 Triple("Credits", number(world.account.balance.credits), Os.text)), Modifier.testTag("command_figures"))
         }
     }
-    val alerts = if (military) world.alerts(fleets, ships) else emptyList()
+    val alerts = if (military) world.alerts(fleets.filter { world.attended(it) }, ships) else emptyList()
     if (alerts.isNotEmpty()) item(key = "alerts") {
         Column { alerts.forEach { alert -> OsRow(alert.title, alert.note, state = alert.word, tint = alert.tint, lead = { Icon(alert.icon, null, Modifier.size(20.dp), tint = alert.tint) }) { open(alert.file) } } }
     }
     if (fleets.isNotEmpty()) {
         item(key = "fleets") { OsSection("Deine Verbände", action = "Alle Flotten") { show("Flotten", "Verbände") } }
-        items(fleets, key = { it.id.value }) { fleet -> FleetRow(world, fleet, open) }
+        val own = fleets.filter { world.attended(it) }.ifEmpty { fleets }
+        items(own, key = { it.id.value }) { fleet -> FleetRow(world, fleet, open) }
+        if (own.size < fleets.size) item(key = "fleets_more") { Caption("${fleets.size - own.size} weitere Verbände führen unterstellte Kommandos selbst.") }
     }
+    item(key = "allied") { AlliedCommands(world, open) }
     if (military || world.membershipsByPerson[world.playerId].orEmpty().any { it.organizationId == JointCommand.jediOrder })
         item(key = "areas") { Areas(world, open, show) }
     val yards = world.shipyards.filter { world.canCommission(world.playerId, it) && (office == null || office.yards.any { y -> y.id == it.id }) }

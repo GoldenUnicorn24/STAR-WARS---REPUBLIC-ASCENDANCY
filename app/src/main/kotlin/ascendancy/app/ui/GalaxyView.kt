@@ -271,10 +271,10 @@ private fun SystemPreviewOverlay(world: WorldState, system: StarSystem, model: C
     val accent = allegianceColor(faction)
     val art = system.artwork ?: AssetId(system.id.value)
     val here = world.fleets.filter { it.systemId == system.id && it.voyage == null && world.shipsByFleet[it.id].orEmpty().isNotEmpty() }
-    val own = here.filter { world.canCommand(world.playerId, it) }
+    val own = here.filter { world.attended(it) }
     val battle = world.battles.firstOrNull { it.systemId == system.id }
     val mission = world.missions.firstOrNull { it.status == MissionStatus.ACTIVE && it.targetSystemId == system.id && world.fleetsById[it.fleetId]?.let { f -> world.canCommand(world.playerId, f) } == true }
-    val mine = world.fleets.filter { world.canCommand(world.playerId, it) && it.systemId != system.id && world.shipsByFleet[it.id].orEmpty().isNotEmpty() }
+    val mine = world.fleets.filter { world.attended(it) && it.systemId != system.id && world.shipsByFleet[it.id].orEmpty().isNotEmpty() }
     val course = remember(world, system.id) { mine.firstNotNullOfOrNull { fleet -> (Rules.flight(world, world.playerId, fleet.id, system.id) as? Quote.Available)?.let { fleet to it.value } } }
     val blocked = if (course == null && mine.isNotEmpty()) (Rules.flight(world, world.playerId, mine.first().id, system.id) as? Quote.Blocked)?.reason else null
     Surface(modifier.fillMaxWidth().testTag("system_preview"), shape = Republic.Corner, color = Republic.Base.copy(alpha = 0.97f), border = BorderStroke(0.75.dp, accent.copy(alpha = 0.5f))) {
@@ -286,6 +286,7 @@ private fun SystemPreviewOverlay(world: WorldState, system: StarSystem, model: C
                     Text(system.name, style = MaterialTheme.typography.titleLarge, color = Republic.Paper)
                     Text("${system.region} · ${allegianceLabel(faction)}" + if (system.ownerId != system.controllerId) " · besetzt, gehört ${world.factions.first { it.id == system.ownerId }.name}" else "", style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
                 }
+                if (system.id in world.blockades) StateMark("Gesperrt", Os.danger, Glyphs.Lock)
                 IconButton(dismiss, Modifier.size(48.dp)) { Icon(Glyphs.Close, "Vorschau schließen", Modifier.size(18.dp), tint = Republic.Muted) }
             }
             val facts = listOfNotNull(
@@ -429,7 +430,7 @@ private fun StarChartMap(
     val ownSystems = world.fleets.filter { it.voyage == null && it.factionId == world.player.factionId }.map { it.systemId }.toSet()
     val yardSystems = world.shipyards.map { it.systemId }.toSet()
     val baseSystems = world.facilities.map { it.systemId }.toSet()
-    val conflictSystems = (world.battles.map { it.systemId } + world.groundOperations.map { it.systemId }).toSet()
+    val conflictSystems = (world.battles.map { it.systemId } + world.groundOperations.map { it.systemId } + world.blockades.keys).toSet()
     val crisisSystems = (world.systems.filter { it.economy?.shortage == true || it.occupied }.map { it.id } + conflictSystems).toMutableSet()
     if (world.corridor.status == CorridorStatus.DISRUPTED) crisisSystems += world.corridor.systemId
     val targetFocus = world.systemsById[selected] ?: world.systemsById[world.player.locationId]

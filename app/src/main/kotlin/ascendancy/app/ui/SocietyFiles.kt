@@ -133,6 +133,8 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                     )
                 }
             }
+            if (!isPlayer && ascendancy.simulation.ChatDesk.reachable(world, person.id))
+                SecondaryAction("Nachricht schreiben", { open(Detail(DetailKind.CHAT, Chats.direct(person.id))) }, Modifier.fillMaxWidth().testTag("person_write"), Glyphs.Article)
         }
     }
 
@@ -1069,6 +1071,8 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
     val canAdmit = world.hasAuthority(world.playerId, organization.id, Permission.ADMIT_MEMBER)
     val canGrant = world.hasMandate(world.playerId, organization.id, Permission.GRANT_MANDATE)
     val accent = organizationAccent(organization, world)
+    // The account of the enemy is nobody's business but theirs.
+    val known = organization.factionId == world.player.factionId || world.rules.mode == GameMode.CREATIVE
 
     OrganizationBanner(organization, world, openVacancies)
 
@@ -1077,8 +1081,8 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
             Triple("MITGLIEDER", members.size.toString(), Republic.Paper),
             Triple("POSTEN", "${positions.size - openVacancies}/${positions.size}", if (openVacancies > 0) Republic.Amber else Republic.Mint),
             Triple(
-                if (orgAccount != null) "MITTEL" else "EINHEITEN",
-                if (orgAccount != null) "${number(orgAccount.balance.credits)} Cr" else children.size.toString(),
+                if (orgAccount != null && known) "MITTEL" else "EINHEITEN",
+                if (orgAccount != null && known) "${number(orgAccount.balance.credits)} Cr" else children.size.toString(),
                 accent,
             ),
         ),
@@ -1089,6 +1093,7 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
         selected = tab,
         onSelect = { tab = it },
     )
+    if (tab == "Übersicht") CommandFacts(world, organization, open)
 
     when (tab) {
         "Übersicht" -> {

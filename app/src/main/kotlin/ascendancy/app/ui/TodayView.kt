@@ -44,7 +44,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
     val aside: LazyListScope.() -> Unit = {
         item { Requests(world, open) }
         item { Condition(world.player) }
-        item { LatestNews(world, model, go, open) }
+        item { DailyBrief(world, model, go, open) }
     }
     if (wide) Row(Modifier.fillMaxSize()) {
         CampaignList(Modifier.weight(1.15f)) {
@@ -171,7 +171,7 @@ private fun PlayerHeader(world: WorldState, open: (Detail) -> Unit) {
         RowArrow()
     }
     if (world.fleets.any { world.canCommand(player.id, it) }) Box(Modifier.padding(top = 6.dp)) { when {
-        world.tactical != null || world.fleets.any { world.canCommand(player.id, it) && world.activeBattleForFleet(it.id) != null } -> StatusText("Im Gefecht", Republic.Red)
+        world.tactical != null || world.fleets.any { world.attended(it) && world.activeBattleForFleet(it.id) != null } -> StatusText("Im Gefecht", Republic.Red)
         world.corridor.status == CorridorStatus.DISRUPTED -> StatusText("Versorgung nach Vulpter unterbrochen", Republic.Amber)
         else -> StatusText("Bereit für den Einsatz", Republic.Mint)
     } }
@@ -183,7 +183,7 @@ private fun PlayerHeader(world: WorldState, open: (Detail) -> Unit) {
 private fun Situation(world: WorldState, leads: Boolean, model: CampaignViewModel, open: (Detail) -> Unit) {
     val player = world.player
     val corridor = world.corridor
-    val fleets = world.fleets.filter { world.canCommand(player.id, it) }
+    val fleets = world.fleets.filter { world.attended(it) }
     val yards = world.shipyards.any { world.canCommission(player.id, it) }
     val staff = fleets.isEmpty() && !yards
     val crisis = !staff && corridor.status == CorridorStatus.DISRUPTED
@@ -242,11 +242,11 @@ private fun Situation(world: WorldState, leads: Boolean, model: CampaignViewMode
 /** Fleets and fights the player answers for. The complete overview is one touch further. */
 @Composable
 private fun OwnCommand(world: WorldState, model: CampaignViewModel, go: (Destination) -> Unit, open: (Detail) -> Unit) {
-    val fleets = world.fleets.filter { world.canCommand(world.playerId, it) }
-    val troops = world.groundFormations.filter { world.canCommandGround(world.playerId, it) }
+    val fleets = world.fleets.filter { world.attended(it) }
+    val troops = world.groundFormations.filter { world.canCommandGround(world.playerId, it) && world.autonomous(it.organizationId) == null }
     val battles = world.battles.filter { b -> fleets.any { world.activeBattleForFleet(it.id)?.id == b.id } && b.id != world.tactical?.battleId }
     val landings = world.groundOperations.filter { op -> troops.any { it.id in op.attackerFormationIds || it.id in op.defenderFormationIds } }
-    val yards = world.shipyards.filter { world.canCommission(world.playerId, it) }
+    val yards = world.shipyards.filter { world.canCommission(world.playerId, it) && world.autonomous(it.organizationId) == null }
     if (fleets.isEmpty() && landings.isEmpty() && yards.isEmpty()) return TimeJump(world, model)
     Column {
         OsSection("Unter deinem Kommando", action = "Kommando") { go(Destination.MANAGE) }
@@ -305,18 +305,6 @@ private fun Condition(person: Person) = Column {
         Triple("Moral", "${person.condition.morale} %", tint(person.condition.morale)),
         Triple("Stress", "${person.condition.stress} %", tint(100 - person.condition.stress)),
     ))
-}
-
-@Composable
-private fun LatestNews(world: WorldState, model: CampaignViewModel, go: (Destination) -> Unit, open: (Detail) -> Unit) = Column {
-    RepublicSectionHeader("Meldungen", trailing = { TextButton({ go(Destination.HOLONET) }) { Text("Alle ${world.dispatches.size}") } })
-    world.dispatches.asReversed().take(3).forEach { report ->
-        ReportRow(world, report, unread = report.id.value !in model.readDispatches) {
-            model.markDispatchRead(report.id)
-            open(Detail(DetailKind.REPORT, report.id))
-        }
-        RepublicHairline()
-    }
 }
 
 /** The current assignment. What has to be decided stands first, service rules and records are folded away below. */

@@ -76,8 +76,8 @@ class MigrationAndRestartTest {
         val fleet = EntityId("fleet.first")
         run(SocietyOrder.Board(id(), start.playerId, fleet))
         run(MilitaryOrder.IssueMission(id(), start.playerId, fleet, MissionKind.ATTACK, EntityId("system.umbara")))
-        while (start.battles.isEmpty()) start = Simulation.advance(start, 100, true).world
-        run(TacticalOrder.Begin(id(), start.playerId, start.battles.single().id))
+        while (start.contacts().isEmpty()) start = Simulation.advance(start, 100, true).world
+        run(TacticalOrder.Begin(id(), start.playerId, start.contacts().single().id))
         start = start.copy(tactical = TacticalEngine.advance(start.tactical!!, 120))
         val payload = JsonObject(json.parseToJsonElement(json.encodeToString(WorldState.serializer(), start)).jsonObject.filterKeys { it != "wish" }).toString()
         val old = json.encodeToString(SaveCodec.Envelope.serializer(), SaveCodec.Envelope(8, SaveCodec.digest(payload), payload)).encodeToByteArray()
@@ -177,8 +177,8 @@ class MigrationAndRestartTest {
         val fleet = EntityId("fleet.first")
         assertTrue(first.order(SocietyOrder.Board(id(), player, fleet)) is OrderResult.Applied)
         assertTrue(first.order(MilitaryOrder.IssueMission(id(), player, fleet, MissionKind.ATTACK, EntityId("system.umbara"))) is OrderResult.Applied)
-        while (first.world.value!!.battles.isEmpty()) first.advance(100, true)
-        val battle = first.world.value!!.battles.single().id
+        while (first.world.value!!.contacts().isEmpty()) first.advance(100, true)
+        val battle = first.world.value!!.contacts().single().id
         assertTrue(first.order(TacticalOrder.Begin(id(), player, battle)) is OrderResult.Applied)
         first.fight(90)
         val hour = first.world.value!!.hour
@@ -241,8 +241,8 @@ class MigrationAndRestartTest {
             run(Order.Commission(id(), w.playerId, EntityId("facility.kuat"), EntityId("hull.consular")))
             run(SocietyOrder.Board(id(), w.playerId, EntityId("fleet.first")))
             run(MilitaryOrder.IssueMission(id(), w.playerId, EntityId("fleet.first"), MissionKind.ATTACK, EntityId("system.umbara")))
-            while (w.battles.isEmpty()) w = Simulation.advance(w, 100).world
-            run(TacticalOrder.Begin(id(), w.playerId, w.battles.single().id))
+            while (w.contacts().isEmpty()) w = Simulation.advance(w, 100).world
+            run(TacticalOrder.Begin(id(), w.playerId, w.contacts().single().id))
             var session = TacticalEngine.delegate(w.tactical!!)
             while (session.salvos.isEmpty() || session.units.none { u -> u.weapons.any { it.cooldown > 0 } }) session = TacticalEngine.advance(session, 1)
             w = w.copy(tactical = session).let { it.copy(service = it.service.copy(guide = GuideRecord())) }
