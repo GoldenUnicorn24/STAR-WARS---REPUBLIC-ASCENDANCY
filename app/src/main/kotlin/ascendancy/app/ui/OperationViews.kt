@@ -127,7 +127,7 @@ private fun OperationControls(world: WorldState, op: JointOperation, model: Camp
 
 @Composable
 private fun Result(world: WorldState, op: JointOperation, r: OperationReport, model: CampaignViewModel, open: (Detail) -> Unit) {
-    CompactMetricStrip(listOf(Triple("ERGEBNIS", r.outcome.label, if (r.outcome == OperationOutcome.SUCCESS) Republic.Mint else if (r.outcome == OperationOutcome.FAILED) Republic.Red else Republic.Amber), Triple("DAUER", duration(r.hours.toLong()), Republic.Paper), Triple("SCHIFFE", "−${r.shipsLost}", if (r.shipsLost > 0) Republic.Red else Republic.Paper)), Modifier.testTag("operation_report"))
+    CompactMetricStrip(listOf(Triple("ERGEBNIS", r.outcome.label, if (r.outcome == OperationOutcome.SUCCESS) Republic.Mint else if (r.outcome == OperationOutcome.FAILED) Republic.Red else Republic.Amber), Triple("DAUER", duration(r.hours.toLong()), Republic.Paper), Triple("SCHIFFE", if (r.shipsLost == 0) "0 verloren" else "${r.shipsLost} verloren", if (r.shipsLost > 0) Republic.Red else Republic.Paper)), Modifier.testTag("operation_report"))
     Caption(r.cause + ".")
     RepublicPanel(Modifier.fillMaxWidth()) {
         Line("Verlorene Trupps", "${r.elementsLost}"); RepublicHairline(); Line("Verwundete", number(r.wounded.toLong())); RepublicHairline(); Line("Vermisste", number(r.missing.toLong()))

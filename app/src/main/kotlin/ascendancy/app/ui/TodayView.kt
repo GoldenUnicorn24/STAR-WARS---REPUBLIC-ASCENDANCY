@@ -336,6 +336,7 @@ private fun Condition(person: Person) = Column {
 }
 
 /** The current assignment. What has to be decided stands first, service rules and records are folded away below. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: CampaignViewModel, open: (Detail) -> Unit, choices: Int = 1, choosing: Boolean = false, choose: () -> Unit = {}) {
     val full = Modifier.fillMaxWidth()
@@ -380,7 +381,8 @@ private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: Campai
         Promotions(world, model)
         // Everything that explains the assignment. It opens here, so that nobody has to leave the page for it.
         var briefing by rememberSaveable(job.serial) { mutableStateOf(false) }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // With large letters the third word moves to the next line as a whole.
+        FlowRow(Modifier.fillMaxWidth()) {
             QuietAction(if (briefing) "Briefing schließen" else "Briefing", modifier = Modifier.testTag("duty_briefing")) { briefing = !briefing }
             if (job.phase == DutyPhase.OFFER && choices > 1) QuietAction(if (choosing) "Auswahl schließen" else "Auswahl ($choices)", modifier = Modifier.testTag("duty_choices"), onClick = choose)
             if (job.phase == DutyPhase.OFFER) QuietAction(if (choices > 1) (if (job.required) "Verweigern" else "Ablehnen") else if (job.required) "Verweigern · −2 Ruf, 24 h Pause" else "Ablehnen · 24 h Pause", !model.busy) { act(DutyAction.DECLINE) }
