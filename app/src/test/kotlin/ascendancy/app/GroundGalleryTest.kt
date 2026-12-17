@@ -36,7 +36,8 @@ class GroundGalleryTest {
         compose.runOnUiThread { compose.activity.setContent { RepublicTheme {
             GroundField(session, line, view, selected, 0, quality, 0f, 0f, Modifier.fillMaxSize(), true, {}, layers, {}, { _, _, _ -> }, null, { _, _, _ -> })
         } } }
-        repeat(10) { Thread.sleep(60); compose.waitForIdle() }
+        // The fine map is painted on other threads and takes a moment.
+        repeat(60) { Thread.sleep(60); compose.waitForIdle() }
     }
     private fun image() = compose.runOnIdle { val root = compose.activity.window.decorView.rootView; Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) } }
     private fun save(name: String, image: Bitmap) {
@@ -105,7 +106,7 @@ class GroundGalleryTest {
         compose.runOnUiThread { compose.activity.setContent { RepublicTheme {
             GroundField(shown.value, line, view, emptySet(), 0, BattleQuality.HIGH, 0f, 0f, Modifier.fillMaxSize(), true, {}, GroundLayers(), {}, { _, _, _ -> }, null, { _, _, _ -> })
         } } }
-        repeat(14) { Thread.sleep(60); compose.waitForIdle() }
+        repeat(60) { Thread.sleep(60); compose.waitForIdle() }
         val folder = File("../docs/qa/v0.3.6-expanded/film").canonicalFile.apply { mkdirs() }
         File(folder, "name").writeText("19-bodengefecht-aufzeichnung")
         repeat(160) { frame ->
