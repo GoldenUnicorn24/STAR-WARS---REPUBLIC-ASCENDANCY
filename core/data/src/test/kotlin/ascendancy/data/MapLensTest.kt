@@ -13,7 +13,8 @@ class MapLensTest {
         assertEquals(w.systems.size, MapLens.ALL.systems(w).size)
         val home = w.fleets.first { w.attended(it) }.systemId
         assertTrue(home in MapLens.MINE.systems(w) && home in MapLens.FLEETS.systems(w) && home in MapLens.SUPPLY.systems(w))
-        assertFalse(umbara in MapLens.ORDERS.systems(w))
+        // Before anything is accepted these are the places of the offers.
+        assertEquals(DutyDesk.offers(w).map { it.system }.toSet(), MapLens.ORDERS.systems(w) - w.corridor.systemId)
         val fleet = w.fleets.first { w.canCommand(w.playerId, it) && w.shipsByFleet[it.id].orEmpty().size > 1 }.id
         w = GroundWorlds.apply(w, OperationOrder.Plan(EntityId("cmd.lens"), w.playerId, OperationKind.CONQUEST, umbara, setOf(fleet), setOf(GroundWorlds.exp), false))
         assertTrue(umbara in MapLens.ORDERS.systems(w))

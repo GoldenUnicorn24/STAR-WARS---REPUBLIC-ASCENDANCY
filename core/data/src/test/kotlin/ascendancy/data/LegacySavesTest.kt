@@ -9,9 +9,9 @@ import java.util.zip.GZIPInputStream
 /** H: saves that version 0.3.5.1 itself has written (tools/legacy), opened and played on with this version. */
 class LegacySavesTest {
     private fun bytes(name: String) = GZIPInputStream(requireNotNull(LegacySavesTest::class.java.getResourceAsStream("/legacy/$name.json.gz")) { name }).use { it.readBytes() }
-    private fun load(name: String): WorldState {
+    private fun load(name: String, version: Int = 11): WorldState {
         val read = SaveCodec.decode(bytes(name))
-        assertEquals(11, read.sourceVersion)
+        assertEquals(version, read.sourceVersion)
         assertTrue("the original is kept", read.needsBackup)
         SaveCodec.validate(read.world)
         val again = SaveCodec.decode(SaveCodec.encode(read.world))
@@ -65,5 +65,50 @@ class LegacySavesTest {
         val later = w.days(30)
         assertEquals(w.account.id, later.account.id)
         assertTrue("${later.dispatches.size - w.dispatches.size}", later.dispatches.size - w.dispatches.size < 40)
+    }
+
+    // ---- 0.3.6, save format 12 ------------------------------------------------------------------------------------
+
+    @Test fun threeMonthsOfTheLivingGalaxyGoOn() {
+        val w = load("v036-campaign", 12)
+        val mira = Encounters.companion
+        assertEquals(90L * 24, w.hour)
+        // Nothing is added to the past: no prisoners, no operations, no mandates, no appointments that nobody made.
+        assertTrue(w.custody.isEmpty() && w.jointOperations.isEmpty() && w.ground == null)
+        assertTrue(w.systems.all { it.economy?.rebuild == null })
+        assertEquals(ChatPace.NORMAL, w.holonet.pace)
+        val chat = w.chats.single { it.id == Chats.direct(mira) }
+        assertTrue(chat.messages.size >= 8)
+        // The conversation goes on where it was, and the new engine answers.
+        var next = (Simulation.dispatch(w, SocietyOrder.Say(EntityId("cmd.hello"), w.playerId, chat.id, "Na, wie war deine Woche? Und was hast du morgen vor?")) as OrderResult.Applied).world
+        var hours = 0; while (next.chats.single { it.id == chat.id }.pending.isNotEmpty() && hours++ < 72) next = Simulation.advance(next, 1, false).world
+        assertEquals(mira, next.chats.single { it.id == chat.id }.messages.last().author)
+        assertTrue(next.chats.single { it.id == chat.id }.messages.map { it.text }.containsAll(chat.messages.takeLast(5).map { it.text }))
+        val later = w.days(120)
+        assertTrue(later.jointOperations.isNotEmpty() || later.operations.isNotEmpty())
+        println("MESSWERT | MIGRATION 0.3.6 | Tag ${w.hour / 24} → ${later.hour / 24} | Schiffe ${w.ships.size} → ${later.ships.size} | Nachrichten ${chat.messages.size} | Konto ${w.account.balance.credits} → ${later.account.balance.credits}")
+    }
+
+    /** A landing of 0.3.6 has no map. It ends by the rules it began with, exactly once. */
+    @Test fun aLandingWithoutAMapEndsByItsOwnRules() {
+        val w = load("v036-landing", 12)
+        val op = w.groundOperations.first { GroundWorlds.exp in it.attackerFormationIds }
+        assertTrue(op.rules < GroundOperation.MAP)
+        assertTrue(Simulation.dispatch(w, GroundOrder.Begin(EntityId("cmd.begin"), w.playerId, op.id)) is OrderResult.Refused)
+        var x = w; var hours = 0
+        while (x.groundOperations.any { it.id == op.id } && hours++ < 72) x = Simulation.advance(x, 1, false).world
+        assertEquals(1, x.groundReports.count { it.operationId == op.id })
+        x.days(10)
+    }
+
+    @Test fun aBattleOf036IsFinished() {
+        val w = load("v036-battle", 12)
+        val session = checkNotNull(w.tactical)
+        assertEquals(TacticalSession.HANGARS, session.rules)
+        var s = TacticalEngine.delegate(session)
+        while (!s.finished) s = TacticalEngine.advance(s, 50)
+        val after = (Simulation.dispatch(w.copy(tactical = s), TacticalOrder.Conclude(EntityId("cmd.end"), w.playerId, session.battleId)) as OrderResult.Applied).world
+        assertEquals(1, after.battleReports.count { it.battleId == session.battleId })
+        after.days(20)
     }
 }

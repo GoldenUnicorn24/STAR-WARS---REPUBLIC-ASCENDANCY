@@ -1,4 +1,4 @@
-name: Write saves with version 0.3.5.1
+name: Write saves with older versions
 on:
   push:
     branches: ["claude/v0.3.6-living-galaxy-combat-overhaul"]
@@ -22,17 +22,24 @@ jobs:
           SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
-      - name: Play the old version
+      # Every old version writes its own saves. What is there already stays as it is.
+      - name: Play the old versions
         run: |
-          git worktree add ../old 49176e4d4955e08503cfc248f82934e36bb6b5e1
-          cp tools/legacy/WriteLegacySaves.kt ../old/core/data/src/test/kotlin/ascendancy/data/
           mkdir -p core/data/src/test/resources/legacy
           export LEGACY_OUT="$PWD/core/data/src/test/resources/legacy"
-          cd ../old; set -o pipefail; timeout 600 ./gradlew --no-daemon :core:data:testDebugUnitTest --tests "*WriteLegacySaves" --info | grep -v "^$" | tail -60
+          write() {
+            if ls "$LEGACY_OUT/$3"-*.json.gz >/dev/null 2>&1; then return; fi
+            git worktree add "../old-$3" "$1"
+            cp "tools/legacy/$2.kt" "../old-$3/core/data/src/test/kotlin/ascendancy/data/"
+            (cd "../old-$3"; set -o pipefail; timeout 600 ./gradlew --no-daemon :core:data:testDebugUnitTest --tests "*$2" --info | grep -v "^$" | tail -60)
+          }
+          set -e
+          write 49176e4d4955e08503cfc248f82934e36bb6b5e1 WriteLegacySaves v0351
+          write 8945eb09545440ad71a6a781bbb7ec0d9befffd1 WriteV036Saves v036
           ls -l "$LEGACY_OUT"
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add core/data/src/test/resources/legacy
-          git commit -m "Add saves written by version 0.3.5.1" || exit 0
+          git commit -m "Add saves written by older versions" || exit 0
           git pull --rebase && git push
