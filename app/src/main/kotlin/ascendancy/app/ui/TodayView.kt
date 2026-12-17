@@ -42,6 +42,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
         if (!guided) item(key = "guide") { GuideCard(world, model, go, open) }
     }
     val aside: LazyListScope.() -> Unit = {
+        if (world.rendezvous.isNotEmpty()) item(key = "dates") { Appointments(world, model, open) }
         item { DailyBrief(world, model, go, open) }
         item { Requests(world, open) }
         item { Condition(world.player) }

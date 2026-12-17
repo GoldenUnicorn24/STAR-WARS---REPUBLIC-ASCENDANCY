@@ -215,6 +215,7 @@ private fun ChatPicture(world: WorldState, chat: Chat, size: Int) {
 internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var archive by rememberSaveable { mutableStateOf(false) }
+    var settings by rememberSaveable { mutableStateOf(false) }
     val groups = remember(world) { ChatDesk.groups(world) }
     val contacts = remember(world) { ChatDesk.contacts(world) }
     val text = query.trim()
@@ -223,7 +224,17 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
     val shown = all.filter { it.archived == archive && (text.isEmpty() || it.name.contains(text, true) || it.messages.any { m -> m.text.contains(text, true) }) }.sortedWith(compareByDescending<Chat> { it.last?.hour ?: -1L }.thenByDescending { it.last?.id ?: 0L })
     val others = contacts.filter { p -> world.chats.none { it.id == Chats.direct(p.id) } && (text.isEmpty() || p.name.contains(text, true) || p.duty.contains(text, true)) }
     CampaignList {
-        item(key = "chat_search") { PremiumTextField(query, { query = it.take(60) }, "Name oder Nachricht suchen", leadingIcon = Glyphs.Search) }
+        item(key = "chat_search") {
+            Column(verticalArrangement = Arrangement.spacedBy(Os.s)) {
+                PremiumTextField(query, { query = it.take(60) }, "Name oder Nachricht suchen", leadingIcon = Glyphs.Search)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Nachrichten an dich: ${world.holonet.pace.label.lowercase()} · ${quietLabel(world.holonet)}", Modifier.weight(1f), style = Os.note, color = Os.quiet)
+                    TextButton({ settings = !settings }, Modifier.heightIn(min = 48.dp).testTag("chat_settings")) { Text(if (settings) "Fertig" else "Anpassen") }
+                }
+                if (settings) ChatSettings(world, model)
+            }
+        }
+        if (world.rendezvous.isNotEmpty() && text.isEmpty() && !archive) item(key = "dates") { Appointments(world, model, open) }
         if (shown.isEmpty()) item(key = "chat_none") { Caption(if (archive) "Keine archivierten Unterhaltungen." else if (text.isEmpty()) "Noch keine Unterhaltungen. Schreib jemandem aus der Liste unten." else "Keine Unterhaltung passt zur Suche.") }
         items(shown, key = { it.id.value }) { chat ->
             val last = chat.last
@@ -258,6 +269,51 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
             }
         }
         item(key = "chat_note") { Caption("Alle Antworten entstehen auf diesem Gerät aus der Lage deiner Kampagne. Es werden keine Nachrichten verschickt.") }
+    }
+}
+
+private fun quietLabel(s: HoloSettings) = if (s.quietFrom == s.quietTo) "keine Ruhezeit" else "Ruhe von ${s.quietFrom} bis ${s.quietTo} Uhr"
+
+/** How often people write on their own and when they leave the player alone. Answers and urgent reports are not affected. */
+@Composable
+private fun ChatSettings(world: WorldState, model: CampaignViewModel) {
+    val s = world.holonet
+    Column(Modifier.fillMaxWidth().clip(Republic.SmallCorner).background(Republic.Base).padding(12.dp).testTag("chat_pace"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Wie oft schreiben dir andere von sich aus?", style = MaterialTheme.typography.titleSmall, color = Os.text)
+        SegmentedTabs(ChatPace.entries.map { it.label }, s.pace.label, { label -> model.desk { w -> HoloDesk.pace(w, ChatPace.entries.first { it.label == label }) } })
+        Caption(s.pace.note)
+        for ((title, hour, tag) in listOf(Triple("Ruhe ab", s.quietFrom, "from"), Triple("Ruhe bis", s.quietTo, "to"))) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = Os.body, color = Os.text)
+            fun set(value: Int) = model.desk { w -> if (tag == "from") HoloDesk.quiet(w, value, w.holonet.quietTo) else HoloDesk.quiet(w, w.holonet.quietFrom, value) }
+            TextButton({ set(hour - 1) }, Modifier.size(48.dp).testTag("quiet_${tag}_less").semantics { contentDescription = "$title eine Stunde früher" }, contentPadding = PaddingValues(0.dp)) { Text("−", style = MaterialTheme.typography.titleLarge) }
+            Text("$hour Uhr", Modifier.widthIn(min = 64.dp).testTag("quiet_$tag"), style = MaterialTheme.typography.titleSmall, color = Os.text, textAlign = TextAlign.Center)
+            TextButton({ set(hour + 1) }, Modifier.size(48.dp).testTag("quiet_${tag}_more").semantics { contentDescription = "$title eine Stunde später" }, contentPadding = PaddingValues(0.dp)) { Text("+", style = MaterialTheme.typography.titleLarge) }
+        }
+        Caption(if (s.quietFrom == s.quietTo) "Ohne Ruhezeit kann zu jeder Stunde jemand schreiben." else "In der Ruhezeit schreibt niemand von sich aus. Antworten und dringende Meldungen kommen trotzdem.")
+    }
+}
+
+/** What has been agreed, where it takes place and whether the player can be there in time. Both ways out are one tap away. */
+@Composable
+internal fun Appointments(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) = Column(Modifier.testTag("dates")) {
+    OsSection("Verabredungen", note = "${world.rendezvous.size}")
+    for (date in world.rendezvous.sortedBy { it.hour }) {
+        val person = world.peopleById[date.personId] ?: continue
+        val there = world.player.locationId == date.systemId && !world.travelling(world.playerId) && world.fleetsById[world.player.aboard]?.voyage == null
+        Row(Modifier.fillMaxWidth().clickable { open(Detail(DetailKind.CHAT, date.chatId)) }.heightIn(min = 56.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PersonPortrait(world, person.id, 40)
+            Column(Modifier.weight(1f)) {
+                Text("${ChatDesk.moment(world, date.hour).replaceFirstChar { it.uppercase() }} mit ${person.name}", style = MaterialTheme.typography.titleSmall, color = Os.text)
+                Text("${date.what.replaceFirstChar { it.uppercase() }} · ${world.system(date.systemId).name}", style = Os.note, color = Os.quiet)
+                if (!there) Text("Du bist noch nicht auf ${world.system(date.systemId).name}.", style = Os.note, color = Os.warning)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            fun change(later: Boolean) = model.submit { id, actor -> SocietyOrder.Appointment(id, actor, date.id, later) }
+            TextButton({ change(true) }, Modifier.heightIn(min = 48.dp).testTag("date_later"), enabled = !model.busy && date.moves < 2, contentPadding = PaddingValues(end = 12.dp)) { Text(if (date.moves < 2) "Verschieben" else "Schon zweimal verschoben") }
+            TextButton({ change(false) }, Modifier.heightIn(min = 48.dp).testTag("date_cancel"), enabled = !model.busy, contentPadding = PaddingValues(end = 12.dp)) { Text("Absagen", color = Os.danger) }
+        }
+        RepublicHairline()
     }
 }
 

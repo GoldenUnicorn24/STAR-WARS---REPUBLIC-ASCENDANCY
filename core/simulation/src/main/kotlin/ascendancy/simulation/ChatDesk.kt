@@ -222,6 +222,26 @@ object ChatDesk {
     private fun ships(n: Int) = if (n == 1) "ein Schiff" else "$n Schiffe"
     private fun leads(w: WorldState, p: Person) = w.commands.firstOrNull { w.independent(it) && w.leaderOf(it)?.id == p.id }
     private fun hurt(w: WorldState, p: Person) = p.memories.any { it.otherId == w.playerId && it.impact < 0 && w.hour - it.hour < 14 * 24 }
+
+    /** How somebody feels about the player at the moment and why, in one sentence. Only what has really happened counts. */
+    fun mood(w: WorldState, person: EntityId): String? {
+        val p = w.peopleById[person] ?: return null
+        val recent = p.memories.filter { it.otherId == w.playerId && w.hour - it.hour < 14 * 24 }
+        return when {
+            p.id in w.captivity -> "In Gefangenschaft. Eine Nachricht kommt nicht an."
+            hurt(w, p) -> "Verletzt seit dem ${date(recent.last { it.impact < 0 }.hour)} Eine Entschuldigung oder etwas Zeit hilft."
+            p.condition.health < 60 -> "Angeschlagen und in Behandlung."
+            p.condition.stress >= 70 -> "Erschöpft. Ein freier Abend würde guttun."
+            recent.any { it.impact >= 3 } -> "Gut gestimmt seit dem ${date(recent.last { it.impact >= 3 }.hour)}"
+            bond(w, p.id)?.let { it.rivalry >= 40 } == true -> "Auf Abstand. Ihr seht vieles verschieden."
+            bond(w, p.id) != null -> "Ausgeglichen."
+            else -> null
+        }
+    }
+
+    /** What both have been through, newest first. */
+    fun shared(w: WorldState, person: EntityId): List<CharacterMemory> = w.peopleById[person]?.memories.orEmpty().filter { it.otherId == w.playerId }.sortedByDescending { it.hour }
+
     private fun date(hour: Long) = GalacticCalendar.date(hour).let { "${it.day}.${it.month}." }
 
     private fun location(w: WorldState, p: Person): Pair<String, String> {
@@ -304,9 +324,9 @@ object ChatDesk {
         val own = w.fleets.filter { w.attended(it) }.map { it.id }.toSet()
         val ship = w.ships.find { it.commanderId == p.id }
         val battle = w.battleReports.lastOrNull { b -> (b.attackerFleetIds + b.defenderFleetIds).any { it in own } && b.staff.any { it.id == ship?.id } }
-        if (battle != null) return say("memory.battle", arrayOf("battle" to "${w.system(battle.systemId).name}, am ${date(battle.endHour)}",
-            "outcome" to if (battle.victorFactionId == w.player.factionId) "Wir haben den Orbit gehalten." else "Wir sind nicht alle zurückgekommen, wie wir losgeflogen sind.")).copy(cause = battle.battleId)
         val shared = p.memories.lastOrNull { it.otherId == w.playerId && it.impact > 0 }
+        if (battle != null && battle.endHour >= (shared?.hour ?: 0)) return say("memory.battle", arrayOf("battle" to "${w.system(battle.systemId).name}, am ${date(battle.endHour)}",
+            "outcome" to if (battle.victorFactionId == w.player.factionId) "Wir haben den Orbit gehalten." else "Wir sind nicht alle zurückgekommen, wie wir losgeflogen sind.")).copy(cause = battle.battleId)
         if (shared?.note != null) return say("memory.note", arrayOf("date" to date(shared.hour), "note" to shared.note!!))
         return if (shared != null) say("memory.shared", arrayOf("date" to date(shared.hour))) else say("memory.none", emptyArray())
     }

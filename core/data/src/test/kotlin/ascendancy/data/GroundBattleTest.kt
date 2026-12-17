@@ -145,4 +145,22 @@ class GroundBattleTest {
         val end = Simulation.advance(w, 48, false).world
         assertTrue(end.groundOperations.isEmpty()); assertNull(end.groundReports.single().record)
     }
+
+    /** Whoever was there remembers it, with place and result, once for each fight. */
+    @Test fun theCompanionsRememberWhatHappened() {
+        var w = begun()
+        val before = w
+        w = w.copy(ground = GroundBattle.advance(GroundBattle.delegate(w.ground!!), GroundSession.MAX_TICKS + 1))
+        val end = GroundWorlds.apply(w, GroundOrder.Conclude(EntityId("cmd.end"), w.playerId, w.ground!!.operationId))
+        val fleet = before.player.aboard!!
+        val crew = before.shipsByFleet.getValue(fleet).mapNotNull { it.commanderId }.filter { it != w.playerId && it !in end.captivity }
+        assertTrue(crew.isNotEmpty())
+        for (id in crew) {
+            val memory = end.peopleById.getValue(id).memories.single { it.note?.startsWith("Bodeneinsatz") == true }
+            assertEquals(umbara, memory.placeId); assertEquals(end.playerId, memory.otherId); assertTrue(memory.note!!, memory.impact > 0)
+            assertEquals(memory, ChatDesk.shared(end, id).first())
+        }
+        // Nobody who was elsewhere has this memory.
+        assertTrue(end.people.filter { it.id !in crew && it.locationId != umbara }.none { p -> p.memories.any { it.note?.startsWith("Bodeneinsatz") == true } })
+    }
 }

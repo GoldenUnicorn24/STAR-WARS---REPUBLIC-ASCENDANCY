@@ -341,13 +341,13 @@ object Simulation {
                 if (report.occupationChanged && world.commands.isNotEmpty()) EventKind.TERRITORY else EventKind.CONFLICT, op.id, "Bodenoperation", report.summary,
                 systemId = report.systemId,
             )
-            world = CustodyDesk.afterGround(before, world, report)
+            world = Comrades.afterGround(before, CustodyDesk.afterGround(before, world, report), report)
         }
 
         private fun publish(before: WorldState, report: BattleReport) {
             if (WarDesk.concerns(before, report.attackerFleetIds + report.defenderFleetIds)) post(DispatchKind.BATTLE, report.id, report.systemId, report.summary, report.battleId)
             world = world.recordEvent(EventKind.CONFLICT, report.battleId, "Gefechtsbericht", report.summary, systemId = report.systemId)
-            world = EncounterDesk.afterBattle(before, CustodyDesk.afterBattle(before, CareerDesk.afterBattle(before, world, report), report), report)
+            world = Comrades.afterBattle(before, EncounterDesk.afterBattle(before, CustodyDesk.afterBattle(before, CareerDesk.afterBattle(before, world, report), report), report), report)
         }
 
         fun reform(order: Reform) {

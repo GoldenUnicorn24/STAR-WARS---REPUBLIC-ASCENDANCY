@@ -27,6 +27,7 @@ import ascendancy.app.CampaignViewModel
 import ascendancy.designsystem.*
 import ascendancy.model.*
 import ascendancy.simulation.CareerRules
+import ascendancy.simulation.ChatDesk
 import ascendancy.simulation.Rejection
 import ascendancy.simulation.SocietyOrder
 
@@ -448,6 +449,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                     RelationshipAxisBar("Loyalität", own?.loyalty ?: 0, theirs?.loyalty ?: 0, Republic.Amber)
                     RelationshipAxisBar("Zuneigung", own?.affection ?: 0, theirs?.affection ?: 0, Color(0xFFE09CC0))
                     RelationshipAxisBar("Rivalität", own?.rivalry ?: 0, theirs?.rivalry ?: 0, Republic.Red)
+                    ChatDesk.mood(world, person.id)?.let { KeyValueRow("Stimmung", it) }
 
                     if (cooldownLeft > 0L) {
                         Caption("Nächste Interaktion möglich in ${duration(cooldownLeft)}.", color = Republic.Amber)
@@ -458,6 +460,20 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                         modifier = Modifier.fillMaxWidth(),
                         icon = Glyphs.Handshake,
                     )
+                }
+            }
+
+            val shared = if (isPlayer) emptyList() else ChatDesk.shared(world, person.id)
+            if (shared.isNotEmpty()) {
+                RepublicSectionHeader("Was ihr erlebt habt", "${shared.size} ERINNERUNGEN")
+                RepublicPanel(Modifier.fillMaxWidth().testTag("shared_memories"), color = Republic.Base) {
+                    shared.take(8).forEachIndexed { index, memory ->
+                        if (index > 0) RepublicHairline()
+                        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Text(memory.note?.replaceFirstChar { it.uppercase() } ?: when { memory.impact < 0 -> "Ein Streit oder eine Enttäuschung"; memory.event == EventKind.RELATIONSHIP -> "Zeit füreinander"; else -> memory.event.label }, style = Os.body, color = Os.text)
+                            Text(listOfNotNull(timestamp(memory.hour).substringBefore(" ·"), memory.placeId?.let { world.systemsById[it]?.name }, "Wichtig".takeIf { memory.milestone }).joinToString(" · "), style = Os.note, color = if (memory.impact < 0) Os.warning else Os.quiet)
+                        }
+                    }
                 }
             }
 
