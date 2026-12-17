@@ -50,6 +50,7 @@ import ascendancy.app.art.Artwork
 import ascendancy.app.art.hasArtwork
 import ascendancy.designsystem.*
 import ascendancy.model.*
+import ascendancy.simulation.MilitaryRules
 import ascendancy.simulation.Quote
 import ascendancy.simulation.Rejection
 import ascendancy.simulation.Rules
