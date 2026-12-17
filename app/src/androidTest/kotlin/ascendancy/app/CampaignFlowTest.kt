@@ -47,6 +47,8 @@ class CampaignFlowTest {
         Espresso.closeSoftKeyboard()
         tag("origins_begin").performClick()
         waitFor("Geprägte Fähigkeiten")
+        // Faster than a third of a second counts as the second half of a double tap.
+        Thread.sleep(400)
         tag("origins_launch_campaign").performClick()
         waitFor("Bereit für den Einsatz")
         compose.onNodeWithTag("monogram.person.commander", useUnmergedTree = true).assertIsDisplayed()

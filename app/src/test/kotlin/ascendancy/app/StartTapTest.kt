@@ -69,6 +69,8 @@ class StartTapTest {
         compose.onNodeWithTag("origins_launch_campaign").performTouchInput { click(); advanceEventTime(60); click() }
         wait("campaign_list")
         compose.waitUntil(20_000) { pump(); !model.busy }
+        compose.runOnIdle { model.refreshSlots() }
+        compose.waitUntil(20_000) { pump(); !model.busy && model.slots.isNotEmpty() }
         assertEquals(1, model.slots.count { it.kind == SaveKind.AUTO })
         assertTrue(model.slots.none { it.kind == SaveKind.RECOVERY })
     }

@@ -10,6 +10,8 @@ internal fun ComposeTestRule.onward(from: String, to: String) {
     onNodeWithTag(from).assertIsEnabled().performClick()
     runCatching { waitUntil(20_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); onAllNodes(hasTestTag(to)).fetchSemanticsNodes().isNotEmpty() } }
         .onFailure { throw AssertionError("$to did not appear after one tap on $from", it) }
-    // Nobody presses the next button in the same third of a second. The app takes that for the second half of a double tap.
-    ShadowLooper.idleMainLooper(350, TimeUnit.MILLISECONDS); waitForIdle()
+    breath()
 }
+
+/** Nobody presses the next button in the same third of a second. The app takes that for the second half of a double tap. */
+internal fun ComposeTestRule.breath() { ShadowLooper.idleMainLooper(350, TimeUnit.MILLISECONDS); waitForIdle() }

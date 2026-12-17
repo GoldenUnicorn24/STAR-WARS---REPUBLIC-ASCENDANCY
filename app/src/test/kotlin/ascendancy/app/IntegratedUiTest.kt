@@ -257,6 +257,7 @@ class IntegratedUiTest {
         tag("origins_begin").performClick()
         wait("1. Landungsregiment")
         capture("22-partner-startakte")
+        compose.breath()
         tag("origins_launch_campaign").performClick()
         val model = vm
         settle { model.world.value != null }

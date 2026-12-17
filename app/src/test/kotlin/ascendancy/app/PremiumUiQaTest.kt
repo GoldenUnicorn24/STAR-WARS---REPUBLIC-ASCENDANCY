@@ -750,6 +750,7 @@ class PremiumUiQaTest {
         waitFor("Geprägte Fähigkeiten")
         captureV032("v032-04-origins-lebenslauf")
 
+        compose.breath()
         tag("origins_launch_campaign").performClick()
         scrollListTo("Laufbahn · Jedi-Orden")
         captureV032("v032-05-origins-heute")

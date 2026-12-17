@@ -128,7 +128,10 @@ class CommandCenterTest {
         compose.onNodeWithTag("hardpoint_inspector").assertExists()
         capture("44-bewaffnung")
         compose.onNodeWithTag("armament_compare").performScrollTo().performClick()
-        wait(hasTestTag("compare_hull.providence"))
+        runCatching { wait(hasTestTag("compare_hull.providence")) }.onFailure { error ->
+            fun at(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().map { "${it.boundsInRoot} ${it.config.getOrNull(SemanticsProperties.Text)} ${it.config.getOrNull(SemanticsProperties.StateDescription)}" }
+            throw AssertionError("Vergleich geht nicht auf: ${at("armament_compare")}, Meldung ${at("notice")}", error)
+        }
         compose.onNodeWithTag("compare_hull.providence").performScrollTo().performClick()
         compose.onAllNodesWithTag("compare_row").onLast().performScrollTo()
         compose.onAllNodesWithTag("compare_row").assertCountEquals(10)

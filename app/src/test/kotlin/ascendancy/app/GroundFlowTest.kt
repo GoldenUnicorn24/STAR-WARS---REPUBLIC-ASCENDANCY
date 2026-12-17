@@ -76,7 +76,9 @@ class GroundFlowTest {
         val troops = vm.world.value!!.formationsById.getValue(TestGround.troops)
         // Nothing is booked before the report.
         assertEquals(7, troops.totalElements)
-        tap("ground_leave"); wait("campaign_list"); settle()
+        tap("ground_leave"); wait("ground_resume"); settle()
+        // Leaving leads back to the file of the operation, and from there to the page before.
+        while (compose.onAllNodes(hasTestTag("campaign_list")).fetchSemanticsNodes().isEmpty() || compose.onAllNodes(hasContentDescription("Zurück")).fetchSemanticsNodes().isNotEmpty()) { compose.onNodeWithContentDescription("Zurück").performClick(); compose.waitForIdle() }
         compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("ground_matter")); capture("06-heute-mit-gefecht")
         compose.onNodeWithText("Zum Gefecht auf Umbara").performClick(); tap("ground_resume", scroll = true); wait("ground_screen")
         tap("ground_orders"); tap("ground_delegate", scroll = true); tap("ground_confirm")
