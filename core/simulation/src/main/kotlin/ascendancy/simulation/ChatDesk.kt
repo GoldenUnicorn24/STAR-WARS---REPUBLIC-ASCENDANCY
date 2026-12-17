@@ -12,6 +12,8 @@ object ChatDesk {
     const val INITIATIVES = 2
     private const val QUIET = 48L
     private const val VALID = 72L
+    /** Nobody travels longer than this for an evening. */
+    private const val VISIT = 14 * 24
 
     // ---- who can be written to -----------------------------------------------------------------------------------
 
@@ -374,13 +376,29 @@ object ChatDesk {
         val what = wish ?: list[Math.floorMod(p.id.value.hashCode() + (w.hour / 24).toInt(), list.size)]
         return ChatProposal(ProposalKind.MEETING, "${what.replaceFirstChar { it.uppercase() }} · ${moment(w, hour)} · ${w.system(p.locationId).name}" + if (way > 0) " · Anreise $way Stunden" else "", p.id, p.locationId, hour = hour, untilHour = hour - way, note = what)
     }
+
+    /** Too far apart for an evening. A friend or partner without a post to hold sets out, if the player is somewhere they can reach. */
+    private fun visit(w: WorldState, p: Person, wish: String?): Pair<ChatProposal, TravelRules.Trip>? {
+        if (!friend(w, p.id) || p.id in w.captivity || w.playerId in w.captivity || w.travelling(w.playerId) || w.ships.any { it.commanderId == p.id } || ServicePosts.current(w, p.id) != null) return null
+        if (w.fleetsById[w.player.aboard]?.voyage != null || MilitaryRules.isHostileFaction(w, p.factionId, w.system(w.player.locationId).controllerId)) return null
+        val trip = (TravelRules.quote(w, p.id, w.player.locationId) as? Quote.Available)?.value?.takeIf { it.hours <= VISIT } ?: return null
+        val there = w.hour + trip.hours
+        val hour = (there / 24 * 24 + 19).let { if (it - there >= 3) it else it + 24 }
+        val what = wish ?: evenings[Math.floorMod(p.id.value.hashCode() + (w.hour / 24).toInt(), evenings.size)]
+        return ChatProposal(ProposalKind.MEETING, "${what.replaceFirstChar { it.uppercase() }} · ${moment(w, hour)} · ${w.system(w.player.locationId).name} · ${p.name.substringBefore(' ')} reist an", p.id, w.player.locationId, hour = hour, untilHour = w.hour + 24, note = what) to trip
+    }
+
     private fun offer(w: WorldState, p: Person): ChatProposal = offer(w, p, Moment(), null) ?: slot(w).let { hour -> ChatProposal(ProposalKind.MEETING, "${evenings[0].replaceFirstChar { it.uppercase() }} · ${moment(w, hour)} · ${w.system(p.locationId).name}", p.id, p.locationId, hour = hour, untilHour = hour, note = evenings[0]) }
 
     private fun meeting(w: WorldState, p: Person, r: Reading, cold: Answer, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
         w.rendezvous.find { it.personId == p.id }?.let { return say("meet.already", arrayOf("when" to moment(w, it.hour))) }
         val bond = bond(w, p.id)
         if (bond == null || bond.sympathy < 12 && !friend(w, p.id) || hurt(w, p) && bond.sympathy < 40) return cold
-        val offer = offer(w, p, r.moment, r.what) ?: return say("meet.away", arrayOf("place" to w.system(p.locationId).name))
+        val offer = offer(w, p, r.moment, r.what) ?: run {
+            val trip = if (r.moment.day == 0) null else visit(w, p, r.what)?.first
+            return if (trip == null) say("meet.away", arrayOf("place" to w.system(p.locationId).name))
+                else say("meet.visit", arrayOf("place" to w.system(p.locationId).name, "when" to moment(w, trip.hour!!), "where" to w.system(trip.target!!).name)).copy(proposal = trip)
+        }
         return say("meet.offer", arrayOf("what" to offer.note!!, "with" to offer.note!!.replace(Regex("^ein "), "einem ").replace(Regex("^eine "), "einer ").replace(Regex("^einem (ruhiges|gemeinsamer) "), "einem \$1 ").replace("ruhiges", "ruhigen").replace("gemeinsamer", "gemeinsamen"), "when" to moment(w, offer.hour!!), "place" to w.system(p.locationId).name)).copy(proposal = offer)
     }
 
@@ -696,8 +714,12 @@ object ChatDesk {
         return when (proposal.kind) {
             ProposalKind.MEETING -> {
                 val place = checkNotNull(proposal.target)
+                // Whoever has offered to come sets out now. If the way has become too long in the meantime, they say so.
+                val coming = start.peopleById.getValue(person.id).locationId != place && start.player.locationId == place && "reist an" in proposal.label
+                val trip = if (coming) (TravelRules.quote(start, person.id, place) as? Quote.Available)?.value?.takeIf { start.hour + it.hours < checkNotNull(proposal.hour) } else null
+                if (coming && trip == null) return OrderResult.Applied(start.mark(ProposalState.REFUSED).tell("meet.away", "place" to start.system(person.locationId).name))
                 val date = Rendezvous(EntityId("date.run.${start.nextId}"), person.id, checkNotNull(proposal.hour), place, proposal.note ?: "Zeit zu zweit", chat.id, moves = start.rendezvous.find { it.personId == person.id }?.let { it.moves + 1 } ?: 0)
-                OrderResult.Applied(start.copy(nextId = start.nextId + 1, rendezvous = start.rendezvous.filterNot { it.personId == person.id } + date).mark(ProposalState.ACCEPTED)
+                OrderResult.Applied(start.copy(nextId = start.nextId + 1, rendezvous = start.rendezvous.filterNot { it.personId == person.id } + date).let { if (trip == null) it else TravelRules.depart(it, person.id, trip) }.mark(ProposalState.ACCEPTED)
                     .tell("meet.accepted", "when" to moment(start, date.hour), "place" to start.system(place).name))
             }
             ProposalKind.REINFORCE -> OrderResult.Applied(request(start.mark(ProposalState.ACCEPTED), person, checkNotNull(proposal.target)).let { (w, key, facts) -> w.tell(key, *facts) })

@@ -39,7 +39,7 @@ class ChatTest {
 
     @Test fun everySentenceIsCompleteInBothForms() {
         val person = start().player
-        val facts = listOf("name", "place", "duty", "ship", "hull", "stock", "ready", "command", "ships", "fleets", "task", "fleet", "front", "news", "advice", "battle", "outcome", "date", "rank", "next", "what", "when", "order", "reason", "note", "plan", "who", "with").associateWith { "Wert" }
+        val facts = listOf("name", "place", "duty", "ship", "hull", "stock", "ready", "command", "ships", "fleets", "task", "fleet", "front", "news", "advice", "battle", "outcome", "date", "rank", "next", "what", "when", "order", "reason", "note", "plan", "who", "with", "where").associateWith { "Wert" }
         for (key in Voices.keys) for (p in listOf(person, person.copy(personality = CharacterPersonality(empathy = 80)), person.copy(personality = CharacterPersonality(assertiveness = 80)))) for (familiar in listOf(true, false)) for (seed in 0L..5L) {
             val text = Voices.say(key, p, familiar, seed, facts)
             assertTrue("$key: $text", text.isNotBlank() && text.none { it in "{}|%" } && text.first().let { !it.isLetter() || it.isUpperCase() } && "  " !in text)
@@ -128,7 +128,8 @@ class ChatTest {
 
     @Test fun meetingsTakePlaceOrAreMissed() {
         val far = start().bonded(mira, 50, RelationshipType.FRIEND)
-        if (!far.together(far.playerId, mira)) assertNull(far.say(mira, "Wollen wir uns treffen?").last(mira).proposal)
+        // Apart, the only way is that she comes. She never claims to meet where she is and the player is not.
+        if (!far.together(far.playerId, mira)) far.say(mira, "Wollen wir uns treffen?").last(mira).proposal?.let { assertEquals(far.player.locationId, it.target); assertTrue(it.label, "reist an" in it.label) }
         val w = far.near(mira).say(mira, "Wollen wir uns treffen?")
         val offer = w.last(mira)
         assertEquals(ProposalKind.MEETING, offer.proposal!!.kind)

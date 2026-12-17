@@ -114,6 +114,17 @@ class DialogueTest {
         assertNull("not within hours", far.say(mira, "Treffen wir uns heute?").last(mira).proposal)
         val planned = far.say(mira, "Hast du in zehn Tagen Zeit?").last(mira).proposal
         assertNotNull(planned); assertTrue(planned!!.label, "Anreise" in planned.label); assertEquals(EntityId("system.naboo"), planned.target)
+        // A friend without a post to hold sets out instead. The journey is real, and so is the evening at its end.
+        val ask = far.say(mira, "Wollen wir uns mal wieder treffen?")
+        val visit = ask.last(mira)
+        if (visit.proposal != null && visit.proposal!!.target == far.player.locationId) {
+            var then = ask.run(SocietyOrder.Decide(id(), ask.playerId, Chats.direct(mira), visit.id, true))
+            assertTrue(then.travelling(mira)); assertEquals(1, then.rendezvous.size)
+            val due = then.rendezvous.single().hour
+            while (then.hour <= due) then = Simulation.advance(then, 6, false).world
+            assertEquals(far.player.locationId, then.peopleById.getValue(mira).locationId)
+            assertTrue(then.rendezvous.isEmpty()); assertTrue(ChatDesk.shared(then, mira).first().note!!.contains("Kuat"))
+        } else assertTrue("in einem Dienstposten reist niemand einfach ab: ${visit.text}", ServicePosts.current(far, mira) != null || visit.proposal == null)
     }
 
     @Test fun nobodyInventsAndNobodyGivesRightsAway() {

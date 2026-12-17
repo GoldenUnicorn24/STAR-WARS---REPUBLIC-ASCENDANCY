@@ -86,7 +86,7 @@ internal object GroundSettlement {
         }
         val attackers = world.factions.first { it.id == op.attackerFactionId }.name
         val summary = when {
-            conquered -> "${op.goal.label} auf ${system.name}: $attackers übernehmen die militärische Kontrolle" + if (system.ownerId != op.attackerFactionId) " (Eigentümer bleibt ${world.factions.first { it.id == system.ownerId }.name})" else ""
+            conquered -> "${op.goal.label} auf ${system.name}: Die militärische Kontrolle liegt jetzt bei: $attackers" + if (system.ownerId != op.attackerFactionId) " (Eigentümer bleibt ${world.factions.first { it.id == system.ownerId }.name})" else ""
             else -> "${op.goal.label} auf ${system.name}: ${outcome.grade.label}. ${outcome.cause}"
         }
         val report = GroundReport(

@@ -70,7 +70,7 @@ class GroundFlowTest {
         val model = vm
         compose.runOnIdle { model.playBattle(2) }
         compose.waitUntil(60_000) { ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS); model.ground.value!!.let { s -> s.tick >= 260 || s.squads.any { it.active && it.strength < it.strengthMax * 9 / 10 } } }
-        compose.runOnIdle { model.playBattle(0) }; settle(); capture("05-bodengefecht-kontakt")
+        compose.runOnUiThread { model.playBattle(0) }; settle(); capture("05-bodengefecht-kontakt")
         // Android rebuilds the page in the middle of the battle. It goes on exactly where it was.
         val before = model.ground.value!!
         assertFalse("das Gefecht läuft noch", before.finished)
