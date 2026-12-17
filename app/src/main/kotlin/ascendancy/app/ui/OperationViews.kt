@@ -38,8 +38,8 @@ internal fun OperationRow(world: WorldState, op: JointOperation, open: (Detail) 
 @Composable
 internal fun OperationFile(world: WorldState, op: JointOperation, model: CampaignViewModel, open: (Detail) -> Unit) {
     val mine = op.campaignId == null && OperationDesk.leader(world, op) == world.playerId
-    Eyebrow("OPERATION · ${op.phase.label.uppercase()}", if (op.open) Republic.Blue else Republic.Muted)
-    Text(op.name, Modifier.testTag("operation_file"), style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+    Stage("Operation · ${op.phase.label}", op.name, Modifier.testTag("operation_file").bleed(top = 16.dp), height = 210.dp, tint = if (op.open) Republic.Blue else Republic.Muted,
+        media = { PlaceBackdrop(world.placeArt(op.target), allegianceColor(world.allegiance(world.system(op.target)))) })
     Caption("${op.kind.brief} Leitung: ${world.peopleById[op.commanderId]?.name ?: "unbesetzt"}.")
     Phases(op)
     val report = op.report

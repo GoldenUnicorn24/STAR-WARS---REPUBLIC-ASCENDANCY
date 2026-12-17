@@ -134,7 +134,7 @@ class PremiumTourTest {
     }
 
     @Test fun groundBattleAndReport() {
-        ready(); tap("continue_campaign"); wait("ground_screen"); settle(); capture("50-bodengefecht")
+        ready(); tap("continue_campaign"); wait("ground_screen"); settle(); Thread.sleep(2_500); settle(); capture("50-bodengefecht")
         val model = vm
         tap("ground_orders"); tap("ground_delegate"); tap("ground_confirm"); settle { model.ground.value!!.finished }
         wait("ground_conclude"); tap("ground_conclude"); settle { model.ground.value == null }
