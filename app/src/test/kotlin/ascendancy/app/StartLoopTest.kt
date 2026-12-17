@@ -30,18 +30,20 @@ class StartLoopTest(private val round: Int) {
         return "busy=${vm.busy} draft=${vm.originDraft} notice=${vm.notice} world=${vm.world.value != null}\n" + nodes.joinToString("\n")
     }
     private fun wait(step: String, matcher: SemanticsMatcher) = try { compose.waitUntil(8_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() } }
-        catch (error: Throwable) { throw AssertionError("ROUND $round lost at $step: " + look(), error) }
+        catch (error: Throwable) { throw AssertionError("ROUND $round lost at $step: " + look() + "\nTRACE\n" + ascendancy.designsystem.Trace.lines.takeLast(60).joinToString("\n"), error) }
     @Test fun start() {
+        ascendancy.designsystem.Trace.lines.clear()
+        fun mark(s: String) = ascendancy.designsystem.Trace.add("TEST $s")
         wait("menu", hasTestTag("new_campaign") and isEnabled())
         val vm = compose.runOnIdle { ViewModelProvider(compose.activity)[CampaignViewModel::class.java] }
         if (round % 2 == 0) compose.waitUntil(15_000) { vm.art.count() >= 88 }
         compose.onNodeWithTag("new_campaign").performScrollTo().performClick()
-        for (tag in listOf("templates", "v1.JEDI_GENERAL")) { wait(tag, hasTestTag(tag)); compose.onNodeWithTag(tag).performScrollTo().performClick() }
+        for (tag in listOf("templates", "v1.JEDI_GENERAL")) { wait(tag, hasTestTag(tag)); mark(tag); compose.onNodeWithTag(tag).performScrollTo(); mark("scrolled"); compose.onNodeWithTag(tag).performClick(); mark("clicked") }
         wait("name", hasTestTag("origins_name_input"))
         compose.onNodeWithTag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")
-        compose.onNodeWithTag("origins_begin").performClick()
+        mark("begin"); compose.onNodeWithTag("origins_begin").performClick(); mark("begun")
         wait("launch", hasTestTag("origins_launch_campaign"))
-        compose.onNodeWithTag("origins_launch_campaign").performClick()
+        mark("launch"); compose.onNodeWithTag("origins_launch_campaign").performClick(); mark("launched")
         wait("world", hasTestTag("campaign_list"))
     }
 }
