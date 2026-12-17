@@ -7,8 +7,11 @@ import android.os.SystemClock
 import ascendancy.model.CommanderDraft
 import ascendancy.model.OpeningScenario
 import ascendancy.model.WorldState
+import ascendancy.model.GroundSession
 import ascendancy.model.TacticalSession
 import ascendancy.simulation.Order
+import ascendancy.simulation.GroundBattle
+import ascendancy.simulation.GroundCommand
 import ascendancy.simulation.GuideDesk
 import ascendancy.simulation.OrderResult
 import ascendancy.simulation.Quote
@@ -39,6 +42,10 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
 
     /** The battle being led. It runs ahead of [world], which receives it at every checkpoint. */
     val battle = fighting.asStateFlow()
+    private val landing = MutableStateFlow<GroundSession?>(null)
+
+    /** The same for a battle on the ground. Never both at once. */
+    val ground = landing.asStateFlow()
 
     data class Resume(val loaded: Boolean, val recovered: Boolean, val unavailable: Boolean)
 
@@ -130,7 +137,34 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
         flushDirty()
     }
 
-    private fun merged(world: WorldState) = fighting.value?.let { if (it.battleId == world.tactical?.battleId) world.copy(tactical = it) else world } ?: world
+    suspend fun fightGround(ticks: Int) = serial {
+        val session = landing.value ?: return@serial
+        val next = withContext(Dispatchers.Default) { GroundBattle.advance(session, ticks) }
+        landing.value = next
+        if (next.finished || SystemClock.elapsedRealtime() - checkpointAt >= BATTLE_CHECKPOINT_MS) flushDirty()
+    }
+
+    suspend fun command(command: GroundCommand): Rejection? = serial {
+        val session = landing.value ?: return@serial Rejection.INVALID
+        when (val result = GroundBattle.command(checkNotNull(current.value), session, command)) {
+            is Quote.Blocked -> result.reason
+            is Quote.Available -> { landing.value = result.value; null }
+        }
+    }
+
+    suspend fun land() = serial { landing.value = landing.value?.let(GroundBattle::land) }
+
+    suspend fun delegateGround() = serial {
+        val session = landing.value ?: return@serial
+        landing.value = withContext(Dispatchers.Default) { GroundBattle.advance(GroundBattle.delegate(session), GroundSession.MAX_TICKS + 1) }
+        flushDirty()
+    }
+
+    private fun merged(world: WorldState): WorldState {
+        val space = fighting.value?.takeIf { it.battleId == world.tactical?.battleId }
+        val ground = landing.value?.takeIf { it.operationId == world.ground?.operationId }
+        return if (space == null && ground == null) world else world.copy(tactical = space ?: world.tactical, ground = ground ?: world.ground)
+    }
 
     suspend fun advance(hours: Int, pauseAtCrisis: Boolean, checkpoint: Boolean = true): Boolean = serial {
         val start = current.value ?: return@serial false
@@ -291,6 +325,7 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
         checkpointAt = SystemClock.elapsedRealtime()
         current.value = world
         fighting.value = world.tactical
+        landing.value = world.ground
     }
 
     private companion object {

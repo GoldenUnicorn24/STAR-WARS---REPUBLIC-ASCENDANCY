@@ -17,6 +17,7 @@ object TravelRules {
     fun quote(w: WorldState, person: EntityId, destination: EntityId): Quote<Trip> {
         val traveller = w.peopleById[person] ?: return Quote.Blocked(Rejection.INVALID)
         if (destination !in w.systemsById) return Quote.Blocked(Rejection.INVALID)
+        if (person in w.captivity) return Quote.Blocked(Rejection.CAPTIVE)
         if (w.travelling(person)) return Quote.Blocked(Rejection.IN_TRANSIT)
         val fleet = traveller.aboard?.let { w.fleetsById[it] }
         if (fleet != null && fleet.voyage != null) return Quote.Blocked(Rejection.IN_TRANSIT)
@@ -31,6 +32,7 @@ object TravelRules {
 
     fun board(w: WorldState, person: EntityId, fleetId: EntityId?): Rejection? {
         val traveller = w.peopleById[person] ?: return Rejection.INVALID
+        if (person in w.captivity) return Rejection.CAPTIVE
         if (w.travelling(person)) return Rejection.IN_TRANSIT
         val current = traveller.aboard?.let { w.fleetsById[it] }
         if (current != null) {
@@ -324,7 +326,7 @@ object RoutineDesk {
         var w = start
         for (job in start.standingOrders.filter { it.status == RoutineStatus.ACTIVE }) {
             val fleet = w.fleetsById[job.fleetId]
-            if (fleet == null || !w.canCommand(job.grantorId, fleet) || !w.canCommand(job.deputyId, fleet)) {
+            if (fleet == null || !w.canCommand(job.grantorId, fleet) && !Custody.absent(w, job.grantorId) || !w.canCommand(job.deputyId, fleet)) {
                 w = close(w, job.copy(report = "Auftrag oder Vertretung hat kein gültiges Mandat mehr."), RoutineStatus.INVALID); continue
             }
             if (w.hour >= job.endsHour) { w = close(w, job.copy(report = "Frist abgelaufen nach ${job.completed} Maßnahmen."), RoutineStatus.DONE); continue }

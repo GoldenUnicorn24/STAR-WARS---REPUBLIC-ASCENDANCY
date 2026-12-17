@@ -22,6 +22,7 @@ enum class Denial(val text: String) {
     FOREIGN("Das Ziel gehört einer anderen Fraktion."),
     NO_PERMISSION("Dein Amt umfasst diese Befugnis nicht."),
     OUT_OF_SCOPE("Das Ziel liegt außerhalb deines Verantwortungsbereichs."),
+    CAPTIVE("Du bist in Gewahrsam der Gegenseite. Deine Ämter werden vertreten."),
     RANK("Dein Rang reicht für die Befugnisse dieses Amts nicht aus."),
 }
 
@@ -55,6 +56,7 @@ internal fun WorldState.mandate(
 ): Verdict {
     val organization = organizationsById[organizationId]
     if (actorId !in peopleById || organization == null) return Verdict(denial = Denial.UNKNOWN)
+    if (actorId in captivity) return Verdict(denial = Denial.CAPTIVE)
     var denial = Denial.NO_POST
     for (appointment in appointmentsByPerson[actorId].orEmpty()) {
         if (!appointment.active(hour)) continue
@@ -62,7 +64,7 @@ internal fun WorldState.mandate(
         val reason = when {
             appointment.factionId != organization.factionId -> Denial.FOREIGN
             permission !in rolesById[appointment.roleId]?.permissions.orEmpty() -> Denial.NO_PERMISSION
-            !holdsRank(actorId, post) -> Denial.RANK
+            appointment.actingFor == null && !holdsRank(actorId, post) -> Denial.RANK
             !post.reaches(this, organization.id, permission, target) -> Denial.OUT_OF_SCOPE
             else -> return Verdict(post)
         }

@@ -116,6 +116,11 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
         items(yards, key = { it.id.value }) { yard -> YardRow(world, yard, open) }
     }
     item(key = "offices") { Column { OsSection(if (duties.size > 1) "Deine Ämter" else "Dein Amt"); Offices(world, duties, open) } }
+    if (world.custody.any { it.factionId == world.player.factionId || it.holderId == world.player.factionId }) item(key = "custody") {
+        val cases = world.custody.filter { it.open && it.factionId == world.player.factionId }
+        OsRow("Vermisste und Gefangene", if (cases.isEmpty()) "Keine offenen Fälle" else "${cases.size} offene Fälle · ${number(cases.sumOf { it.men }.toLong())} Personen",
+            Modifier.testTag("manage_custody"), lead = { Icon(Glyphs.Badge, null, Modifier.size(22.dp), tint = if (cases.isEmpty()) Os.quiet else Os.warning) }) { open(Detail(DetailKind.CUSTODY)) }
+    }
     item(key = "organizations") {
         OsRow("Organisationen", "${world.organizations.size} Organisationen · ${world.positions.count { it.id !in world.appointmentsByPosition }} offene Dienstposten",
             Modifier.testTag("manage_organizations"), lead = { Icon(Glyphs.AccountTree, null, Modifier.size(22.dp), tint = Os.action) }) { open(Detail(DetailKind.ORGANIZATIONS)) }

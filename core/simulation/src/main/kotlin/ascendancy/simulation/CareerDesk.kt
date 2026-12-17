@@ -40,7 +40,7 @@ object CareerDesk {
     private fun crews(start: WorldState): WorldState {
         var w = start
         val taken = commanded(w)
-        val free = w.people.filter { p -> p.id != w.playerId && !p.important && p.id !in taken && p.aboard == null && p.condition.health >= 70 && !w.travelling(p.id) && navy(w, p) != null && w.appointmentsByPerson[p.id].isNullOrEmpty() }
+        val free = w.people.filter { p -> p.id != w.playerId && !p.important && p.id !in taken && p.aboard == null && !Custody.absent(w, p.id) && p.condition.health >= 70 && !w.travelling(p.id) && navy(w, p) != null && w.appointmentsByPerson[p.id].isNullOrEmpty() }
             .sortedWith(compareByDescending<Person> { navy(w, it)!!.level }.thenByDescending { it.condition.experience + it.skills[Skill.TACTICS] }.thenBy { it.id.value }).toMutableList()
         for (faction in w.factions) {
             var open = 2
@@ -67,7 +67,7 @@ object CareerDesk {
             val post = w.positionsById[command.positionId] ?: continue
             val faction = w.organizationsById.getValue(command.organizationId).factionId
             val held = w.ships.filter { w.fleet(it.fleetId).organizationId == command.organizationId }.mapNotNull { it.commanderId }.toSet()
-            val next = w.people.filter { p -> p.id != w.playerId && p.id != companion(w) && p.factionId == faction && p.condition.health >= 60 && navy(w, p) != null &&
+            val next = w.people.filter { p -> p.id != w.playerId && p.id != companion(w) && p.factionId == faction && p.condition.health >= 60 && !Custody.absent(w, p.id) && navy(w, p) != null &&
                 w.appointmentsByPerson[p.id].orEmpty().none { it.active(w.hour) && w.positionsById[it.positionId]?.exclusive == true } }
                 .maxWithOrNull(compareBy<Person>({ if (it.id in held) 1 else 0 }, { navy(w, it)!!.level }, { it.condition.experience + it.skills[Skill.LEADERSHIP] }, { it.id.value })) ?: continue
             val rank = w.ranksById[post.requiredRankId] ?: captain
@@ -90,7 +90,7 @@ object CareerDesk {
         val ships = commanded(w)
         val due = w.memberships.mapNotNull { m ->
             val person = w.peopleById.getValue(m.personId)
-            if (person.id == w.playerId || person.id in w.unmet || person.condition.health < 60) return@mapNotNull null
+            if (person.id == w.playerId || person.id in w.unmet || person.condition.health < 60 || person.id in w.captivity) return@mapNotNull null
             if (person.id !in ships && person.id != companion(w) && w.appointmentsByPerson[person.id].isNullOrEmpty()) return@mapNotNull null
             val rank = w.ranksById[m.rankId] ?: return@mapNotNull null
             val next = w.ranks.firstOrNull { it.track == rank.track && it.level == rank.level + 1 } ?: return@mapNotNull null
@@ -133,6 +133,7 @@ object CareerDesk {
             val fate = kotlin.random.Random(w.seed xor person.id.value.hashCode() * 2_654_435_761L xor report.id.value.hashCode().toLong()).nextInt(100)
             val wounded = fate < if (lost) 45 else if (hit >= 30) 12 else 0
             val faction = person.factionId
+            if (lost && CustodyDesk.takenWithShip(w, person, report)) { w = CustodyDesk.afterShip(w, person, report, before.fleetsById[ship.fleetId]?.organizationId); continue }
             val refuge = if (!lost) person.locationId else fleets.mapNotNull { w.fleetsById[it] }.firstOrNull { it.factionId == faction && w.shipsByFleet[it.id].orEmpty().isNotEmpty() }?.systemId
                 ?: w.systems.filter { LogisticsDesk.base(w, it.id, faction) }.minByOrNull { it.id.value }?.id ?: person.locationId
             val c = person.condition

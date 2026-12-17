@@ -22,12 +22,17 @@ import ascendancy.model.CommanderDraft
 import ascendancy.model.CommanderPortrait
 import ascendancy.model.EntityId
 import ascendancy.model.Encounters
+import ascendancy.model.SquadFormation
+import ascendancy.model.SquadOrder
 import ascendancy.model.OriginDraft
 import ascendancy.model.StartAge
 import ascendancy.model.TacticalOrderKind
 import ascendancy.model.WorldState
 import ascendancy.model.commander
 import ascendancy.simulation.EncounterDesk
+import ascendancy.simulation.GroundCommand
+import ascendancy.simulation.GroundEngine
+import ascendancy.simulation.GroundOrder
 import ascendancy.simulation.TacticalCommand
 import ascendancy.simulation.WarDesk
 import ascendancy.simulation.TacticalOrder
@@ -132,70 +137,13 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         }
     var inCampaign = false
 
-    init {
-        viewModelScope.launch {
-            try {
-                art = ArtCatalog.load(application)
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                Log.w(TAG, "Asset manifest unavailable", error)
-            }
-        }
-        viewModelScope.launch {
-            try {
-                loadIntro()
-                val resume = repository.resumeLatest()
-                slots = repository.slots()
-                haptics = repository.preference("haptics") != "false"
-                crisisPause = repository.preference("crisisPause") != "false"
-                animationsEnabled = repository.preference("animationsEnabled") != "false"
-                suspend fun volume(name: String, usual: Int) = repository.preference(name)?.toIntOrNull()?.coerceIn(0, 100) ?: usual
-                volumes(volume("musicVolume", musicVolume), volume("effectVolume", effectVolume), volume("uiVolume", uiVolume), store = false)
-                battleQuality = repository.preference("battleQuality")?.let { name -> ascendancy.app.battle.BattleQuality.entries.find { it.name == name } } ?: battleQuality
-                favorites = readKeys("favorites").toSet()
-                recent = readKeys("recent")
-                readDispatches = world.value?.service?.readReports.orEmpty()
-                galaxyFilter = repository.preference("galaxyFilter") ?: "Alle"
-                reportFilter = repository.preference("reportFilter") ?: "Alle"
-                originDraft = repository.loadOriginDraft()?.identified()
-                otherDraft = repository.loadOriginDraft(other = true)?.identified()
-                if (resume.recovered) notice = "Letzter intakter Autospeicher wiederhergestellt."
-                if (resume.unavailable) notice = "Autospeicher nicht lesbar. In den Speicherständen kann ein anderer Stand geladen werden."
-            } catch (error: Exception) {
-                showError(error, "Spielstände konnten nicht geöffnet werden.")
-            } finally {
-                busy = false
-            }
-        }
-        viewModelScope.launch {
-            while (true) {
-                delay(1_200)
-                if (!foreground || !inCampaign || speed == 0 || busy) continue
-                val step = launch {
-                    try {
-                        val before = world.value
-                        if (repository.advance(speed, crisisPause, checkpoint = false)) {
-                            speed = 0
-                            notice = stopReason(before, world.value)
-                        }
-                    } catch (error: Exception) {
-                        if (error is CancellationException) throw error
-                        speed = 0
-                        showError(error, "Autospeicher fehlgeschlagen. Die Zeit wurde angehalten.")
-                    }
-                }
-                pendingAdvance = step
-                step.join()
-                pendingAdvance = null
-            }
-        }
-    }
-
     /** A new battle that concerns the player. The wars of others do not stop the clock. */
     private fun contact(now: WorldState, before: WorldState?) = now.battles.lastOrNull { battle -> before?.battles?.none { it.id == battle.id } != false && WarDesk.concerns(now, battle.attackerFleetIds + battle.defenderFleetIds) }
 
     private fun stopReason(before: WorldState?, now: WorldState?): String = when {
         now != null && contact(now, before) != null -> "Feindkontakt über ${now.system(contact(now, before)!!.systemId).name}"
+        now != null && now.playerId in now.captivity && before?.playerId?.let { it in before.captivity } == false -> "Du bist in Gewahrsam der Gegenseite"
+        now != null && now.groundOperations.any { op -> op.startHour == now.hour && op.attackerFactionId != now.player.factionId && GroundEngine.concerns(now, op) } -> "Gegnerische Landung auf ${now.system(now.groundOperations.last { it.startHour == now.hour && it.attackerFactionId != now.player.factionId }.systemId).name}"
         now != null && EncounterDesk.open(now) != null && before?.let(EncounterDesk::open) == null -> "Eine Begegnung wartet auf Heute"
         now?.service?.active?.let { it.done != before?.service?.active?.done || it.phase != before.service.active?.phase } == true -> "Neuer Stand im Dienstjournal"
         else -> "Krisenpause · Meldung aus Vulpter"
@@ -433,6 +381,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     }
 
     val battle = repository.battle
+    val ground = repository.ground
 
     /** Ticks per tenth of a second. Zero is the tactical pause. */
     var battleSpeed by mutableStateOf(0)
@@ -443,14 +392,14 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         require(speed in 0..2)
         battleSpeed = speed
         if (speed == 0 || battleLoop?.isActive == true) {
-            if (speed == 0 && repository.battle.value != null) checkpoint()
+            if (speed == 0 && (repository.battle.value != null || repository.ground.value != null)) checkpoint()
             return
         }
         battleLoop = viewModelScope.launch {
             try {
-                while (battleSpeed > 0 && repository.battle.value?.finished == false) {
+                while (battleSpeed > 0 && (repository.battle.value?.finished == false || repository.ground.value?.finished == false)) {
                     delay(100)
-                    if (battleSpeed > 0) repository.fight(battleSpeed)
+                    if (battleSpeed > 0) { if (repository.ground.value != null) repository.fightGround(battleSpeed) else repository.fight(battleSpeed) }
                 }
             } catch (error: Exception) {
                 showError(error, "Das Gefecht wurde angehalten, weil der Stand nicht gesichert werden konnte.")
@@ -488,6 +437,36 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun concludeBattle(battleId: EntityId, done: () -> Unit) {
         battleSpeed = 0
         order(done) { actor -> TacticalOrder.Conclude(commandId(), actor, battleId) }
+    }
+
+    fun beginGround(operation: EntityId, done: () -> Unit) {
+        speed = 0
+        order(done) { actor -> GroundOrder.Begin(commandId(), actor, operation) }
+    }
+
+    fun commandGround(squads: Set<String>, kind: SquadOrder, x: Int = 0, y: Int = 0, target: String? = null, formation: SquadFormation = SquadFormation.LINE) {
+        val actor = world.value?.playerId ?: return
+        viewModelScope.launch {
+            try {
+                repository.command(GroundCommand(actor, squads, kind, x, y, target, formation))?.let { notice = rejectionText(it) }
+            } catch (error: Exception) {
+                showError(error, "Befehl konnte nicht übermittelt werden.")
+            }
+        }
+    }
+
+    fun landWave() {
+        viewModelScope.launch { try { repository.land() } catch (error: Exception) { showError(error, "Befehl konnte nicht übermittelt werden.") } }
+    }
+
+    fun delegateGround() {
+        battleSpeed = 0
+        perform("Das Gefecht konnte nicht übergeben werden.") { repository.delegateGround() }
+    }
+
+    fun concludeGround(operation: EntityId, done: () -> Unit) {
+        battleSpeed = 0
+        order(done) { actor -> GroundOrder.Conclude(commandId(), actor, operation) }
     }
 
     fun loadCompanionPortrait(uri: Uri) = loadPortrait(uri, companion = true)
@@ -639,6 +618,67 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     private fun OriginDraft.identified() = if (id.isNotEmpty()) this else copy(id = UUID.randomUUID().toString())
 
     private fun commandId() = EntityId("cmd.${UUID.randomUUID()}")
+
+    // Stays behind the last property. A fast answer of the disk continues before the constructor is done, and a property
+    // declared further down does not exist yet. That broke the first reading of the saves now and then.
+    init {
+        viewModelScope.launch {
+            try {
+                art = ArtCatalog.load(application)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                Log.w(TAG, "Asset manifest unavailable", error)
+            }
+        }
+        viewModelScope.launch {
+            try {
+                loadIntro()
+                val resume = repository.resumeLatest()
+                slots = repository.slots()
+                haptics = repository.preference("haptics") != "false"
+                crisisPause = repository.preference("crisisPause") != "false"
+                animationsEnabled = repository.preference("animationsEnabled") != "false"
+                suspend fun volume(name: String, usual: Int) = repository.preference(name)?.toIntOrNull()?.coerceIn(0, 100) ?: usual
+                volumes(volume("musicVolume", musicVolume), volume("effectVolume", effectVolume), volume("uiVolume", uiVolume), store = false)
+                battleQuality = repository.preference("battleQuality")?.let { name -> ascendancy.app.battle.BattleQuality.entries.find { it.name == name } } ?: battleQuality
+                favorites = readKeys("favorites").toSet()
+                recent = readKeys("recent")
+                readDispatches = world.value?.service?.readReports.orEmpty()
+                galaxyFilter = repository.preference("galaxyFilter") ?: "Alle"
+                reportFilter = repository.preference("reportFilter") ?: "Alle"
+                originDraft = repository.loadOriginDraft()?.identified()
+                otherDraft = repository.loadOriginDraft(other = true)?.identified()
+                if (resume.recovered) notice = "Letzter intakter Autospeicher wiederhergestellt."
+                if (resume.unavailable) notice = "Autospeicher nicht lesbar. In den Speicherständen kann ein anderer Stand geladen werden."
+            } catch (error: Exception) {
+                showError(error, "Spielstände konnten nicht geöffnet werden.")
+            } finally {
+                busy = false
+            }
+        }
+        viewModelScope.launch {
+            while (true) {
+                delay(1_200)
+                if (!foreground || !inCampaign || speed == 0 || busy) continue
+                val step = launch {
+                    try {
+                        val before = world.value
+                        if (repository.advance(speed, crisisPause, checkpoint = false)) {
+                            speed = 0
+                            notice = stopReason(before, world.value)
+                        }
+                    } catch (error: Exception) {
+                        if (error is CancellationException) throw error
+                        speed = 0
+                        showError(error, "Autospeicher fehlgeschlagen. Die Zeit wurde angehalten.")
+                    }
+                }
+                pendingAdvance = step
+                step.join()
+                pendingAdvance = null
+            }
+        }
+    }
 
     companion object {
         val SPEEDS = listOf(0, 1, 5, 20, 100)

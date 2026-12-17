@@ -34,6 +34,8 @@ data class Appointment(
     val positionId: EntityId? = null,
     val startsHour: Long = 0,
     val endsHour: Long? = null,
+    /** Looks after the post of somebody who is held by the enemy. Ends when they are back on duty. */
+    val actingFor: EntityId? = null,
 ) {
     fun active(hour: Long) = startsHour <= hour && (endsHour == null || hour < endsHour)
 }
@@ -146,7 +148,7 @@ data class LedgerEntry(
 enum class LedgerReason {
     REPAIR, RESUPPLY, COMMISSION, DEPARTURE, DAILY_ALLOCATION, DISRUPTION, RELIEF,
     REFUND, CREW_REPLACEMENT, SQUADRON, GROUND_TRAINING, BATTLE_UPKEEP,
-    MISSION_GRANT, BUILDUP_GRANT, TRADE,
+    MISSION_GRANT, BUILDUP_GRANT, TRADE, MEDIATION,
 }
 
 @Serializable
@@ -234,7 +236,7 @@ data class BuildOrder(
 @Serializable
 enum class DispatchKind {
     NAVAL, BRIEFING, DEPARTURE, ARRIVAL, ORDER, COMMISSIONED, DISRUPTION, RELIEF, COMMERCE,
-    BATTLE, GROUND_OP, SQUADRON, TRAINING, MISSION, ENCOUNTER, ROUTINE,
+    BATTLE, GROUND_OP, SQUADRON, TRAINING, MISSION, ENCOUNTER, ROUTINE, CUSTODY,
 }
 
 @Serializable
@@ -321,6 +323,8 @@ data class WorldState(
     val portraits: Map<EntityId, CommanderPortrait> = emptyMap(),
     val standingOrders: List<StandingOrder> = emptyList(),
     val tactical: TacticalSession? = null,
+    val ground: GroundSession? = null,
+    val custody: List<CustodyRecord> = emptyList(),
     val wish: PostingWish? = null,
     /** One-time grants this campaign has received. They are never paid twice. */
     val grants: Set<String> = emptySet(),
@@ -339,6 +343,8 @@ data class WorldState(
     val commandsByOrganization by lazy { commands.associateBy { it.organizationId } }
     /** For every faction: which command answers for which system. */
     val areas by lazy { areas(this) }
+    /** Everybody who is held at the moment, by person. */
+    val captivity by lazy { custody.filter { it.open && it.personId != null }.associateBy { it.personId!! } }
     val peopleById by lazy { people.associateBy { it.id } }
     val organizationsById by lazy { organizations.associateBy { it.id } }
     val positionsById by lazy { positions.associateBy { it.id } }

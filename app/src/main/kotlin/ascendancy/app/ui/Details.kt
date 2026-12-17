@@ -84,6 +84,7 @@ internal fun DetailContent(
                     DetailKind.TRAINING -> "Ausbildungsstätte"
                     DetailKind.BATTLE -> "Raumgefecht"
                     DetailKind.GROUND_OP -> "Bodenoperation"
+                    DetailKind.CUSTODY -> "Vermisste und Gefangene"
                     DetailKind.CHAT -> world.chatFile(subject)?.name ?: "Unterhaltung"
                 },
                 style = MaterialTheme.typography.titleMedium,
@@ -141,7 +142,8 @@ internal fun DetailContent(
                 DetailKind.FORMATION -> world.groundFormations.find { it.id == subject }?.let { GroundFormationFile(world, it, model, open) } ?: Missing()
                 DetailKind.TRAINING -> world.facilities.find { it.id == subject }?.let { TrainingFacilityFile(world, it, model, open) } ?: Missing()
                 DetailKind.BATTLE -> if (subject != null) BattleFile(world, subject, model, open, resumeBattle) else Missing()
-                DetailKind.GROUND_OP -> if (subject != null) GroundOpFile(world, subject, model, open) else Missing()
+                DetailKind.GROUND_OP -> if (subject != null) GroundOpFile(world, subject, model, open, resumeBattle) else Missing()
+                DetailKind.CUSTODY -> CustodyFile(world, model, open)
                 DetailKind.CHAT -> Missing()
             }
             InlineNotice(model)
@@ -1071,6 +1073,10 @@ private fun ReportFile(world: WorldState, report: Dispatch, open: (Detail) -> Un
         if (report.kind == DispatchKind.BATTLE) world.battleReports.find { it.id == report.subjectId }?.let { battle ->
             RepublicRow(title = "Gefechtsbericht", subtitle = battle.summary, icon = Glyphs.Crosshair, onClick = { open(Detail(DetailKind.BATTLE, battle.id)) }, trailing = { RowArrow() })
         }
+        world.groundReports.find { it.id == report.subjectId }?.let { battle ->
+            RepublicRow(title = "Bodenbericht", subtitle = battle.summary, icon = Glyphs.Flag, onClick = { open(Detail(DetailKind.GROUND_OP, battle.id)) }, trailing = { RowArrow() })
+        }
+        if (report.kind == DispatchKind.CUSTODY) RepublicRow(title = "Vermisste und Gefangene", subtitle = "Alle offenen und abgeschlossenen Fälle", icon = Glyphs.Badge, onClick = { open(Detail(DetailKind.CUSTODY)) }, trailing = { RowArrow() })
         world.ships.find { it.id == report.subjectId }?.let { ship ->
             world.fleetsById[ship.fleetId]?.let { fleet ->
                 RepublicRow(title = fleet.name, subtitle = "Verband · ${world.location(fleet)}", icon = Glyphs.Hub, onClick = { open(Detail(DetailKind.FLEET, fleet.id)) }, trailing = { RowArrow() })

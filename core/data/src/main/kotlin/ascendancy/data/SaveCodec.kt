@@ -8,7 +8,7 @@ import java.security.MessageDigest
 import java.util.Base64
 
 object SaveCodec {
-    const val VERSION = 12
+    const val VERSION = 13
     const val MAX_BYTES = 16 * 1024 * 1024
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
@@ -51,6 +51,7 @@ object SaveCodec {
         val sanitized = if (envelope.version < 6) sanitizeLegacyOrders(demographic) else demographic
         // Format 11 adds the funding rule, one-time grants, the help and the number of the last paid assignment. Accounts stay as they are.
         val armed = HardpointMigration.apply(sanitized)
+        // Format 13 only adds fields: battles on the ground map, people who are held, joint operations. A ground operation that is already running ends under its old rules.
         // Format 12: supply ships get their store, ships their file, munition and fuel are counted on their own. Nothing is repaired, refilled or announced.
         val hardpoints = if (envelope.version < 12) PortraitAssignments.initialize(Commands.install(LogisticsSetup.migrate(armed), fresh = false)).let { it.copy(holonet = HoloSettings(since = it.hour)) } else armed
         validate(hardpoints)
@@ -210,6 +211,7 @@ object SaveCodec {
             addAll(world.encounters.map { it.id })
             addAll(world.journeys.map { it.id })
             addAll(world.standingOrders.map { it.id })
+            addAll(world.custody.map { it.id })
         }
         require(ids.all { it.value.matches(ID) } && ids.toSet().size == ids.size) { "Entitäts-IDs sind ungültig: " + ids.groupingBy { it.value }.eachCount().filter { it.value > 1 || !it.key.matches(ID) }.keys.take(3) }
         require(ids.all {

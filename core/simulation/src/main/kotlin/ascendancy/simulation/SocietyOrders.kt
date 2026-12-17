@@ -44,6 +44,12 @@ sealed interface SocietyOrder : Order {
     data class Say(override val id: EntityId, override val actor: EntityId, val chat: EntityId, val text: String) : SocietyOrder
     /** Answers a proposal in a chat. Only this carries out what the message has prepared. */
     data class Decide(override val id: EntityId, override val actor: EntityId, val chat: EntityId, val message: Long, val accept: Boolean) : SocietyOrder
+    /** A captured player decides what to do. */
+    data class Endure(override val id: EntityId, override val actor: EntityId, val action: CaptiveAction) : SocietyOrder
+    /** Talks about somebody of the own side who is held. */
+    data class Negotiate(override val id: EntityId, override val actor: EntityId, val record: EntityId, val kind: NegotiationKind) : SocietyOrder
+    /** Lets somebody go who is held by the own side. */
+    data class Free(override val id: EntityId, override val actor: EntityId, val record: EntityId) : SocietyOrder
     data class Interact(override val id: EntityId, override val actor: EntityId, val other: EntityId, val interaction: Interaction) : SocietyOrder
 }
 
@@ -100,6 +106,7 @@ internal class SocietyChange(private val initial: WorldState, private val order:
 
     fun apply(): OrderResult {
         val actor = actor ?: return OrderResult.Refused(Rejection.INVALID)
+        if (actor.id in world.captivity && order !is SocietyOrder.Endure && order !is SocietyOrder.EditPerson) return OrderResult.Refused(Rejection.CAPTIVE)
         val rejection = when (order) {
             is SocietyOrder.Review -> return ServiceReview.apply(world, order)
             is SocietyOrder.Say -> return ChatDesk.say(world, order)
@@ -109,6 +116,9 @@ internal class SocietyChange(private val initial: WorldState, private val order:
             is SocietyOrder.Commission -> return CommissionBoard.answer(world, order)
             is SocietyOrder.Assign -> return RoutineDesk.assign(world, order)
             is SocietyOrder.Post -> return PostingDesk.apply(world, order)
+            is SocietyOrder.Endure -> return CustodyDesk.endure(world, order)
+            is SocietyOrder.Negotiate -> return CustodyDesk.negotiate(world, order)
+            is SocietyOrder.Free -> return CustodyDesk.free(world, order)
             is SocietyOrder.Revoke -> return RoutineDesk.revoke(world, order)
             is SocietyOrder.Travel -> when (val trip = TravelRules.quote(world, actor.id, order.destination)) {
                 is Quote.Blocked -> trip.reason

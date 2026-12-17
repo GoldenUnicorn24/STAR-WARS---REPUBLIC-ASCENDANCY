@@ -80,6 +80,9 @@ sealed interface MilitaryOrder : Order {
         override val actor: EntityId,
         val formationId: EntityId,
         val targetSystemId: EntityId,
+        val goal: GroundGoal = GroundGoal.SEIZE,
+        /** More formations of the same side that land together. */
+        val others: Set<EntityId> = emptySet(),
     ) : MilitaryOrder
 
     /** Restocks and refits a formation that stands on friendly ground. Paid from the military account. */
@@ -309,39 +312,55 @@ object MilitaryRules {
         if (formation.embarkedFleetId?.let { world.fleetsById[it]?.voyage } != null) return Quote.Blocked(Rejection.IN_TRANSIT)
         if (world.system(formation.systemId).controllerId != formation.factionId) return Quote.Blocked(Rejection.ORBIT_CONTESTED)
         val missing = 100L - formation.supply
-        if (missing == 0L && formation.wounded == 0) return Quote.Blocked(Rejection.INVALID)
+        val broken = formation.damaged.entries.sumOf { (type, count) -> (GroundUnitCatalog.specs[type]?.cost?.credits ?: 0L) * count * 3 / 10 }
+        if (missing == 0L && formation.wounded == 0 && broken == 0L) return Quote.Blocked(Rejection.INVALID)
         val account = world.accountForFaction(formation.factionId) ?: return Quote.Blocked(Rejection.AUTHORITY)
         val free = world.rules.unlimitedResources && formation.factionId == world.account.factionId
-        val cost = if (free) Resources(0, 0, 0) else Resources(missing * 6 + formation.wounded * 2L, missing / 5, 0)
+        val cost = if (free) Resources(0, 0, 0) else Resources(missing * 6 + formation.wounded * 2L + broken, missing / 5 + broken / 40, 0)
         return if (!account.balance.covers(cost)) Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES) else Quote.Available(cost)
     }
 
-    fun startGroundOp(world: WorldState, actor: EntityId, formationId: EntityId, targetSystemId: EntityId): Rejection? {
-        val formation = world.formationsById[formationId] ?: return Rejection.INVALID
+    fun startGroundOp(world: WorldState, actor: EntityId, formationId: EntityId, targetSystemId: EntityId, goal: GroundGoal = GroundGoal.SEIZE, others: Set<EntityId> = emptySet()): Rejection? {
+        val lead = world.formationsById[formationId] ?: return Rejection.INVALID
         val system = world.systemsById[targetSystemId] ?: return Rejection.INVALID
-        if (formation.totalElements <= 0) return Rejection.INVALID
-        if (!world.canCommandGround(actor, formation)) return Rejection.AUTHORITY
-        if (world.activeGroundOpFor(formation.id) != null) return Rejection.IN_BATTLE
-        if (system.controllerId == formation.factionId) return Rejection.ALREADY_THERE
+        if (formationId in others) return Rejection.INVALID
+        val group = listOf(lead) + others.map { world.formationsById[it] ?: return Rejection.INVALID }
+        if (group.any { it.totalElements <= 0 || it.factionId != lead.factionId }) return Rejection.INVALID
+        for (formation in group) {
+            if (!world.canCommandGround(actor, formation)) return Rejection.AUTHORITY
+            if (world.activeGroundOpFor(formation.id) != null) return Rejection.IN_BATTLE
+        }
+        if (system.controllerId == lead.factionId) return Rejection.ALREADY_THERE
+        if (goal == GroundGoal.LIBERATE && system.ownerId != lead.factionId) return Rejection.INVALID
+        if (goal == GroundGoal.RESCUE && Custody.heldAt(world, targetSystemId, lead.factionId).isEmpty()) return Rejection.INVALID
         // Landing requires embarked transport at target system OR already present locally.
-        val fleet = formation.embarkedFleetId?.let { world.fleetsById[it] }
-        if (fleet != null) {
-            if (fleet.voyage != null) return Rejection.IN_TRANSIT
-            if (fleet.systemId != targetSystemId) return Rejection.NOT_PRESENT
-            if (world.inBattle(fleet)) return Rejection.IN_BATTLE
-            if (world.fleetTroopCapacity(fleet.id) < formation.transportWeight) return Rejection.TRANSPORT_REQUIRED
-            if (formation.needsHeavyLift && !world.fleetHasHeavyLift(fleet.id)) return Rejection.TRANSPORT_REQUIRED
-        } else if (formation.systemId != targetSystemId) {
-            return Rejection.TRANSPORT_REQUIRED
+        for (formation in group) {
+            val fleet = formation.embarkedFleetId?.let { world.fleetsById[it] }
+            if (fleet != null) {
+                if (goal == GroundGoal.EVACUATE) return Rejection.INVALID
+                if (fleet.voyage != null) return Rejection.IN_TRANSIT
+                if (fleet.systemId != targetSystemId) return Rejection.NOT_PRESENT
+                if (world.inBattle(fleet)) return Rejection.IN_BATTLE
+                if (world.fleetTroopCapacity(fleet.id) < world.groundFormations.filter { it.embarkedFleetId == fleet.id }.sumOf { it.transportWeight }) return Rejection.TRANSPORT_REQUIRED
+                if (formation.needsHeavyLift && !world.fleetHasHeavyLift(fleet.id)) return Rejection.TRANSPORT_REQUIRED
+            } else if (formation.systemId != targetSystemId) {
+                return Rejection.TRANSPORT_REQUIRED
+            }
         }
         // Hostile combat fleets stationary in orbit block unopposed landing!
         val hostileFleetsInOrbit = world.fleets.any { other ->
             other.systemId == targetSystemId && other.voyage == null &&
-                other.factionId != formation.factionId &&
-                isHostileFaction(world, formation.factionId, other.factionId) &&
+                other.factionId != lead.factionId &&
+                isHostileFaction(world, lead.factionId, other.factionId) &&
                 world.shipsByFleet[other.id].orEmpty().isNotEmpty()
         }
         if (hostileFleetsInOrbit) return Rejection.ORBIT_CONTESTED
+        if (goal == GroundGoal.EVACUATE) {
+            // Somebody has to wait in orbit with enough room for them.
+            val room = world.fleets.filter { it.factionId == lead.factionId && it.systemId == targetSystemId && it.voyage == null && !world.inBattle(it) }
+                .maxOfOrNull { f -> world.fleetTroopCapacity(f.id) - world.groundFormations.filter { it.embarkedFleetId == f.id }.sumOf { it.transportWeight } } ?: 0
+            if (room < group.sumOf { it.transportWeight } || group.any { it.needsHeavyLift } && world.fleets.none { it.factionId == lead.factionId && it.systemId == targetSystemId && it.voyage == null && world.fleetHasHeavyLift(it.id) }) return Rejection.TRANSPORT_REQUIRED
+        }
         if (world.groundOperations.any { it.systemId == targetSystemId }) return Rejection.IN_BATTLE
         return null
     }
@@ -722,13 +741,17 @@ object CombatEngine {
 object GroundEngine {
     const val PHASE_HOURS = 6L
 
+    /** Fights on the ground the player has to hear about: their own troops, not those of an independent command. */
+    fun concerns(world: WorldState, op: GroundOperation) = op.formations.any { id ->
+        world.formationsById[id]?.let { f -> f.factionId == world.player.factionId && world.autonomous(f.organizationId) == null } == true }
+
     fun formationPower(world: WorldState, formationIds: Set<EntityId>): Int {
         var total = 0
         for (id in formationIds) {
             val f = world.formationsById[id] ?: continue
             val base = f.units.entries.sumOf { (unitId, count) ->
                 val spec = GroundUnitCatalog.specs[unitId] ?: return@sumOf 0
-                (spec.attack + spec.defense) * count
+                (spec.attack + spec.defense) * (count * 2 - (f.damaged[unitId] ?: 0)) / 2
             }
             val factor = (f.readiness + f.morale + f.supply) / 3
             total += (base * factor) / 100
@@ -736,7 +759,27 @@ object GroundEngine {
         return total.coerceAtLeast(1)
     }
 
+    /**
+     * Operations since format 13. The troops need the first two phases to land and to advance. Whoever wants to lead in person does it in this
+     * time. After that the officers fight the same battle on the same map with the same rules.
+     */
+    private fun stepMap(world: WorldState, op: GroundOperation, nextId: (String) -> EntityId): Pair<WorldState, GroundReport?> {
+        fun on(phase: GroundOpPhase, text: String) = world.copy(groundOperations = world.groundOperations.map {
+            if (it.id == op.id) op.copy(phase = phase, nextPhaseHour = world.hour + PHASE_HOURS, roundLog = op.roundLog + text) else it }) to null
+        val resistance = op.defenderFormationIds.any { (world.formationsById[it]?.totalElements ?: 0) > 0 }
+        if (resistance && op.attackerDirective != TacticalDirective.WITHDRAW) when (op.phase) {
+            GroundOpPhase.LANDING -> return on(GroundOpPhase.ASSAULT, "Die erste Welle steht am Boden")
+            GroundOpPhase.ASSAULT -> return on(GroundOpPhase.RESOLUTION, "Die Truppen rücken auf ihre Ziele vor")
+            GroundOpPhase.RESOLUTION -> {}
+        }
+        val start = GroundBattle.begin(world, op, null)
+        val session = if (resistance) GroundBattle.resolve(start) else start.copy(outcome = GroundOutcome(GroundGrade.SUCCESS, "Kein Widerstand am Boden", op.goal.conquers), log = start.log + "Kein Widerstand am Boden",
+            squads = if (op.goal == GroundGoal.EVACUATE) start.squads.map { it.copy(gone = true, reserve = false) } else start.squads)
+        return GroundSettlement.settle(world, op, session, false, nextId)
+    }
+
     fun stepOperation(world: WorldState, op: GroundOperation, nextId: (String) -> EntityId): Pair<WorldState, GroundReport?> {
+        if (op.rules >= GroundOperation.MAP) return stepMap(world, op, nextId)
         val atkFormations = world.groundFormations.filter { it.id in op.attackerFormationIds }
         val defFormations = world.groundFormations.filter { it.id in op.defenderFormationIds }
         val rng = Random(world.seed xor op.id.value.hashCode().toLong() xor (op.phase.ordinal * 6151L) xor op.nextPhaseHour)

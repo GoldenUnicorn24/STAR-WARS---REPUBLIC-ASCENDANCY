@@ -405,6 +405,17 @@ private fun Key(
     }
 }
 
+/** The same keys for the battle on the ground. */
+@Composable
+internal fun BattleKey(label: String, tag: String, active: Boolean = false, enabled: Boolean = true, tint: Color = Republic.Blue, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    Key(label, tag, active, enabled, tint, modifier, onClick)
+
+@Composable
+internal fun BattleRoundKey(icon: ImageVector, label: String, tag: String, active: Boolean = false, onClick: () -> Unit) = RoundKey(icon, label, tag, active, onClick)
+
+@Composable
+internal fun BattleBar(value: Int, color: Color) = Bar(value, color)
+
 @Composable
 private fun RoundKey(icon: ImageVector, label: String, tag: String, active: Boolean = false, onClick: () -> Unit) = Surface(
     onClick = onClick, modifier = Modifier.size(48.dp).semantics { selected = active }.testTag(tag), shape = Republic.Pill,

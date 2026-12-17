@@ -57,7 +57,7 @@ internal object WorldScheduler {
     }
 
     fun day(start: WorldState): WorldState {
-        var world = RoutineDesk.day(TravelRules.wander(recover(start)))
+        var world = RoutineDesk.day(TravelRules.wander(recover(CustodyDesk.day(start))))
         val day = world.hour / GalacticCalendar.DAY
         if (day == 1L) {
             for (fleet in world.fleets) {

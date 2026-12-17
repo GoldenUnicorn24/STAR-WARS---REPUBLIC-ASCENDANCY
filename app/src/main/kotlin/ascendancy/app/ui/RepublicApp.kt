@@ -46,7 +46,7 @@ internal enum class Destination(val title: String, val icon: ImageVector) {
 internal enum class DetailKind {
     FLEET, SHIP, SYSTEM, PERSON, YARD, REPORT, COURSE, BUILD, LEDGER,
     BODY, ORGANIZATION, ORGANIZATIONS, POSITION, CHRONICLE, EVENT,
-    FORMATION, TRAINING, BATTLE, GROUND_OP, CHAT,
+    FORMATION, TRAINING, BATTLE, GROUND_OP, CHAT, CUSTODY,
 }
 
 private val recordKinds = setOf(
@@ -92,8 +92,10 @@ fun RepublicApp(model: CampaignViewModel) {
     var showBattle by rememberSaveable { mutableStateOf(true) }
     // Only a battle that has just begun opens by itself. Turning the phone must not reopen one the player left.
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(battle?.battleId) {
-        val id = battle?.battleId?.value ?: return@LaunchedEffect
+    val ground by model.ground.collectAsStateWithLifecycle()
+    val led = battle?.battleId?.value ?: ground?.operationId?.value
+    LaunchedEffect(led) {
+        val id = led ?: return@LaunchedEffect
         if (id != opened) { opened = id; showBattle = true }
     }
     var page by rememberSaveable { mutableStateOf(Page.MENU) }
@@ -157,7 +159,7 @@ fun RepublicApp(model: CampaignViewModel) {
 
     LaunchedEffect(isCampaign) { model.inCampaign = isCampaign }
     // The battle shows its own notices at the top. A snackbar would cover the ships and the order buttons.
-    val inBattle = isCampaign && battle != null && showBattle
+    val inBattle = isCampaign && led != null && showBattle
     val inOverlay = overlay != null || quickTarget != null || inBattle
     LaunchedEffect(model.notice, inOverlay) {
         model.notice?.takeUnless { inOverlay }?.let {
@@ -173,7 +175,7 @@ fun RepublicApp(model: CampaignViewModel) {
 
     BackHandler(replay < 0 && page != Page.MENU && page != Page.ORIGINS && overlay == null && quickTarget == null && model.pendingCropBitmap == null) {
         when {
-            battle != null && showBattle -> { model.playBattle(0); showBattle = false }
+            led != null && showBattle -> { model.playBattle(0); showBattle = false }
             detailStack.isNotEmpty() -> closeDetail()
             fullMap -> fullMap = false
             else -> returnToMenu()
@@ -239,6 +241,12 @@ fun RepublicApp(model: CampaignViewModel) {
                                 world = snapshot, session = battle!!, model = model,
                                 leave = { model.playBattle(0); showBattle = false },
                                 concluded = { id -> detailStack = listOf(Detail(DetailKind.BATTLE, id).key) },
+                            )
+                        } else if (snapshot != null && ground != null && showBattle) {
+                            GroundScreen(
+                                world = snapshot, session = ground!!, model = model,
+                                leave = { model.playBattle(0); showBattle = false },
+                                concluded = { id -> detailStack = listOf(Detail(DetailKind.GROUND_OP, id).key) },
                             )
                         } else if (snapshot != null) {
                             CampaignFrame(
@@ -378,22 +386,7 @@ fun RepublicApp(model: CampaignViewModel) {
                     )
                 }
 
-                SnackbarHost(
-                    hostState = snackbar,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(bottom = if (isCampaign && !wide && detail == null) 76.dp else 14.dp),
-                ) { data ->
-                    Snackbar(
-                        snackbarData = data,
-                        containerColor = Republic.Raised,
-                        contentColor = Republic.Paper,
-                        actionColor = Republic.Blue,
-                        dismissActionContentColor = Republic.Muted,
-                        shape = Republic.SmallCorner,
-                    )
-                }
+                NoticeHost(snackbar, if (isCampaign && !wide && detail == null) 76 else 14)
             }
         }
     }

@@ -66,6 +66,7 @@ internal fun rejectionText(reason: Rejection): String = when (reason) {
     Rejection.FACILITY_OCCUPIED -> "Alle Ausbildungs- oder Fertigungsplätze dieser Anlage sind belegt."
     Rejection.MANDATE_LIMIT -> "Der Auftrag übersteigt den Rahmen, den dein Mandat pro Auftrag erlaubt."
     Rejection.SUPPORT_ONLY -> "Dieser Verband besteht nur aus Versorgungsschiffen. Für Kampfaufträge braucht er Kriegsschiffe."
+    Rejection.CAPTIVE -> "In Gewahrsam der Gegenseite ist das nicht möglich."
     Rejection.COMMITTED -> "Die Person ist bereits gebunden."
     Rejection.NOT_ADULT -> "Eine Partnerschaft setzt voraus, dass beide nach Lebensjahren erwachsen sind."
 }
@@ -230,6 +231,10 @@ internal fun WorldState.brief(report: Dispatch): Brief {
             category = "PERSÖNLICH", channel = "Privat", title = if (destination.isBlank()) "Persönliche Nachricht" else "Begegnung · $destination",
             body = report.detail.orEmpty(), color = Color(0xFFE09CC0), senderId = null,
         )
+        DispatchKind.CUSTODY -> Brief(
+            category = "PERSONAL", channel = "Militär", title = "Vermisste und Gefangene",
+            body = report.detail.orEmpty(), color = Republic.Amber, senderId = null,
+        )
         DispatchKind.ROUTINE -> Brief(
             category = "STELLVERTRETUNG", channel = "Militär", title = "Routinebericht · $destination",
             body = report.detail.orEmpty(), color = Republic.Mint, senderId = report.subjectId,
@@ -268,6 +273,7 @@ internal fun LedgerReason.label() = when (this) {
     LedgerReason.BATTLE_UPKEEP -> "Gefechtslogistik"
     LedgerReason.MISSION_GRANT -> "Zuweisung für Auftrag"
     LedgerReason.BUILDUP_GRANT -> "Einmalige Aufbau-Zuweisung"
+    LedgerReason.MEDIATION -> "Neutrale Vermittlung"
     LedgerReason.TRADE -> "Wöchentliche Handelsabgabe"
 }
 

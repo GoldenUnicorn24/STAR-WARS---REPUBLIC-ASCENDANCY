@@ -587,6 +587,12 @@ data class GroundFormation(
     val morale: Int = 90,
     val supply: Int = 100,
     val wounded: Int = 0,
+    /** Elements, mostly vehicles, that came back badly damaged. They belong to [units] and fight at half strength until the next refit. */
+    val damaged: Map<EntityId, Int> = emptyMap(),
+    /** 0 to 100, gained in battles. */
+    val experience: Int = 10,
+    /** People who came back from captivity and are not enough for a whole element yet. */
+    val returned: Map<EntityId, Int> = emptyMap(),
 ) {
     val totalElements: Int get() = units.values.sum()
     val manpower: Int get() = units.entries.sumOf { (id, count) ->
@@ -642,7 +648,15 @@ data class GroundOperation(
     val initialAttackerElements: Int,
     val initialDefenderElements: Int,
     val roundLog: List<String> = emptyList(),
-)
+    val goal: GroundGoal = GroundGoal.SEIZE,
+    val defenderDirective: TacticalDirective = TacticalDirective.HOLD,
+    /** 1: begun before format 13, three rounds of attrition. 2: the tactical map decides, led in person or by the officers. */
+    val rules: Int = 1,
+) {
+    val formations get() = attackerFormationIds + defenderFormationIds
+
+    companion object { const val MAP = 2 }
+}
 
 @Serializable
 data class GroundReport(
@@ -660,7 +674,26 @@ data class GroundReport(
     val occupationChanged: Boolean,
     val summary: String,
     val roundLog: List<String> = emptyList(),
+    val goal: GroundGoal = GroundGoal.SEIZE,
+    val grade: GroundGrade? = null,
+    val led: Boolean = false,
+    val cause: String = "",
+    val formations: Set<EntityId> = emptySet(),
+    val defenderWounded: Int = 0,
+    /** Vehicles and heavy elements that need a refit, per side. */
+    val attackerDamaged: Int = 0,
+    val defenderDamaged: Int = 0,
+    /** People who are missing after the battle. Droids are not counted. */
+    val attackerMissing: Int = 0,
+    val defenderMissing: Int = 0,
+    val freed: Int = 0,
+    val missing: List<MissingTroops> = emptyList(),
+    val durationHours: Int = 0,
+    val record: GroundRecord? = null,
 )
+
+@Serializable
+data class MissingTroops(val formationId: EntityId, val type: EntityId, val men: Int)
 
 fun WorldState.activeGroundOpFor(formationId: EntityId): GroundOperation? =
     groundOperations.firstOrNull { formationId in it.attackerFormationIds || formationId in it.defenderFormationIds }

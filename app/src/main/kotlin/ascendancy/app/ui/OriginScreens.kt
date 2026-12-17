@@ -222,6 +222,7 @@ internal fun OriginsPrologueScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .noticesAbove()
                     .padding(horizontal = Republic.Inset, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,

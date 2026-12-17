@@ -54,6 +54,7 @@ object Simulation {
             })
         }
         // While a battle is led in person, it owns the clock and its ships. Only the battle itself goes on.
+        if (world.ground != null && order !is GroundOrder) return OrderResult.Refused(Rejection.IN_BATTLE)
         if (world.tactical != null && order !is TacticalOrder) return OrderResult.Refused(Rejection.IN_BATTLE)
         if (order is BulkOrder) return BulkRules.apply(world, order)
         val change = Change(world)
@@ -64,6 +65,12 @@ object Simulation {
                 val hours = change.concludeBattle(order) ?: return OrderResult.Refused(Rejection.INVALID)
                 val later = advance(change.world, hours, pauseAtCrisis = false).world
                 return OrderResult.Applied(later.copy(acceptedCommands = world.acceptedCommands + order.id))
+            }
+            is GroundOrder.Begin -> change.beginGround(order)?.let { return OrderResult.Refused(it) }
+            is GroundOrder.Conclude -> {
+                val hours = change.concludeGround(order) ?: return OrderResult.Refused(Rejection.INVALID)
+                val later = advance(change.world, hours, pauseAtCrisis = false).world
+                return OrderResult.Applied(DutyDesk.observe(later.copy(acceptedCommands = world.acceptedCommands + order.id)))
             }
             is Reform -> {
                 NavalRules.check(world, order)?.let { return OrderResult.Refused(it) }
@@ -132,7 +139,7 @@ object Simulation {
 
     fun advance(world: WorldState, hours: Int, pauseAtCrisis: Boolean = true): AdvanceResult {
         require(hours in 0..100)
-        if (world.tactical != null) return AdvanceResult(world, crisis = false)
+        if (world.tactical != null || world.ground != null) return AdvanceResult(world, crisis = false)
         val change = Change(world)
         val end = Math.addExact(world.hour, hours.toLong())
         while (change.world.hour < end) {
@@ -298,10 +305,45 @@ object Simulation {
             return TacticalEngine.hours(session)
         }
 
+        fun beginGround(order: GroundOrder.Begin): Rejection? {
+            val op = world.groundOperations.singleOrNull { it.id == order.operationId } ?: return Rejection.INVALID
+            if (world.tactical != null || world.ground != null || order.actor != world.playerId) return Rejection.INVALID
+            GroundBattle.obstacle(world, order.actor, op)?.let { return it }
+            world = world.copy(ground = GroundBattle.begin(world, op, order.actor))
+            return null
+        }
+
+        /** Returns the campaign hours the battle took, or null if there is nothing to conclude. */
+        fun concludeGround(order: GroundOrder.Conclude): Int? {
+            val session = world.ground?.takeIf { it.operationId == order.operationId && it.finished } ?: return null
+            val op = world.groundOperations.singleOrNull { it.id == session.operationId } ?: return null
+            if (order.actor != world.playerId) return null
+            val before = world
+            val (state, report) = GroundSettlement.settle(world, op, session, true, ::id)
+            val victory = (report.grade == GroundGrade.SUCCESS) == session.playerAttacks
+            world = state.copy(people = state.people.map {
+                if (it.id == state.playerId) it.copy(condition = it.condition.copy(
+                    experience = (it.condition.experience + TacticalEngine.experience(victory)).coerceAtMost(10_000),
+                    stress = (it.condition.stress + TacticalEngine.STRESS).coerceAtMost(100))) else it
+            })
+            publish(before, report, op)
+            return GroundBattle.hours(session)
+        }
+
+        private fun publish(before: WorldState, report: GroundReport, op: GroundOperation) {
+            if (report.occupationChanged) cancelOrdersOnControlLoss(report.systemId, world.system(report.systemId).controllerId, op.id)
+            if (GroundEngine.concerns(world, op)) post(DispatchKind.GROUND_OP, report.id, report.systemId, report.summary, op.id)
+            world = world.recordEvent(
+                if (report.occupationChanged && world.commands.isNotEmpty()) EventKind.TERRITORY else EventKind.CONFLICT, op.id, "Bodenoperation", report.summary,
+                systemId = report.systemId,
+            )
+            world = CustodyDesk.afterGround(before, world, report)
+        }
+
         private fun publish(before: WorldState, report: BattleReport) {
             if (WarDesk.concerns(before, report.attackerFleetIds + report.defenderFleetIds)) post(DispatchKind.BATTLE, report.id, report.systemId, report.summary, report.battleId)
             world = world.recordEvent(EventKind.CONFLICT, report.battleId, "Gefechtsbericht", report.summary, systemId = report.systemId)
-            world = EncounterDesk.afterBattle(before, CareerDesk.afterBattle(before, world, report), report)
+            world = EncounterDesk.afterBattle(before, CustodyDesk.afterBattle(before, CareerDesk.afterBattle(before, world, report), report), report)
         }
 
         fun reform(order: Reform) {
@@ -657,8 +699,10 @@ object Simulation {
             }
 
             is MilitaryOrder.StartGroundOp -> {
-                MilitaryRules.startGroundOp(world, order.actor, order.formationId, order.targetSystemId)?.let { return it }
+                val goal = if (order.goal == GroundGoal.SEIZE && world.systemsById[order.targetSystemId]?.ownerId == world.formationsById[order.formationId]?.factionId) GroundGoal.LIBERATE else order.goal
+                MilitaryRules.startGroundOp(world, order.actor, order.formationId, order.targetSystemId, goal, order.others)?.let { return it }
                 val formation = world.formationsById.getValue(order.formationId)
+                val group = setOf(formation.id) + order.others
                 val system = world.system(order.targetSystemId)
                 val defenders = world.groundFormations.filter {
                     it.systemId == system.id && it.embarkedFleetId == null &&
@@ -672,11 +716,12 @@ object Simulation {
                     phase = GroundOpPhase.LANDING,
                     attackerFactionId = formation.factionId,
                     defenderFactionId = system.controllerId,
-                    attackerFormationIds = setOf(formation.id),
+                    attackerFormationIds = group,
                     defenderFormationIds = defenders,
-                    initialAttackerElements = formation.totalElements,
+                    initialAttackerElements = group.sumOf { world.formationsById.getValue(it).totalElements },
                     initialDefenderElements = defenders.sumOf { world.formationsById.getValue(it).totalElements },
-                    roundLog = listOf("Landung eingeleitet: ${formation.name} auf ${system.name}"),
+                    roundLog = listOf(if (goal == GroundGoal.EVACUATE) "Ausbruch eingeleitet: ${formation.name} auf ${system.name}" else "Landung eingeleitet: ${formation.name} auf ${system.name}"),
+                    goal = goal, rules = GroundOperation.MAP,
                 )
                 world = world.copy(groundOperations = world.groundOperations + op)
                 post(DispatchKind.GROUND_OP, op.id, system.id, "Bodenoperation auf ${system.name} gestartet", order.id)
@@ -692,7 +737,7 @@ object Simulation {
                 is Quote.Available -> {
                     val formation = world.formationsById.getValue(order.formationId)
                     world = world.copy(groundFormations = world.groundFormations.map {
-                        if (it.id == formation.id) it.copy(supply = 100, wounded = 0, readiness = (it.readiness + 8).coerceAtMost(95)) else it
+                        if (it.id == formation.id) it.copy(supply = 100, wounded = 0, damaged = emptyMap(), readiness = (it.readiness + 8).coerceAtMost(95)) else it
                     })
                     bookFor(formation.factionId, Resources(0, 0, 0) - quote.value, LedgerReason.RESUPPLY, order.id)
                     post(DispatchKind.GROUND_OP, formation.id, formation.systemId, "${formation.name} versorgt", order.id)
@@ -702,13 +747,10 @@ object Simulation {
 
             is MilitaryOrder.GroundDirective -> {
                 val op = world.groundOperations.singleOrNull { it.id == order.operationId } ?: return Rejection.INVALID
-                val authorized = op.attackerFormationIds.any { fid ->
-                    val f = world.formationsById[fid] ?: return@any false
-                    world.canCommandGround(order.actor, f)
-                }
-                if (!authorized) return Rejection.AUTHORITY
+                val attacks = GroundBattle.side(world, op, order.actor) ?: return Rejection.AUTHORITY
+                if (!attacks && op.rules < GroundOperation.MAP) return Rejection.AUTHORITY
                 world = world.copy(groundOperations = world.groundOperations.map {
-                    if (it.id == op.id) it.copy(attackerDirective = order.directive) else it
+                    if (it.id != op.id) it else if (attacks) it.copy(attackerDirective = order.directive) else it.copy(defenderDirective = order.directive)
                 })
                 post(DispatchKind.GROUND_OP, op.id, op.systemId, "Bodenbefehl: ${order.directive.label}", order.id)
                 null
@@ -873,19 +915,10 @@ object Simulation {
                 if (report != null) publish(before, report)
             }
             for (op in world.groundOperations.filter { it.nextPhaseHour <= hour }) {
+                val before = world
                 val (updated, report) = GroundEngine.stepOperation(world, op, ::id)
                 world = updated
-                if (report != null) {
-                    if (report.occupationChanged) {
-                        cancelOrdersOnControlLoss(report.systemId, world.system(report.systemId).controllerId, op.id)
-                    }
-                    if ((op.attackerFormationIds + op.defenderFormationIds).any { world.formationsById[it]?.let { f -> f.factionId == world.player.factionId && !elsewhere(f.organizationId) } == true })
-                        post(DispatchKind.GROUND_OP, report.id, report.systemId, report.summary, op.id)
-                    world = world.recordEvent(
-                        if (report.occupationChanged && world.commands.isNotEmpty()) EventKind.TERRITORY else EventKind.CONFLICT, op.id, "Bodenoperation", report.summary,
-                        systemId = report.systemId,
-                    )
-                }
+                if (report != null) publish(before, report, op)
             }
             evacuate()
             if (hour % GalacticCalendar.DAY == 0L) supply()
@@ -900,6 +933,9 @@ object Simulation {
             val beforeDuty = world.service.active
             val openBefore = EncounterDesk.open(world)
             world = DutyDesk.tick(world)
+            if (world.playerId in world.captivity && world.captivity.getValue(world.playerId).hour == world.hour) return true
+            // Somebody lands where the player answers for the troops.
+            if (world.groundOperations.any { it.startHour == world.hour && it.attackerFactionId != world.player.factionId && GroundEngine.concerns(world, it) }) return true
             // A finished stage or assignment needs the player. A changed timer does not.
             if (world.service.active?.done != beforeDuty?.done || world.service.active?.phase != beforeDuty?.phase) return true
             if (EncounterDesk.open(world) != openBefore) return true

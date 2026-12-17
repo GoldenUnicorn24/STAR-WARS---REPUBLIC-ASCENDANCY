@@ -4,12 +4,14 @@ import ascendancy.model.*
 
 /** What asks for the player's attention, most pressing first. The first entry is the one task Today puts forward. */
 object Agenda {
-    enum class Matter { BATTLE, JOURNEY, DUTY, ENCOUNTER, COMMISSION, OFFER, SITUATION }
+    enum class Matter { BATTLE, GROUND, CAPTIVITY, JOURNEY, DUTY, ENCOUNTER, COMMISSION, OFFER, SITUATION }
 
     fun of(world: WorldState): List<Matter> {
         val duty = DutyDesk.current(world)
         return listOfNotNull(
             Matter.BATTLE.takeIf { world.tactical != null },
+            Matter.GROUND.takeIf { ground(world) != null },
+            Matter.CAPTIVITY.takeIf { world.playerId in world.captivity },
             Matter.JOURNEY.takeIf { world.travelling(world.playerId) && world.journeys.any { it.personId == world.playerId } },
             Matter.DUTY.takeIf { duty != null && duty.phase != DutyPhase.OFFER },
             Matter.ENCOUNTER.takeIf { EncounterDesk.open(world) != null },
@@ -19,6 +21,10 @@ object Agenda {
         )
     }
 }
+
+/** The battle on the ground that waits for the player: the one being led, or an attack on troops under the player's command. */
+fun Agenda.ground(world: WorldState): GroundOperation? = world.ground?.let { s -> world.groundOperations.find { it.id == s.operationId } }
+    ?: world.groundOperations.firstOrNull { it.rules >= GroundOperation.MAP && GroundBattle.side(world, it, world.playerId) == false && GroundEngine.concerns(world, it) }
 
 /**
  * The areas of a command and what the player may do in each. Everything is read from the real offices and mandates:

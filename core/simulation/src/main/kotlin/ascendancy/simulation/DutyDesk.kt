@@ -20,6 +20,7 @@ object DutyDesk {
     fun current(w: WorldState): Duty? {
         val record = w.service
         record.active?.let { return it }
+        if (w.playerId in w.captivity) return null
         if (w.hour < record.available) return null
         // Several offices take turns, so neither the Order nor the command disappears behind the other.
         val posts = w.appointmentsByPerson[w.playerId].orEmpty().filter { it.active(w.hour) }

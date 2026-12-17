@@ -436,6 +436,8 @@ internal fun GroundFormationFile(
 
     if (canCommand) {
         if (embarkedFleet == null) {
+            // Cut off on a world the enemy controls: fight on or break out.
+            if (MilitaryRules.isHostileFaction(world, formation.factionId, system.controllerId)) LandingChoice(world, formation, system, model, open)
             PremiumPrimaryButton(
                 label = "Auf Flotte einschiffen",
                 onClick = { showEmbarkSheet = true },
@@ -443,21 +445,9 @@ internal fun GroundFormationFile(
                 icon = Glyphs.Ship,
             )
         } else {
-            val canLand = MilitaryRules.startGroundOp(world, world.playerId, formation.id, embarkedFleet.systemId)
             val canDisembark = MilitaryRules.disembarkFormation(world, world.playerId, formation.id)
             if (system.controllerId != formation.factionId) {
-                PremiumPrimaryButton(
-                    label = "Bodenoperation auf ${system.name} starten",
-                    onClick = {
-                        model.submitNaval({}) { id, actor ->
-                            MilitaryOrder.StartGroundOp(id, actor, formation.id, system.id)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().testTag("start_ground_op"),
-                    icon = Glyphs.Flag,
-                    enabled = canLand == null && !model.busy,
-                    disabledReason = canLand?.let(::rejectionText),
-                )
+                LandingChoice(world, formation, system, model, open)
             } else {
                 PremiumSecondaryButton(
                     label = "Auf ${system.name} ausschiffen",
@@ -663,91 +653,4 @@ internal fun TrainingFacilityFile(
             }
         }
     }
-}
-
-// ---------------------------------------------------------------------------
-// C4: Ground Operation & Report File
-// ---------------------------------------------------------------------------
-
-@Composable
-internal fun GroundOpFile(
-    world: WorldState,
-    id: EntityId,
-    model: CampaignViewModel,
-    open: (Detail) -> Unit,
-) {
-    val active = world.groundOperations.firstOrNull { it.id == id }
-    val report = world.groundReports.firstOrNull { it.id == id || it.operationId == id }
-    val catalog = currentArtCatalog()
-
-    if (active != null) {
-        val sys = world.system(active.systemId)
-        val sysArt = catalog.resolvePlanet(sys.id)
-        if (sysArt != null) {
-            HeroArtworkBanner(
-                assetId = sysArt.id,
-                eyebrow = "BODENOPERATION · ${active.phase.label.uppercase()}",
-                title = "Einsatz auf ${sys.name}",
-                subtitle = "Nächste Phase in ${duration(active.nextPhaseHour - world.hour)}",
-                eyebrowColor = Republic.Crimson,
-                badge = { StatusBadge(active.phase.label, Republic.Crimson) },
-            )
-        } else {
-            Eyebrow("BODENOPERATION · ${active.phase.label.uppercase()}", Republic.Crimson)
-            Text("Einsatz auf ${sys.name}", style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
-        }
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TacticalDirective.entries.forEach { directive ->
-                val selected = active.attackerDirective == directive
-                PremiumActionButton(
-                    label = directive.label,
-                    icon = if (selected) Glyphs.Check else Glyphs.Flag,
-                    accent = if (selected) Republic.Mint else Republic.Blue,
-                    onClick = {
-                        model.submitNaval({}) { cmdId, actor ->
-                            MilitaryOrder.GroundDirective(cmdId, actor, active.id, directive)
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-
-        RepublicSectionHeader("Operationsverlauf", "${active.roundLog.size} PHASEN")
-        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-            active.roundLog.forEachIndexed { idx, line ->
-                if (idx > 0) RepublicHairline()
-                Text(line, style = MaterialTheme.typography.bodyMedium, color = Republic.Paper)
-            }
-        }
-        return
-    }
-
-    if (report != null) {
-        val sys = world.system(report.systemId)
-        val victor = report.victorFactionId?.let { vid -> world.factions.firstOrNull { it.id == vid } }
-        Eyebrow("BODENBERICHT · ${galacticDate(report.endHour)}", Republic.Crimson)
-        Text("Operation ${sys.name}", style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
-        Caption(report.summary)
-        CompactMetricStrip(
-            listOf(
-                Triple("AUSGANG", victor?.name ?: "Offen", victor?.let { allegianceColor(it.allegiance) } ?: Republic.Amber),
-                Triple("VERLUSTE", "${report.attackerLosses} / ${report.defenderLosses}", Republic.Red),
-                Triple("VERWUNDETE", "${report.attackerWounded}", Republic.Amber),
-            ),
-        )
-        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-            report.roundLog.forEachIndexed { idx, line ->
-                if (idx > 0) RepublicHairline()
-                Text(line, style = MaterialTheme.typography.bodyMedium, color = Republic.Paper)
-            }
-        }
-        FileLink(sys.name, "Systemakte öffnen", Glyphs.Public, allegianceColor(world.allegiance(sys))) {
-            open(Detail(DetailKind.SYSTEM, sys.id))
-        }
-        return
-    }
-
-    EmptyStatePanel(Glyphs.Flag, "Operationsakte nicht verfügbar", "Zu dieser Kennung liegt kein aktiver oder abgeschlossener Bodenbericht vor.")
 }

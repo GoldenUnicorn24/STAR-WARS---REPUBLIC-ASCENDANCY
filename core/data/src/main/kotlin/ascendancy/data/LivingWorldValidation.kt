@@ -149,7 +149,8 @@ internal fun validateLivingWorld(world: WorldState) {
             (f.embarkedFleetId == null || f.embarkedFleetId in world.fleetsById) &&
             (f.commanderId == null || f.commanderId in people) &&
             f.units.all { (u, count) -> u in GroundUnitCatalog.specs && count >= 0 } &&
-            f.readiness in 0..100 && f.morale in 0..100 && f.supply in 0..100 && f.wounded >= 0
+            f.readiness in 0..100 && f.morale in 0..100 && f.supply in 0..100 && f.wounded >= 0 && f.experience in 0..100 &&
+            f.damaged.all { (u, count) -> count > 0 && count <= (f.units[u] ?: 0) } && f.returned.all { (u, men) -> u in GroundUnitCatalog.specs && men > 0 }
     }) { "Ungültiger Bodenverband." }
     require(world.trainingOrders.all { t ->
         t.facilityId in world.facilitiesById && t.unitTypeId in GroundUnitCatalog.specs &&
@@ -160,6 +161,27 @@ internal fun validateLivingWorld(world: WorldState) {
         op.systemId in systems && op.attackerFactionId in factions && op.defenderFactionId in factions &&
             op.startHour in 0..now && op.nextPhaseHour > now
     }) { "Ungültige Bodenoperation." }
+    world.ground?.let { session ->
+        val op = world.groundOperations.singleOrNull { it.id == session.operationId }
+        require(op != null && op.rules == GroundOperation.MAP && op.systemId == session.systemId && world.tactical == null && session.tick in 0..GroundSession.MAX_TICKS &&
+            session.tiles.length == GroundSession.WIDTH * GroundSession.HEIGHT && session.points.isNotEmpty()) { "Ungültiges Bodengefecht." }
+        val edgeX = GroundSession.WIDTH * GroundSession.FIELD; val edgeY = GroundSession.HEIGHT * GroundSession.FIELD
+        require(session.squads.distinctBy { it.id }.size == session.squads.size && session.squads.all { s ->
+            s.formationId in (if (s.attacker) op!!.attackerFormationIds else op!!.defenderFormationIds) && s.type in GroundUnitCatalog.specs && s.strength in 0..s.strengthMax && s.strengthMax > 0 &&
+                s.shield in 0..s.shieldMax && s.morale in 0..1_000 && s.rounds in 0..s.roundsMax && s.x in 0 until edgeX && s.y in 0 until edgeY
+        }) { "Ungültige Trupps." }
+        require(session.squads.groupBy { it.formationId to it.type }.all { (key, list) -> world.formationsById[key.first]?.units?.get(key.second) == list.size }) { "Ein Trupp fehlt oder ist doppelt." }
+        require(session.points.all { it.hold in -1_000..1_000 } && session.shots.distinctBy { it.id }.size == session.shots.size && session.shots.all { it.id < session.serial && it.damage >= 0 && it.arrival > session.tick })
+    }
+
+    // Nobody is in two places: whoever is held has no office, no command, no journey and no ship.
+    require(world.custody.size <= Custody.RECORDS && world.custody.all { r ->
+        r.factionId in factions && r.holderId in factions && r.factionId != r.holderId && r.systemId in systems && r.hour in 0..now && r.men > 0 && (r.personId == null || r.personId in people) &&
+            (r.formationId == null || r.personId == null && r.unitType in GroundUnitCatalog.specs) && (r.keeperId == null || r.keeperId in people) && r.log.size <= 12 && r.open == (r.endHour == null) && (r.status == CustodyStatus.TRANSFER) == (r.dueHour != null)
+    } && world.custody.filter { it.open && it.personId != null }.let { open -> open.distinctBy { it.personId }.size == open.size }) { "Ungültige Gefangenenakte." }
+    require(world.captivity.all { (id, r) -> people.getValue(id).let { it.aboard == null && it.locationId == r.systemId } && world.appointmentsByPerson[id].isNullOrEmpty() && world.journeys.none { it.personId == id } &&
+        world.ships.none { it.commanderId == id } && world.groundFormations.none { it.commanderId == id } }) { "Eine gefangene Person hat noch Aufgaben." }
+    require(world.appointments.all { it.actingFor == null || it.actingFor in people }) { "Ungültige Vertretung." }
 
     // V0.3.6: independent commands
     require(world.commands.distinctBy { it.id }.size == world.commands.size && world.commands.distinctBy { it.organizationId }.size == world.commands.size && world.commands.all { c ->

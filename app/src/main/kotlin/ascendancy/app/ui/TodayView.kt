@@ -95,6 +95,14 @@ private fun MatterCard(world: WorldState, matter: Agenda.Matter, leads: Boolean,
             LeadAction(leads, "Zum Gefecht über ${world.system(session.systemId).name}", { open(Detail(DetailKind.BATTLE, session.battleId)) }, icon = Glyphs.Crosshair)
         }
     } ?: Unit
+    Agenda.Matter.GROUND -> Agenda.ground(world)?.let { op ->
+        val place = world.system(op.systemId).name
+        MatterPanel(leads, op.systemId, if (world.ground != null) "BODENGEFECHT · ANGEHALTEN" else "ANGRIFF AUF DEINE TRUPPEN", "${op.goal.label} · $place", Republic.Crimson, Modifier.testTag("ground_matter")) {
+            Caption(if (world.ground != null) "Angehalten. Die Galaxis wartet, bis du es beendest." else "${op.phase.label}, nächste Phase in ${duration(op.nextPhaseHour - world.hour)}. Führe selbst, wenn du vor Ort bist, oder überlass es den Offizieren.")
+            LeadAction(leads, if (world.ground != null) "Zum Gefecht auf $place" else "Lage ansehen", { open(Detail(DetailKind.GROUND_OP, op.id)) }, icon = Glyphs.Flag)
+        }
+    } ?: Unit
+    Agenda.Matter.CAPTIVITY -> CaptivePanel(world, model)
     Agenda.Matter.JOURNEY -> world.journeys.find { it.personId == world.playerId }?.let { journey ->
         MatterPanel(leads, journey.legs.last(), "UNTERWEGS", "Nach ${world.system(journey.legs.last()).name}", Republic.Mint) {
             RepublicProgressBar((world.hour - journey.departureHour).toFloat() / (journey.arrivalHour - journey.departureHour).coerceAtLeast(1), color = Republic.Mint)
@@ -259,6 +267,10 @@ private fun OwnCommand(world: WorldState, model: CampaignViewModel, go: (Destina
         landings.forEach { op ->
             OsRow("Bodenoperation auf ${world.system(op.systemId).name}", "${op.phase.label} · nächste Phase in ${duration(op.nextPhaseHour - world.hour)}", state = "Läuft", tint = Os.warning,
                 lead = { Icon(Glyphs.Flag, null, Modifier.size(22.dp), tint = Os.warning) }) { open(Detail(DetailKind.GROUND_OP, op.id)) }
+        }
+        world.custody.count { it.open && it.personId != world.playerId && it.factionId == world.player.factionId && CustodyDesk.answers(world, world.playerId, it) }.let { n ->
+            if (n > 0) OsRow("Vermisste und Gefangene", if (n == 1) "Ein offener Fall" else "$n offene Fälle", Modifier.testTag("today_custody"), state = "Ansehen", tint = Os.warning,
+                lead = { Icon(Glyphs.Badge, null, Modifier.size(22.dp), tint = Os.warning) }) { open(Detail(DetailKind.CUSTODY)) }
         }
         fleets.take(3).forEach { FleetRow(world, it, open) }
         if (fleets.size > 3) Caption("${fleets.size - 3} weitere Verbände im Kommando.")

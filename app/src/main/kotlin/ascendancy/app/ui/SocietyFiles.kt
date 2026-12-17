@@ -51,7 +51,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
     val primaryOrg = primaryMembership?.let { world.organizationsById[it.organizationId] }
     val activeAppointments = world.activeAppointmentsOf(person.id)
     val activePositions = world.activePositionsOf(person.id)
-    val location = world.systemsById[person.locationId]
+    val location = world.systemsById[person.locationId].takeIf { Custody.of(world, person.id)?.known(world.hour) != false }
     val age = GalacticCalendar.age(person, world.hour)
     val partner = world.partnerOf(person.id)
     val outgoingToPerson = world.relationshipsByPerson[world.playerId].orEmpty().find { it.to == person.id }
@@ -100,6 +100,9 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                 ),
             )
 
+            Custody.of(world, person.id)?.takeIf { !isPlayer }?.let { case ->
+                FileLink(if (case.known(world.hour)) "In Gewahrsam auf ${world.system(case.systemId).name}" else "Vermisst", "Im Moment nicht erreichbar. Zur Übersicht der Fälle.", Glyphs.WarningAmber, Modifier.testTag("person_custody"), Republic.Amber) { open(Detail(DetailKind.CUSTODY)) }
+            }
             // Contextual Quick Actions
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (isPlayer) {
@@ -116,7 +119,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                         icon = Glyphs.AccountTree,
                     )
                 } else {
-                    PrimaryAction(
+                    if (person.id !in world.captivity) PrimaryAction(
                         label = "Interagieren",
                         onClick = { showInteractionSheet = true },
                         modifier = Modifier.weight(1.08f).testTag("interact_button"),

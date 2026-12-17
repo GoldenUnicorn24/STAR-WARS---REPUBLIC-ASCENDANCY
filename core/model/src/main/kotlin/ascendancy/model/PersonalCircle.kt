@@ -120,7 +120,7 @@ fun WorldState.travelling(person: EntityId) = journeys.any { it.personId == pers
 
 /** In the same system, and neither of them on the way. Crossing paths in hyperspace is not a meeting. */
 fun WorldState.together(a: EntityId, b: EntityId): Boolean {
-    fun present(id: EntityId) = !travelling(id) && peopleById[id]?.aboard?.let { fleetsById[it]?.voyage } == null
+    fun present(id: EntityId) = !travelling(id) && id !in captivity && peopleById[id]?.aboard?.let { fleetsById[it]?.voyage } == null
     return peopleById[a]?.locationId == peopleById[b]?.locationId && present(a) && present(b)
 }
 

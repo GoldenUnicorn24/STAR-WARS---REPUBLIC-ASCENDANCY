@@ -37,15 +37,11 @@ class TacticalFlowTest {
         tag("v1.JEDI_GENERAL").performScrollTo().performClick()
         tag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")
         tag("origins_begin").performClick()
-        // The keyboard may still be closing and move the bar with the button. A tap without effect is repeated once, and the log says so.
+        // The keyboard may still be closing and move the bar with the button. One tap has to be enough all the same.
         compose.waitForIdle()
         tag("origins_launch_campaign").performClick()
         val vm = compose.runOnIdle { ViewModelProvider(compose.activity)[CampaignViewModel::class.java] }
         fun settle(done: () -> Boolean = { true }) { compose.waitUntil(45_000) { !vm.busy && done() }; compose.waitForIdle() }
-        if (runCatching { compose.waitUntil(15_000) { vm.busy || vm.world.value != null } }.isFailure) {
-            Log.w("RepublicOS", "TAP_REPEATED origins_launch_campaign")
-            tag("origins_launch_campaign").assertIsEnabled().performClick()
-        }
         settle { vm.world.value != null }
         fun press(key: String) {
             tag("campaign_list").performScrollToNode(hasTestTag(key))
