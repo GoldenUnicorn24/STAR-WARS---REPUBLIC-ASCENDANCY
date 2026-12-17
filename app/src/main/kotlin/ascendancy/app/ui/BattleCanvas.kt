@@ -158,7 +158,7 @@ internal fun Battlefield(
         view.busy = false
     }
     val vfx = BattleVfx.remembered()
-    val sprites = rememberTacticalSprites(remember(session.battleId) { session.units.map { it.classId }.toSet() })
+    val sprites = rememberTacticalSprites(remember(session.battleId, session.units.size) { session.units.map { it.classId }.toSet() })
     val currentSprites by rememberUpdatedState(sprites)
     val sides = remember(session.battleId) { session.units.associate { it.fleetId to world.fleetsById[it.fleetId]?.factionId?.value } }
     val text = rememberTextMeasurer(cacheSize = 32)
