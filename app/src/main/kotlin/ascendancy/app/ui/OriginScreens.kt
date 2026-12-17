@@ -230,6 +230,7 @@ internal fun OriginsPrologueScreen(
                     val last = page == draft.pages.last()
                     // The dossier is one touch away from every page. Nobody has to walk through all of them.
                     val begin = {
+                        ascendancy.designsystem.Trace.add("begin blocked=$blocked step=${model.originDraft?.stepIndex}")
                         if (blocked == null) updateDraft { it.copy(homeworldId = OriginsEngine.effectiveHomeworld(it).value, stepIndex = 1) }
                     }
                     val label = if (preset) "Zur Startakte" else "Zum Prolog"

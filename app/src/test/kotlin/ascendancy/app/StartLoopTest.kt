@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class StartLoopTest(private val round: Int) {
-    companion object { @JvmStatic @ParameterizedRobolectricTestRunner.Parameters fun rounds() = (1..120).map { arrayOf<Any>(it) } }
+    companion object { @JvmStatic @ParameterizedRobolectricTestRunner.Parameters fun rounds() = (1..150).map { arrayOf<Any>(it) } }
     private val compose = createAndroidComposeRule<MainActivity>()
     @get:Rule val chain: RuleChain = RuleChain.outerRule(FreshAppRule()).around(compose)
     private fun look(): String {
@@ -41,7 +41,7 @@ class StartLoopTest(private val round: Int) {
         for (tag in listOf("templates", "v1.JEDI_GENERAL")) { wait(tag, hasTestTag(tag)); mark(tag); compose.onNodeWithTag(tag).performScrollTo(); mark("scrolled"); compose.onNodeWithTag(tag).performClick(); mark("clicked") }
         wait("name", hasTestTag("origins_name_input"))
         compose.onNodeWithTag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")
-        mark("begin"); compose.onNodeWithTag("origins_begin").performClick(); mark("begun")
+        mark("begin enabled=" + compose.onNodeWithTag("origins_begin").fetchSemanticsNode(null).config.contains(SemanticsProperties.Disabled).not()); compose.onNodeWithTag("origins_begin").performClick(); mark("begun")
         wait("launch", hasTestTag("origins_launch_campaign"))
         mark("launch"); compose.onNodeWithTag("origins_launch_campaign").performClick(); mark("launched")
         wait("world", hasTestTag("campaign_list"))
