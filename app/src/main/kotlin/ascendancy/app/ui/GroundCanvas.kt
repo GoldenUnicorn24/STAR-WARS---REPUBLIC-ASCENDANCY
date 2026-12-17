@@ -112,6 +112,8 @@ internal fun GroundField(
         map = withContext(Dispatchers.Default) { GroundMapImage.render(session, tile) }
     }
     val vfx = BattleVfx.remembered()
+    // Reviewed top views of troops are used as soon as they are delivered. Until then there are none and the drawn figures stand in.
+    val sprites = rememberTacticalSprites(remember(session.operationId) { session.squads.map { it.type }.toSet() })
     val text = rememberTextMeasurer(cacheSize = 32)
     val own = session.squads.filter { it.attacker == session.playerAttacks && it.active }
     val label = "Gefechtskarte Boden. ${own.size} eigene Trupps auf dem Feld, ${session.visible.size} Gegner in Sicht. " +
@@ -192,7 +194,7 @@ internal fun GroundField(
                 val at = place(pose.x, pose.y)
                 if (at.x < -60 * px || at.y < -60 * px || at.x > size.width + 60 * px || at.y > size.height + 60 * px) return@forEach
                 val aim = pose.squad.target?.let { id -> poses.find { it.squad.id == id } }?.let { foe -> val to = place(foe.x, foe.y); Math.toDegrees(kotlin.math.atan2(to.y - at.y, to.x - at.x).toDouble()).toFloat() }
-                troops(pose, at, camera.heading(pose.heading), aim, s, px, pose.squad.attacker == session.playerAttacks, pose.squad.id in selected, clock, quality)
+                troops(pose, at, camera.heading(pose.heading), aim, s, px, pose.squad.attacker == session.playerAttacks, pose.squad.id in selected, clock, quality, sprites[pose.squad.type])
             }
             for (shot in timeline.shots) {
                 val span = (shot.arrival - shot.launched).coerceAtLeast(1)

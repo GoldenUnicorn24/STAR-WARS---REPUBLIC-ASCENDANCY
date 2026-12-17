@@ -13,13 +13,14 @@ import org.robolectric.annotation.Config
 
 /**
  * Asks for every object of the running game whether it has a picture of its own, and holds on to the exact gaps. Whoever delivers
- * one of the missing pictures takes its line out here. Nothing may be missing without being named in docs/V0.3.6_EXPANDED_ASSET_AUDIT.md.
+ * one of the missing pictures takes its line out here. Nothing may be missing without being named in docs/V0.4.0_ASSET_AUDIT.md and in ASCENDANCY_V0.4_Missing_Assets.txt.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class AssetAuditTest {
     private val worlds = setOf("body.sullust", "body.jakku", "body.abregado", "body.aargau", "body.sarrish", "body.nar-shaddaa", "body.concordia", "body.rori", "body.forest-moon")
     private val topViews = setOf("craft.v-19", "craft.v-wing", "craft.laat-i", "craft.laat-c", "craft.vulture", "craft.hyena")
+    private val groundViews = setOf("unit.clone-p1", "unit.clone-p2", "unit.arc-trooper", "unit.at-rt", "unit.at-te", "unit.b1", "unit.b2", "unit.droideka", "unit.aat")
 
     @Test fun theGapsAreExactlyTheKnownOnes() = runBlocking {
         val catalog = ArtCatalog.load(ApplicationProvider.getApplicationContext())
@@ -36,8 +37,10 @@ class AssetAuditTest {
             assertNotNull(unit.name, catalog.resolveUnit(unit.artwork, "thumbnail"))
             assertTrue(unit.name, unit.id in SquadCatalog.profiles)
         }
-        val text = java.io.File("../docs/V0.3.6_EXPANDED_ASSET_AUDIT.md").readText()
-        for (id in worlds + topViews) assertTrue("$id steht nicht in der Grafikprüfung", text.contains(id.substringAfter('.')))
-        println("MESSWERT | GRAFIK | ${catalog.count()} Dateien | Welten ohne Bild ${worlds.size} | Draufsichten ${classes.size - topViews.size} von ${classes.size} | Bodeneinheiten ${GroundUnitCatalog.specs.size} mit Bild")
+        // On the map drawn figures stand in for nine top views. A delivered one would be used at once, a picture from the side never.
+        assertEquals(groundViews, GroundUnitCatalog.specs.keys.filter { SpriteCatalog.path(catalog, it) == null }.map { it.value }.toSet())
+        for (file in listOf("../docs/V0.4.0_ASSET_AUDIT.md", "../ASCENDANCY_V0.4_Missing_Assets.txt")) { val text = java.io.File(file).readText()
+            for (id in worlds + topViews + groundViews) assertTrue("$id fehlt in $file", text.contains(id.substringAfter('.'))) }
+        println("MESSWERT | GRAFIK | ${catalog.count()} Dateien | Welten ohne Bild ${worlds.size} | Draufsichten ${classes.size - topViews.size} von ${classes.size} | Bodeneinheiten ${GroundUnitCatalog.specs.size} mit Bild, ${9 - groundViews.size} mit Draufsicht")
     }
 }

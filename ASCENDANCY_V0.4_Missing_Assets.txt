@@ -1,0 +1,256 @@
+ASCENDANCY 0.4.0 – FEHLENDE GRAFIKEN
+====================================
+
+Stand: Branch claude/v0.4.0-premium-galaxy
+Offen: 24 Bilder in drei getrennten Gruppen
+  A. 6 Draufsichten kleiner Maschinen für das Raumgefecht
+  B. 9 Draufsichten von Bodeneinheiten für das Bodengefecht
+  C. 9 Bilder von Welten und Monden
+
+Für keines der 24 Bilder liegt im Repository oder in einer bisherigen Lieferung eine freigegebene
+Datei. Es wurde nichts erzeugt und nichts Ähnliches eingesetzt. Bis zur Lieferung zeigt das Spiel
+eigene, gerechnete Ersatzzeichen (A, B) oder Text ohne Bild (C).
+
+Jede Datei einzeln liefern, keine Collage, Dateiname genau wie angegeben.
+
+
+WAS FÜR ALLE DRAUFSICHTEN GILT (A und B)
+----------------------------------------
+Format        PNG, quadratisch, mindestens 1024 x 1024, mit echtem Alphakanal
+Blick         genau senkrecht von oben, orthogonal, keine Perspektive, keine Neigung
+Richtung      Bug, Blick oder Geschütz zeigt zum OBEREN Bildrand
+Lage          Motiv vollständig, mittig, mindestens 6 % Rand auf jeder Seite, längste Seite 80 bis 88 %
+Licht         weich, neutral, von oben, KEIN Schlagschatten, kein Boden, kein Leuchten, keine Geschosse
+Hintergrund   vollständig durchsichtig, alle vier Ecken Alpha 0, kein Farbsaum
+Verboten      Beschriftung, Wappen-Text, Rahmen, zweite Figur, Wasserzeichen
+Vorlage       ausschließlich das vorhandene geprüfte Bild derselben Klasse aus diesem Projekt
+
+Englischer Grundauftrag, in jede Zeile unten einsetzen:
+"Orthographic top-down view of exactly the subject in the attached reference image, seen straight from
+above, zero perspective, zero tilt. The front points to the top edge of the picture. The whole subject is
+visible and centred, nothing is cropped. Same materials, colours and markings as the reference. Soft
+neutral light from above, no cast shadow, no ground, no glow, no text. Fully transparent background with
+clean edges. Readable at 48 pixels."
+
+
+A. RAUM: SECHS KLEINE MASCHINEN
+-------------------------------
+
+V-19 Torrent (Abfangjäger)
+  Klassen-ID      craft.v-19
+  Grafik-ID       ship.v-19, Variante tactical
+  Dateiname       ship.v-19-tactical.png
+  Ziel            app/src/main/assets/art/ships/v-19-tactical.webp
+  Vorlage         app/src/main/assets/art/ships/v-19-hero.webp und v-19-cutout.webp
+  Zusatz          Flügel und Rumpf streng symmetrisch zur senkrechten Mittellinie, EINE Maschine
+
+V-Wing (Abfangjäger)
+  Klassen-ID      craft.v-wing
+  Grafik-ID       ship.v-wing, Variante tactical
+  Dateiname       ship.v-wing-tactical.png
+  Ziel            app/src/main/assets/art/ships/v-wing-tactical.webp
+  Vorlage         app/src/main/assets/art/ships/v-wing-hero.webp und v-wing-cutout.webp
+  Zusatz          Flügel und Rumpf streng symmetrisch zur senkrechten Mittellinie, EINE Maschine
+
+LAAT/i (Truppentransporter)
+  Klassen-ID      craft.laat-i
+  Grafik-ID       ship.laat-i, Variante tactical
+  Dateiname       ship.laat-i-tactical.png
+  Ziel            app/src/main/assets/art/ships/laat-i-tactical.webp
+  Vorlage         app/src/main/assets/art/ships/laat-i-hero.webp und laat-i-cutout.webp
+  Zusatz          Flügel und Rumpf streng symmetrisch zur senkrechten Mittellinie, EINE Maschine
+
+LAAT/c (Lastentransporter)
+  Klassen-ID      craft.laat-c
+  Grafik-ID       ship.laat-c, Variante tactical
+  Dateiname       ship.laat-c-tactical.png
+  Ziel            app/src/main/assets/art/ships/laat-c-tactical.webp
+  Vorlage         app/src/main/assets/art/ships/laat-c-hero.webp und laat-c-cutout.webp
+  Zusatz          Flügel und Rumpf streng symmetrisch zur senkrechten Mittellinie, EINE Maschine
+
+Vulture-Droide (Droidenjäger)
+  Klassen-ID      craft.vulture
+  Grafik-ID       ship.vulture, Variante tactical
+  Dateiname       ship.vulture-tactical.png
+  Ziel            app/src/main/assets/art/ships/vulture-tactical.webp
+  Vorlage         app/src/main/assets/art/ships/vulture-hero.webp und vulture-cutout.webp
+  Zusatz          Flügel und Rumpf streng symmetrisch zur senkrechten Mittellinie, EINE Maschine
+
+Hyena-Bomber (Droidenbomber)
+  Klassen-ID      craft.hyena
+  Grafik-ID       ship.hyena, Variante tactical
+  Dateiname       ship.hyena-tactical.png
+  Ziel            app/src/main/assets/art/ships/hyena-tactical.webp
+  Vorlage         app/src/main/assets/art/ships/hyena-hero.webp und hyena-cutout.webp
+  Zusatz          Flügel und Rumpf streng symmetrisch zur senkrechten Mittellinie, EINE Maschine
+
+
+B. BODEN: NEUN EINHEITEN
+------------------------
+Im Gefecht stehen mehrere dieser Figuren nebeneinander und bilden einen Trupp. Deshalb zeigt jedes Bild
+genau EINE Figur oder EIN Fahrzeug, neutral stehend, ohne Bewegungsunschärfe und ohne Mündungsfeuer.
+Zusatz zum Grundauftrag: "single figure, seen from directly above, head and shoulders dominate".
+
+Klonsoldaten Phase I
+  Einheiten-ID    unit.clone-p1
+  Grafik-ID       unit.clone-p1, Variante tactical
+  Dateiname       unit.clone-p1-tactical.png
+  Ziel            app/src/main/assets/art/units/clone-p1-tactical.webp
+  Vorlage         vorhandene Varianten im Projekt: hero, thumbnail
+  Motiv           eine Figur, stehend, Gewehr mit beiden Händen nach vorn
+
+Klonsoldaten Phase II
+  Einheiten-ID    unit.clone-p2
+  Grafik-ID       unit.clone-p2, Variante tactical
+  Dateiname       unit.clone-p2-tactical.png
+  Ziel            app/src/main/assets/art/units/clone-p2-tactical.webp
+  Vorlage         vorhandene Varianten im Projekt: thumbnail
+  Motiv           eine Figur, stehend, Gewehr mit beiden Händen nach vorn
+
+ARC-Trooper
+  Einheiten-ID    unit.arc-trooper
+  Grafik-ID       unit.arc-trooper, Variante tactical
+  Dateiname       unit.arc-trooper-tactical.png
+  Ziel            app/src/main/assets/art/units/arc-trooper-tactical.webp
+  Vorlage         vorhandene Varianten im Projekt: thumbnail
+  Motiv           eine Figur, stehend, langes Gewehr nach vorn
+
+AT-RT
+  Einheiten-ID    unit.at-rt
+  Grafik-ID       unit.at-rt, Variante tactical
+  Dateiname       unit.at-rt-tactical.png
+  Ziel            app/src/main/assets/art/units/at-rt-tactical.webp
+  Vorlage         vorhandene Varianten im Projekt: hero
+  Motiv           ein Läufer mit Fahrer, Beine in Standstellung
+
+AT-TE
+  Einheiten-ID    unit.at-te
+  Grafik-ID       unit.at-te, Variante tactical
+  Dateiname       unit.at-te-tactical.png
+  Ziel            app/src/main/assets/art/units/at-te-tactical.webp
+  Vorlage         vorhandene Varianten im Projekt: hero, cutout
+  Motiv           ein Fahrzeug, alle Beine in Standstellung, Hauptgeschütz nach vorn
+
+B1-Kampfdroide
+  Einheiten-ID    unit.b1
+  Grafik-ID       unit.b1, Variante tactical
+  Dateiname       unit.b1-tactical.png
+  Ziel            app/src/main/assets/art/units/b1-tactical.webp
+  Vorlage         vorhandene Varianten im Projekt: hero, thumbnail
+  Motiv           eine Figur, stehend, Gewehr nach vorn
+
+B2-Superkampfdroide
+  Einheiten-ID    unit.b2
+  Grafik-ID       unit.b2, Variante tactical
+  Dateiname       unit.b2-tactical.png
+  Ziel            app/src/main/assets/art/units/b2-tactical.webp
+  Vorlage         vorhandene Varianten im Projekt: thumbnail
+  Motiv           eine Figur, stehend, Arme nach vorn
+
+Droideka
+  Einheiten-ID    unit.droideka
+  Grafik-ID       unit.droideka, Variante tactical
+  Dateiname       unit.droideka-tactical.png
+  Ziel            app/src/main/assets/art/units/droideka-tactical.webp
+  Vorlage         vorhandene Varianten im Projekt: thumbnail
+  Motiv           eine Maschine, aufgeklappt in Feuerstellung, ohne Schildblase
+
+AAT
+  Einheiten-ID    unit.aat
+  Grafik-ID       unit.aat, Variante tactical
+  Dateiname       unit.aat-tactical.png
+  Ziel            app/src/main/assets/art/units/aat-tactical.webp
+  Vorlage         vorhandene Varianten im Projekt: hero, cutout
+  Motiv           ein Fahrzeug, Hauptgeschütz nach vorn
+
+
+C. NEUN WELTEN
+--------------
+Format        PNG, 16:9, mindestens 1920 x 1080, ohne Alphakanal
+Bildaufbau    Welt aus dem Orbit, Rand der Kugel sichtbar, Motiv rechts, links ruhiger dunkler Raum
+              (die Oberfläche legt dort Text ab, das Raumgefecht zeigt davon die rechte Hälfte)
+Verboten      Text, Bedienelemente, Wasserzeichen, Schiffe im Vordergrund, Bauten aus späterer Zeit
+Hinweis       Bei wenig beschriebenen Welten ist das Bild eine eigene Deutung des Projekts
+Ausführliche Aufträge stehen in ASCENDANCY_9_Planeten_Bildprompts_Korrigiert.txt
+
+Sullust
+  Grafik-ID       system.sullust, Variante hero
+  Dateiname       system.sullust-hero.png
+  Ziel            app/src/main/assets/art/systems/sullust-hero.webp
+  Motiv           vulkanische Industriewelt, schwarzer Basalt, glühende Risse, Aschewolken
+
+Jakku
+  Grafik-ID       system.jakku, Variante hero
+  Dateiname       system.jakku-hero.png
+  Ziel            app/src/main/assets/art/systems/jakku-hero.webp
+  Motiv           trockene Wüstenwelt, ockerfarbene Dünen, einzelne Tafelberge, KEINE Wracks aus späterer Zeit
+
+Abregado-rae
+  Grafik-ID       system.abregado, Variante hero
+  Dateiname       system.abregado-hero.png
+  Ziel            app/src/main/assets/art/systems/abregado-hero.webp
+  Motiv           dicht besiedelte Welt, blaue Atmosphäre, Hafenlichter, Verkehr im Orbit
+
+Aargau
+  Grafik-ID       system.aargau, Variante hero
+  Dateiname       system.aargau-hero.png
+  Ziel            app/src/main/assets/art/systems/aargau-hero.webp
+  Motiv           helle, geordnete Stadtwelt, blauweißer Schimmer, wenige Orbitalanlagen
+
+Sarrish
+  Grafik-ID       system.sarrish, Variante hero
+  Dateiname       system.sarrish-hero.png
+  Ziel            app/src/main/assets/art/systems/sarrish-hero.webp
+  Motiv           raue, trockene Felswelt am Rand, kaum Besiedlung
+
+Nar Shaddaa
+  Grafik-ID       body.nar-shaddaa, Variante hero
+  Dateiname       body.nar-shaddaa-hero.png
+  Ziel            app/src/main/assets/art/systems/nar-shaddaa-hero.webp
+  Motiv           Mond, der ganz Stadt ist, Nachtseite mit Neonlicht
+
+Concordia
+  Grafik-ID       body.concordia, Variante hero
+  Dateiname       body.concordia-hero.png
+  Ziel            app/src/main/assets/art/systems/concordia-hero.webp
+  Motiv           Mond mit bewaldeten Bergen, graue Felsen, stillgelegte Minen
+
+Rori
+  Grafik-ID       body.rori, Variante hero
+  Dateiname       body.rori-hero.png
+  Ziel            app/src/main/assets/art/systems/rori-hero.webp
+  Motiv           Sumpf- und Waldmond, Nebel, gewundene Wasserläufe, deutlich anders als Naboo
+
+Waldmond von Endor
+  Grafik-ID       body.forest-moon, Variante hero
+  Dateiname       body.forest-moon-hero.png
+  Ziel            app/src/main/assets/art/systems/forest-moon-hero.webp
+  Motiv           dichter Waldmond, sattes Grün, Nebel, KEINE Anlagen aus späterer Zeit
+
+
+EINFÜGEN
+--------
+1. Alle gelieferten Dateien in einen leeren Ordner legen, zum Beispiel ./eingang
+2. Probelauf mit Übersichtsblatt, ändert nichts:
+     python3 scripts/import_art_pack.py --inbox ./eingang --dry-run --review
+3. Übernehmen (rechnet auf Laufzeitgröße, schreibt WebP, Manifest und Prüfsumme):
+     python3 scripts/import_art_pack.py --inbox ./eingang --review
+4. Prüfen:
+     python3 scripts/verify_assets.py
+5. Die gelieferte ID aus der Liste in app/src/test/kotlin/ascendancy/app/AssetAuditTest.kt streichen,
+   bei kleinen Maschinen auch aus TacticalSpriteTest. Mehr Code ist nicht nötig: Das Spiel benutzt eine
+   Draufsicht, sobald sie im Manifest steht, im Raum wie am Boden.
+
+
+PRÜFLISTE JE BILD
+-----------------
+[ ] Dateiname genau wie oben, eine Datei je Motiv
+[ ] Richtige Klasse, verglichen mit der Vorlage, keine Schwesterklasse
+[ ] A und B: senkrecht von oben, Front nach oben, vollständig, mittig
+[ ] A und B: Ecken durchsichtig, kein Schatten, kein Farbsaum auf hellem und dunklem Grund
+[ ] A und B: bei 48 Pixeln noch von den anderen Klassen zu unterscheiden
+[ ] A: linke und rechte Hälfte gleich, Mündungen und Triebwerke an der richtigen Stelle
+[ ] B: genau eine Figur oder ein Fahrzeug, gleiche Blickhöhe und gleiches Licht wie die anderen acht
+[ ] C: 16:9, rechts die Welt, links ruhig und dunkel, keine falsche Epoche, keine Schrift
+[ ] Herkunft und Nutzungsrecht notiert, nichts aus Filmen, Serien oder fremden Spielen
+[ ] Prüfskript und AssetAuditTest grün

@@ -25,7 +25,7 @@ private val Machine = Kit(Color(0xFF9C7F5C), Color(0xFFD9BE94), true)
 private val Steel = Kit(Color(0xFF59616C), Color(0xFF98A3B0), true)
 private val Iron = Color(0xFF20242B)
 
-internal fun DrawScope.troops(pose: GroundPose, at: Offset, heading: Float, aim: Float?, scale: Float, px: Float, mine: Boolean, chosen: Boolean, clock: Float, quality: BattleQuality) {
+internal fun DrawScope.troops(pose: GroundPose, at: Offset, heading: Float, aim: Float?, scale: Float, px: Float, mine: Boolean, chosen: Boolean, clock: Float, quality: BattleQuality, picture: TacticalSprite? = null) {
     val squad = pose.squad
     val profile = SquadCatalog.of(squad.type)
     val name = squad.type.value.substringAfter('.')
@@ -37,7 +37,8 @@ internal fun DrawScope.troops(pose: GroundPose, at: Offset, heading: Float, aim:
         val part = (clock * 0.05f + i * 0.25f) % 1f; val back = heading * 0.01745f
         drawCircle(Color(0xFF9A8F7C).copy(alpha = 0.20f * (1 - part)), unit * (0.12f + 0.2f * part), at - Offset(cos(back), sin(back)) * (unit * (0.5f + 0.6f * part)) + Offset(sin(clock + i * 2) * unit * 0.1f, cos(clock + i) * unit * 0.1f))
     }
-    if (profile.vehicle) vehicle(name == "aat", at, heading, aim ?: heading, unit, tint, px)
+    if (profile.vehicle && picture != null) sprite(picture, at, heading + 90f, unit * 1.5f)
+    else if (profile.vehicle) vehicle(name == "aat", at, heading, aim ?: heading, unit, tint, px)
     else {
         val kit = when (name) { "b1" -> Machine; "b2", "droideka" -> Steel; else -> Soldier }
         val (rows, files) = when { name == "at-rt" -> 1 to 2; profile.kind == SquadClass.RECON -> 1 to 3; profile.kind == SquadClass.SHIELDED -> 1 to 2; profile.kind == SquadClass.HEAVY -> 2 to 2; else -> 2 to 3 }
@@ -51,7 +52,7 @@ internal fun DrawScope.troops(pose: GroundPose, at: Offset, heading: Float, aim:
                 // A loose line, not a parade: every figure has its own small offset that never changes.
                 val loose = Offset(sin(i * 2.7f + squad.id.hashCode() % 7) * unit * 0.05f, cos(i * 3.9f) * unit * 0.03f)
                 val spot = at + Offset(((rows - 1) / 2f - row) * unit * 0.44f, (file - (files - 1) / 2f) * unit * (if (files == 2) 0.42f else 0.34f)) + loose
-                when { name == "at-rt" -> walker(spot, r, kit, tint, step, px); profile.kind == SquadClass.SHIELDED -> roller(spot, r, kit, tint, step, pose.walking, px); else -> figure(spot, r, kit, tint, step, profile.kind, px) }
+                when { picture != null -> sprite(picture, spot, 90f, r * 2.6f); name == "at-rt" -> walker(spot, r, kit, tint, step, px); profile.kind == SquadClass.SHIELDED -> roller(spot, r, kit, tint, step, pose.walking, px); else -> figure(spot, r, kit, tint, step, profile.kind, px) }
             }
         }
     }

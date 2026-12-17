@@ -24,10 +24,10 @@ import kotlinx.coroutines.withContext
 object SpriteCatalog {
     fun length(classId: EntityId) = UnitSize.of(classId)
 
-    fun asset(classId: EntityId): AssetId? = NavalCatalog.profiles[classId]?.hull?.artwork ?: SquadronCatalog.specs[classId]?.artwork
+    fun asset(classId: EntityId): AssetId? = NavalCatalog.profiles[classId]?.hull?.artwork ?: SquadronCatalog.specs[classId]?.artwork ?: GroundUnitCatalog.specs[classId]?.artwork
 
     /** Only a reviewed top view counts. A perspective picture must never stand in for it. */
-    fun path(catalog: ArtCatalog, classId: EntityId): String? = asset(classId)?.let { catalog.meta(it, "tactical") }?.takeIf { it.type == "ship" }?.path
+    fun path(catalog: ArtCatalog, classId: EntityId): String? = asset(classId)?.let { catalog.meta(it, "tactical") }?.takeIf { it.type == "ship" || it.type == "unit" }?.path
 }
 
 /** A top view cut to its visible pixels. [image] points up, the way all reviewed top views are drawn. */
