@@ -152,7 +152,7 @@ class JointOperationTest {
         val post = ok.responsibilities(ok.playerId).first { it.fleets.isNotEmpty() }.post.id
         val office = ok.appointmentsByPerson.getValue(ok.playerId).first { it.positionId == post }.id
         val out = GroundWorlds.apply(ok, SocietyOrder.EndAppointment(id(), ok.playerId, office))
-        val later = Simulation.advance(out, 240, false).world
+        val later = (1..10).fold(out) { x, _ -> Simulation.advance(x, 24, false).world }
         SaveCodec.validate(later)
         assertTrue(later.ships.any { it.fleetId == own(ok).fleets.single() } || later.battleReports.any { own(ok).fleets.single() in it.attackerFleetIds })
         own(later).takeIf { it.open }?.let { if (!later.canCommand(later.playerId, later.fleet(it.fleets.single()))) assertEquals(OrderResult.Refused(Rejection.AUTHORITY), Simulation.dispatch(later, OperationOrder.Proceed(id(), later.playerId, it.id))) }
