@@ -80,13 +80,15 @@ class CommandCenterTest {
     private fun start(path: String = "JEDI_GENERAL"): CampaignViewModel {
         compose.waitUntil(20_000) { compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         compose.waitUntil(15_000) { vm.art.count() >= 88 }
-        compose.onNodeWithTag("new_campaign").performScrollTo().performClick()
-        for (tag in listOf("templates", "v1.$path")) { wait(hasTestTag(tag)); compose.onNodeWithTag(tag).performScrollTo().performClick() }
-        wait(hasTestTag("origins_name_input"))
+        compose.onNodeWithTag("new_campaign").performScrollTo()
+        compose.onward("new_campaign", "templates")
+        compose.onNodeWithTag("templates").performScrollTo()
+        compose.onward("templates", "v1.$path")
+        compose.onNodeWithTag("v1.$path").performScrollTo()
+        compose.onward("v1.$path", "origins_name_input")
         compose.onNodeWithTag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")
-        compose.onNodeWithTag("origins_begin").performClick()
-        wait(hasTestTag("origins_launch_campaign"))
-        compose.onNodeWithTag("origins_launch_campaign").performClick()
+        compose.onward("origins_begin", "origins_launch_campaign")
+        compose.onward("origins_launch_campaign", "campaign_list")
         val model = vm
         settle(model) { model.world.value != null }
         return model

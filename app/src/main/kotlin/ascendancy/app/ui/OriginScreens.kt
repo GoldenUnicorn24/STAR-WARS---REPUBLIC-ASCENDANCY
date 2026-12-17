@@ -1,7 +1,6 @@
 package ascendancy.app.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -96,7 +95,6 @@ internal fun OriginsPrologueScreen(
             .fillMaxSize()
             .background(Republic.Oled)
             .safeDrawingPadding()
-            .then(with(androidx.compose.ui.Modifier) { androidx.compose.ui.Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) { for (pass in listOf(androidx.compose.ui.input.pointer.PointerEventPass.Initial, androidx.compose.ui.input.pointer.PointerEventPass.Final)) { val e = awaitPointerEvent(pass); ascendancy.designsystem.Trace.add("origins $pass ${e.type} ${e.changes.map { c -> "${c.position} p=${c.pressed} used=${c.isConsumed}" }}") } } } } })
             .testTag("origins_screen"),
     ) {
         // Compact Top Navigation Bar
@@ -232,7 +230,6 @@ internal fun OriginsPrologueScreen(
                     val last = page == draft.pages.last()
                     // The dossier is one touch away from every page. Nobody has to walk through all of them.
                     val begin = {
-                        ascendancy.designsystem.Trace.add("begin blocked=$blocked step=${model.originDraft?.stepIndex}")
                         if (blocked == null) updateDraft { it.copy(homeworldId = OriginsEngine.effectiveHomeworld(it).value, stepIndex = 1) }
                     }
                     val label = if (preset) "Zur Startakte" else "Zum Prolog"
