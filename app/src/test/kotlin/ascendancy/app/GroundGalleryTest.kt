@@ -34,7 +34,7 @@ class GroundGalleryTest {
 
     private fun show(session: GroundSession, line: GroundTimeline, view: GroundView, quality: BattleQuality, selected: Set<String> = emptySet(), layers: GroundLayers = GroundLayers()) {
         compose.runOnUiThread { compose.activity.setContent { RepublicTheme {
-            GroundField(session, line, view, selected, 0, quality, 0f, 0f, Modifier.fillMaxSize(), true, {}, layers, {}, { _, _, _ -> }, { _, _, _ -> })
+            GroundField(session, line, view, selected, 0, quality, 0f, 0f, Modifier.fillMaxSize(), true, {}, layers, {}, { _, _, _ -> }, null, { _, _, _ -> })
         } } }
         repeat(10) { Thread.sleep(60); compose.waitForIdle() }
     }

@@ -98,8 +98,9 @@ def parse_filename(path: Path) -> Tuple[str, str, str]:
     stem = path.stem.lower().replace("_", "-")
     variant: Optional[str] = None
     for candidate in KNOWN_VARIANTS:
-        suffix = f"-{candidate}"
-        if stem.endswith(suffix):
+        # 'system.sullust-hero.png' and 'system.sullust.hero.png' mean the same picture.
+        suffix = next((s + candidate for s in "-." if stem.endswith(s + candidate)), None)
+        if suffix:
             variant = candidate
             stem = stem[: -len(suffix)]
             break
