@@ -1,7 +1,7 @@
 name: Write saves with older versions
 on:
   push:
-    branches: ["claude/v0.3.6-living-galaxy-combat-overhaul"]
+    branches: ["claude/v0.4.0-premium-galaxy"]
     paths: ["tools/legacy/**"]
 permissions:
   contents: write
@@ -36,6 +36,7 @@ jobs:
           set -e
           write 49176e4d4955e08503cfc248f82934e36bb6b5e1 WriteLegacySaves v0351
           write 8945eb09545440ad71a6a781bbb7ec0d9befffd1 WriteV036Saves v036
+          write a339b83fc989856d5e24baa3092d3cc6161489ba WriteV0361Saves v0361
           ls -l "$LEGACY_OUT"
       - run: |
           git config user.name "github-actions[bot]"
