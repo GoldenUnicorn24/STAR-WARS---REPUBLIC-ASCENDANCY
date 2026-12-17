@@ -18,6 +18,10 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import ascendancy.app.art.Artwork
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
@@ -723,13 +727,14 @@ internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrig
         ConfirmReset({ pending = null }) { leaving = true; model.replaceOriginDraft(next); pending = null; onStartOrigins() }
     }
     BackHandler(templates) { templates = false }
-    Column(Modifier.fillMaxSize().background(Republic.Oled).safeDrawingPadding()
-        .verticalScroll(rememberScrollState()).padding(Republic.Inset), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        TextButton({ if (templates) templates = false else back() }) { Text("Zurück") }
-        HeroArtworkBanner(assetId = ArtCatalog.Opening, eyebrow = "22 VSY · NEUES SPIEL",
-            title = if (templates) "Dienstakten" else "Dein Weg",
-            subtitle = if (templates) "Eigene Figuren mit festem Werdegang" else "Entscheide selbst oder übernimm einen Posten.",
-            eyebrowColor = Republic.Blue)
+    Column(Modifier.fillMaxSize().deck().safeDrawingPadding()
+        .verticalScroll(rememberScrollState()).padding(horizontal = Republic.Inset, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box {
+            Stage("22 VSY · Neues Spiel", if (templates) "Dienstakten" else "Dein Weg", Modifier.bleed(top = 16.dp),
+                if (templates) "Eigene Figuren mit festem Werdegang" else "Entscheide selbst oder übernimm einen Posten.", height = 280.dp,
+                media = { Artwork(ArtCatalog.Opening, Modifier.matchParentSize()) })
+            PremiumTertiaryButton("Zurück", { if (templates) templates = false else back() }, Modifier.offset(x = (-12).dp, y = (-10).dp), color = Republic.Paper)
+        }
         if (!templates) {
             if (previous != null) {
                 Caption(previous.name.ifBlank { "Unbenannt" } + " · " + previous.track.label)
@@ -744,32 +749,43 @@ internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrig
             }
             OsSection("Empfohlen für den Einstieg")
             Caption("Sofort mit Verband, Werft und Aufbau-Regeln. Name, Alter, Bild und Umfeld legst du selbst fest, einen langen Prolog gibt es nicht.")
-            Column {
-                for ((path, art, text) in listOf(
-                    Triple(LifePath.JEDI_GENERAL, "ship.venator", "Flotte, Landungsregiment, Werft und Ausbildung"),
-                    Triple(LifePath.COMMANDER, "ship.arquitens", "Einsatzverband, Landungsregiment und Werft"))) {
-                    OsRow(path.title, text, Modifier.testTag("recommended_${path.name}"), state = "Wählen", tint = Os.action, lead = { ClassThumb(AssetId(art)) }) { choose(path.draft().recommended()) }
-                    RepublicHairline()
-                }
-            }
+            for ((path, art, text) in listOf(
+                Triple(LifePath.JEDI_GENERAL, "ship.venator", "Flotte, Landungsregiment, Werft und Ausbildung"),
+                Triple(LifePath.COMMANDER, "ship.arquitens", "Einsatzverband, Landungsregiment und Werft")))
+                PathCard(path, path.title, text, AssetId(art), Modifier.testTag("recommended_${path.name}")) { choose(path.draft().recommended()) }
             OsSection("Alle Wege")
             PrimaryAction("Eigene Geschichte", { choose(OriginDraft(catalog = 2).recommended()) }, Modifier.fillMaxWidth().testTag("own_story"))
             SecondaryAction("Vordefinierte Geschichte", { templates = true }, Modifier.fillMaxWidth().testTag("templates"))
         } else LifePath.entries.forEach { path ->
             val file = remember(path) { path.draft().startFile() }
-            SecondaryAction(path.title, { choose(path.draft().recommended()) }, Modifier.fillMaxWidth().testTag(path.key))
             val (side, label) = when (file.factionId.value) {
                 "faction.cis" -> Allegiance.SEPARATIST to "KUS"
                 "faction.neutral" -> Allegiance.NEUTRAL to "Neutral"
                 else -> Allegiance.REPUBLIC to "Republik"
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FactionEmblem(side)
-                Column {
-                    Caption("$label · " + OpeningScenario.systems.first { it.id == file.startSystemId }.name)
-                    Caption(if (path.track == OriginTrack.NAVY) path.role.description else file.dutyLabel)
-                }
+            PathCard(path, path.title, if (path.track == OriginTrack.NAVY) path.role.description else file.dutyLabel, null, Modifier.testTag(path.key),
+                "$label · " + OpeningScenario.systems.first { it.id == file.startSystemId }.name, allegianceColor(side)) { choose(path.draft().recommended()) }
+        }
+    }
+}
+
+/** One way into the game: the world where it begins, and for a command also the ship. */
+@Composable
+private fun PathCard(path: LifePath, title: String, text: String, ship: AssetId?, modifier: Modifier = Modifier, note: String? = null, tint: Color = Republic.Metal, choose: () -> Unit) {
+    val start = remember(path) { path.draft().startFile().startSystemId }
+    val place = remember(start) { OpeningScenario.systems.first { it.id == start } }
+    Box(modifier.fillMaxWidth().plate(Republic.Base).clickable(role = Role.Button, onClickLabel = "Wählen", onClick = choose)) {
+        Box(Modifier.matchParentSize()) {
+            PlaceBackdrop(place.artwork ?: AssetId(place.id.value), tint)
+            Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Republic.Base.copy(alpha = 0.96f), Republic.Base.copy(alpha = 0.72f), Republic.Base.copy(alpha = 0.2f)))))
+        }
+        Row(Modifier.fillMaxWidth().heightIn(min = if (ship != null) 132.dp else 104.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Overline(note ?: "Beginn auf ${place.name}", tint)
+                Text(title, style = MaterialTheme.typography.titleLarge, color = Os.text)
+                Text(text, style = Os.body, color = Os.quiet)
             }
+            if (ship != null && hasArtwork(ship, variant = "cutout") && !largeType()) Artwork(ship, Modifier.size(132.dp, 92.dp), variant = "cutout", contentScale = androidx.compose.ui.layout.ContentScale.Fit)
         }
     }
 }

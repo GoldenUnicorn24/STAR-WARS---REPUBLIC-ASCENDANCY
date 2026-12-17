@@ -12,6 +12,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -250,27 +252,32 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
         if (model.slots.isEmpty()) {
             EmptyStatePanel(Glyphs.Folder, "Keine Speicherstände", "Hier erscheinen automatische und manuelle Spielstände.")
         } else {
+            // One save after the other is read in the background. Only the short line of each is kept.
+            val lines = remember { mutableStateMapOf<Long, SaveLine>() }
+            LaunchedEffect(model.slots) { for (slot in model.slots) if (!slot.damaged && slot.id !in lines) model.preview(slot.id)?.let { lines[slot.id] = SaveLine.of(it) } }
             model.slots.forEach { slot ->
                 val kind = when (slot.kind) {
                     SaveKind.AUTO -> "Automatisch"
                     SaveKind.MANUAL -> "Manuell"
                     SaveKind.RECOVERY -> "Sicherung"
                 }
-                val tint = when {
-                    slot.damaged -> Republic.Amber
-                    slot.kind == SaveKind.MANUAL -> Republic.Blue
-                    slot.kind == SaveKind.AUTO -> Republic.Mint
-                    else -> Republic.Neutral
+                val line = lines[slot.id]
+                Row(Modifier.fillMaxWidth().plate(if (selected == slot.id) Republic.Raised else Republic.Base, edge = if (selected == slot.id) Republic.Blue else Republic.Edge)
+                    .clickable(role = Role.Button) { selected = if (selected == slot.id) null else slot.id }.padding(12.dp).testTag("slot_${slot.id}"),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(72.dp, 64.dp).clip(Republic.SmallCorner).background(Republic.Oled), Alignment.Center) {
+                        if (line != null) PlaceBackdrop(line.art, Republic.Metal)
+                        else Icon(if (slot.damaged) Glyphs.WarningAmber else Glyphs.Folder, null, Modifier.size(20.dp), tint = if (slot.damaged) Republic.Amber else Republic.Subtle)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(slot.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+                        Text("$kind · ${timestamp(slot.hour)}" + if (slot.damaged) " · Nicht lesbar" else "", style = Os.note, color = if (slot.damaged) Republic.Amber else Republic.Metal)
+                        if (line != null) {
+                            Text("${line.name} · ${line.rank}", style = Os.note, color = Os.text)
+                            Text(listOfNotNull(line.place, line.mission).joinToString(" · "), style = Os.note, color = Os.quiet)
+                        }
+                    }
                 }
-                RepublicHairline()
-                RepublicRow(
-                    title = slot.name,
-                    subtitle = "$kind · ${timestamp(slot.hour)}" + if (slot.damaged) " · Nicht lesbar" else "",
-                    icon = if (slot.damaged) Glyphs.WarningAmber else Glyphs.Folder,
-                    tint = tint,
-                    onClick = { selected = if (selected == slot.id) null else slot.id },
-                    trailing = { RowArrow() },
-                )
                 if (selected == slot.id) {
                     if (!slot.damaged) key(slot.id) {
                         var preview by remember { mutableStateOf<WorldState?>(null) }

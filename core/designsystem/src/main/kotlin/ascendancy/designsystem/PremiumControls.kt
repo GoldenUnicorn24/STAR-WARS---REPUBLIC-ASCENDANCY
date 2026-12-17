@@ -20,6 +20,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
@@ -138,7 +143,7 @@ fun PremiumPrimaryButton(
                 .heightIn(min = 48.dp)
                 .scale(scale)
                 .clip(Republic.SmallCorner)
-                .background(fill)
+                .background(if (enabled) Brush.verticalGradient(listOf(lerp(fill, Color.White, 0.18f), fill, lerp(fill, Color.Black, 0.1f))) else SolidColor(fill))
                 .clickable(
                     enabled = active,
                     role = Role.Button,
@@ -233,8 +238,7 @@ fun PremiumSecondaryButton(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .scale(scale)
-                .clip(Republic.SmallCorner)
-                .background(if (enabled) Republic.Raised.copy(alpha = 0.84f) else Republic.Base.copy(alpha = 0.5f))
+                .plate(if (enabled) Republic.Raised else Republic.Base, Republic.SmallCorner, if (enabled) Republic.Line else Republic.Hairline)
                 .clickable(
                     enabled = active,
                     role = Role.Button,
@@ -684,7 +688,6 @@ fun PremiumNavigationItem(
     Column(
         modifier = modifier
             .heightIn(min = 48.dp)
-            .clip(Republic.SmallCorner)
             .semantics { this.selected = selected }
             .clickable(role = Role.Tab) {
                 if (!selected && hapticsEnabled) {
@@ -698,8 +701,12 @@ fun PremiumNavigationItem(
     ) {
         Box(
             modifier = Modifier
-                .width(if (compact) 44.dp else 52.dp)
-                .height(if (compact) 28.dp else 30.dp)
+                .width(if (compact) 44.dp else 54.dp)
+                .height(if (compact) 28.dp else 31.dp)
+                .drawBehind { if (selected) {
+                    drawRect(Brush.radialGradient(listOf(Republic.Blue.copy(alpha = 0.26f), Color.Transparent), Offset(size.width / 2, size.height / 2), size.width * 0.62f))
+                    drawRoundRect(Republic.Blue, Offset(size.width * 0.3f, -6.dp.toPx()), Size(size.width * 0.4f, 2.5.dp.toPx()), CornerRadius(1.5.dp.toPx()))
+                } }
                 .padding(bottom = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -780,7 +787,7 @@ fun PremiumTextField(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(Republic.SmallCorner)
-            .background(Republic.Oled.copy(alpha = 0.84f))
+            .background(Color(0xFF0A111C))
             .border(0.85.dp, Republic.Line, Republic.SmallCorner)
             .padding(horizontal = 13.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -60,7 +60,7 @@ internal fun Manage(world: WorldState, model: CampaignViewModel, open: (Detail) 
     var office by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().background(Republic.Oled).padding(horizontal = Republic.Inset, vertical = 2.dp)) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = Republic.Inset)) {
             SubNavigation(commandTabs, manageTab, { manageTab = it })
         }
         RepublicHairline()
@@ -84,7 +84,10 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
     val ships = fleets.filter { world.attended(it) }.ifEmpty { fleets }.flatMap { world.shipsByFleet[it.id].orEmpty() }
     item(key = "head") {
         Column(verticalArrangement = Arrangement.spacedBy(Os.m)) {
-            Text(if (military) "Kommando" else "Dienst", style = MaterialTheme.typography.displayMedium, color = Os.text)
+            val seat = posts.firstOrNull()?.post
+            Stage(seat?.let { world.organizationsById[it.organizationId]?.name }, if (military) "Kommando" else "Dienst", Modifier.bleed(top = 16.dp),
+                seat?.name ?: world.player.duty, height = 168.dp, lead = seat?.let { world.organizationsById[it.organizationId] }?.let { org -> { OrganizationEmblem(org, world, size = 52) } },
+                media = { PlaceBackdrop(world.placeArt(fleets.firstOrNull { world.attended(it) }?.systemId ?: world.player.locationId), allegianceColor(world.allegianceOf(world.player))) })
             if (!military) Caption("Du hast keine Befehlsgewalt. Flotten, Truppen und Werften kannst du in den Registern einsehen.")
             if (posts.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PremiumFilterChip("Alle Ämter", office == null, { choose(null) }, Modifier.testTag("office_all"))
@@ -104,7 +107,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
     if (fleets.isNotEmpty()) {
         item(key = "fleets") { OsSection("Deine Verbände", action = "Alle Flotten") { show("Flotten", "Verbände") } }
         val own = fleets.filter { world.attended(it) }.ifEmpty { fleets }
-        items(own, key = { it.id.value }) { fleet -> FleetRow(world, fleet, open) }
+        items(own, key = { it.id.value }) { fleet -> if (fleet.id == own.first().id) FleetBanner(world, fleet) { open(it) } else FleetRow(world, fleet, open) }
         if (own.size < fleets.size) item(key = "fleets_more") { Caption("${fleets.size - own.size} weitere Verbände führen unterstellte Kommandos selbst.") }
     }
     if (military || world.standingOrders.any { it.grantorId == world.playerId }) item(key = "mandates") {

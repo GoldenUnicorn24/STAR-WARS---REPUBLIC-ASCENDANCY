@@ -71,7 +71,7 @@ internal fun Contacts(world: WorldState, model: CampaignViewModel, open: (Detail
     val state = holoState(world)
     val fresh = mapOf("Chats" to state.chats, "Meldungen" to state.reports, "Nachrichten" to state.headlines)
     Column(Modifier.fillMaxSize()) {
-        BarType { Row(Modifier.fillMaxWidth().background(Republic.Oled).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        BarType { Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             contactPages.forEach { name ->
                 val active = page == name
                 val count = fresh[name] ?: 0
@@ -387,10 +387,10 @@ internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel) {
             if (messages.isEmpty()) item(key = "empty") { Caption("Noch keine Nachrichten. ${if (chat.kind == ChatKind.STAFF) "Hier sprichst du mit deinen Offizieren. Befehle bereiten sie vor, du bestätigst." else "Frag nach dem Befinden, der Lage oder verabrede dich."}") }
         }
         RepublicHairline()
-        Row(Modifier.fillMaxWidth().background(Republic.Oled).horizontalScroll(rememberScrollState()).padding(horizontal = Republic.Inset, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Republic.Inset, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             hints(world, chat).forEachIndexed { i, hint -> PremiumFilterChip(hint, false, { send(hint) }, Modifier.testTag("chat_hint_$i")) }
         }
-        Row(Modifier.fillMaxWidth().background(Republic.Oled).padding(start = Republic.Inset, end = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = Republic.Inset, end = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(Republic.Base).border(0.85.dp, Republic.Line, RoundedCornerShape(24.dp)).padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
                 if (draft.isEmpty()) Text("Nachricht", style = MaterialTheme.typography.bodyLarge, color = Republic.Subtle)
                 BasicTextField(draft, { draft = it.take(Chats.TEXT).replace('\n', ' ') }, Modifier.fillMaxWidth().testTag("chat_input").semantics { contentDescription = "Nachricht schreiben" }, textStyle = MaterialTheme.typography.bodyLarge.copy(color = Republic.Paper),

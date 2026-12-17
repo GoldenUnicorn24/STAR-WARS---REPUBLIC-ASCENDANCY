@@ -23,7 +23,7 @@ import ascendancy.simulation.*
 @Composable
 internal fun ClassThumb(art: AssetId?, craft: Boolean = false) {
     val craftArt = if (craft && art != null) currentArtCatalog().resolveCraft(art, variant = "cutout") else null
-    Box(Modifier.size(64.dp, 42.dp).clip(Republic.SmallCorner).background(Os.ground), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(72.dp, 48.dp).plate(Republic.Raised, Republic.SmallCorner), contentAlignment = Alignment.Center) {
         when {
             craftArt != null -> Artwork(craftArt.id, Modifier.fillMaxSize().padding(3.dp), variant = craftArt.variant, contentScale = ContentScale.Fit)
             !craft && art != null && hasArtwork(art, variant = "thumbnail") -> Artwork(art, Modifier.fillMaxSize(), variant = "thumbnail")
@@ -47,10 +47,10 @@ internal fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignView
     var sort by rememberSaveable(yard.id.value) { mutableStateOf("Preis") }
     val free = (yard.slots - active.size).coerceAtLeast(0)
 
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Eyebrow("ORBITALWERFT · ${world.system(yard.systemId).name.uppercase()}")
-        Text(yard.name, style = MaterialTheme.typography.headlineLarge, color = Os.text)
-    }
+    val showpiece = active.firstOrNull { it.squadronClassId == null }?.let { shipyardOrderDisplay(world, it).artwork }
+    Stage("Orbitalwerft · ${world.system(yard.systemId).name}", yard.name, Modifier.bleed(top = 16.dp), "Leitung ${supervisor.name}", height = 232.dp,
+        marks = world.factions.firstOrNull { it.id == yard.factionId }?.let { side -> { FactionBadge(side.allegiance) } },
+        media = { if (showpiece != null) ShipBackdrop(world, yard.systemId, showpiece) else PlaceBackdrop(world.placeArt(yard.systemId), Republic.Metal) })
     when {
         active.isEmpty() && queued.isEmpty() -> StateMark("Werftplatz frei", Os.good, Glyphs.Check)
         active.any { it.repairOf != null } -> StateMark("Reparatur läuft", Os.action, Glyphs.Construction)

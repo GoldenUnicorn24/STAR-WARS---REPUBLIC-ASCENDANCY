@@ -193,12 +193,12 @@ internal fun FactionBadge(
 }
 
 internal fun trackAccent(track: ServiceTrack?): Color = when (track) {
-    ServiceTrack.NAVY -> Republic.Blue
+    ServiceTrack.NAVY -> Republic.Navy
     ServiceTrack.ARMY -> Republic.Crimson
     ServiceTrack.CIVIL -> Republic.Mint
     ServiceTrack.CORPORATE -> Republic.Amber
     ServiceTrack.JEDI -> Color(0xFF7AD7C6)
-    ServiceTrack.COMMAND -> Republic.Amber
+    ServiceTrack.COMMAND -> Republic.Metal
     ServiceTrack.ENLISTED -> Republic.Crimson
     ServiceTrack.WORK -> Republic.Mint
     null -> Republic.Muted

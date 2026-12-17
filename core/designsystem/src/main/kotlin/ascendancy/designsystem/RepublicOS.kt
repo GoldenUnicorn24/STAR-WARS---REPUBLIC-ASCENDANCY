@@ -23,6 +23,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,22 +43,30 @@ import androidx.compose.ui.unit.sp
 /** RepublicOS 2.0 central design tokens — OLED obsidian depth, refined titanium typography, controlled contrast. */
 object Republic {
     // Surfaces & Depth
-    val Oled = Color(0xFF080B11)
-    val Base = Color(0xFF101620)
-    val Raised = Color(0xFF182231)
-    val Elevated = Color(0xFF1F2D41)
-    val Glass = Color(0xD90E141E)
-    val Hairline = Color(0xFF202C3D)
-    val Line = Color(0xFF2C394C)
+    val Oled = Color(0xFF070B12)
+    val Base = Color(0xFF0F1723)
+    val Raised = Color(0xFF182333)
+    val Elevated = Color(0xFF233247)
+    val Glass = Color(0xD90C131E)
+    val Hairline = Color(0xFF202D3F)
+    val Line = Color(0xFF33445C)
+    /** Upper edge of a raised surface, where the light falls. */
+    val Edge = Color(0xFF3A4D68)
 
     // Ink & Contrast
-    val Paper = Color(0xFFF2F5FA)
-    val Muted = Color(0xFFAAB7CA)
-    val Subtle = Color(0xFF7B8BA3)
+    val Paper = Color(0xFFF3F6FA)
+    val Muted = Color(0xFFAEBACB)
+    val Subtle = Color(0xFF8493AA)
 
     // Accents & Status (WCAG-AA verified on OLED & Base)
-    val Blue = Color(0xFF79A9E9)
-    val BlueDim = Color(0xFF1A2D46)
+    /** Everything that can be touched or is selected. Follows [Accent], blue for the Republic. */
+    val Blue: Color get() = accentState.value.color
+    val BlueDim: Color get() = accentState.value.dim
+    /** The Republic itself and the own units in a battle. Never changes with the player's side. */
+    val Navy = Accent.REPUBLIC.color
+    /** Brass. Rank, office, section marks. Never a state and never the only sign of anything. */
+    val Metal = Color(0xFFCBAA78)
+    val MetalDim = Color(0xFF2A2318)
     val Crimson = Color(0xFFD97078)
     val Mint = Color(0xFF8FD2B1)
     val MintDim = Color(0xFF18312B)
@@ -71,17 +80,19 @@ object Republic {
     val Inset = 18.dp
     val Gap = 16.dp
     val SmallGap = 8.dp
-    val Corner = RoundedCornerShape(12.dp)
-    val LargeCorner = RoundedCornerShape(20.dp)
-    val SmallCorner = RoundedCornerShape(8.dp)
+    val Corner: Shape = Plate(14.dp, 6.dp)
+    val LargeCorner = RoundedCornerShape(16.dp)
+    val SmallCorner: Shape = Plate(9.dp, 4.dp)
+    /** For surfaces without a direction, such as sheets and menus. */
+    val SoftCorner = RoundedCornerShape(8.dp)
     val Pill = RoundedCornerShape(50)
 
-    val TimeStyle = TextStyle(fontFamily = FontFamily.SansSerif, fontFeatureSettings = "tnum")
+    val TimeStyle = TextStyle(fontFamily = RepublicFont, fontFeatureSettings = "tnum")
 }
 
 private fun type(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, tracking: Double = 0.0) =
     TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = RepublicFont,
         fontSize = size.sp,
         lineHeight = line.sp,
         fontWeight = weight,
@@ -92,10 +103,10 @@ private fun type(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, t
 private val republicType = Typography(
     displayLarge = type(46, 48, FontWeight.Light, -1.4),
     displayMedium = type(32, 37, FontWeight.SemiBold, -0.7),
-    headlineLarge = type(26, 31, FontWeight.SemiBold, -0.4),
-    headlineMedium = type(22, 27, FontWeight.SemiBold, -0.25),
-    headlineSmall = type(19, 24, FontWeight.SemiBold, -0.15),
-    titleLarge = type(19, 24, FontWeight.Medium),
+    headlineLarge = type(28, 33, FontWeight.SemiBold, -0.3),
+    headlineMedium = type(23, 28, FontWeight.SemiBold, -0.2),
+    headlineSmall = type(20, 25, FontWeight.SemiBold, -0.1),
+    titleLarge = type(19, 24, FontWeight.SemiBold),
     titleMedium = type(16, 22, FontWeight.SemiBold),
     titleSmall = type(14, 19, FontWeight.SemiBold),
     bodyLarge = type(16, 24),
@@ -106,10 +117,10 @@ private val republicType = Typography(
     labelSmall = type(11, 15, FontWeight.SemiBold, 0.9),
 )
 
-private val republicColors = darkColorScheme(
+private fun republicColors() = darkColorScheme(
     primary = Republic.Blue,
     onPrimary = Republic.Oled,
-    primaryContainer = Color(0xFF1D3350),
+    primaryContainer = Republic.BlueDim,
     onPrimaryContainer = Republic.Paper,
     secondary = Republic.Mint,
     onSecondary = Republic.Oled,
@@ -134,11 +145,11 @@ private val republicColors = darkColorScheme(
 @Composable
 fun RepublicTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = republicColors,
+        colorScheme = remember(accentState.value) { republicColors() },
         typography = republicType,
         shapes = Shapes(
-            small = Republic.SmallCorner,
-            medium = Republic.Corner,
+            small = Republic.SoftCorner,
+            medium = Republic.SoftCorner,
             large = Republic.LargeCorner,
             extraLarge = RoundedCornerShape(24.dp),
         ),
@@ -149,12 +160,7 @@ fun RepublicTheme(content: @Composable () -> Unit) {
 
 @Composable
 fun Eyebrow(text: String, color: Color = Republic.Blue, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        modifier = modifier,
-        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.75.sp),
-        color = color,
-    )
+    Overline(text, color, modifier)
 }
 
 @Composable
@@ -242,7 +248,7 @@ fun RepublicSectionHeader(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (eyebrow != null) Eyebrow(eyebrow, Republic.Muted)
-            SectionTitle(title)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { SectionMark(); SectionTitle(title) }
         }
         trailing?.invoke()
     }
@@ -368,14 +374,9 @@ fun RepublicPanel(
     padding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = shape,
-        color = color,
-        border = if (border) BorderStroke(0.75.dp, Republic.Hairline) else null,
-    ) {
+    CompositionLocalProvider(LocalContentColor provides Republic.Paper) {
         Column(
-            modifier = Modifier.padding(padding),
+            modifier = modifier.plate(color, shape, if (border) Republic.Line else Republic.Edge).padding(padding),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             content = content,
         )
@@ -423,9 +424,9 @@ fun RepublicRow(
         } else if (icon != null) {
             Box(
                 Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(tint.copy(alpha = 0.12f)),
+                    .size(40.dp)
+                    .clip(Republic.SmallCorner)
+                    .background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.2f), tint.copy(alpha = 0.07f)))),
                 Alignment.Center,
             ) {
                 Icon(icon, null, Modifier.size(19.dp), tint)
@@ -497,8 +498,10 @@ fun ScrollableTabs(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .drawBehind {
-                        if (active) drawRect(Republic.Blue, topLeft = Offset(0f, size.height - 2.dp.toPx()),
-                            size = Size(size.width, 2.dp.toPx()))
+                        if (active) {
+                            drawRect(Brush.verticalGradient(listOf(Color.Transparent, Republic.Blue.copy(alpha = 0.13f))))
+                            drawRect(Republic.Blue, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx()))
+                        }
                     }
                     .selectable(selected = active, role = Role.Tab) { onSelect(option) }
                     .padding(horizontal = 8.dp, vertical = 8.dp),

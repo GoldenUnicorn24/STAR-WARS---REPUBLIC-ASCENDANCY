@@ -269,7 +269,7 @@ internal fun Battlefield(
             if (layers.targets) session.units.filter { it.active && !it.docked && it.id !in selected && it.target != null }.forEach { unit ->
                 val from = places[unit.id] ?: return@forEach
                 val to = places[unit.target] ?: return@forEach
-                drawLine((if (unit.attacker == session.playerAttacks) Republic.Blue else Republic.Red).copy(alpha = 0.22f), place(from.x, from.y), place(to.x, to.y), 0.75f * px)
+                drawLine((if (unit.attacker == session.playerAttacks) Republic.Navy else Republic.Red).copy(alpha = 0.22f), place(from.x, from.y), place(to.x, to.y), 0.75f * px)
             }
             session.units.filter { it.destroyed && !it.squadron }.forEach { unit ->
                 val pose = places[unit.id]?.takeIf { it.unit.destroyed } ?: return@forEach
@@ -285,7 +285,7 @@ internal fun Battlefield(
                 val at = place(pose.x, pose.y)
                 val turn = camera.rotation(pose.headingX, pose.headingY)
                 val foe = unit.attacker != session.playerAttacks
-                val tint = if (foe) Republic.Red else if (unit.commanded) Republic.Blue else Republic.Mint
+                val tint = if (foe) Republic.Red else if (unit.commanded) Republic.Navy else Republic.Mint
                 val picture = sprites[unit.classId]
                 val loading = unit.classId in sprites && picture == null
                 // Outside the picture nothing needs to be drawn. The rules do not care.
@@ -342,7 +342,7 @@ internal fun Battlefield(
                     val bar = maxOf(length * 0.8f, 30 * px)
                     val low = at.y + length * 0.62f + 5 * px
                     if (unit.id in selected || unit.shieldPct < 100 || unit.hullPct < 100) {
-                        meter(Offset(at.x - bar / 2, low), bar, unit.shieldPct, Republic.Blue, px)
+                        meter(Offset(at.x - bar / 2, low), bar, unit.shieldPct, Republic.Navy, px)
                         meter(Offset(at.x - bar / 2, low + 4 * px), bar, unit.hullPct, conditionColor(unit.hullPct), px)
                     }
                     side(Offset(at.x - bar / 2 - 6 * px, low + 3.5f * px), foe, tint, px)
@@ -513,7 +513,7 @@ private fun DrawScope.side(at: Offset, foe: Boolean, tint: Color, px: Float) {
 private fun DrawScope.reach(unit: TacticalUnit, at: Offset, turn: Float, scale: Float, px: Float) {
     val profile = WeaponCatalog.of(unit.classId)
     if (unit.weapons.isEmpty()) {
-        drawCircle(Republic.Blue.copy(alpha = 0.2f), unit.range * scale, at, style = Stroke(px))
+        drawCircle(Republic.Navy.copy(alpha = 0.2f), unit.range * scale, at, style = Stroke(px))
         return
     }
     val outIds = unit.weapons.filter { it.out }.map { it.id }.toSet()
@@ -564,7 +564,7 @@ internal fun MiniMap(session: TacticalSession, timeline: BattleTimeline, view: B
         for (unit in timeline.shown.units) if (unit.active && !unit.docked) {
             val at = Offset(map.screenX(unit.x.toFloat(), unit.y.toFloat()), map.screenY(unit.x.toFloat(), unit.y.toFloat()))
             val foe = unit.attacker != session.playerAttacks
-            if (unit.squadron) drawCircle((if (foe) Republic.Red else Republic.Blue).copy(alpha = 0.6f), 1.dp.toPx(), at) else side(at, foe, if (foe) Republic.Red else Republic.Blue, 1.dp.toPx())
+            if (unit.squadron) drawCircle((if (foe) Republic.Red else Republic.Navy).copy(alpha = 0.6f), 1.dp.toPx(), at) else side(at, foe, if (foe) Republic.Red else Republic.Navy, 1.dp.toPx())
         }
         val camera = view.current(session, top, bottom)
         val (ax, ay) = camera.world(0f, top)

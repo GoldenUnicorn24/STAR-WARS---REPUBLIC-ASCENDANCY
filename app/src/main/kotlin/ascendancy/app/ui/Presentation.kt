@@ -72,7 +72,7 @@ internal fun rejectionText(reason: Rejection): String = when (reason) {
 }
 
 internal fun allegianceColor(value: Allegiance): Color = when (value) {
-    Allegiance.REPUBLIC -> Republic.Blue
+    Allegiance.REPUBLIC -> Republic.Navy
     Allegiance.SEPARATIST -> Republic.Red
     Allegiance.NEUTRAL -> Republic.Neutral
 }

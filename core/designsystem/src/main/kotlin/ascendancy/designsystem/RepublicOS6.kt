@@ -17,6 +17,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -51,7 +53,8 @@ object Os {
     val faint = Republic.Subtle
 
     // Meaning
-    val action = Republic.Blue
+    val action: Color get() = Republic.Blue
+    val metal = Republic.Metal
     val good = Republic.Mint
     val warning = Republic.Amber
     val danger = Republic.Red
@@ -105,27 +108,17 @@ fun largeType() = LocalDensity.current.fontScale > 1.45f
 /** Heading of a section, with at most one action on the right. */
 @Composable
 fun OsSection(title: String, modifier: Modifier = Modifier, note: String? = null, action: String? = null, onAction: () -> Unit = {}) = Row(
-    modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.s),
+    modifier.fillMaxWidth().padding(top = Os.xs).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.s),
 ) {
+    SectionMark()
     Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = Os.text)
     if (note != null) Text(note, style = Os.note, color = Os.quiet)
     if (action != null) TextButton(onAction, Modifier.heightIn(min = Os.touch)) { Text(action) }
 }
 
-/** Three or four figures without boxes around them. With large type they stand below each other instead of being cut. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Three or four figures without boxes around them. */
 @Composable
-fun KeyFigures(figures: List<Triple<String, String, Color>>, modifier: Modifier = Modifier) {
-    val columns = if (largeType()) 2 else figures.size.coerceIn(1, 4)
-    FlowRow(modifier.fillMaxWidth(), maxItemsInEachRow = columns, horizontalArrangement = Arrangement.spacedBy(Os.m), verticalArrangement = Arrangement.spacedBy(Os.s)) {
-        figures.forEach { (label, value, tint) ->
-            Column(Modifier.weight(1f)) {
-                Text(value, style = MaterialTheme.typography.titleLarge, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(label, style = Os.note, color = Os.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
+fun KeyFigures(figures: List<Triple<String, String, Color>>, modifier: Modifier = Modifier) = Instruments(figures, modifier)
 
 /**
  * A line in a list of many. [lead] is a picture or an emblem, [value] the one figure that matters, [state] a short word with a meaning color.
@@ -140,21 +133,22 @@ fun OsRow(
     val large = largeType()
     Row(
         modifier.fillMaxWidth().background(if (chosen == true) Republic.BlueDim else Color.Transparent)
+            .drawBehind { if (chosen == true) drawRect(Republic.Blue, size = Size(2.5.dp.toPx(), size.height)) }
             .combinedClickable(role = if (chosen == null) Role.Button else Role.Checkbox, onLongClick = onHold, onClick = onClick)
             .semantics { if (chosen != null) { selected = chosen; stateDescription = if (chosen) "Ausgewählt" else "Nicht ausgewählt" } }
-            .heightIn(min = 56.dp).padding(vertical = Os.s),
+            .heightIn(min = 60.dp).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m),
     ) {
         if (chosen != null) Icon(if (chosen) Glyphs.Check else Glyphs.Add, null, Modifier.size(20.dp), tint = if (chosen) Os.action else Os.faint)
         lead?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = Os.text, maxLines = if (large) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Os.text, maxLines = if (large) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
             Text(note, style = Os.note, color = Os.quiet, maxLines = if (large) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
             if (large && value != null) Text(value, style = MaterialTheme.typography.titleSmall, color = Os.text)
             if (large && state != null) Text(state, style = Os.note, color = tint)
         }
         if (!large && (value != null || state != null)) Column(Modifier.widthIn(max = 132.dp), horizontalAlignment = Alignment.End) {
-            if (value != null) Text(value, style = MaterialTheme.typography.titleSmall, color = Os.text, textAlign = TextAlign.End)
+            if (value != null) Text(value, style = MaterialTheme.typography.titleMedium, color = Os.text, textAlign = TextAlign.End)
             if (state != null) Text(state, style = Os.note, color = tint, textAlign = TextAlign.End)
         }
     }

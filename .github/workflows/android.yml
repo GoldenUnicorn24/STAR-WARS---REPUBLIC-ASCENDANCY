@@ -52,12 +52,12 @@ jobs:
           sha256sum app/build/outputs/apk/debug/app-debug.apk
           "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk
           "${ANDROID_HOME}/build-tools/35.0.0/aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk | head -1
-      # One name per build, so that nobody confuses two versions that are both called 0.3.6.
+      # One name per build, so that nobody confuses two versions that are both called 0.4.0.
       - name: Name the APK
         run: |
           CODE=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
-          echo "APK_NAME=republic-ascendancy-v0.3.6-b${CODE}-${GITHUB_SHA::7}-debug" >> "$GITHUB_ENV"
-          mkdir -p build/apk && cp app/build/outputs/apk/debug/app-debug.apk "build/apk/republic-ascendancy-v0.3.6-b${CODE}-${GITHUB_SHA::7}-debug.apk"
+          echo "APK_NAME=republic-ascendancy-v0.4.0-b${CODE}-${GITHUB_SHA::7}-debug" >> "$GITHUB_ENV"
+          mkdir -p build/apk && cp app/build/outputs/apk/debug/app-debug.apk "build/apk/republic-ascendancy-v0.4.0-b${CODE}-${GITHUB_SHA::7}-debug.apk"
       - name: Upload debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

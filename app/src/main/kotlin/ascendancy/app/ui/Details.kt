@@ -57,7 +57,7 @@ internal fun DetailContent(
     val isFavorite = detail.record in model.favorites
     val canBookmark = detail.canBookmark
 
-    Column(Modifier.fillMaxSize().background(if (embedded) Republic.Base else Republic.Oled)) {
+    Column(if (embedded) Modifier.fillMaxSize() else Modifier.fillMaxSize().deck()) {
         // Dedicated crisp Detail AppBar
         BarType { Row(
             Modifier
@@ -114,7 +114,6 @@ internal fun DetailContent(
                 ClockPill(model.speed, clock)
             }
         } }
-        RepublicHairline()
         if (detail.kind == DetailKind.CHAT) {
             Box(Modifier.weight(1f)) { world.chatFile(subject)?.let { ChatRoom(world, it, model) } ?: Missing() }
             return@Column
@@ -184,38 +183,7 @@ internal fun HeroArtworkBanner(
     badge: (@Composable () -> Unit)? = null,
     eyebrowColor: Color = Republic.Blue,
 ) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(16f / 9f)
-            .clip(Republic.LargeCorner)
-            .background(Republic.Oled)
-            .border(0.75.dp, Republic.Line.copy(alpha = 0.7f), Republic.LargeCorner),
-    ) {
-        Artwork(assetId, Modifier.matchParentSize())
-        Box(
-            Modifier.matchParentSize().background(
-                Brush.verticalGradient(
-                    0.0f to Republic.Oled.copy(alpha = 0.16f),
-                    0.38f to Color.Transparent,
-                    0.62f to Republic.Oled.copy(alpha = 0.68f),
-                    0.84f to Republic.Oled.copy(alpha = 0.92f),
-                    1.0f to Republic.Oled.copy(alpha = 0.98f),
-                ),
-            ),
-        )
-        if (badge != null) {
-            Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { badge() }
-        }
-        Column(
-            Modifier.align(Alignment.BottomStart).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Eyebrow(eyebrow, eyebrowColor)
-            Text(title, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Republic.Paper.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
+    Stage(eyebrow, title, Modifier.bleed(top = 16.dp), subtitle, tint = eyebrowColor, marks = badge?.let { { it() } }, media = { Artwork(assetId, Modifier.matchParentSize()) })
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -231,19 +199,9 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
     var tab by rememberSaveable { mutableStateOf("Übersicht") }
 
     val commander = world.fleetCommander(fleet)
-    Row(horizontalArrangement = Arrangement.spacedBy(Os.m), verticalAlignment = Alignment.CenterVertically) {
-        if (flagship != null && !largeType() && hasArtwork(flagship.artwork, variant = "cutout"))
-            Artwork(flagship.artwork, Modifier.size(112.dp, 72.dp), variant = "cutout", contentScale = ContentScale.Fit)
-        Column(Modifier.weight(1f)) {
-            Text(fleet.name, style = MaterialTheme.typography.headlineSmall, color = Os.text)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FactionEmblem(fleetAllegiance, size = 16, showMedallion = false)
-                Text(if (transit == null) "Stationiert" else "Im Transit", style = MaterialTheme.typography.labelLarge, color = if (transit == null) Os.good else Os.action)
-                Text(world.location(fleet), style = Os.body, color = Os.quiet)
-            }
-            Text("${fleet.tier.label} · ${world.compositionSummary(fleet)}", style = Os.note, color = Os.quiet)
-        }
-    }
+    Stage(world.location(fleet), fleet.name, Modifier.bleed(top = 16.dp),
+        "${fleet.tier.label} · ${world.compositionSummary(fleet)}", height = 264.dp, tint = if (world.inBattle(fleet)) Os.danger else Republic.Metal,
+        marks = { StatusBadge(if (transit == null) "Stationiert" else "Im Transit", if (transit == null) Os.good else Os.action); FactionBadge(fleetAllegiance) }, media = { ShipBackdrop(world, fleet.systemId, flagship?.artwork) })
     if (ships.isEmpty()) Caption("Keine Schiffe zugewiesen") else KeyFigures(listOf(
         Triple("bereit", "${ships.sumOf { it.readiness } / ships.size} %", Os.condition(ships.sumOf { it.readiness } / ships.size)),
         Triple("Hülle im Mittel", "$avgCondition %", Os.condition(avgCondition)),
@@ -510,70 +468,26 @@ internal fun KeyValueRow(label: String, value: String) {
 private fun SystemFile(world: WorldState, system: StarSystem, model: CampaignViewModel, open: (Detail) -> Unit) {
     val faction = world.allegiance(system)
     val accent = allegianceColor(faction)
-    val ownerFaction = world.factions.first { it.id == system.ownerId }
-    val controllerFaction = world.factions.first { it.id == system.controllerId }
     val contested = system.ownerId != system.controllerId
     val operation = world.corridor.takeIf { it.systemId == system.id }
     val bodies = remember(world.bodies, system.id) { world.bodies.filter { it.systemId == system.id } }
     var tab by rememberSaveable(system.id.value) { mutableStateOf("Übersicht") }
     val artwork = system.artwork ?: AssetId(system.id.value)
 
-    if (hasArtwork(artwork)) {
-        HeroArtworkBanner(
-            assetId = artwork,
-            eyebrow = system.region.uppercase(),
-            title = system.name,
-            subtitle = system.description,
-            eyebrowColor = accent,
-            badge = {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (contested) StatusBadge("Umkämpft", Republic.Amber)
-                    StatusBadge(allegianceLabel(faction), accent)
-                }
-            },
-        )
-    } else {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(Republic.Corner)
-                .background(
-                    Brush.linearGradient(
-                        listOf(accent.copy(alpha = 0.20f), Republic.Base, Republic.Oled),
-                    ),
-                )
-                .border(0.75.dp, accent.copy(alpha = 0.38f), Republic.Corner)
-                .padding(16.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Eyebrow(system.region.uppercase(), accent)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (contested) StatusBadge("Umkämpft", Republic.Amber)
-                        StatusBadge(allegianceLabel(faction), accent)
-                    }
-                }
-                Text(system.name, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
-                if (system.description.isNotBlank()) {
-                    Caption(system.description, color = Republic.Paper.copy(alpha = 0.85f))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusBadge("Besitz: ${ownerFaction.name}", Republic.Muted)
-                    if (contested) StatusBadge("Kontrolle: ${controllerFaction.name}", Republic.Red)
-                }
-            }
-        }
-    }
-
+    Stage(system.region, system.name, Modifier.bleed(top = 16.dp), system.description.ifBlank { null }, height = 296.dp, tint = accent,
+        marks = {
+            if (contested) StatusBadge("Umkämpft", Republic.Amber)
+            FactionBadge(faction)
+        }, media = { PlaceBackdrop(artwork, accent) })
+    Control(world, system)
     TravelCard(world, system, model)
     system.economy?.let { econ ->
-        CompactMetricStrip(
-            listOf(
-                Triple("STRATEGIE", "${system.strategicValue}/100", accent),
-                Triple("SICHERHEIT", "${econ.security}%", conditionColor(econ.security)),
-                Triple("EINWOHNER", GalaxyDemographics.formatCompact(econ.population), Republic.Paper),
-            ),
-        )
+        KeyFigures(listOf(
+            Triple("Einwohner*", GalaxyDemographics.formatCompact(econ.population), Os.text),
+            Triple("Sicherheit", "${econ.security} %", conditionColor(econ.security)),
+            Triple("Infrastruktur", "${econ.infrastructure} %", conditionColor(econ.infrastructure)),
+            Triple("Bedeutung", "${system.strategicValue}", Os.text)))
+        Text("* Werte dieses Spiels, keine Kanonangaben.", style = Os.note, color = Os.faint)
         if (econ.shortage) {
             StatusBadge("Aktiver Materialengpass im System", Republic.Amber)
         }
@@ -1193,10 +1107,5 @@ private fun LedgerFile(world: WorldState, model: CampaignViewModel) {
 }
 
 @Composable
-private fun DetailHeading(label: String, title: String, body: String, tint: Color = Republic.Blue) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Eyebrow(label, tint)
-        Text(title, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
-        Caption(body)
-    }
-}
+private fun DetailHeading(label: String, title: String, body: String, tint: Color = Republic.Metal) =
+    Stage(label, title, Modifier.bleed(), body, tint = tint)

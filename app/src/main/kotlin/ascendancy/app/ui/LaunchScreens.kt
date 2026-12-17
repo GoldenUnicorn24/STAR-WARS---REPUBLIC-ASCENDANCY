@@ -170,16 +170,7 @@ internal fun MainMenu(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Wordmark(wide)
-                    if (snapshot != null) {
-                        LastCampaign(snapshot)
-                        PremiumPrimaryButton(
-                            label = "Fortsetzen",
-                            onClick = onContinue,
-                            modifier = Modifier.fillMaxWidth().testTag("continue_campaign"),
-                            icon = Icons.AutoMirrored.Outlined.ArrowForward,
-                            enabled = !loading,
-                        )
-                    }
+                    if (snapshot != null) LastCampaign(snapshot, loading, onContinue)
                     val start = Modifier.testTag("new_campaign")
                     if (snapshot == null) PremiumPrimaryButton("Neues Spiel", onNew, start.fillMaxWidth(), Icons.AutoMirrored.Outlined.ArrowForward, !loading)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -190,11 +181,11 @@ internal fun MainMenu(
                     if (loading) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             LinearProgressIndicator(
-                                modifier = Modifier.fillMaxWidth().clip(Republic.Pill),
-                                color = Republic.Blue,
+                                modifier = Modifier.fillMaxWidth().height(2.dp),
+                                color = Republic.Metal,
                                 trackColor = Republic.Raised,
                             )
-                            Caption("Lokales Kampagnenarchiv wird geladen …")
+                            Caption("Die Kampagne wird aus dem Archiv auf diesem Gerät geladen.")
                         }
                     }
 
@@ -206,21 +197,34 @@ internal fun MainMenu(
 }
 
 @Composable
-private fun Wordmark(wide: Boolean) = Column(Modifier.semantics(mergeDescendants = true) { contentDescription = "Star Wars, Republic Ascendancy" }) {
-    Text("STAR WARS", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 4.6.sp), color = Republic.Muted)
-    Text("REPUBLIC", style = MaterialTheme.typography.displayLarge.copy(fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Light, letterSpacing = 2.8.sp), color = Republic.Paper)
-    Text("ASCENDANCY", style = MaterialTheme.typography.displayMedium.copy(fontSize = if (wide) 32.sp else 31.sp, lineHeight = 35.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp), color = Republic.Blue)
+private fun Wordmark(wide: Boolean) = Column(Modifier.semantics(mergeDescendants = true) { contentDescription = "Star Wars, Republic Ascendancy" }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Text("STAR WARS", style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 6.sp), color = Republic.Metal)
+    BarType {
+        Text("REPUBLIC", style = MaterialTheme.typography.displayLarge.copy(fontSize = 46.sp, lineHeight = 48.sp, fontWeight = FontWeight.Light, letterSpacing = 5.sp), color = Republic.Paper, maxLines = 1, softWrap = false)
+        Text("ASCENDANCY", style = MaterialTheme.typography.displayMedium.copy(fontSize = if (wide) 36.sp else 35.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 4.2.sp), color = Republic.Paper, maxLines = 1, softWrap = false)
+    }
+    Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Republic.Metal, Republic.Metal.copy(alpha = 0.25f), Color.Transparent))))
 }
 
-/** The save that "Fortsetzen" opens: person, rank, place and date. Nothing else belongs here. */
+/** The save that "Fortsetzen" opens: the place, the person, the date and what is waiting there. All of it is read from the save itself. */
 @Composable
-private fun LastCampaign(world: WorldState) = Row(Modifier.fillMaxWidth().testTag("last_campaign"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    PersonPortrait(world, world.playerId, 52)
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(world.player.name, style = MaterialTheme.typography.titleLarge, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(listOfNotNull(world.primaryRank(world.playerId)?.name ?: world.player.duty, if (world.travelling(world.playerId)) "auf Reisen" else world.system(world.player.locationId).name).joinToString(" · "),
-            style = MaterialTheme.typography.bodyMedium, color = Republic.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(galacticDate(world.hour), style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
+private fun LastCampaign(world: WorldState, loading: Boolean, onContinue: () -> Unit) {
+    val line = remember(world) { SaveLine.of(world) }
+    val waiting = remember(world) { world.situationLine() }
+    Box(Modifier.fillMaxWidth().plate(Republic.Base, edge = Republic.Metal.copy(alpha = 0.5f)).testTag("last_campaign")) {
+        Box(Modifier.fillMaxWidth().height(124.dp)) { PlaceBackdrop(line.art, allegianceColor(world.allegianceOf(world.player))); Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Republic.Base.copy(alpha = 0.3f), Republic.Base.copy(alpha = 0.75f), Republic.Base)))) }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                PersonPortrait(world, world.playerId, 60)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Overline("${line.place} · ${galacticDate(world.hour)}")
+                    Text(line.name, style = MaterialTheme.typography.headlineSmall, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(line.rank, style = MaterialTheme.typography.bodySmall, color = Republic.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Text(waiting, Modifier.testTag("menu_situation"), style = MaterialTheme.typography.bodyMedium, color = Republic.Paper)
+            PremiumPrimaryButton("Fortsetzen", onContinue, Modifier.fillMaxWidth().testTag("continue_campaign"), Icons.AutoMirrored.Outlined.ArrowForward, !loading)
+        }
     }
 }
 

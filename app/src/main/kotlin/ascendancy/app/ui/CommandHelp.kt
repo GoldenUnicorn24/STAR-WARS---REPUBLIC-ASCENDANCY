@@ -76,7 +76,7 @@ internal fun GuideCard(world: WorldState, model: CampaignViewModel, go: (Destina
 }
 
 @Composable
-private fun Panel(tag: String, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().clip(Republic.Corner).background(Republic.Base)
+private fun Panel(tag: String, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().plate()
     .padding(horizontal = 16.dp, vertical = 12.dp).testTag(tag), verticalArrangement = Arrangement.spacedBy(Os.s), content = content)
 
 /** The real page for a step. Steps that happen on this page have none. */

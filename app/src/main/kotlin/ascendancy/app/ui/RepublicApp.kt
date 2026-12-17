@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -215,7 +216,7 @@ fun RepublicApp(model: CampaignViewModel) {
                     label = "RepublicOS",
                 ) { screen ->
                     when (screen) {
-                        Page.MENU -> MainMenu(
+                        Page.MENU -> { ProvideAccent(Accent.REPUBLIC); MainMenu(
                             wide = wide,
                             snapshot = snapshot,
                             loading = model.busy,
@@ -224,7 +225,7 @@ fun RepublicApp(model: CampaignViewModel) {
                             onContinue = { enterCampaign(resetTab = false) },
                             onSlots = ::saves,
                             onSettings = { overlay = Overlay.SETTINGS },
-                        )
+                        ) }
                         Page.START -> StoryPicker(
                             model = model,
                             back = ::returnToMenu,
@@ -409,7 +410,8 @@ private fun CampaignFrame(
     content: @Composable () -> Unit,
 ) {
     val command = remember(world.appointments, world.delegations, world.fleets) { world.responsibilities(world.playerId).any { it.military } }
-    Row(Modifier.fillMaxSize().safeDrawingPadding()) {
+    ProvideAccent(remember(world.memberships, world.player.factionId, world.appointments) { world.accent() })
+    Row(Modifier.fillMaxSize().deck().safeDrawingPadding()) {
         if (wide && !fullMap) {
             // Custom RepublicOS 4.0 Scrollable Landscape Navigation Rail
             Column(
@@ -453,15 +455,12 @@ private fun CampaignFrame(
             } else {
                 if (!fullMap) {
                     CampaignBar(world, wide, model.speed, search, clock, onSpeed)
-                    RepublicHairline()
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Box(Modifier.weight(1f).fillMaxHeight()) { content() }
                     if (wide && detail != null) {
                         VerticalDivider(thickness = 0.75.dp, color = Republic.Hairline)
-                        Surface(Modifier.weight(1.05f).fillMaxHeight(), color = Republic.Base) {
-                            detailContent()
-                        }
+                        Box(Modifier.weight(1.05f).fillMaxHeight()) { detailContent() }
                     }
                 }
                 if (!wide && !fullMap) {
@@ -470,8 +469,8 @@ private fun CampaignFrame(
                     BarType { Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Republic.Base)
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                            .background(Brush.verticalGradient(listOf(Republic.Raised, Republic.Base)))
+                            .padding(horizontal = 6.dp, vertical = 5.dp),
                         horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -504,8 +503,7 @@ private fun CampaignBar(
     BarType { Row(
         Modifier
             .fillMaxWidth()
-            .background(Republic.Oled)
-            .padding(start = Republic.Inset, end = 8.dp, top = 4.dp, bottom = 4.dp),
+            .padding(start = Republic.Inset, end = 8.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -586,8 +584,8 @@ internal fun ClockPill(speed: Int, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = Republic.SmallCorner,
-        color = if (active) Republic.BlueDim else Republic.Base,
-
+        color = if (active) Republic.BlueDim else Republic.Raised.copy(alpha = 0.7f),
+        border = BorderStroke(0.75.dp, if (active) Republic.Blue.copy(alpha = 0.6f) else Republic.Line),
         modifier = Modifier.heightIn(min = 48.dp).testTag("clock"),
     ) {
         Row(

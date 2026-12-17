@@ -246,7 +246,7 @@ private fun lerp(a: Offset, b: Offset, part: Float) = Offset(a.x + (b.x - a.x) *
 private fun DrawScope.marker(point: GroundPoint, at: Offset, reach: Float, playerAttacks: Boolean, px: Float) {
     val zone = point.kind == GroundPointKind.ZONE
     val mine = if (playerAttacks) point.hold else -point.hold
-    val color = if (zone) Republic.Mint else if (point.contested) Republic.Amber else if (mine > 0) Republic.Blue else Republic.Red
+    val color = if (zone) Republic.Mint else if (point.contested) Republic.Amber else if (mine > 0) Republic.Navy else Republic.Red
     drawCircle(color.copy(alpha = 0.10f), reach, at)
     drawCircle(color.copy(alpha = 0.45f), reach, at, style = Stroke(px, pathEffect = if (zone) PathEffect.dashPathEffect(floatArrayOf(7 * px, 5 * px)) else null))
     if (!zone) drawArc(color, -90f, 360f * kotlin.math.abs(point.hold) / 1_000f, false, at - Offset(reach, reach), Size(reach * 2, reach * 2), style = Stroke(2.5f * px, cap = StrokeCap.Round))
@@ -269,7 +269,7 @@ private fun DrawScope.marker(point: GroundPoint, at: Offset, reach: Float, playe
 private fun DrawScope.troops(pose: GroundPose, at: Offset, heading: Float, scale: Float, px: Float, mine: Boolean, chosen: Boolean, clock: Float, quality: BattleQuality) {
     val squad = pose.squad
     val profile = SquadCatalog.of(squad.type)
-    val tint = if (!mine) Republic.Red else if (squad.commanded) Republic.Blue else Republic.Mint
+    val tint = if (!mine) Republic.Red else if (squad.commanded) Republic.Navy else Republic.Mint
     val body = if (mine) Color(0xFFDCE9F7) else Color(0xFFF2C9BD)
     // Never smaller than a fingertip can tell apart, and growing with the map.
     val unit = maxOf(scale * 100f, 17 * px)
