@@ -15,9 +15,10 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
+import org.junit.runners.model.Statement
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -30,17 +31,21 @@ import java.util.concurrent.TimeUnit
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class ExpandedTourTest {
-    private companion object { val stages by lazy { TestTour.play() } }
+    private companion object { val stages by lazy { TestTour.play() }; val lost by lazy { TestTour.lost() } }
 
-    private val campaign = object : ExternalResource() {
-        override fun before() = runBlocking {
-            val store = CampaignRepository(ApplicationProvider.getApplicationContext())
-            store.writePreference("intro", "done")
-            store.start(stages.later.let { LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander() })
-            store.desk { stages.later }
-            store.checkpoint(); store.close()
+    /** Most pages show the campaign after three months. The page about prisoners shows the one with a lost landing. */
+    private val campaign = TestRule { base, test -> object : Statement() {
+        override fun evaluate() {
+            runBlocking {
+                val store = CampaignRepository(ApplicationProvider.getApplicationContext())
+                store.writePreference("intro", "done")
+                store.start(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander())
+                store.desk { if (test.methodName.startsWith("missing")) lost else stages.later }
+                store.checkpoint(); store.close()
+            }
+            base.evaluate()
         }
-    }
+    } }
     private val compose = createAndroidComposeRule<MainActivity>()
     @get:Rule val chain: RuleChain = RuleChain.outerRule(FreshAppRule()).around(campaign).around(compose)
     private val vm get() = compose.runOnIdle { ViewModelProvider(compose.activity)[CampaignViewModel::class.java] }
@@ -95,7 +100,6 @@ class ExpandedTourTest {
         val world = vm.world.value!!
         tap("nav_MANAGE"); wait("manage_mandates"); capture("24-kommando")
         tap("manage_mandates"); settle(); capture("25-delegation"); assertTrue(world.standingOrders.any { it.completed > 0 }); back()
-        tap("manage_custody"); settle(); capture("26-vermisste-und-gefangene"); back()
         // The report of the operation, where everything ends that belongs together.
         val op = world.jointOperations.single { it.id == stages.operation }
         tap(hasText("Einsätze") and isSelectable(), "Einsätze"); wait("plan_operation"); compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("operation_${op.id.value}")); wait("operation_${op.id.value}"); tap("operation_${op.id.value}"); wait("operation_file"); capture("27-operation-abschluss"); back()
@@ -104,6 +108,13 @@ class ExpandedTourTest {
         val officer = world.chronicle.recent.filter { it.kind == EventKind.PROMOTION }.flatMap { it.people }.first { it != world.playerId && it !in world.hidden && world.ships.any { s -> s.commanderId == it } }
         tap("nav_HOLONET"); tap("contacts_Menschen"); wait("campaign_list"); tap("person_${officer.value}")
         tap(hasText("Laufbahn") and isSelectable(), "Laufbahn"); settle(); capture("29-laufbahn-einer-offizierin")
+    }
+
+    @Test fun missingAndCapturedAreNamed() {
+        open()
+        val world = vm.world.value!!
+        assertTrue(world.custody.any { it.open && it.factionId == world.player.factionId })
+        tap("nav_MANAGE"); tap("manage_custody"); settle(); capture("26-vermisste-und-gefangene"); touchable()
     }
 
     @Test fun theMapAnswersOneQuestionAtATime() {
@@ -121,7 +132,7 @@ class ExpandedTourTest {
     @Test fun smallScreenLargeType() {
         open()
         tap("nav_MANAGE"); wait("manage_mandates")
-        for ((tag, name) in listOf("manage_mandates" to "40-klein-delegation", "manage_custody" to "41-klein-gefangene")) { tap(tag); settle(); capture(name); touchable(); back() }
+        tap("manage_mandates"); settle(); capture("40-klein-delegation"); touchable(); back()
         tap(hasText("Einsätze") and isSelectable(), "Einsätze"); wait("plan_operation"); tap("plan_operation"); wait("operation_planner"); capture("42-klein-operation"); touchable(); back()
         tap("nav_HOLONET"); wait("chat_settings"); tap("chat_settings"); wait("chat_pace"); capture("43-klein-holonet"); touchable()
     }

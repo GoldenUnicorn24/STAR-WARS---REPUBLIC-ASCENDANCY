@@ -14,7 +14,7 @@ internal object TestTour {
     val mira = Encounters.companion
     val chat = Chats.direct(mira)
 
-    class Stages(val landing: WorldState, val operation: EntityId, val after: WorldState, val later: WorldState, val defeat: WorldState)
+    class Stages(val landing: WorldState, val operation: EntityId, val after: WorldState, val later: WorldState)
 
     fun play(): Stages {
         val partner = CompanionDraft(name = "Mira Vale", pronouns = "sie/ihr", gender = "weiblich", age = 29, meeting = MeetingKind.FRIENDS)
@@ -60,20 +60,20 @@ internal object TestTour {
             w.chats.find { it.id == chat }?.messages?.lastOrNull { it.proposal?.state == ProposalState.OPEN }?.let { run(SocietyOrder.Decide(id(), w.playerId, chat, it.id, true)) }
             days(3)
         }
-        val later = w
-        // An attack that should not have been tried: too few troops against a full garrison, ordered against the advice of the staff.
-        w = after
-        val geonosis = EntityId("system.geonosis")
-        check(run(OperationOrder.Plan(id(), w.playerId, OperationKind.CONQUEST, geonosis, setOf(fleet), setOf(troops), false)))
-        val lost = w.jointOperations.last { it.commanderId == w.playerId && it.open }.id
-        fun attempt() = w.jointOperations.single { it.id == lost }
-        guard = 0
-        while (attempt().open && w.custody.none { it.factionId == w.player.factionId } && guard++ < 120) {
-            if (w.player.aboard != fleet) run(SocietyOrder.Board(id(), w.playerId, fleet))
-            if (OperationDesk.next(w, attempt()).orders.isNotEmpty() || attempt().question != null) run(OperationOrder.Proceed(id(), w.playerId, lost))
-            days(1)
-        }
-        days(8)
-        return Stages(checkNotNull(landing) { "keine Landung" }, op, after, later, w)
+        return Stages(checkNotNull(landing) { "keine Landung" }, op, after, w)
+    }
+
+    /** A landing that should not have been tried: three squads against a full garrison. Two weeks later some names are known. */
+    fun lost(): WorldState {
+        var w = TestGround.orbit(units = mapOf("clone-p1" to 5), enemy = mapOf("b1" to 8, "b2" to 5, "droideka" to 2, "aat" to 2))
+        w = TestGround.apply(w, MilitaryOrder.StartGroundOp(EntityId("cmd.lost-1"), w.playerId, troops, umbara))
+        // The fleet has to leave, the general with it. The officers on the ground fight on, and nobody picks up whoever is still down there.
+        val home = EntityId("system.kuat")
+        val ships = w.ships.filter { it.fleetId == fleet }.map { it.id }.toSet()
+        w = w.copy(fleets = w.fleets.map { if (it.id == fleet) it.copy(systemId = home) else it }, squadrons = w.squadrons.map { if (it.carrierShipId in ships) it.copy(systemId = home) else it },
+            people = w.people.map { p -> if (p.aboard == fleet || w.ships.any { it.id in ships && it.commanderId == p.id }) p.copy(locationId = home) else p },
+            groundFormations = w.groundFormations.map { if (it.id == troops) it.copy(embarkedFleetId = null) else it })
+        repeat(14) { w = Simulation.advance(w, 24, false).world }
+        return w
     }
 }

@@ -107,15 +107,6 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
         items(own, key = { it.id.value }) { fleet -> FleetRow(world, fleet, open) }
         if (own.size < fleets.size) item(key = "fleets_more") { Caption("${fleets.size - own.size} weitere Verbände führen unterstellte Kommandos selbst.") }
     }
-    item(key = "allied") { AlliedCommands(world, open) }
-    if (military || world.membershipsByPerson[world.playerId].orEmpty().any { it.organizationId == JointCommand.jediOrder })
-        item(key = "areas") { Areas(world, open, show) }
-    val yards = world.shipyards.filter { world.canCommission(world.playerId, it) && (office == null || office.yards.any { y -> y.id == it.id }) }
-    if (yards.isNotEmpty()) {
-        item(key = "yards") { OsSection("Deine Werften", action = "Produktion") { show("Produktion", null) } }
-        items(yards, key = { it.id.value }) { yard -> YardRow(world, yard, open) }
-    }
-    item(key = "offices") { Column { OsSection(if (duties.size > 1) "Deine Ämter" else "Dein Amt"); Offices(world, duties, open) } }
     if (military || world.standingOrders.any { it.grantorId == world.playerId }) item(key = "mandates") {
         val running = world.standingOrders.filter { it.grantorId == world.playerId && it.status == RoutineStatus.ACTIVE }
         OsRow("Delegation", when { running.any { it.scope?.question != null } -> "Eine Vertretung hat eine Rückfrage"; running.isEmpty() -> "Routine an eine Vertretung übergeben"; else -> "${running.size} laufend · ${running.sumOf { it.completed }} Maßnahmen" },
@@ -126,6 +117,15 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
         OsRow("Vermisste und Gefangene", if (cases.isEmpty()) "Keine offenen Fälle" else "${cases.size} offene Fälle · ${number(cases.sumOf { it.men }.toLong())} Personen",
             Modifier.testTag("manage_custody"), lead = { Icon(Glyphs.Badge, null, Modifier.size(22.dp), tint = if (cases.isEmpty()) Os.quiet else Os.warning) }) { open(Detail(DetailKind.CUSTODY)) }
     }
+    item(key = "allied") { AlliedCommands(world, open) }
+    if (military || world.membershipsByPerson[world.playerId].orEmpty().any { it.organizationId == JointCommand.jediOrder })
+        item(key = "areas") { Areas(world, open, show) }
+    val yards = world.shipyards.filter { world.canCommission(world.playerId, it) && (office == null || office.yards.any { y -> y.id == it.id }) }
+    if (yards.isNotEmpty()) {
+        item(key = "yards") { OsSection("Deine Werften", action = "Produktion") { show("Produktion", null) } }
+        items(yards, key = { it.id.value }) { yard -> YardRow(world, yard, open) }
+    }
+    item(key = "offices") { Column { OsSection(if (duties.size > 1) "Deine Ämter" else "Dein Amt"); Offices(world, duties, open) } }
     item(key = "organizations") {
         OsRow("Organisationen", "${world.organizations.size} Organisationen · ${world.positions.count { it.id !in world.appointmentsByPosition }} offene Dienstposten",
             Modifier.testTag("manage_organizations"), lead = { Icon(Glyphs.AccountTree, null, Modifier.size(22.dp), tint = Os.action) }) { open(Detail(DetailKind.ORGANIZATIONS)) }
