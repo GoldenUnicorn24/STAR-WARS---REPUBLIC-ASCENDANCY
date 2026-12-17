@@ -1,18 +1,22 @@
-# Republic Ascendancy · 0.3.5.1 Friends Playtest
+# Republic Ascendancy · 0.3.6 Living Galaxy
 
-**Spielbare Alpha in Entwicklung** · versionCode 14 · Save-Format 11 · vollständig offline
+**Spielbare Alpha in Entwicklung** · versionCode 15 · Save-Format 12 · vollständig offline
 
 **Zum Ausprobieren:** [Erste Schritte, bekannte Probleme und Rückmeldung](docs/ANLEITUNG_FRIENDS_PLAYTEST.md)
 
 Du spielst eine Person in der Galaxis von 22 VSY. Empfohlen ist der Einstieg als Jedi-General oder Flottenkapitän: Schiffe bauen, Truppen ausbilden, Aufträge annehmen, zum Einsatz fliegen, das Gefecht im Hochformat selbst führen, reparieren und weiterziehen. Daneben gibt es eine eigene Geschichte mit sieben Kapiteln und weitere vorbereitete Biografien bis zum Bürger ohne Befehlsgewalt.
 
-| Heute nach dem ersten Bau | Werft mit Warteschlange | Gefechtsbericht |
+Seit 0.3.6 geht der Krieg auch ohne dich weiter. Andere Kommandos bauen, blockieren und erobern, Versorgung läuft von selbst, und mit Partnerin, Stab und Kommandeuren kannst du schreiben.
+
+| Heute | Chat mit vorbereitetem Befehl | Salve im Gefecht |
 | --- | --- | --- |
-| ![Heute](docs/qa/v0.3.5.1/84-heute-nach-bau.webp) | ![Werft](docs/qa/v0.3.5.1/83-werft-warteschlange.webp) | ![Bericht](docs/qa/v0.3.5.1/86-bericht.webp) |
+| ![Heute](docs/qa/v0.3.6/93-heute-holonet.webp) | ![Chat](docs/qa/v0.3.6/91-chat-befehl.webp) | ![Salve](docs/qa/v0.3.6/21-salve-2.webp) |
 
-[Stand](docs/V0.3.5.1_IMPLEMENTATION_STATUS.md) · [Testbericht](docs/V0.3.5.1_TEST_REPORT.md) · [Wirtschaft](docs/V0.3.5.1_ECONOMY.md) · [Hardpoints](docs/TACTICAL_HARDPOINTS.md) · [Waffenkatalog](docs/V0.3.5_WEAPON_CATALOG.md) · [Designsystem](docs/REPUBLICOS_6_DESIGN_SYSTEM.md) · [Gefechtsarchitektur](docs/V0.3.5_BATTLE_ARCHITECTURE.md) · [Grafikprüfung](docs/V0.3.5_ASSET_AUDIT.md) · [Ämter und Kommando](docs/V0.3.4_AUTHORITY_AND_COMMAND.md) · [Begegnungen](docs/V0.3.4_RELATIONSHIPS_AND_ENCOUNTERS.md) · [Fahrplan](docs/MASTER_ROADMAP.md)
+**0.3.6:** [Stand](docs/V0.3.6_IMPLEMENTATION_STATUS.md) · [Testbericht](docs/V0.3.6_TEST_REPORT.md) · [Versorgung](docs/V0.3.6_LOGISTICS.md) · [HoloNet](docs/V0.3.6_HOLONET.md) · [Lebendige Galaxis](docs/V0.3.6_LIVING_GALAXY.md) · [Gefechtsdarstellung](docs/V0.3.6_COMBAT_VFX.md)
 
-Das Debug-Artefakt heißt `republic-ascendancy-v0.3.5.1-debug`. Vor jedem Wechsel der App-Datei den Spielstand extern sichern: Passt die Signatur nicht, lässt sich die neue APK nicht über die alte installieren. Eine ältere App liest Format 11 nicht.
+**Grundlagen:** [Wirtschaft](docs/V0.3.5.1_ECONOMY.md) · [Hardpoints](docs/TACTICAL_HARDPOINTS.md) · [Waffenkatalog](docs/V0.3.5_WEAPON_CATALOG.md) · [Designsystem](docs/REPUBLICOS_6_DESIGN_SYSTEM.md) · [Gefechtsarchitektur](docs/V0.3.5_BATTLE_ARCHITECTURE.md) · [Grafikprüfung](docs/V0.3.5_ASSET_AUDIT.md) · [Ämter und Kommando](docs/V0.3.4_AUTHORITY_AND_COMMAND.md) · [Begegnungen](docs/V0.3.4_RELATIONSHIPS_AND_ENCOUNTERS.md) · [Fahrplan](docs/MASTER_ROADMAP.md)
+
+Das Debug-Artefakt heißt `republic-ascendancy-v0.3.6-debug`. Vor jedem Wechsel der App-Datei den Spielstand extern sichern: Passt die Signatur nicht, lässt sich die neue APK nicht über die alte installieren. Eine ältere App liest Format 12 nicht.
 
 ## Bisheriger Stand 0.3.2
 

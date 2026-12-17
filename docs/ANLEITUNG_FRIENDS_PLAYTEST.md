@@ -1,4 +1,4 @@
-# Erste Schritte · Friends Playtest 0.3.5.1
+# Erste Schritte · Friends Playtest 0.3.6
 
 1. **Starten.** Hauptmenü, **Neues Spiel**, dann unter „Empfohlen für den Einstieg“ **Jedi-General** (Flotte, Truppen, Werft) oder **Flottenkapitän**. Namen eintragen, **Zur Startakte**, bestätigen. Alter, Bild und Umfeld sind freiwillig.
 2. **Ressourcen.** Auf **Heute** steht das **Dienstkonto** mit der nächsten Zuteilung. Antippen zeigt Tagesrate, Grenze je Auftrag und alle Buchungen. Dienstgeld ist nicht dein privates Geld.
@@ -6,7 +6,12 @@
 4. **Zeit.** Das Spiel steht, bis du es laufen lässt. **Bis Fertigstellung** und **Bis zur Ankunft** springen direkt dorthin. Oben rechts gibt es Pause und Tempo.
 5. **Einsatz.** Auf **Heute** über **Auswahl** einen Auftrag wählen, zum Beispiel „Blockade brechen“. Dann **Annehmen**, **Mit dem Verband reisen**, **Verband entsenden** und bis zur Ankunft springen.
 6. **Gefecht.** **Zum Gefecht**, **Selbst führen**. Schiffe wählen, **Angriff**, Ziel antippen, **Start**. Rückzug ist möglich. Ohne dich entscheidet der Stab.
-7. **Danach.** Der Bericht führt direkt zur Reparatur. Repariert wird nur in einer eigenen Werft vor Ort, versorgt überall. Zurück auf **Heute** den Bericht abgeben und den nächsten Auftrag wählen.
+7. **Danach.** Der Bericht führt direkt zur Reparatur. Repariert wird nur in einer eigenen Werft vor Ort. Zurück auf **Heute** den Bericht abgeben und den nächsten Auftrag wählen.
+8. **Versorgung.** Sie läuft von selbst. In der Flottenakte siehst du, wie viele Tage die Vorräte reichen. Für lange Flüge eine **Pelta** mitnehmen.
+9. **HoloNet.** Unter **Kontakte** liegen Chats, Meldungen und Nachrichten. Schreib zum Beispiel deinem Stab „Status“ oder „Versorgt den Verband“. Ein Befehl gilt erst, wenn du ihn bestätigst.
+10. **Der Krieg ohne dich.** Andere Kommandos handeln selbst. Auf **Heute** steht, was seit gestern geschehen ist.
+
+Ton und Bildqualität stellst du unter **Einstellungen** ein.
 
 **Starthilfe** lässt sich auf Heute ein- und ausschalten. Die Einführung steht unter **Einstellungen › Hilfe**.
 
@@ -14,7 +19,9 @@
 
 - Updates können an einer anderen Signatur scheitern. Vorher unter **Speicherstände** exportieren.
 - V-19, V-Wing, LAAT/i, LAAT/c, Vulture und Hyena erscheinen im Gefecht als Symbole.
-- Bodeneinsätze laufen als Bericht, nicht als grafische Schlacht. Es gibt keinen Ton.
+- Bodeneinsätze laufen als Bericht, nicht als grafische Schlacht.
+- Der Ton ist berechnet und noch an keinem Gerät abgestimmt. Sag uns, was zu laut, zu leise oder unangenehm ist.
+- Die Chats verstehen kurze Sätze zu festen Themen.
 - Die Anreise zum ersten Feindkontakt dauert gut sieben Spieltage. Mit **Bis zur Ankunft** ist das ein Tipp.
 
 ## Rückmeldung

@@ -1,5 +1,30 @@
 # Changelog — STAR WARS: REPUBLIC ASCENDANCY
 
+## [0.3.6] — Living Galaxy & Combat Overhaul (`versionCode = 15`, Save-Format `12`)
+
+### Neu
+- Sieben Kommandos beider Seiten bauen, planen, kämpfen und erobern nach denselben Regeln wie du ([Galaxis](docs/V0.3.6_LIVING_GALAXY.md)).
+- Blockaden halten Einkommen, Werften und Ausbildung an und kosten Reisezeit.
+- Laufbahnen für Offiziere: Beförderung, Nachfolge, Verwundung, Ruhestand.
+- Chats ohne Netz mit Partnerin, Freunden, Stab und Kommandeuren, mit Verabredungen und vorbereiteten Befehlen ([HoloNet](docs/V0.3.6_HOLONET.md)).
+- HoloNet in Chats, Einsatzmeldungen und galaktische Nachrichten getrennt, mit Suche, Archiv und stummen Gruppen.
+- Automatische Versorgung durch Basen und Peltas ([Versorgung](docs/V0.3.6_LOGISTICS.md)).
+- Schadensakte je Schiff.
+- Neue Gefechtsdarstellung und eigener, berechneter Ton mit drei Reglern ([Darstellung](docs/V0.3.6_COMBAT_VFX.md)).
+
+### Geändert
+- Gewöhnliche Sprünge beschädigen kein Schiff mehr. Schilde laden von selbst.
+- Die Pelta ist nur noch Versorgungsschiff und steht nicht auf dem Spielfeld.
+- Staffeln führen Treibstoff, Munition, Piloten und beschädigte Maschinen getrennt, kehren von selbst um und starten nach der Versorgung erneut.
+- Heute zeigt zuerst, was seit gestern geschehen ist und was drängt.
+- Die Uhr hält nur noch für Gefechte, die dich betreffen.
+
+### Behoben
+- Mehrere Staffelaufträge im selben Schritt erhielten dieselbe Nummer.
+
+### Offen
+- Kein Gerätetest, Ton nicht angehört, wechselnde Debug-Signatur, sechs Draufsichten ([Stand](docs/V0.3.6_IMPLEMENTATION_STATUS.md)).
+
 ## [0.3.5.1] — First Playable / Friends Playtest (`versionCode = 14`, Save-Format `11`)
 
 ### Neu
