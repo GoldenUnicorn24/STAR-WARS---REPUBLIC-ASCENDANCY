@@ -69,6 +69,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     var musicVolume by mutableIntStateOf(audio.music); private set
     var effectVolume by mutableIntStateOf(audio.effects); private set
     var uiVolume by mutableIntStateOf(audio.ui); private set
+    var airVolume by mutableIntStateOf(audio.atmosphere); private set
     var battleQuality by mutableStateOf(ascendancy.app.battle.BattleQuality.HIGH); private set
     /** Takes light out of a battle that this phone cannot draw smoothly. */
     var autoQuality by mutableStateOf(true); private set
@@ -540,10 +541,10 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         preference("crisisPause", value.toString())
     }
 
-    fun volumes(music: Int = musicVolume, effects: Int = effectVolume, ui: Int = uiVolume, store: Boolean = true) {
-        musicVolume = music; effectVolume = effects; uiVolume = ui
-        audio.volumes(music, effects, ui)
-        if (store) { preference("musicVolume", music.toString()); preference("effectVolume", effects.toString()); preference("uiVolume", ui.toString()) }
+    fun volumes(music: Int = musicVolume, effects: Int = effectVolume, ui: Int = uiVolume, air: Int = airVolume, store: Boolean = true) {
+        musicVolume = music; effectVolume = effects; uiVolume = ui; airVolume = air
+        audio.volumes(music, effects, ui, air)
+        if (store) { preference("musicVolume", music.toString()); preference("effectVolume", effects.toString()); preference("uiVolume", ui.toString()); preference("airVolume", air.toString()) }
     }
 
     fun toggleAutoQuality(value: Boolean) { autoQuality = value; preference("autoQuality", value.toString()) }
@@ -649,7 +650,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                 crisisPause = repository.preference("crisisPause") != "false"
                 animationsEnabled = repository.preference("animationsEnabled") != "false"
                 suspend fun volume(name: String, usual: Int) = repository.preference(name)?.toIntOrNull()?.coerceIn(0, 100) ?: usual
-                volumes(volume("musicVolume", musicVolume), volume("effectVolume", effectVolume), volume("uiVolume", uiVolume), store = false)
+                volumes(volume("musicVolume", musicVolume), volume("effectVolume", effectVolume), volume("uiVolume", uiVolume), volume("airVolume", airVolume), store = false)
                 battleQuality = repository.preference("battleQuality")?.let { name -> ascendancy.app.battle.BattleQuality.entries.find { it.name == name } } ?: battleQuality
                 autoQuality = repository.preference("autoQuality") != "false"
                 galaxyLens = repository.preference("galaxyLens")?.let { name -> MapLens.entries.find { it.name == name } } ?: MapLens.ALL

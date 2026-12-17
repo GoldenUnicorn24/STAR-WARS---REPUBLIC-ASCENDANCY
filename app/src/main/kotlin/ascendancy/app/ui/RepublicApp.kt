@@ -173,6 +173,8 @@ fun RepublicApp(model: CampaignViewModel) {
         model.audio.music(if (inBattle) ascendancy.app.audio.Track.BATTLE else ascendancy.app.audio.Track.CAMPAIGN)
         if (inBattle) model.audio.prepare()
     }
+    val onGround = ground != null
+    LaunchedEffect(isCampaign, inBattle, onGround) { model.audio.scene(if (!isCampaign) null else if (!inBattle) ascendancy.app.audio.Scene.BRIDGE else if (onGround) ascendancy.app.audio.Scene.FIELD else null) }
 
     BackHandler(replay < 0 && page != Page.MENU && page != Page.ORIGINS && overlay == null && quickTarget == null && model.pendingCropBitmap == null) {
         when {

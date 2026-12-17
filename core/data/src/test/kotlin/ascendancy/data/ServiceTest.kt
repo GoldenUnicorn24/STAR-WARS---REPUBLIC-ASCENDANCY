@@ -40,13 +40,17 @@ class ServiceTest {
             val long = path == LifePath.COMMANDER || path == LifePath.PADAWAN
             // Since 0.3.4 an experienced officer also receives assignments with several stages. The pilot plays
             // them through the same orders as the screens. The introductory part still runs step by step here.
-            val results = mutableListOf<String>()
+            val results = mutableListOf<String>(); var idle = 0
             val plain = path in setOf(LifePath.TROOPER, LifePath.CITIZEN, LifePath.JEDI_GENERAL)
             while (if (long) w.hour < 2160 else if (plain) w.service.successes < 12 else !w.service.instructor) {
                 check(w.service.serial < 80) { "$path $results" }
                 // A lost battle can end in captivity. The time there passes without service, and afterwards the career goes on.
-                if (w.playerId in w.captivity) { check(w.hour < 24_000); w = Simulation.advance(w, 24, false).world; results += "gefangen"; continue }
-                val job = requireNotNull(DutyDesk.current(w)) { "$path ${w.hour} ${w.service}" }
+                val job = if (w.playerId in w.captivity) null else DutyDesk.current(w)
+                if (job == null) {
+                    check(w.custody.any { it.personId == w.playerId }) { "$path ${w.hour} without service: ${w.service}" }
+                    check(idle++ < 400) { "$path ${w.hour} never comes back into service" }
+                    w = Simulation.advance(w, 24, false).world; continue
+                }
                 if (job.steps.isNotEmpty()) {
                     val pilot = CampaignPilot(w) { d, state -> if (DutyDesk.canLeadTeam(state, d)) DutyAction.TEACH else DutyAction.CAREFUL }
                     pilot.sequence = job.serial.toInt() * 1_000

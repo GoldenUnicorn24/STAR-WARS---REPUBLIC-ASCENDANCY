@@ -145,6 +145,9 @@ class IntegratedUiTest {
         settle { model.battle.value != null }
         val hour = world().hour
         wait("Gefecht über Umbara")
+        // The real situation first, one touch and it is gone.
+        tag("battle_briefing").assertExists(); wait("Aussicht laut Stab")
+        tag("briefing_close").performClick(); compose.waitForIdle(); tag("battle_briefing").assertDoesNotExist()
         assertEquals(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, compose.activity.requestedOrientation)
         assertTrue(compose.activity.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT)
         val screen = compose.onNodeWithTag("tactical_screen").fetchSemanticsNode().size
@@ -225,7 +228,7 @@ class IntegratedUiTest {
         assertTrue(after.battleReports.single().led)
         assertTrue(after.hour > hour)
         assertNotEquals(before.ships, after.ships)
-        wait("GEFECHTSBERICHT")
+        wait("Gefechtsbericht")
         capture("18-bericht")
         tag("report_weapons_own").performScrollTo().performClick()
         compose.waitForIdle()

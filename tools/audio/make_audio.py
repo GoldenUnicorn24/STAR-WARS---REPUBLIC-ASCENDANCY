@@ -136,6 +136,24 @@ def battle():
         if b % 2 == 0: out[:] += pad([root + 12, root + 19, root + 24, root + 27 if root in (38, 33) else root + 28], at, 8 * beat + 1.5, total, .75, 1500)[:len(out)]
     return level(soft(hall(looped(out, length, 1.0), .2), 1.3), 0.62)
 
+def bridge():
+    """Room tone of a ship: air, a deep steady note far below, and now and then a soft signal from a console. 14 seconds, meets itself."""
+    sec = 14.0; total = sec + 1.5; x = t(total)
+    air = band(noise(total), 140, 700) * (1 + .25 * np.sin(2 * np.pi * x / 7)) * .55 + lowpass(noise(total), 90) * 2.6
+    note = .16 * np.sin(2 * np.pi * 55 * x) + .10 * np.sin(2 * np.pi * 82.5 * x + .6) * (1 + .4 * np.sin(2 * np.pi * x / 14))
+    out = looped(air + note, sec, 1.5)
+    for at, f, g in ((2.1, 1046, .10), (2.28, 1318, .08), (6.4, 880, .07), (10.2, 1174, .09), (10.38, 1174, .05)):
+        v = np.sin(2 * np.pi * f * t(.16)) * env(.16, .01, 5) * g; i = int(SR * at); out[i:i + len(v)] += lowpass(v, 1800) * 1.6
+    return level(out, .42)
+
+def field():
+    """Open ground: wind in gusts and a far, low rumble. 14 seconds, meets itself."""
+    sec = 14.0; total = sec + 2.0; x = t(total)
+    gust = .55 + .3 * np.sin(2 * np.pi * x / 14) + .15 * np.sin(2 * np.pi * x * 3 / 14 + 1.1)
+    wind = band(noise(total), 180 + 160 * gust, 420 + 900 * gust) * gust ** 1.6 * 1.5
+    far = lowpass(noise(total), 70) * 3.2 * (.5 + .5 * np.sin(2 * np.pi * x * 2 / 14 + 2) ** 2)
+    return level(looped(wind + far, sec, 2.0), .45)
+
 def save(name, data, folder, rate):
     with tempfile.NamedTemporaryFile(suffix='.wav') as f:
         with wave.open(f.name, 'wb') as w:
@@ -148,3 +166,6 @@ if __name__ == '__main__':
     save('engines', engines(), folder, '3')
     save('music_campaign', campaign(), folder, '2')
     save('music_battle', battle(), folder, '2')
+    # Added in 0.4.0. They come last, so that the random numbers of everything above stay the same.
+    save('ambience_bridge', bridge(), folder, '3')
+    save('ambience_field', field(), folder, '3')

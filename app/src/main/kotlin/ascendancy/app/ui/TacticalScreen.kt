@@ -22,13 +22,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -39,8 +36,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ascendancy.app.CampaignViewModel
-import ascendancy.app.art.Artwork
-import ascendancy.app.art.hasArtwork
 import ascendancy.app.battle.BattleTimeline
 import ascendancy.designsystem.*
 import ascendancy.model.*
@@ -74,6 +69,7 @@ internal fun TacticalScreen(
     var targets by rememberSaveable(key) { mutableStateOf(false) }
     var map by rememberSaveable { mutableStateOf(true) }
     var meter by rememberSaveable { mutableStateOf(false) }
+    var briefed by rememberSaveable(key) { mutableStateOf(session.tick > 0) }
     var confirm by remember(session.battleId) { mutableStateOf<String?>(null) }
     val timeline = remember(session.battleId) { BattleTimeline(session) }
     var shown by remember(session.battleId) { mutableStateOf(session) }
@@ -135,7 +131,7 @@ internal fun TacticalScreen(
 
     val guard = remember(session.battleId, model.battleQuality) { ascendancy.app.battle.QualityGuard() }
     Box(Modifier.fillMaxSize().background(Republic.Oled).testTag("tactical_screen")) {
-        Backdrop(session.systemId)
+        SpaceBackdrop(session.systemId, view)
         Battlefield(
             world = world,
             session = session,
@@ -185,6 +181,9 @@ internal fun TacticalScreen(
             Text(text, Modifier.align(Alignment.TopEnd).padding(top = with(density) { header.toDp() } + 6.dp, end = 8.dp).background(Republic.Oled.copy(alpha = 0.8f)).padding(horizontal = 8.dp, vertical = 4.dp).testTag("battle_meter"),
                 style = MaterialTheme.typography.labelMedium, color = Republic.Paper, textAlign = TextAlign.End)
         }
+        // Gone with the first order, the first step or a touch. It never holds anybody up.
+        if (!briefed && session.tick == 0 && model.battleSpeed == 0 && chosen.isEmpty() && drawer == Drawer.NONE && !over) Box(Modifier.fillMaxSize().padding(top = with(density) { header.toDp() } + 12.dp, bottom = with(density) { (console + keys).toDp() } + 8.dp, start = 16.dp, end = 16.dp), contentAlignment = Alignment.Center) {
+            BriefingCard(world, session, Modifier, { briefed = true; model.playBattle(1) }, { briefed = true }) }
         if (map && view.moved && !over) MiniMap(session, timeline, view, header.toFloat(), console + keys,
             Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = with(density) { header.toDp() } + 10.dp).size(64.dp, 106.dp))
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -316,15 +315,6 @@ private fun phase(session: TacticalSession, speed: Int, over: Boolean): String {
 private fun clock(session: TacticalSession): String {
     val seconds = session.tick / TacticalSession.TICKS_PER_SECOND
     return "%d:%02d".format(seconds / 60, seconds % 60)
-}
-
-/** The system's own reviewed picture, far away and dimmed. Nothing is shown if there is none. */
-@Composable
-private fun BoxScope.Backdrop(system: EntityId) {
-    val art = AssetId(system.value)
-    if (!hasArtwork(art)) return
-    Artwork(art, Modifier.fillMaxSize().alpha(0.34f), contentScale = ContentScale.Crop)
-    Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Republic.Oled.copy(alpha = 0.35f), 0.45f to Republic.Oled.copy(alpha = 0.55f), 1f to Republic.Oled.copy(alpha = 0.9f))))
 }
 
 /** Both sides next to each other. A tap selects or gives the target, holding adds to the group. */

@@ -889,13 +889,14 @@ internal fun EntityQuickActionSheet(
     }
 }
 
-/** Three volumes, independent of each other. Zero switches a group off completely. */
+/** Four volumes, independent of each other. Zero switches a group off completely. */
 @Composable
 private fun SoundSettings(model: CampaignViewModel) {
     Text("Ton", style = Os.title, color = Os.text)
     Column(Modifier.fillMaxWidth().testTag("sound_settings")) {
         VolumeRow("Musik", "Ruhige Begleitung, im Gefecht treibend.", model.musicVolume, "volume_music") { model.volumes(music = it) }
-        VolumeRow("Effekte", "Geschütze, Schilde, Explosionen und Triebwerke.", model.effectVolume, "volume_effects") { model.volumes(effects = it) }
+        VolumeRow("Atmosphäre", "Raumklang an Bord, Wind am Boden.", model.airVolume, "volume_air") { model.volumes(air = it) }
+        VolumeRow("Gefecht", "Geschütze, Schilde, Explosionen und Triebwerke.", model.effectVolume, "volume_effects") { model.volumes(effects = it) }
         VolumeRow("Bedienung", "Leise Töne bei Befehlen, Warnungen und Nachrichten.", model.uiVolume, "volume_ui") { model.volumes(ui = it) }
     }
 }

@@ -94,6 +94,7 @@ class PremiumTourTest {
     @Test fun mapAndWorlds() {
         open()
         tap("nav_GALAXY"); wait("open_full_map"); capture("10-galaxis")
+        if (stage != "vorher") { tap("open_front"); settle(); capture("14-lage-an-der-front"); back() }
         tap("open_full_map"); wait("exit_full_map"); capture("11-karte")
         tap("map_search_toggle"); wait("system_query")
         compose.onNodeWithTag("system_query").performTextInput("Kamino"); tap("system_result.system.kamino"); settle(); capture("12-system-kamino"); back()
@@ -124,6 +125,7 @@ class PremiumTourTest {
         tap("contacts_Menschen"); settle(); capture("34-menschen")
         tap("person_${TestTour.mira.value}"); settle(); capture("35-personalakte"); back()
         tap("nav_PROFILE"); settle(); capture("36-profil")
+        if (stage != "vorher") { wait("campaign_list"); compose.onAllNodesWithTag("campaign_list").onFirst().performScrollToNode(hasTestTag("story")); capture("37-deine-geschichte") }
     }
 
     @Test fun spaceBattle() {

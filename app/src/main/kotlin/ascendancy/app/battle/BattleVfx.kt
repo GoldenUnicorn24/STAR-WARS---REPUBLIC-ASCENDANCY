@@ -153,6 +153,25 @@ internal fun bubble(length: Float, aspect: Float, turn: Float, toward: Offset): 
     return toward * k
 }
 
+/**
+ * The part of the shield that was struck lights up: a short arc that follows the bubble around the hull, bright in the middle and thin at both ends.
+ * Never the whole ring, that is only drawn when the shield breaks down.
+ */
+private fun DrawScope.shell(at: Offset, struck: Offset, length: Float, aspect: Float, turn: Float, share: Float, light: Float, px: Float) {
+    if (light <= 0.02f) return
+    val a = length * 0.58f; val b = length * (aspect * 0.5f + 0.14f)
+    val angle = Math.toRadians(turn - 90.0); val c = cos(angle).toFloat(); val s = sin(angle).toFloat()
+    // The struck point as the parameter of the ellipse, which is what an arc is measured in.
+    val middle = Math.toDegrees(kotlin.math.atan2(((-struck.x * s + struck.y * c) / b).toDouble(), ((struck.x * c + struck.y * s) / a).toDouble())).toFloat()
+    val canvas = drawContext.canvas
+    canvas.save(); canvas.translate(at.x, at.y); canvas.rotate(turn - 90f)
+    val box = androidx.compose.ui.geometry.Size(a * 2, b * 2); val corner = Offset(-a, -b); val half = 180f * share
+    drawArc(Color(0.30f, 0.58f, 1f, 0.22f * light), middle - half, half * 2, false, corner, box, style = Stroke(6f * px, cap = StrokeCap.Round), blendMode = BlendMode.Plus)
+    drawArc(Color(0.45f, 0.72f, 1f, 0.55f * light), middle - half * 0.72f, half * 1.44f, false, corner, box, style = Stroke(2.4f * px, cap = StrokeCap.Round), blendMode = BlendMode.Plus)
+    drawArc(Color(0.86f, 0.95f, 1f, 0.9f * light), middle - half * 0.36f, half * 0.72f, false, corner, box, style = Stroke(1.1f * px, cap = StrokeCap.Round), blendMode = BlendMode.Plus)
+    canvas.restore()
+}
+
 /** Place [i] of a random pattern, -0.5 to 0.5 in both directions. Same seed, same pattern, however short the name is it was made from. */
 internal fun scatter(seed: Int, i: Int): Offset {
     var h = (seed + i * 7_919) * -1_640_531_535
@@ -174,9 +193,9 @@ internal fun DrawScope.energyImpact(vfx: BattleVfx, effect: Effect, age: Float, 
             val struck = Offset(toward.x - toward.y * spread, toward.y + toward.x * spread).let { it / it.getDistance() }
             val edge = at + bubble(length, aspect, turn, struck)
             val wide = (9f + 24f * effect.weight) * px * (0.45f + 0.75f * age) * (length / (70 * px)).coerceIn(0.6f, 1.6f)
-            stamp(vfx.ripple, edge, wide * 0.42f, wide, degrees(struck), (0.55f + 0.45f * effect.weight) * fade)
+            shell(at, edge - at, length, aspect, turn, (0.10f + 0.20f * effect.weight) * (0.35f + 0.9f * age), fade * (0.5f + 0.5f * effect.weight), px)
             if (age < 0.5f) stamp(vfx.glow(BoltTone.BLUE), edge, wide * 0.6f, wide * 0.6f, 0f, (1f - age * 2f) * effect.weight)
-            if (rich && effect.weight > 0.5f) stamp(vfx.ripple, at + (edge - at) * 0.82f, wide * 0.55f, wide * 1.5f, degrees(struck), 0.32f * fade * effect.weight)
+            if (rich && effect.weight > 0.5f) stamp(vfx.ripple, edge + (at - edge) * 0.06f, wide * 0.34f, wide * 1.2f, degrees(struck), 0.30f * fade * effect.weight)
         }
         EffectKind.HULL -> {
             val spot = at + toward * (length * 0.14f) + Offset((effect.seed * 7 % 11 - 5) * length * 0.022f, (effect.seed * 5 % 9 - 4) * length * 0.022f)
@@ -236,6 +255,8 @@ internal fun DrawScope.energyImpact(vfx: BattleVfx, effect: Effect, age: Float, 
             stamp(vfx.fire[(age * (VfxPixels.FRAMES - 1)).toInt()], at, 20 * px, 20 * px, effect.seed * 17f, 1f, add = false)
             if (quality != BattleQuality.LOW) sparks(at, effect.seed, age, 13 * px, px, 6)
         }
+        // Drawn with the craft of the squadron by the battlefield.
+        EffectKind.DOCK -> Unit
         EffectKind.JUMP -> {
             val ahead = toward * -1f
             val run = length * (1f + 6f * age)

@@ -56,7 +56,11 @@ internal class BattleView {
     }
 
     fun range(session: TacticalSession): ClosedFloatingPointRange<Float> =
-        (minOf(area.width, area.height) / maxOf(14_000f, session.height * 1.4f))..(minOf(area.width, area.height) / 14_000f * 9)
+        (minOf(area.width, area.height) / maxOf(21_000f, session.height * 2.1f))..(minOf(area.width, area.height) / 14_000f * 9)
+
+    /** How far the player has dragged the view away from where it began, in pixels of the screen. Moves the sky behind the ships. */
+    fun drift(): Offset { val now = camera ?: return Offset.Zero; val b = base ?: return Offset.Zero
+        return Offset(b.screenX(b.centerX, b.centerY) - b.screenX(now.centerX, now.centerY), b.screenY(b.centerX, b.centerY) - b.screenY(now.centerX, now.centerY)) }
 
     /** True once the player moved the view. Then the small map helps to find the way back. */
     val moved get() = camera != null
@@ -229,16 +233,23 @@ internal fun Battlefield(
             if (quality == BattleQuality.LOW && star.light < 0.5f) return@forEach
             val x = (((star.x * size.width - camera.centerX * camera.scale * star.depth) % size.width) + size.width) % size.width
             val y = (((star.y * size.height + camera.centerX * camera.scale * star.depth) % size.height) + size.height) % size.height
-            drawCircle(Color.White.copy(alpha = 0.12f + star.light * 0.5f), (0.4f + star.light * 0.9f) * px * 0.7f, Offset(x, y))
+            // In front of the planet there are none.
+            val veil = 0.25f + 0.75f * ((y / size.height - 0.3f) / 0.3f).coerceIn(0f, 1f)
+            drawCircle((if (star.depth > 0.14f) Color(0xFFFFE7CF) else if (star.depth < 0.08f) Color(0xFFCFE0FF) else Color.White).copy(alpha = (0.12f + star.light * 0.5f) * veil), (0.4f + star.light * 0.9f) * px * 0.7f, Offset(x, y))
         }
         val poses = timeline.poses()
         val places = poses.associateBy { it.unit.id }
-        fun place(x: Float, y: Float) = Offset(camera.screenX(x, y), camera.screenY(x, y))
+        // A large ship that goes up shakes the view for a moment. Only with full effects, and never for long.
+        val shock = if (quality != BattleQuality.HIGH) 0f else timeline.effects.maxOfOrNull { e -> if (e.kind != EffectKind.EXPLOSION) 0f else (e.age(clock) ?: 1f).let { if (it in 0.15f..0.6f) (0.6f - it) / 0.45f else 0f } } ?: 0f
+        val shake = if (shock > 0f) Offset(sin(clock * 2.9f) * shock * 2.4f * px, kotlin.math.cos(clock * 3.7f) * shock * 2.4f * px) else Offset.Zero
+        fun place(x: Float, y: Float) = Offset(camera.screenX(x, y) + shake.x, camera.screenY(x, y) + shake.y)
         fun tone(fleet: EntityId, attacker: Boolean) = when (sides[fleet]) {
             "faction.republic" -> BoltTone.BLUE
             "faction.cis" -> BoltTone.RED
             else -> if (attacker == session.playerAttacks) BoltTone.BLUE else BoltTone.GREEN
         }
+        // Far out a ship is a mark of its class and side, all of them at once. A picture of a few pixels would only look like the wrong ship.
+        val marks = camera.scale * 1_450 < MARKS * px
         clipRect {
             // Orders & firing-sector arcs: rendered beneath ships so hulls stay crisp.
             session.units.filter { it.id in selected && it.active }.forEach { unit ->
@@ -293,11 +304,19 @@ internal fun Battlefield(
                 if (unit.squadron) {
                     val prey = unit.target?.let(places::get)
                     val close = prey != null && hypot(prey.x - pose.x, prey.y - pose.y) < 1_900f + UnitSize.of(prey.unit.classId) / 2
-                    wing(vfx, unit, at, turn, tint, picture, loading, camera.scale, px, pose.speed > 1f, close, clock, quality, tone(unit.fleetId, unit.attacker))
+                    if (marks) squadronMark(at, turn, tint, px)
+                    else wing(vfx, unit, at, turn, tint, picture, loading, camera.scale, px, pose.speed > 1f, close, clock, quality, tone(unit.fleetId, unit.attacker), timeline.launches[unit.id]?.let { clock - it } ?: 1_000f)
                     if (unit.id in selected) drawCircle(Republic.Paper.copy(alpha = 0.8f), 17 * px, at, style = Stroke(1.25f * px))
                 } else {
                     val length = shipLength(unit, camera.scale, px)
                     val broad = picture?.aspect ?: WeaponCatalog.of(unit.classId).aspect
+                    if (marks) {
+                        shipMark(unit.classId, at, turn, tint, unit.hullPct, px)
+                        if (unit.id in selected) chosenMark(at, 13 * px, px)
+                        return@forEach
+                    }
+                    // A breath of light around the hull lifts it off the dark sky.
+                    if (vfx != null && quality != BattleQuality.LOW) stamp(vfx.glow(tone(unit.fleetId, unit.attacker)), at, length * 1.7f, length * (broad * 1.2f + 0.7f), turn - 90f, 0.13f)
                     if (vfx != null) {
                         val thrust = (pose.speed / unit.speed.coerceAtLeast(1)).coerceAtMost(1f)
                         val health = if (unit.disrupted > 0) 0f else (100 - unit.engineLoss) / 100f * (0.4f + 0.6f * unit.hullPct / 100f)
@@ -376,6 +395,21 @@ internal fun Battlefield(
                 // A hit is drawn on the ship it struck, an explosion where the ship was lost.
                 val at = if (pose != null && (effect.kind == EffectKind.SHIELD || effect.kind == EffectKind.HULL || effect.kind == EffectKind.OVERLOAD)) place(pose.x, pose.y) else place(effect.x, effect.y)
                 val unit = pose?.unit
+                if (effect.kind == EffectKind.DOCK) {
+                    // Home again: the craft fly on to their carrier, close up and grow smaller above the hangar.
+                    val squad = session.unitsById[effect.unitId] ?: return@forEach
+                    if (marks) return@forEach
+                    val home = squad.carrierId?.let(places::get)?.let { place(it.x, it.y) } ?: at
+                    val from = place(effect.fromX, effect.fromY); val line = home - from
+                    val turn = if (line.getDistance() < 1f) 0f else Math.toDegrees(kotlin.math.atan2(line.y, line.x).toDouble()).toFloat() + 90f
+                    val reach = shipLength(squad, camera.scale, px)
+                    repeat(3) { i ->
+                        val p = (age * 1.35f - i * 0.16f).coerceIn(0f, 1f); if (p >= 1f) return@repeat
+                        val spot = from + line * p + along(Offset.Zero, turn, 0f, (i - 1) * reach * 0.9f * (1f - p)); val craft = reach * (1f - 0.6f * p)
+                        sprites[squad.classId]?.let { sprite(it, spot, turn, craft, 1f - p * p) } ?: mark(squad.classId, spot, turn, craft * 0.8f, if (squad.attacker == session.playerAttacks) Republic.Navy else Republic.Red)
+                    }
+                    return@forEach
+                }
                 energyImpact(vfx, effect, age, at, place(effect.fromX, effect.fromY), unit?.let { shipLength(it, camera.scale, px) } ?: (24 * px),
                     unit?.let { sprites[it.classId]?.aspect ?: WeaponCatalog.of(it.classId).aspect } ?: 0.5f, pose?.let { camera.rotation(it.headingX, it.headingY) } ?: 0f, px, quality, unit?.let { tone(it.fleetId, it.attacker) } ?: BoltTone.BLUE)
             }
@@ -431,8 +465,29 @@ private fun DrawScope.wounds(vfx: BattleVfx, unit: TacticalUnit, at: Offset, tur
 private val ENGINES = floatArrayOf(-1f, 1f)
 private val ONE_ENGINE = floatArrayOf(0f)
 
+/** Below this length of a large ship in dp the view shows marks instead of pictures. */
+private const val MARKS = 27f
+
+/** Far view: a wedge whose size tells the class and whose fill tells the hull. Friend and foe differ in shape, the color only repeats it. */
+private fun DrawScope.shipMark(classId: EntityId, at: Offset, turn: Float, tint: Color, hull: Int, px: Float) {
+    val r = when { UnitSize.of(classId) >= 1_000f -> 9f; UnitSize.of(classId) >= 450f -> 7f; else -> 5f } * px
+    val foe = tint == Republic.Red
+    val path = Path().apply {
+        fun go(f: Float, s: Float, first: Boolean = false) { val p = along(at, turn, f * r, s * r); if (first) moveTo(p.x, p.y) else lineTo(p.x, p.y) }
+        if (foe) { go(1f, 0f, true); go(0f, 0.72f); go(-1f, 0f); go(0f, -0.72f) } else { go(1f, 0f, true); go(-0.8f, 0.72f); go(-0.45f, 0f); go(-0.8f, -0.72f) }
+        close()
+    }
+    drawPath(path, Republic.Oled.copy(alpha = 0.85f))
+    drawPath(path, tint.copy(alpha = 0.2f + 0.7f * hull.coerceIn(0, 100) / 100f))
+    drawPath(path, tint, style = Stroke(1.2f * px))
+}
+
+private fun DrawScope.squadronMark(at: Offset, turn: Float, tint: Color, px: Float) = repeat(3) { i ->
+    drawCircle(tint.copy(alpha = 0.9f), 1.5f * px, along(at, turn, if (i == 0) 3f * px else -2f * px, (i - 1) * 3f * px))
+}
+
 /** A squadron in the air. In formation on the way, loose and weaving as soon as it attacks. */
-private fun DrawScope.wing(vfx: BattleVfx?, unit: TacticalUnit, at: Offset, turn: Float, tint: Color, picture: TacticalSprite?, loading: Boolean, scale: Float, px: Float, moving: Boolean, close: Boolean, clock: Float, quality: BattleQuality, tone: BoltTone) {
+private fun DrawScope.wing(vfx: BattleVfx?, unit: TacticalUnit, at: Offset, turn: Float, tint: Color, picture: TacticalSprite?, loading: Boolean, scale: Float, px: Float, moving: Boolean, close: Boolean, clock: Float, quality: BattleQuality, tone: BoltTone, out: Float = 1_000f) {
     val crafts = TacticalEngine.crafts(unit)
     // One picture stands for two to four craft, depending on the chosen quality.
     val shown = when (quality) { BattleQuality.HIGH -> (crafts + 1) / 2; BattleQuality.MEDIUM -> (crafts + 2) / 3; BattleQuality.LOW -> (crafts + 3) / 4 }.coerceIn(1, 8)
@@ -444,13 +499,19 @@ private fun DrawScope.wing(vfx: BattleVfx?, unit: TacticalUnit, at: Offset, turn
         val phase = clock * (if (close) 0.42f else 0.13f) + i * 1.9f + seed % 13
         val loose = if (close) 0.85f else 0.10f
         val spot = along(at, turn, (-row * 0.85f + loose * 0.9f * sin(phase)) * length, (hand * row * 0.95f + loose * sin(phase * 0.73f + 1.3f)) * length)
-        // Bank into the turn.
+        // Bank into the turn: the craft turns and shows less of its wing.
         val course = turn + (if (close) 24f else 4f) * kotlin.math.cos(phase)
+        val roll = 1f - (if (close) 0.34f else 0.08f) * kotlin.math.abs(kotlin.math.cos(phase))
+        // Just launched: one after the other out of the hangar, small at first.
+        val born = ((out - i * 1.3f) / 7f).coerceIn(0f, 1f)
+        if (born <= 0f) return@repeat
+        val grown = length * (0.4f + 0.6f * born)
         if (moving && vfx != null) {
             val stern = along(spot, course, -length * 0.5f, 0f)
             stamp(vfx.bolt(if (tone == BoltTone.RED) BoltTone.AMBER else tone), along(stern, course, -length * 0.28f, 0f), length * 0.95f, length * 0.34f, course - 90f, 0.8f)
         }
-        if (picture != null) sprite(picture, spot, course, length) else if (!loading) mark(unit.classId, spot, course, length * 0.8f, tint)
+        if (vfx != null && born < 1f) stamp(vfx.glow(tone), spot, length * 1.5f * (1f - born), length * 1.5f * (1f - born), 0f, 0.8f)
+        if (picture != null) sprite(picture, spot, course, grown, roll = roll) else if (!loading) mark(unit.classId, spot, course, grown * 0.8f, tint)
     }
 }
 

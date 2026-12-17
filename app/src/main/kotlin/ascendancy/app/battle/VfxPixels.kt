@@ -122,6 +122,43 @@ object VfxPixels {
         }
     }
 
+    /** Deep sky: almost black, a faint diagonal band of unresolved stars with dark lanes, and single stars of different color and size. */
+    fun sky(seed: Int, width: Int = 320, height: Int = 640): Pixels = Pixels(width, height).also { out ->
+        val off = (seed and 1023) * 0.37f; val tilt = 0.25f + (seed ushr 10 and 7) * 0.09f
+        for (y in 0 until height) for (x in 0 until width) {
+            val u = x / width.toFloat(); val v = y / width.toFloat()
+            val band = exp(-((u * tilt + v - 1.05f - tilt * 0.5f + (fbm(u * 2.2f + off, v * 2.2f) - 0.5f) * 0.5f) / 0.34f).pow(2))
+            val cloud = fbm(u * 5f + off, v * 5f + off * 0.5f); val lane = smooth((fbm(u * 7f + off + 40f, v * 7f) - 0.42f) / 0.3f)
+            val light = band * (0.35f + 0.65f * cloud) * (0.35f + 0.65f * lane) * 0.12f
+            val grain = hash(x + seed, y * 3 + 7)
+            val star = if (grain > 0.9986f - band * 0.0016f) 0.18f + 0.5f * hash(x * 5, y + seed) else 0f
+            val warm = hash(x + 31, y + 17)
+            out.argb[y * width + x] = pack(1f, 0.014f + light * 0.86f + star * (0.8f + 0.2f * warm), 0.020f + light * 0.95f + star * 0.88f, 0.034f + light * 1.25f + star * (1.05f - 0.25f * warm))
+        }
+    }
+
+    /** A world seen from far away, lit from the upper right, with clouds and a thin atmosphere. Only used where the world has no picture from orbit. */
+    fun globe(seed: Int, land: Int, sea: Int, size: Int = 420): Pixels = Pixels(size, size).also { out ->
+        fun part(c: Int, shift: Int) = (c ushr shift and 255) / 255f
+        val off = (seed and 2047) * 0.21f; val mid = (size - 1) / 2f; val edge = 0.93f
+        for (y in 0 until size) for (x in 0 until size) {
+            val dx = (x - mid) / mid / edge; val dy = (y - mid) / mid / edge; val d = hypot(dx, dy)
+            if (d > 1.07f) continue
+            val z = sqrt((1f - min(d, 1f).pow(2)).coerceAtLeast(0f))
+            // Light from the upper right behind the viewer's shoulder. The night side is nearly black.
+            val sun = (dx * 0.46f - dy * 0.52f + z * 0.72f).coerceIn(0f, 1f)
+            if (d <= 1f) {
+                val sx = dx / (1f + z * 0.55f) * 3.1f + off; val sy = dy / (1f + z * 0.55f) * 3.1f
+                val ground = smooth((fbm(sx, sy) - 0.40f) / 0.22f); val rough = fbm(sx * 4f + 9f, sy * 4f)
+                val cloud = smooth((fbm(sx * 1.7f + 60f, sy * 2.6f + 21f) - 0.52f) / 0.2f) * 0.7f
+                val rim = (1f - z).pow(3) * 0.55f; val shade = sun.pow(0.8f) * (0.75f + 0.45f * rough) * 0.9f + 0.015f
+                fun mix(shift: Int, sky: Float): Float { val base = part(sea, shift) * 0.62f + (part(land, shift) * 0.85f - part(sea, shift) * 0.62f) * ground
+                    return (base + (0.9f - base) * cloud) * shade + rim * sky * sun }
+                out.argb[y * size + x] = pack(1f, mix(16, 0.45f), mix(8, 0.68f), mix(0, 1f))
+            } else out.argb[y * size + x] = pack((1.07f - d) / 0.07f * 0.42f * (dx * 0.6f - dy * 0.7f + 0.25f).coerceIn(0f, 1f), 0.45f, 0.68f, 1f)
+        }
+    }
+
     private fun Int.faded(by: Float): Int = if (by >= 1f) this else (((this ushr 24) * by.coerceAtLeast(0f)).toInt() shl 24) or (this and 0xFFFFFF)
     private fun edge(x: Int, y: Int, w: Int, h: Int) = min(min(x, w - 1 - x) / 10f, min(y, h - 1 - y) / 6f).coerceIn(0f, 1f)
     private fun smooth(v: Float): Float { val t = v.coerceIn(0f, 1f); return t * t * (3f - 2f * t) }

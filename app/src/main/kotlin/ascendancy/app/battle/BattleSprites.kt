@@ -74,8 +74,8 @@ internal fun rememberTacticalSprites(classes: Set<EntityId>): Map<EntityId, Tact
 }
 
 /** Draws a top view around its center. [rotation] comes from [BattleCamera.rotation], [length] is nose to stern in pixels. */
-internal fun DrawScope.sprite(sprite: TacticalSprite, at: Offset, rotation: Float, length: Float, alpha: Float = 1f, filter: ColorFilter? = null) {
-    val width = length * sprite.aspect
+internal fun DrawScope.sprite(sprite: TacticalSprite, at: Offset, rotation: Float, length: Float, alpha: Float = 1f, filter: ColorFilter? = null, roll: Float = 1f) {
+    val width = length * sprite.aspect * roll
     withTransform({ translate(at.x, at.y); rotate(rotation, Offset.Zero) }) {
         drawImage(sprite.image, IntOffset.Zero, IntSize(sprite.image.width, sprite.image.height), IntOffset((-width / 2).toInt(), (-length / 2).toInt()),
             IntSize(width.toInt().coerceAtLeast(1), length.toInt().coerceAtLeast(1)), alpha = alpha, colorFilter = filter, filterQuality = FilterQuality.Medium)

@@ -39,10 +39,8 @@ internal fun BattleReportFile(world: WorldState, report: BattleReport, open: (De
     }
 
     val art = currentArtCatalog().resolvePlanet(system.id)
-    if (art != null) HeroArtworkBanner(
-        assetId = art.id, eyebrow = "GEFECHTSBERICHT · ${galacticDate(report.endHour)}", title = verdict.label,
-        subtitle = "Raumschlacht über ${system.name}", eyebrowColor = verdict.tint,
-    ) else {
+    if (art != null) Stage("Gefechtsbericht · ${galacticDate(report.endHour)}", verdict.label, Modifier.bleed(top = 16.dp), "Raumschlacht über ${system.name}", height = 230.dp, tint = verdict.tint,
+        media = { PlaceBackdrop(art.id, verdict.tint) }) else {
         Eyebrow("GEFECHTSBERICHT · ${galacticDate(report.endHour)}", verdict.tint)
         Text(verdict.label, style = MaterialTheme.typography.headlineLarge, color = Os.text)
         Caption("Raumschlacht über ${system.name}")

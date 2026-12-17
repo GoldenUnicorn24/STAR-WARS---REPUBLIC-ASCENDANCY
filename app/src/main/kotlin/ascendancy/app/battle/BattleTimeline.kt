@@ -59,7 +59,9 @@ enum class EffectKind(val ticks: Float) { SHIELD(6f), HULL(6f), EXPLOSION(26f), 
     /** The shield of a ship breaks down. */
     OVERLOAD(11f),
     /** Debris and smoke stay for a moment where a ship was. */
-    BLAST(9f) }
+    BLAST(9f),
+    /** A squadron comes home: its craft grow smaller and vanish in the hangar of their carrier. */
+    DOCK(10f) }
 
 /** Something to hear. The place decides about volume and side, see GameAudio. */
 enum class CueKind { HEAVY, TURBOLASER, LASER, FIGHTER, ION, TORPEDO, SHIELD, HULL, OVERLOAD, EXPLOSION, JUMP, LAUNCH }
@@ -96,6 +98,8 @@ class BattleTimeline(first: TacticalSession) {
     val losses = HashMap<EntityId, Float>()
     /** Sounds that became due since the last look. Whoever plays them empties the list. Each event of the simulation sounds once. */
     val cues = ArrayList<Cue>()
+    /** When a squadron last left its hangar. Its craft come out one after the other and then close up. */
+    val launches = HashMap<EntityId, Float>()
 
     val latest get() = history.last()
 
@@ -195,7 +199,9 @@ class BattleTimeline(first: TacticalSession) {
             if (step.tick <= before || step.tick > clock) continue
             for (unit in step.units) {
                 val old = history[index - 1].unitsById[unit.id] ?: continue
-                if (old.docked && !unit.docked) cue(CueKind.LAUNCH, unit.x.toFloat(), unit.y.toFloat(), 0.5f)
+                if (old.docked && !unit.docked) { cue(CueKind.LAUNCH, unit.x.toFloat(), unit.y.toFloat(), 0.5f); launches[unit.id] = step.tick.toFloat() }
+                if (!old.docked && unit.docked && unit.active) (unit.carrierId?.let { step.unitsById[it] } ?: unit).let { home ->
+                    add(Effect(EffectKind.DOCK, unit.id, home.x.toFloat(), home.y.toFloat(), old.x.toFloat(), old.y.toFloat(), step.tick.toFloat(), unit.id.value.hashCode(), 0.4f)) }
                 if (!unit.squadron && unit.active && old.shields > 0 && unit.shields == 0 && unit.shieldsMax > 0) {
                     cue(CueKind.OVERLOAD, unit.x.toFloat(), unit.y.toFloat(), 1f)
                     add(Effect(EffectKind.OVERLOAD, unit.id, unit.x.toFloat(), unit.y.toFloat(), unit.x.toFloat(), unit.y.toFloat(), step.tick.toFloat(), unit.id.value.hashCode()))

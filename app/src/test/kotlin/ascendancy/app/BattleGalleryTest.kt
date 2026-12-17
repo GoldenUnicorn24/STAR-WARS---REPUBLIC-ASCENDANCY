@@ -16,6 +16,7 @@ import ascendancy.app.battle.VfxPixels
 import ascendancy.app.ui.BattleView
 import ascendancy.app.ui.Battlefield
 import ascendancy.app.ui.Layers
+import ascendancy.app.ui.SpaceBackdrop
 import ascendancy.designsystem.RepublicTheme
 import ascendancy.model.*
 import ascendancy.simulation.TacticalEngine
@@ -42,7 +43,7 @@ class BattleGalleryTest {
 
     /** Runs until [until] holds and draws that very moment. */
     private fun scene(name: String, start: TacticalSession, selected: Set<EntityId> = emptySet(), layers: Layers = Layers(), focus: Set<EntityId> = emptySet(),
-        frames: List<Float> = listOf(0f), quality: BattleQuality = BattleQuality.HIGH, until: (TacticalSession, BattleTimeline) -> Boolean): TacticalSession {
+        frames: List<Float> = listOf(0f), quality: BattleQuality = BattleQuality.HIGH, far: Boolean = false, until: (TacticalSession, BattleTimeline) -> Boolean): TacticalSession {
         var session = start
         val timeline = BattleTimeline(session)
         BattleVfx.shared
@@ -54,10 +55,12 @@ class BattleGalleryTest {
             repeat((skip * 10).toInt()) { if (it % 10 == 0) { session = TacticalEngine.advance(session, 1); timeline.push(session) }; timeline.advance(0.1f) }
             val view = BattleView()
             compose.runOnUiThread { compose.activity.setContent { RepublicTheme { ProvideArt(catalog) {
-                Battlefield(world, session, timeline, view, selected, 0, quality, 0f, 0f, Modifier.fillMaxSize(), {}, layers, {}, onTap = { _, _, _ -> })
+                androidx.compose.foundation.layout.Box { if (quality != BattleQuality.LOW) with(this) { SpaceBackdrop(session.systemId, view) }
+                Battlefield(world, session, timeline, view, selected, 0, quality, 0f, 0f, Modifier.fillMaxSize(), {}, layers, {}, onTap = { _, _, _ -> }) }
             } } } }
             repeat(12) { Thread.sleep(60); compose.waitForIdle() }
             if (focus.isNotEmpty()) { compose.runOnUiThread { view.focus(timeline, focus, 1_100f) }; compose.waitForIdle() }
+            if (far) { compose.runOnUiThread { val limits = view.range(session); view.camera = view.current(session, 0f, 0f).zoomed(0.01f, view.area.width / 2, view.area.height / 2, limits.start, limits.endInclusive) }; compose.waitForIdle() }
             val image = compose.runOnIdle {
                 val root = compose.activity.window.decorView.rootView
                 Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
@@ -172,7 +175,8 @@ class BattleGalleryTest {
         val view = BattleView()
         val shown = androidx.compose.runtime.mutableStateOf(session)
         compose.runOnUiThread { compose.activity.setContent { RepublicTheme { ProvideArt(catalog) {
-            Battlefield(world, shown.value, timeline, view, emptySet(), 0, BattleQuality.HIGH, 0f, 0f, Modifier.fillMaxSize(), {}, Layers(), {}, onTap = { _, _, _ -> })
+            androidx.compose.foundation.layout.Box { SpaceBackdrop(shown.value.systemId, view)
+            Battlefield(world, shown.value, timeline, view, emptySet(), 0, BattleQuality.HIGH, 0f, 0f, Modifier.fillMaxSize(), {}, Layers(), {}, onTap = { _, _, _ -> }) }
         } } } }
         repeat(14) { Thread.sleep(60); compose.waitForIdle() }
         compose.runOnUiThread { view.focus(timeline, units.map { it.id }.toSet(), 1_100f) }
@@ -198,5 +202,30 @@ class BattleGalleryTest {
             TestFleet.ship(own[i % 5], true, 6_500 - i / 10 * 1_300, 900 + i % 10 * 1_450, id = "a$i"), TestFleet.ship(foe[i % 4], false, 14_500 + i / 10 * 1_500, 900 + i % 10 * 1_450, id = "b$i")) }
         val session = TestFleet.session(*units.toTypedArray()).copy(width = 24_000, height = 15_000)
         scene("24-hundert-schiffe", session) { _, line -> flying(line) >= 60 }
+        scene("28-fernansicht", session, far = true) { _, line -> flying(line) >= 60 }
+    }
+
+    /** The card a battle begins with, from a campaign that was really played up to that battle. */
+    @Test fun briefingBeforeTheFirstShot() {
+        val umbara = EntityId("system.umbara"); var n = 0
+        var w = OpeningScenario.create(LifePath.COMMANDER.draft().copy(name = "Ari Sol", circle = CircleMode.NONE).commander())
+        fun run(o: ascendancy.simulation.Order) { w = (ascendancy.simulation.Simulation.dispatch(w, o) as ascendancy.simulation.OrderResult.Applied).world }
+        val own = w.fleets.first { w.canCommand(w.playerId, it) && w.shipsByFleet[it.id].orEmpty().size > 1 }.id
+        run(ascendancy.simulation.SocietyOrder.Board(EntityId("cmd.g${n++}"), w.playerId, own))
+        run(ascendancy.simulation.MilitaryOrder.IssueMission(EntityId("cmd.g${n++}"), w.playerId, own, MissionKind.ATTACK, umbara))
+        while (w.battles.none { own in it.attackerFleetIds + it.defenderFleetIds }) { check(n++ < 400); w = ascendancy.simulation.Simulation.advance(w, 4, true).world }
+        run(ascendancy.simulation.TacticalOrder.Begin(EntityId("cmd.g.begin"), w.playerId, w.battles.first { own in it.attackerFleetIds + it.defenderFleetIds }.id))
+        val text = ascendancy.app.ui.briefing(w, w.tactical!!)!!
+        assertTrue(text.toString(), "Umbara" in text.aim && Regex("[1-9].*Schiff").containsMatchIn(text.own) && Regex("[1-9].*Schiff").containsMatchIn(text.foe))
+        val catalog = runBlocking { ArtCatalog.load(compose.activity) }; val view = BattleView(); val session = w.tactical!!
+        compose.runOnUiThread { compose.activity.setContent { RepublicTheme { ProvideArt(catalog) { androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), androidx.compose.ui.Alignment.Center) {
+            with(this) { SpaceBackdrop(umbara, view) }
+            Battlefield(w, session, BattleTimeline(session), view, emptySet(), 0, BattleQuality.HIGH, 0f, 0f, Modifier.fillMaxSize(), {}, Layers(), {}, onTap = { _, _, _ -> })
+            ascendancy.app.ui.BriefingCard(w, session, Modifier, {}, {})
+        } } } } }
+        repeat(12) { Thread.sleep(60); compose.waitForIdle() }
+        if (System.getProperty("captureQa") != "true") return
+        val image = compose.runOnIdle { val root = compose.activity.window.decorView.rootView; Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) } }
+        File(File("../docs/qa/v0.3.6").canonicalFile.apply { mkdirs() }, "41-briefing.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }
