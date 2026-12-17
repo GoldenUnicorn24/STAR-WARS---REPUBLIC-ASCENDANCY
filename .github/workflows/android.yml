@@ -129,9 +129,10 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
+          adb logcat -G 16M || true
           test_status=0
           ./gradlew --no-daemon --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process '-Dorg.gradle.jvmargs=-Xmx1280m -Dfile.encoding=UTF-8' :core:data:connectedDebugAndroidTest :app:connectedDebugAndroidTest || test_status=$?
-          adb logcat -d -t 6000 > build/emulator-qa/logcat.log 2>&1 || true
+          adb logcat -d > build/emulator-qa/logcat.log 2>&1 || true
           grep -E "BATTLE_PROFILE|GROUND_PROFILE|TAP_REPEATED" build/emulator-qa/logcat.log || true
           if [ "$test_status" != 0 ]; then grep -A45 -E "FATAL EXCEPTION|TestRunner: (failed|----- begin exception)" build/emulator-qa/logcat.log | cut -c1-220 | head -260; fi
           # The same build without a test harness: random touches, text and rotations against the plain app.

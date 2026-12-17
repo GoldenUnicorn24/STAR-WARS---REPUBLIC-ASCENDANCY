@@ -86,4 +86,31 @@ class GroundGalleryTest {
             assertTrue("${ticks[190]}", ticks[190] < 20_000)
         }
     }
+
+    /** Eight seconds of a real battle as the canvas of the game draws it. Only made for the report. */
+    @Test fun aShortFilm() {
+        if (System.getProperty("captureQa") != "true") return
+        val world = TestGround.orbit(units = mapOf("clone-p1" to 10, "at-te" to 2, "at-rt" to 2, "arc-trooper" to 2), enemy = mapOf("b1" to 10, "b2" to 4, "droideka" to 2, "aat" to 2))
+        var session = GroundBattle.delegate(TestGround.battle(world).second)
+        val line = GroundTimeline(session)
+        var steps = 0
+        while (session.shots.size < 4) { check(steps++ < 2_000 && !session.finished); session = GroundBattle.advance(session, 1); line.push(session); line.advance(1f) }
+        val view = GroundView()
+        val shown = androidx.compose.runtime.mutableStateOf(session)
+        compose.runOnUiThread { compose.activity.setContent { RepublicTheme {
+            GroundField(shown.value, line, view, emptySet(), 0, BattleQuality.HIGH, 0f, 0f, Modifier.fillMaxSize(), true, {}, GroundLayers(), {}, { _, _, _ -> }, null, { _, _, _ -> })
+        } } }
+        repeat(14) { Thread.sleep(60); compose.waitForIdle() }
+        val folder = File("../docs/qa/v0.3.6-expanded/film").canonicalFile.apply { mkdirs() }
+        File(folder, "name").writeText("19-bodengefecht-aufzeichnung")
+        repeat(160) { frame ->
+            if (frame % 2 == 0 && !session.finished) { session = GroundBattle.advance(session, 1); line.push(session) }
+            line.advance(0.5f)
+            compose.runOnUiThread { shown.value = session.copy(log = listOf("$frame")) }
+            compose.waitForIdle()
+            val image = compose.runOnIdle { val root = compose.activity.window.decorView.rootView
+                Bitmap.createBitmap(root.width / 3, root.height / 3, Bitmap.Config.ARGB_8888).also { val c = Canvas(it); c.scale(1 / 3f, 1 / 3f); root.draw(c) } }
+            File(folder, "%03d.png".format(frame)).outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
 }

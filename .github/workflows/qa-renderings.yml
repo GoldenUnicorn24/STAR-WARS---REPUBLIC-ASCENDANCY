@@ -2,7 +2,7 @@ name: Commit QA renderings
 on:
   push:
     branches: ["claude/v0.3.6-living-galaxy-combat-overhaul"]
-    paths: ["docs/qa/v0.3.6/RENDER"]
+    paths: ["docs/qa/v0.3.6-expanded/RENDER"]
 permissions:
   contents: write
 concurrency:
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
@@ -26,19 +26,25 @@ jobs:
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
       # The same UI tests as in CI draw the running app. All names and pictures in them are synthetic.
       - name: Render the app
-        run: ./gradlew --no-daemon -DcaptureQa=true :app:testDebugUnitTest --tests "*IntegratedUiTest" --tests "*PremiumUiQaTest" --tests "*BattleGalleryTest" --tests "*CommandCenterTest" --tests "*IntroTest" --tests "*FirstPlayableTest"
+        run: ./gradlew --no-daemon -DcaptureQa=true :app:testDebugUnitTest --tests "*BattleGalleryTest" --tests "*GroundGalleryTest" --tests "*GroundFlowTest" --tests "*ExpandedTourTest"
       - name: Commit renderings
         run: |
           sudo apt-get install -y webp >/dev/null
-          cd docs/qa/v0.3.6
-          if [ -d film ]; then img2webp -loop 0 -lossy -q 68 -m 4 -d 50 film/*.png -o 28-gefecht-aufzeichnung.webp; rm -r film; fi
+          # The pictures of the first 0.3.6 report stay as they are. New ones of the battle in space go beside the others.
+          mkdir -p /tmp/space && cp docs/qa/v0.3.6/*.png /tmp/space/ && cp -r docs/qa/v0.3.6/film /tmp/space/film
+          git checkout -q -- docs/qa/v0.3.6 && git clean -fdq docs/qa/v0.3.6
+          cd "$GITHUB_WORKSPACE/docs/qa/v0.3.6-expanded"
+          img2webp -loop 0 -lossy -q 68 -m 4 -d 50 /tmp/space/film/*.png -o 59-raumgefecht-aufzeichnung.webp
+          for image in /tmp/space/*.png; do cp "$image" "raum-$(basename "$image")"; done
+          if [ -d film ]; then img2webp -loop 0 -lossy -q 68 -m 4 -d 50 film/*.png -o "$(cat film/name).webp"; rm -r film; fi
           for image in *.png; do
             height=$(python3 -c 'import struct,sys; print(struct.unpack(">I", open(sys.argv[1],"rb").read(24)[20:24])[0])' "$image")
             if [ "$height" -gt 1400 ]; then resize="-resize 0 1400"; else resize=""; fi
             cwebp -quiet -q 82 $resize "$image" -o "${image%.png}.webp" && rm "$image"
           done
+          cd "$GITHUB_WORKSPACE"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .
-          git commit -m "Add V0.3.6 renderings from the UI tests" || exit 0
+          git add docs/qa
+          git commit -m "Add renderings of the expanded 0.3.6 from the UI tests" || exit 0
           git push

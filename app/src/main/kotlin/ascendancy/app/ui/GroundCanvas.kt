@@ -111,7 +111,8 @@ internal fun GroundField(
     }
     // The ground is painted once and then only moved. Finer where the device has room for it.
     val tile = when (quality) { BattleQuality.LOW -> 24; BattleQuality.MEDIUM -> 40; BattleQuality.HIGH -> 56 }
-    val map by produceState<ImageBitmap?>(null, session.operationId, tile) { value = withContext(Dispatchers.Default) { GroundMapImage.render(session, tile) } }
+    var map by remember(session.operationId) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(session.operationId, tile) { map = withContext(Dispatchers.Default) { GroundMapImage.render(session, tile) } }
     val text = rememberTextMeasurer(cacheSize = 32)
     val own = session.squads.filter { it.attacker == session.playerAttacks && it.active }
     val label = "Gefechtskarte Boden. ${own.size} eigene Trupps auf dem Feld, ${session.visible.size} Gegner in Sicht. " +
