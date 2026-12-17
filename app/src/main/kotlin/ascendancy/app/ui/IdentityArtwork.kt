@@ -221,7 +221,8 @@ internal fun eventKindColor(kind: EventKind): Color = when (kind) {
     EventKind.RESIGNATION, EventKind.DISMISSAL, EventKind.TERM_ENDED -> Republic.Amber
     EventKind.ORGANIZATION, EventKind.MEMBERSHIP, EventKind.DELEGATION -> Republic.Mint
     EventKind.RELATIONSHIP, EventKind.BIRTHDAY -> Color(0xFFE09CC0)
-    EventKind.CONFLICT, EventKind.CRISIS, EventKind.SHORTAGE -> Republic.Red
+    EventKind.CONFLICT, EventKind.CRISIS, EventKind.SHORTAGE, EventKind.CASUALTY -> Republic.Red
+    EventKind.OFFENSIVE, EventKind.BLOCKADE, EventKind.TERRITORY -> Republic.Amber
     EventKind.FLEET_MOVEMENT, EventKind.PRODUCTION, EventKind.READINESS -> Republic.Crimson
     EventKind.CONTRACT_ENDED -> Republic.Neutral
 }

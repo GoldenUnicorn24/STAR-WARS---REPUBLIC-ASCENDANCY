@@ -108,8 +108,9 @@ class LivingGalaxyTest {
         val repFaction = world.player.factionId
         assertEquals(
             // Only the shields have charged in the meantime.
-            world.ships.filter { world.fleet(it.fleetId).factionId == repFaction }.map { it.copy(systems = it.systems.copy(shields = 100)) },
-            fast.ships.filter { fast.fleet(it.fleetId).factionId == repFaction },
+            // The independent commands build and fight with theirs, see LivingCommandsTest.
+            world.ships.filter { world.fleet(it.fleetId).factionId == repFaction && world.autonomous(world.fleet(it.fleetId).organizationId) == null }.map { it.copy(systems = it.systems.copy(shields = 100)) },
+            fast.ships.filter { fast.fleet(it.fleetId).factionId == repFaction && fast.autonomous(fast.fleet(it.fleetId).organizationId) == null },
         )
     }
 

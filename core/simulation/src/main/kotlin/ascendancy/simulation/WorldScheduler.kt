@@ -69,11 +69,12 @@ internal object WorldScheduler {
             }
         }
         if (GalacticCalendar.date(world.hour).day == 1) world = economy(world)
+        world = CareerDesk.day(WarDesk.day(world))
         if (day < 5) return world
 
         val candidates = start.people.asSequence().filter { it.id != start.playerId }.partition { it.important }
         // Reserve up to 2 of the 8 daily slots for autonomous military commanders (CIS & allied) without exceeding 8/day.
-        val militaryActors = listOfNotNull(
+        val militaryActors = if (world.commands.isNotEmpty()) emptyList() else listOfNotNull(
             world.peopleById[EntityId("person.cis-admiral")]?.id?.takeIf { it != start.playerId },
         )
         val militaryBudget = militaryActors.size.coerceAtMost(2)
@@ -199,7 +200,7 @@ internal object WorldScheduler {
         return null
     }
 
-    private fun raid(world: WorldState, commander: Person, fleets: List<Fleet>, command: EntityId): Order? {
+    internal fun raid(world: WorldState, commander: Person, fleets: List<Fleet>, command: EntityId): Order? {
         val out = fleets.count { f -> (f.voyage != null || myHome(world, f) == null) && world.shipsByFleet[f.id].orEmpty().isNotEmpty() }
         if (out >= 3) return null
         val base = fleets.firstOrNull { it.voyage == null && !world.inBattle(it) && myHome(world, it) != null && world.shipsByFleet[it.id].orEmpty().size >= 3 } ?: return null

@@ -29,6 +29,7 @@ import ascendancy.model.WorldState
 import ascendancy.model.commander
 import ascendancy.simulation.EncounterDesk
 import ascendancy.simulation.TacticalCommand
+import ascendancy.simulation.WarDesk
 import ascendancy.simulation.TacticalOrder
 import ascendancy.simulation.FlightPlan
 import ascendancy.simulation.Order
@@ -190,8 +191,11 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /** A new battle that concerns the player. The wars of others do not stop the clock. */
+    private fun contact(now: WorldState, before: WorldState?) = now.battles.lastOrNull { battle -> before?.battles?.none { it.id == battle.id } != false && WarDesk.concerns(now, battle.attackerFleetIds + battle.defenderFleetIds) }
+
     private fun stopReason(before: WorldState?, now: WorldState?): String = when {
-        now != null && now.battles.size > (before?.battles?.size ?: 0) -> "Feindkontakt über ${now.system(now.battles.last().systemId).name}"
+        now != null && contact(now, before) != null -> "Feindkontakt über ${now.system(contact(now, before)!!.systemId).name}"
         now != null && EncounterDesk.open(now) != null && before?.let(EncounterDesk::open) == null -> "Eine Begegnung wartet auf Heute"
         now?.service?.active?.let { it.done != before?.service?.active?.done || it.phase != before.service.active?.phase } == true -> "Neuer Stand im Dienstjournal"
         else -> "Krisenpause · Meldung aus Vulpter"

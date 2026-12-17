@@ -18,7 +18,7 @@ class TacticalBattleTest {
     /** A real campaign order, flown to the enemy. Nothing about the battle is set up by hand. */
     private fun contact(path: LifePath = LifePath.JEDI_GENERAL, aboard: Boolean = true, companion: CompanionDraft? = null, change: (WorldState) -> WorldState = { it }): WorldState {
         val draft = path.draft().copy(name = "Ari Sol", circle = if (companion == null) CircleMode.NONE else CircleMode.PARTNER, companion = companion ?: CompanionDraft())
-        var w = change(OpeningScenario.create(draft.commander()))
+        var w = change(OpeningScenario.create(draft.commander()).withoutCommands())
         if (aboard) w = w.run(SocietyOrder.Board(id(), w.playerId, first))
         w = w.run(MilitaryOrder.IssueMission(id(), w.playerId, first, MissionKind.ATTACK, umbara))
         while (w.battles.isEmpty()) w = Simulation.advance(w, 100).world

@@ -52,7 +52,7 @@ object SaveCodec {
         // Format 11 adds the funding rule, one-time grants, the help and the number of the last paid assignment. Accounts stay as they are.
         val armed = HardpointMigration.apply(sanitized)
         // Format 12: supply ships get their store, ships their file, munition and fuel are counted on their own. Nothing is repaired, refilled or announced.
-        val hardpoints = if (envelope.version < 12) LogisticsSetup.migrate(armed) else armed
+        val hardpoints = if (envelope.version < 12) PortraitAssignments.initialize(Commands.install(LogisticsSetup.migrate(armed), fresh = false)) else armed
         validate(hardpoints)
         return Decoded(hardpoints, envelope.version, envelope.version != VERSION || hardpoints != original)
     }
@@ -184,6 +184,7 @@ object SaveCodec {
             add(world.corridor.id)
             addAll(world.acceptedCommands)
             addAll(world.dailyNpcCommands)
+            addAll(world.commandOrders)
             addAll(world.organizations.map { it.id })
             addAll(world.memberships.map { it.id })
             addAll(world.ranks.map { it.id })
@@ -210,7 +211,7 @@ object SaveCodec {
             addAll(world.journeys.map { it.id })
             addAll(world.standingOrders.map { it.id })
         }
-        require(ids.all { it.value.matches(ID) } && ids.toSet().size == ids.size) { "Entitäts-IDs sind ungültig." }
+        require(ids.all { it.value.matches(ID) } && ids.toSet().size == ids.size) { "Entitäts-IDs sind ungültig: " + ids.groupingBy { it.value }.eachCount().filter { it.value > 1 || !it.key.matches(ID) }.keys.take(3) }
         require(ids.all {
             val suffix = it.value.substringAfter(".run.", "")
             suffix.isEmpty() || (suffix.toLongOrNull() ?: 0L) in 1 until world.nextId
@@ -300,6 +301,7 @@ object SaveCodec {
         require(world.dailyNpcCommands.size <= 8 && world.dailyNpcCommands.all {
             it.value.startsWith("cmd.ai-${world.hour / GalacticCalendar.DAY}-")
         })
+        require(world.commandOrders.size <= ascendancy.simulation.WarDesk.DAILY_LIMIT && world.commandOrders.all { it.value.startsWith("cmd.ai-${world.hour / GalacticCalendar.DAY}-") })
         world.portrait?.let { require(validPortrait(it)) }
         require(world.portraits.all { (id, picture) -> id in people && validPortrait(picture) })
     }

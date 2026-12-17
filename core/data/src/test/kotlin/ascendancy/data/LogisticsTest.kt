@@ -126,14 +126,14 @@ class LogisticsTest {
     @Test fun everyLossOfAStaffBattleIsInTheFiles() {
         var w = start().let { it.copy(circle = CircleMode.NONE) }
         w = w.run(MilitaryOrder.IssueMission(id(), w.playerId, first, MissionKind.ATTACK, EntityId("system.umbara")))
-        while (w.battles.isEmpty()) w = Simulation.advance(w, 12, true).world
+        while (w.contacts().isEmpty()) w = Simulation.advance(w, 12, true).world
         val before = w.ships.associateBy { it.id }
         val tender = w.tenders(first).single()
-        val battle = w.battles.single().id
-        assertTrue(w.battles.single().roster.none { it.classId == Logistics.TENDER })
-        while (w.battleReports.isEmpty()) w = Simulation.advance(w, 4, false).world
+        val battle = w.contacts().single().id
+        assertTrue(w.contacts().single().roster.none { it.classId == Logistics.TENDER })
+        while (w.battleReports.none { it.battleId == battle }) w = Simulation.advance(w, 4, false).world
         SaveCodec.validate(w)
-        val report = w.battleReports.single()
+        val report = w.battleReports.single { it.battleId == battle }
         assertEquals(report.attackerShipsBefore, report.staff.count { it.attacker && it.carrier == null })
         for (record in report.staff.filter { it.carrier == null }) {
             val old = before.getValue(record.id); val now = w.ships.find { it.id == record.id }

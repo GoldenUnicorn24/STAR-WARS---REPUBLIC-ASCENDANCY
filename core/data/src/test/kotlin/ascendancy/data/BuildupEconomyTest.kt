@@ -45,10 +45,12 @@ class BuildupEconomyTest {
             println("MESSWERT | START | $path | nach allen Aufträgen $rest | nötig $reserve")
             // Building costs real time, and the new ships really belong to the command afterwards.
             val end = p.w.orders.maxOf { it.totalHours } * 3L
-            while (p.w.orders.isNotEmpty() || p.w.trainingOrders.isNotEmpty()) { p.advance(24); check(p.w.hour < end + 200) }
+            // The independent commands build all the time. Only what the player has ordered counts here.
+            fun open() = p.w.orders.any { it.accountId == p.w.account.id } || p.w.trainingOrders.any { it.accountId == p.w.account.id }
+            while (open()) { p.advance(24); check(p.w.hour < end + 200) }
             assertTrue(p.w.hour >= 120)
-            assertEquals(3, p.w.ships.count { ".run." in it.id.value && p.w.canCommand(p.w.playerId, p.w.fleet(it.fleetId)) })
-            assertEquals(2, p.w.squadrons.count { ".run." in it.id.value && it.factionId == p.w.player.factionId })
+            assertEquals(3, p.w.ships.count { ".run." in it.id.value && p.w.canCommand(p.w.playerId, p.w.fleet(it.fleetId)) && p.w.autonomous(p.w.fleet(it.fleetId).organizationId) == null })
+            assertEquals(2, p.w.squadrons.count { g -> ".run." in g.id.value && g.factionId == p.w.player.factionId && p.w.ships.none { s -> s.id == g.carrierShipId && p.w.autonomous(p.w.fleet(s.fleetId).organizationId) != null } })
             if (trains) assertEquals(start.formationsById.getValue(regiment).totalElements + 2, p.w.formationsById.getValue(regiment).totalElements)
             audit(start, p.w)
         }
@@ -212,7 +214,7 @@ class BuildupEconomyTest {
         p.w = done.world
         p.must(MilitaryOrder.IssueMission(p.id(), p.w.playerId, EntityId("fleet.first"), MissionKind.ATTACK, EntityId("system.umbara")))
         var guard = 0
-        while (p.w.battles.isEmpty()) {
+        while (p.w.contacts().isEmpty()) {
             val target = TimeTargets.next(p.w)!!
             val next = Simulation.advanceTo(p.w, target.hour)
             assertTrue(next.world.hour > p.w.hour && next.world.hour <= target.hour && guard++ < 20)
@@ -220,7 +222,7 @@ class BuildupEconomyTest {
         }
         assertTrue("contact stops the clock at the arrival", p.w.fleet(EntityId("fleet.first")).voyage == null)
         assertEquals(listOf(TimeTargets.Kind.BATTLE), TimeTargets.of(p.w).map { it.kind })
-        p.must(TacticalOrder.Begin(p.id(), p.w.playerId, p.w.battles.single().id).takeIf { TacticalEngine.obstacle(p.w, p.w.playerId, p.w.battles.single()) == null } ?: return)
+        p.must(TacticalOrder.Begin(p.id(), p.w.playerId, p.w.contacts().single().id).takeIf { TacticalEngine.obstacle(p.w, p.w.playerId, p.w.contacts().single()) == null } ?: return)
         assertTrue(TimeTargets.of(p.w).isEmpty())
         assertSame(p.w, Simulation.advanceTo(p.w, p.w.hour + 500).world)
     }
@@ -237,7 +239,7 @@ class BuildupEconomyTest {
         assertEquals(GuideDesk.Step.TRAIN, GuideDesk.next(p.w)!!.step)
         p.must(BulkOrder.Troops(p.id(), p.w.playerId, tipoca, EntityId("unit.clone-p1"), regiment, 1))
         assertEquals(GuideDesk.Step.COMPLETE, GuideDesk.next(p.w)!!.step)
-        while (p.w.orders.isNotEmpty()) p.advance(12)
+        while (p.w.orders.any { it.accountId == p.w.account.id }) p.advance(12)
         assertEquals(GuideDesk.Step.ASSIGNMENT, GuideDesk.next(p.w)!!.step)
         p.accept(DutyKind.STRIKE)
         assertEquals(GuideDesk.Step.BATTLE, GuideDesk.next(p.w)!!.step)
@@ -269,8 +271,8 @@ class BuildupEconomyTest {
         p.accept(DutyKind.STRIKE)
         p.must(SocietyOrder.Board(p.id(), p.w.playerId, EntityId("fleet.first")))
         assertTrue(p.duty(DutyAction.STEP))
-        while (p.w.battles.isEmpty()) p.w = Simulation.advanceTo(p.w, TimeTargets.next(p.w)!!.hour).world
-        val battle = p.w.battles.single()
+        while (p.w.contacts().isEmpty()) { p.w = Simulation.advanceTo(p.w, TimeTargets.next(p.w)!!.hour).world; check(p.w.hour < 40 * 24) }
+        val battle = p.w.contacts().single()
         p.must(TacticalOrder.Begin(p.id(), p.w.playerId, battle.id))
         var session = p.w.tactical!!
         session = (TacticalEngine.command(p.w, session, TacticalCommand(p.w.playerId, session.units.filter { it.commanded && !it.squadron }.map { it.id }.toSet(), TacticalOrderKind.RETREAT)) as Quote.Available).value
@@ -278,7 +280,7 @@ class BuildupEconomyTest {
         assertTrue(session.finished)
         p.w = p.w.copy(tactical = session)
         p.must(TacticalOrder.Conclude(p.id(), p.w.playerId, battle.id))
-        assertNotEquals(p.w.player.factionId, p.w.battleReports.single().victorFactionId)
+        assertNotEquals(p.w.player.factionId, p.w.battleReports.single { it.battleId == battle.id }.victorFactionId)
         assertEquals("nobody was left behind", 3, p.w.ships.count { it.fleetId.value == "fleet.first" })
         while (!p.w.service.active!!.phase.terminal) { if (p.w.fleet(EntityId("fleet.first")).voyage == null) p.duty(DutyAction.STEP); p.advance(24); check(p.w.hour < 60 * 24) }
         assertTrue(p.w.ledger.none { it.reason == LedgerReason.MISSION_GRANT })
@@ -294,7 +296,7 @@ class BuildupEconomyTest {
         val begun = System.nanoTime()
         while (w.hour < GalacticCalendar.YEAR) w = Simulation.advance(w, 100, false).world
         println("MESSWERT | JAHR | ${(System.nanoTime() - begun) / 1_000_000} ms | KUS ${w.ships.count { w.fleet(it.fleetId).factionId.value == "faction.cis" }} Schiffe in ${w.fleets.count { it.factionId.value == "faction.cis" }} Verbänden | Konto KUS ${w.accountForFaction(EntityId("faction.cis"))!!.balance}")
-        assertTrue(w.ships.count { w.fleet(it.fleetId).factionId.value == "faction.cis" } <= 8)
+        assertTrue(w.ships.count { w.fleet(it.fleetId).factionId.value == "faction.cis" } <= 3 * WarDesk.cap(w))
         assertTrue(w.fleets.size < 40)
         audit(start, w)
     }

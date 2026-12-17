@@ -42,9 +42,10 @@ object NavalCatalog {
         if (world.factions.singleOrNull { it.id == yard.factionId }?.allegiance != profile.allegiance) return false
         return when (hull.id.value) {
             "hull.cr90" -> yard.systemId.value == "system.corellia"
-            "hull.acclamator", "hull.consular" -> yard.systemId.value == "system.kuat"
+            "hull.acclamator" -> yard.systemId.value in setOf("system.kuat", "system.rothana")
+            "hull.consular" -> yard.systemId.value == "system.kuat"
             "hull.providence", "hull.lucrehulk" -> yard.systemId.value == "system.geonosis"
-            "hull.munificent", "hull.recusant" -> yard.systemId.value in setOf("system.geonosis", "system.muunilinst")
+            "hull.munificent", "hull.recusant" -> yard.systemId.value in setOf("system.geonosis", "system.muunilinst", "system.cato-neimoidia")
             else -> true
         }
     }

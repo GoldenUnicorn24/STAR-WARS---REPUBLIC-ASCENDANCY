@@ -40,7 +40,7 @@ internal object LegacyBattle {
     fun world(): WorldState {
         var n = 0
         fun id() = EntityId("cmd.legacy-${++n}")
-        var w = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander())
+        var w = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander()).withoutCommands()
         fun run(order: Order) { w = (Simulation.dispatch(w, order) as OrderResult.Applied).world }
         val fleet = EntityId("fleet.first")
         run(SocietyOrder.Board(id(), w.playerId, fleet))

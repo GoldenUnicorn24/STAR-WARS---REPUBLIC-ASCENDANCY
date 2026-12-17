@@ -109,7 +109,7 @@ class ServicePostingTest {
     @Test fun navyCaptainTakesOverAnExistingShip() {
         val navy = CompanionDraft(age = 30, career = CompanionCareer.NAVY, rank = "rank.navy.captain", posting = ServicePosting.SHIP, meeting = MeetingKind.FRIENDS)
         val w = start(LifePath.COMMANDER, navy)
-        assertEquals(4, w.ships.count { w.fleet(it.fleetId).factionId == w.player.factionId })
+        assertEquals(4, w.withoutCommands().ships.count { w.fleet(it.fleetId).factionId == w.player.factionId })
         assertEquals(mira, w.ships.single { it.id.value == "ship.meridian" }.commanderId)
         assertEquals(1, w.ships.count { it.commanderId == mira })
         val mere = w.appointments.single { it.personId.value == "person.mere" }

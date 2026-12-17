@@ -52,10 +52,13 @@ class WorldPerformanceTest {
             "max_observed_heap_mib=${maxObservedHeap / (1024 * 1024)}")
         assertEquals(GalacticCalendar.YEAR, world.hour)
         val playerFaction = large.player.factionId
-        assertEquals(
-            large.ships.filter { large.fleet(it.fleetId).factionId == playerFaction }.map { it.copy(systems = it.systems.copy(shields = 100)) },
-            world.ships.filter { world.fleet(it.fleetId).factionId == playerFaction },
-        )
+        // Nobody gives orders to the player's ships. Only an attack of the enemy can have changed them, and then it is in their files.
+        fun own(w: WorldState) = w.ships.filter { w.fleet(it.fleetId).factionId == playerFaction && w.autonomous(w.fleet(it.fleetId).organizationId) == null }
+        val before = own(large).associateBy { it.id }
+        assertTrue(before.keys.containsAll(own(world).map { it.id }))
+        for (ship in own(world)) if (ship.history == before.getValue(ship.id).history)
+            assertEquals(before.getValue(ship.id).let { it.copy(systems = it.systems.copy(shields = 100)) }, ship)
+        else assertTrue("$ship", ship.history.last().cause in setOf(DamageCause.BATTLE, DamageCause.PURSUIT))
         assertTrue(world.ships.all { it.fleetId in world.fleetsById })
         assertEquals(large.people.map { it.id }, world.people.map { it.id })
         assertTrue(world.chronicle.recent.size <= 512)

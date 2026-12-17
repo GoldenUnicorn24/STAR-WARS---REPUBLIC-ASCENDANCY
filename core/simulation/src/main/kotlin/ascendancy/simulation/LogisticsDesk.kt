@@ -289,4 +289,5 @@ object LogisticsDesk {
 }
 
 /** The account that pays for a unit of this organization. */
-internal fun WorldState.purse(faction: EntityId, organization: EntityId?): Account? = accountForFaction(faction)
+internal fun WorldState.purse(faction: EntityId, organization: EntityId?): Account? =
+    autonomous(organization)?.let { command -> accounts.firstOrNull { it.id == command.accountId && it.factionId == faction } } ?: accountForFaction(faction)

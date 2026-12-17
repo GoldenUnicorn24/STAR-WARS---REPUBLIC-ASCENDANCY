@@ -227,6 +227,8 @@ data class BuildOrder(
     val accountId: EntityId? = null,
     /** Single craft for the depot instead of a new squadron. */
     val spares: Int = 0,
+    /** Organization that ordered the ship at a yard of somebody else and takes it over. */
+    val recipient: EntityId? = null,
 )
 
 @Serializable
@@ -322,7 +324,18 @@ data class WorldState(
     val wish: PostingWish? = null,
     /** One-time grants this campaign has received. They are never paid twice. */
     val grants: Set<String> = emptySet(),
+    val commands: List<SectorCommand> = emptyList(),
+    /** Orders the independent commands gave today. Counted apart from the decisions of single people. */
+    val commandOrders: Set<EntityId> = emptySet(),
+    val operations: List<CampaignRecord> = emptyList(),
+    /** Systems whose orbit is held by the enemy of their controller, and since when. */
+    val blockades: Map<EntityId, Long> = emptyMap(),
+    /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
+    @kotlinx.serialization.Transient val payer: EntityId? = null,
 ) {
+    val commandsByOrganization by lazy { commands.associateBy { it.organizationId } }
+    /** For every faction: which command answers for which system. */
+    val areas by lazy { areas(this) }
     val peopleById by lazy { people.associateBy { it.id } }
     val organizationsById by lazy { organizations.associateBy { it.id } }
     val positionsById by lazy { positions.associateBy { it.id } }
@@ -353,7 +366,8 @@ data class WorldState(
             .sortedWith(compareByDescending<BuildOrder> { it.priority }.thenBy { it.startHour }.thenBy { it.id.value })
 
     fun accountForFaction(factionId: EntityId): Account? =
-        if (factionId == account.factionId) account
+        if (payer != null) accounts.firstOrNull { it.id == payer && it.factionId == factionId }
+        else if (factionId == account.factionId) account
         else accounts.firstOrNull {
             (it.id.value == "account.org.cis-fleet" || it.id.value == "account.org.navy") && it.factionId == factionId
         } ?: accounts.firstOrNull { it.factionId == factionId && it.ownerId in organizationsById }

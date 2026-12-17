@@ -161,6 +161,14 @@ internal fun validateLivingWorld(world: WorldState) {
             op.startHour in 0..now && op.nextPhaseHour > now
     }) { "Ungültige Bodenoperation." }
 
+    // V0.3.6: independent commands
+    require(world.commands.distinctBy { it.id }.size == world.commands.size && world.commands.distinctBy { it.organizationId }.size == world.commands.size && world.commands.all { c ->
+        c.organizationId in organizations && c.positionId in positions && accounts[c.accountId]?.ownerId == c.organizationId && c.home in systems && (c.help == null || c.help in systems) &&
+            c.campaign.let { it == null || it.target in systems && it.startHour in 0..now && (it.formation == null || it.formation in world.formationsById) }
+    }) { "Ungültiges Kommando." }
+    require(world.operations.size <= Commands.RECORDS && world.operations.all { it.target in systems && it.startHour <= it.endHour && it.endHour <= now })
+    require(world.blockades.all { (system, since) -> system in systems && since in 0..now })
+
     // V0.3.4: personal movement, first meetings, routine jobs and the battle being led
     require(world.people.all { it.aboard == null || world.fleetsById[it.aboard]?.let { fleet -> fleet.systemId == it.locationId } == true }) {
         "Eine Person ist an zwei Orten gemeldet."

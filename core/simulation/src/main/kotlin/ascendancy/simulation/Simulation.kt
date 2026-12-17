@@ -1,6 +1,7 @@
 package ascendancy.simulation
 
 import ascendancy.model.*
+import ascendancy.simulation.recordEvent as chronicled
 
 data class AdvanceResult(val world: WorldState, val crisis: Boolean)
 
@@ -37,11 +38,12 @@ object Simulation {
         }
         val automated = order.id.value.startsWith("cmd.ai-")
         if (automated && (order.actor == world.playerId ||
-                order.id != WorldScheduler.commandId(world.hour / GalacticCalendar.DAY, order.actor))
+                (if (world.payer == null) order.id != WorldScheduler.commandId(world.hour / GalacticCalendar.DAY, order.actor)
+                    else (1..WarDesk.ORDERS).none { order.id == WarDesk.orderId(world.hour / GalacticCalendar.DAY, order.actor, it) }))
         ) {
             return OrderResult.Refused(Rejection.INVALID)
         }
-        if (order.id in world.acceptedCommands || order.id in world.dailyNpcCommands) return OrderResult.AlreadyApplied
+        if (order.id in world.acceptedCommands || order.id in world.dailyNpcCommands || order.id in world.commandOrders) return OrderResult.AlreadyApplied
         if (order is SocietyOrder) {
             val result = SocietyChange(world, order).apply()
             if (result !is OrderResult.Applied) return result
@@ -122,6 +124,7 @@ object Simulation {
         }
         // Someone else of the same faction must not quietly spend what the player was granted.
         if (automated && Finance.guarded(world) && !change.world.account.balance.covers(world.account.balance)) return OrderResult.Refused(Rejection.AUTHORITY)
+        if (automated && world.payer != null) return OrderResult.Applied(change.world.copy(commandOrders = world.commandOrders + order.id))
         if (automated) return OrderResult.Applied(change.world.copy(dailyNpcCommands = world.dailyNpcCommands + order.id))
         // A supply order or an embarkation can complete a stage of the running assignment at once.
         return OrderResult.Applied(DutyDesk.observe(change.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
@@ -149,6 +152,8 @@ object Simulation {
         return result
     }
 
+    /** What every staff does every day. Only the player's own part of it is written down. */
+    private val ROUTINE = setOf(EventKind.FLEET_MOVEMENT, EventKind.PRODUCTION, EventKind.READINESS, EventKind.SHORTAGE)
     private val COMMAND_ID = Regex("cmd\\.[a-zA-Z0-9-]{1,64}")
 
     private class Change(initial: WorldState) {
@@ -161,7 +166,18 @@ object Simulation {
             return EntityId("$kind.run.$sequence")
         }
 
+        /** Set while units of an independent command are handled. Their daily business fills neither the player's inbox nor the chronicle. */
+        private var hushed = false
+        private fun elsewhere(organization: EntityId?) = world.autonomous(organization) != null
+        private inline fun quietly(quiet: Boolean, block: () -> Unit) { val before = hushed; hushed = before || quiet; try { block() } finally { hushed = before } }
+
+        private fun WorldState.recordEvent(
+            kind: EventKind, triggerId: EntityId?, cause: String, effect: String,
+            people: Set<EntityId> = emptySet(), organizations: Set<EntityId> = emptySet(), systemId: EntityId? = null,
+        ): WorldState = if ((hushed || payer != null) && kind in ROUTINE) this else chronicled(kind, triggerId, cause, effect, people, organizations, systemId)
+
         private fun post(kind: DispatchKind, subject: EntityId, system: EntityId? = null, detail: String? = null, cause: EntityId? = null) {
+            if (hushed || world.payer != null) return
             val participants = world.shipsByFleet[subject].orEmpty().map { it.id }.toSet()
             val report = Dispatch(id("dispatch"), world.hour, kind, subject, system, detail, cause, participants)
             val history = world.dispatches + report
@@ -174,8 +190,21 @@ object Simulation {
             } else world = world.copy(dispatches = history)
         }
 
+        /** Money goes back to the account that has paid. */
+        private fun refund(order: BuildOrder, factionId: EntityId, amount: Resources, source: EntityId) {
+            val account = world.commands.firstOrNull { it.accountId == order.accountId }?.accountId
+            if (account == null) bookFor(factionId, amount, LedgerReason.REFUND, source)
+            else world = world.copy(accounts = world.accounts.map { if (it.id == account) it.copy(balance = it.balance + amount) else it })
+        }
+
+        private fun refund(order: TrainingOrder, amount: Resources, source: EntityId) {
+            val account = world.commands.firstOrNull { it.accountId == order.accountId }?.accountId
+            if (account == null) bookFor(order.factionId, amount, LedgerReason.REFUND, source)
+            else world = world.copy(accounts = world.accounts.map { if (it.id == account) it.copy(balance = it.balance + amount) else it })
+        }
+
         private fun bookFor(factionId: EntityId, delta: Resources, reason: LedgerReason, source: EntityId? = null) {
-            if (factionId == world.account.factionId) {
+            if (world.payer == null && factionId == world.account.factionId) {
                 world = world.booked(delta, reason, source)
             } else {
                 val target = world.accountForFaction(factionId) ?: return
@@ -207,6 +236,7 @@ object Simulation {
             if (others.isNotEmpty()) world = world.copy(accounts = world.accounts.map { account -> others[account.id]?.let { list -> account.copy(balance = list.fold(account.balance) { left, cost -> left - cost }) } ?: account })
             for (id in round.shortages) {
                 val fleet = world.fleet(id)
+                if (elsewhere(fleet.organizationId)) continue
                 report(id, fleet, EntityId("cause.supply"), world.playerId, "${fleet.name} meldet Versorgungsmangel", setOf())
             }
         }
@@ -222,7 +252,7 @@ object Simulation {
                 if (refuge != null && world.ships.any { it.fleetId == fleet.id }) relocate(fleet, refuge)
                 else world = world.copy(ships = world.ships.filterNot { it.fleetId == fleet.id }, people = world.people.map { if (it.aboard == fleet.id) it.copy(aboard = null) else it })
                 val text = "${fleet.name} ohne Geleit aus dem Orbit von $from verdrängt" + lines.joinToString("", prefix = " · ").takeIf { lines.isNotEmpty() }.orEmpty()
-                report(fleet.id, world.fleet(fleet.id), source, world.playerId, text, setOf())
+                quietly(elsewhere(fleet.organizationId)) { report(fleet.id, world.fleet(fleet.id), source, world.playerId, text, setOf()) }
             }
         }
 
@@ -269,9 +299,9 @@ object Simulation {
         }
 
         private fun publish(before: WorldState, report: BattleReport) {
-            post(DispatchKind.BATTLE, report.id, report.systemId, report.summary, report.battleId)
+            if (WarDesk.concerns(before, report.attackerFleetIds + report.defenderFleetIds)) post(DispatchKind.BATTLE, report.id, report.systemId, report.summary, report.battleId)
             world = world.recordEvent(EventKind.CONFLICT, report.battleId, "Gefechtsbericht", report.summary, systemId = report.systemId)
-            world = EncounterDesk.afterBattle(before, world, report)
+            world = EncounterDesk.afterBattle(before, CareerDesk.afterBattle(before, world, report), report)
         }
 
         fun reform(order: Reform) {
@@ -351,7 +381,7 @@ object Simulation {
             val existing = world.orders.single { it.id == order.orderId }
             val yard = world.yardsById.getValue(existing.shipyardId)
             world = world.copy(orders = world.orders - existing)
-            bookFor(yard.factionId, refund, LedgerReason.REFUND, order.id)
+            refund(existing, yard.factionId, refund, order.id)
             promoteYardQueue(yard.id)
             val label = existing.squadronClassId?.let { SquadronCatalog.specs[it]?.name } ?: world.hull(existing.hullId).name
             post(DispatchKind.ORDER, existing.hullId, yard.systemId, "Storniert: $label", order.id)
@@ -419,6 +449,7 @@ object Simulation {
                 status = status,
                 totalHours = plan.hours,
                 accountId = world.accountForFaction(yard.factionId)?.id,
+                recipient = world.payer?.let { payer -> world.commands.first { it.accountId == payer }.organizationId },
             )
             world = world.copy(orders = world.orders + job)
             bookFor(yard.factionId, Resources(0, 0, 0) - plan.cost, LedgerReason.COMMISSION, order.id)
@@ -452,6 +483,7 @@ object Simulation {
                             totalHours = plan.hours,
                             squadronClassId = spec.id,
                             accountId = world.accountForFaction(yard.factionId)?.id,
+                            recipient = world.payer?.let { payer -> world.commands.first { it.accountId == payer }.organizationId },
                         )
                         world = world.copy(orders = world.orders + job)
                         bookFor(yard.factionId, Resources(0, 0, 0) - plan.cost, LedgerReason.SQUADRON, order.id)
@@ -489,9 +521,10 @@ object Simulation {
                             shipyards = world.shipyards.map { if (it.id == yard.id) it.copy(spares = (it.spares + (squadron.craftId to (it.spares[squadron.craftId] ?: 0) - taken)).filterValues { n -> n > 0 }) else it },
                             squadrons = world.squadrons.map { if (it.id == squadron.id) it.copy(strength = it.strength + taken) else it })
                         if (missing > 0) {
-                            world = world.copy(orders = world.orders + BuildOrder(id = id("order"), shipyardId = yard.id, hullId = world.hulls.first().id, paid = plan.cost, startHour = world.hour,
+                            val job = BuildOrder(id = id("order"), shipyardId = yard.id, hullId = world.hulls.first().id, paid = plan.cost, startHour = world.hour,
                                 readyHour = world.hour + plan.hours, status = if (plan.queued) OrderStatus.QUEUED else OrderStatus.ACTIVE, totalHours = plan.hours, squadronClassId = squadron.craftId,
-                                accountId = world.accountForFaction(yard.factionId)?.id, spares = missing))
+                                accountId = world.accountForFaction(yard.factionId)?.id, spares = missing)
+                            world = world.copy(orders = world.orders + job)
                             bookFor(squadron.factionId, Resources(0, 0, 0) - plan.cost, LedgerReason.SQUADRON, order.id)
                         }
                         post(DispatchKind.SQUADRON, squadron.id, squadron.systemId, if (missing == 0) "${squadron.name}: $taken Maschinen aus der Reserve übernommen" else "${squadron.name}: $missing Ersatzmaschinen in Auftrag", order.id)
@@ -747,7 +780,7 @@ object Simulation {
                 roster = attackers.flatMap { CombatEngine.roster(world, it.id, true) } + defenders.flatMap { CombatEngine.roster(world, it.id, false) },
             )
             world = world.copy(battles = world.battles + battle)
-            post(DispatchKind.BATTLE, battle.id, systemId, "Raumgefecht über ${system.name} eröffnet", battle.id)
+            if (WarDesk.concerns(world, battle.attackerFleetIds + battle.defenderFleetIds)) post(DispatchKind.BATTLE, battle.id, systemId, "Raumgefecht über ${system.name} eröffnet", battle.id)
             world = world.recordEvent(
                 EventKind.CONFLICT, battle.id, "Feindkontakt", "Raumgefecht über ${system.name} begonnen",
                 organizations = (attackers + defenders).mapNotNull { it.organizationId }.toSet(),
@@ -787,6 +820,8 @@ object Simulation {
                 book(Finance.daily(world), LedgerReason.DAILY_ALLOCATION)
                 for (faction in world.factions) {
                     if (faction.id == world.account.factionId || faction.allegiance == Allegiance.NEUTRAL) continue
+                    // Commands are paid by the worlds they hold, see WarDesk.income.
+                    if (world.commands.any { world.organizationsById[it.organizationId]?.factionId == faction.id }) continue
                     if (world.accountForFaction(faction.id) != null) bookFor(faction.id, Finance.daily(world, faction), LedgerReason.DAILY_ALLOCATION)
                 }
             }
@@ -809,6 +844,8 @@ object Simulation {
                             if (it.embarkedFleetId == fleet.id) it.copy(systemId = destination) else it
                         },
                     )
+                    val quiet = elsewhere(fleet.organizationId) && world.player.aboard != fleet.id
+                    if (quiet) hushed = true
                     post(DispatchKind.ARRIVAL, fleet.id, destination, cause = voyage.id)
                     val commanders = world.shipsByFleet[fleet.id].orEmpty().mapNotNull { it.commanderId }.toSet()
                     world = world.copy(people = world.people.map {
@@ -818,18 +855,19 @@ object Simulation {
                         EventKind.FLEET_MOVEMENT, voyage.id, "Ankunft", "${fleet.name} erreicht ${world.system(destination).name}",
                         commanders, setOfNotNull(fleet.organizationId), destination,
                     )
+                    hushed = false
                     if (checkBattlesAt(destination)) battleStarted = true
                 }
             }
             for (order in world.orders.filter { it.status == OrderStatus.ACTIVE && it.readyHour <= hour }) {
-                finish(order)
+                quietly(elsewhere(order.recipient ?: world.yardsById[order.shipyardId]?.organizationId)) { finish(order) }
             }
             for (training in world.trainingOrders.filter { it.status == OrderStatus.ACTIVE && it.readyHour <= hour }) {
-                finishTraining(training)
+                quietly(elsewhere(world.formationsById[training.targetFormationId]?.organizationId)) { finishTraining(training) }
             }
             for (battle in world.battles.filter { it.nextPhaseHour <= hour }) {
                 val before = world
-                val (updated, report, _) = CombatEngine.stepBattle(world, battle, ::id)
+                val (updated, report, _) = CombatEngine.stepBattle(world, WarDesk.directive(world, battle), ::id)
                 world = updated
                 if (report != null) publish(before, report)
             }
@@ -840,9 +878,10 @@ object Simulation {
                     if (report.occupationChanged) {
                         cancelOrdersOnControlLoss(report.systemId, world.system(report.systemId).controllerId, op.id)
                     }
-                    post(DispatchKind.GROUND_OP, report.id, report.systemId, report.summary, op.id)
+                    if ((op.attackerFormationIds + op.defenderFormationIds).any { world.formationsById[it]?.let { f -> f.factionId == world.player.factionId && !elsewhere(f.organizationId) } == true })
+                        post(DispatchKind.GROUND_OP, report.id, report.systemId, report.summary, op.id)
                     world = world.recordEvent(
-                        EventKind.CONFLICT, op.id, "Bodenoperation", report.summary,
+                        if (report.occupationChanged && world.commands.isNotEmpty()) EventKind.TERRITORY else EventKind.CONFLICT, op.id, "Bodenoperation", report.summary,
                         systemId = report.systemId,
                     )
                 }
@@ -863,7 +902,7 @@ object Simulation {
             // A finished stage or assignment needs the player. A changed timer does not.
             if (world.service.active?.done != beforeDuty?.done || world.service.active?.phase != beforeDuty?.phase) return true
             if (EncounterDesk.open(world) != openBefore) return true
-            return (crisis && world.corridor.status == CorridorStatus.DISRUPTED) || battleStarted
+            return (crisis && world.corridor.status == CorridorStatus.DISRUPTED) || battleStarted && world.battles.any { it.startHour == world.hour && WarDesk.concerns(world, it.attackerFleetIds + it.defenderFleetIds) }
         }
 
         private fun cancelOrdersOnControlLoss(systemId: EntityId, newControllerId: EntityId, causeId: EntityId) {
@@ -873,7 +912,7 @@ object Simulation {
                 for (order in halted) {
                     val refund = NavalRules.refundAmount(order, world.hour)
                     world = world.copy(orders = world.orders - order)
-                    bookFor(yard.factionId, refund, LedgerReason.REFUND, causeId)
+                    refund(order, yard.factionId, refund, causeId)
                     val label = order.squadronClassId?.let { SquadronCatalog.specs[it]?.name } ?: world.hull(order.hullId).name
                     post(DispatchKind.ORDER, order.hullId, systemId, "Abgebrochen (Kontrollverlust): $label", causeId)
                     world = world.recordEvent(
@@ -891,7 +930,7 @@ object Simulation {
                 for (training in halted) {
                     val refund = NavalRules.trainingRefundAmount(training, world.hour)
                     world = world.copy(trainingOrders = world.trainingOrders - training)
-                    bookFor(training.factionId, refund, LedgerReason.REFUND, causeId)
+                    refund(training, refund, causeId)
                     val label = GroundUnitCatalog.specs[training.unitTypeId]?.name ?: training.unitTypeId.value
                     post(DispatchKind.TRAINING, training.targetFormationId, systemId, "Ausbildung abgebrochen (Kontrollverlust): $label", causeId)
                     world = world.recordEvent(
@@ -934,7 +973,7 @@ object Simulation {
             if (world.system(yard.systemId).controllerId != yard.factionId) {
                 val refund = NavalRules.refundAmount(order, world.hour)
                 world = world.copy(orders = world.orders - order)
-                bookFor(yard.factionId, refund, LedgerReason.REFUND, order.id)
+                refund(order, yard.factionId, refund, order.id)
                 val label = order.squadronClassId?.let { SquadronCatalog.specs[it]?.name } ?: world.hull(order.hullId).name
                 post(DispatchKind.ORDER, order.hullId, yard.systemId, "Abgebrochen (Kontrollverlust): $label", order.id)
                 return
@@ -953,6 +992,7 @@ object Simulation {
                 val carrier = world.fleets
                     .filter { it.factionId == yard.factionId && it.systemId == yard.systemId && it.voyage == null && !world.inBattle(it) }
                     .flatMap { world.shipsByFleet[it.id].orEmpty() }
+                    .sortedBy { if (world.fleet(it.fleetId).organizationId == (order.recipient ?: yard.organizationId)) 0 else 1 }
                     .firstOrNull { ship ->
                         ship.profile.hangar > 0 && ship.canOperateHangar &&
                             world.usedHangarSlots(ship.id) + spec.hangarSlots <= ship.profile.hangar
@@ -996,11 +1036,11 @@ object Simulation {
             }
             val hull = world.hull(order.hullId)
             val fleet = world.fleets.firstOrNull {
-                it.organizationId == yard.organizationId && it.factionId == yard.factionId &&
+                it.organizationId == (order.recipient ?: yard.organizationId) && it.factionId == yard.factionId &&
                     it.systemId == yard.systemId && it.voyage == null && !world.inBattle(it)
             } ?: Fleet(
                 id("fleet"), "Werftreserve ${world.system(yard.systemId).name}", yard.factionId, yard.systemId,
-                organizationId = yard.organizationId, tier = FormationTier.RESERVE,
+                organizationId = order.recipient ?: yard.organizationId, tier = FormationTier.RESERVE,
             ).also {
                 world = world.copy(fleets = world.fleets + it)
             }
@@ -1021,7 +1061,7 @@ object Simulation {
             if (world.system(facility.systemId).controllerId != order.factionId) {
                 val refund = NavalRules.trainingRefundAmount(order, world.hour)
                 world = world.copy(trainingOrders = world.trainingOrders - order)
-                bookFor(order.factionId, refund, LedgerReason.REFUND, order.id)
+                refund(order, refund, order.id)
                 return
             }
             val spec = GroundUnitCatalog.specs.getValue(order.unitTypeId)

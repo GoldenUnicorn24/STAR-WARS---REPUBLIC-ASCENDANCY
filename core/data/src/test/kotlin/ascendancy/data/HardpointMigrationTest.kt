@@ -11,7 +11,7 @@ class HardpointMigrationTest {
     private fun id() = EntityId("cmd.hardpoint-${++counter}")
 
     private fun battle(): WorldState {
-        var w = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander())
+        var w = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander()).withoutCommands()
         fun run(order: Order) { w = (Simulation.dispatch(w, order) as OrderResult.Applied).world }
         run(SocietyOrder.Board(id(), w.playerId, EntityId("fleet.first")))
         run(MilitaryOrder.IssueMission(id(), w.playerId, EntityId("fleet.first"), MissionKind.ATTACK, EntityId("system.umbara")))
