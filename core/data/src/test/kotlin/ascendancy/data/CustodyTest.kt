@@ -113,4 +113,28 @@ class CustodyTest {
         val end = days(asked, 14)
         assertTrue(end.captivity[officer.id]?.let { it.negotiation == null && it.retryHour > end.hour - 24 * 14 } ?: true)
     }
+
+    /** Somebody close is gone: no date, no message and no romance until they are back. They are the same person afterwards. */
+    @Test fun thePartnerIsMissedAndNotCourted() {
+        val mira = Encounters.companion
+        val draft = LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol", circle = CircleMode.PARTNER, companion = CompanionDraft(name = "Mira Vale", pronouns = "sie/ihr", gender = "weiblich", age = 29, meeting = MeetingKind.FRIENDS))
+        val base = OpeningScenario.create(draft.commander()).let { w -> w.copy(rendezvous = listOf(Rendezvous(EntityId("date.run.1"), mira, 43, w.player.locationId, "ein Abendessen", Chats.direct(mira)))) }
+        val report = BattleReport(EntityId("battle-report.run.${base.nextId}"), EntityId("battle.run.${base.nextId + 1}"), umbara, 0, 0, republic, cis, cis, 1, 0, 1, 1, summary = "Verlust")
+        val w = CustodyDesk.afterShip(base.copy(nextId = base.nextId + 2, battleReports = base.battleReports + report), base.peopleById.getValue(mira).copy(aboard = null), report, null)
+        SaveCodec.validate(w)
+        assertTrue(mira in w.captivity); assertTrue("the appointment is off", w.rendezvous.isEmpty())
+        val ties = w.relationshipsByPerson[mira].orEmpty()
+        for (kind in listOf(Interaction.PARTNERSHIP, Interaction.TIME_TOGETHER, Interaction.TALK)) assertTrue("$kind", Simulation.dispatch(w, SocietyOrder.Interact(EntityId("cmd.court-$kind"), w.playerId, mira, kind)) is OrderResult.Refused)
+        val post = w.positions.first { it.id !in w.appointmentsByPosition }
+        assertTrue("no office for somebody who is not there", Simulation.dispatch(w.copy(rules = w.rules.copy(freeAppointments = true)), SocietyOrder.Appoint(EntityId("cmd.appoint"), w.playerId, mira, post.id)) is OrderResult.Refused)
+        var asked = (Simulation.dispatch(w, SocietyOrder.Say(EntityId("cmd.say"), w.playerId, Chats.direct(mira), "Wo bist du?")) as? OrderResult.Applied)?.world ?: w
+        asked = days(asked, 3)
+        if (mira in asked.captivity) assertTrue("no answer from there", asked.chats.filter { it.id == Chats.direct(mira) }.flatMap { it.messages }.none { it.author == mira && it.hour > w.hour })
+        assertEquals(ties.map { it.types }, asked.relationshipsByPerson[mira].orEmpty().map { it.types })
+        val back = days(asked, 90)
+        assertFalse(mira in back.captivity)
+        val person = back.peopleById.getValue(mira)
+        assertEquals("Mira Vale", person.name); assertTrue(person.memories.any { it.event == EventKind.CAPTIVITY })
+        assertEquals(1, back.people.count { it.name == "Mira Vale" })
+    }
 }

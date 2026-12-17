@@ -233,6 +233,7 @@ internal class SocietyChange(private val initial: WorldState, private val order:
         val position = world.positionsById[command.position] ?: return Rejection.INVALID
         val candidate = world.peopleById[command.candidate] ?: return Rejection.INVALID
         if (!world.hasAuthority(actor.id, position.organizationId, Permission.APPOINT)) return Rejection.AUTHORITY
+        if (candidate.id in world.captivity) return Rejection.CAPTIVE
         if (position.id in world.appointmentsByPosition) return Rejection.POSITION_OCCUPIED
         CareerRules.qualifications(world, candidate, position)?.let { return it }
         if (command.endsHour != null && command.endsHour !in now + 24..now + 5 * GalacticCalendar.YEAR) return Rejection.INVALID
@@ -364,6 +365,8 @@ internal class SocietyChange(private val initial: WorldState, private val order:
     private fun interact(actor: Person, otherId: EntityId, interaction: Interaction): Rejection? {
         val other = world.peopleById[otherId] ?: return Rejection.INVALID
         if (actor.id == otherId) return Rejection.INVALID
+        // Nobody is visited, courted or trained with while the other side holds them.
+        if (otherId in world.captivity) return Rejection.CAPTIVE
         val outgoing = world.relationshipsByPerson[actor.id].orEmpty().find { it.to == otherId }
         val incoming = world.relationshipsByPerson[otherId].orEmpty().find { it.to == actor.id }
         if (maxOf(outgoing?.cooldownUntil ?: 0, incoming?.cooldownUntil ?: 0) > now) return Rejection.COOLDOWN

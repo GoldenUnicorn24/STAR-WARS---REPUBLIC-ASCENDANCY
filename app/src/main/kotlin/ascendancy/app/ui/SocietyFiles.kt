@@ -465,7 +465,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
 
             val shared = if (isPlayer) emptyList() else ChatDesk.shared(world, person.id)
             if (shared.isNotEmpty()) {
-                RepublicSectionHeader("Was ihr erlebt habt", "${shared.size} ERINNERUNGEN")
+                RepublicSectionHeader("Was ihr erlebt habt", if (shared.size == 1) "1 ERINNERUNG" else "${shared.size} ERINNERUNGEN")
                 RepublicPanel(Modifier.fillMaxWidth().testTag("shared_memories"), color = Republic.Base) {
                     shared.take(8).forEachIndexed { index, memory ->
                         if (index > 0) RepublicHairline()

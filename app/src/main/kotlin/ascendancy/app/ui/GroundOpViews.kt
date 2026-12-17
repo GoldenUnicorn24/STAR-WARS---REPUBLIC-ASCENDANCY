@@ -135,6 +135,7 @@ private fun FinishedGroundOp(world: WorldState, report: GroundReport, model: Cam
         RepublicPanel(Modifier.fillMaxWidth()) {
             Line("Ausgefallene Trupps", "${ours[0]}"); RepublicHairline(); Line("Verwundete", number(ours[1].toLong())); RepublicHairline(); Line("Beschädigte Fahrzeuge", "${ours[2]}"); RepublicHairline(); Line("Vermisste", number(ours[3].toLong()))
             if (report.freed > 0) { RepublicHairline(); Line("Befreite", number(report.freed.toLong())) }
+            if (ours[0] > 0) Caption("Stark geschwächte Trupps werden zusammengelegt. Verwundete werden beim Versorgen des Verbands behandelt.")
         }
     }
     report.record?.let { record ->
@@ -166,7 +167,4 @@ private fun FinishedGroundOp(world: WorldState, report: GroundReport, model: Cam
 }
 
 @Composable
-internal fun Line(label: String, value: String) = Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Republic.Muted)
-    Text(value, style = MaterialTheme.typography.bodyMedium, color = Republic.Paper, textAlign = androidx.compose.ui.text.style.TextAlign.End)
-}
+internal fun Line(label: String, value: String) = Box(Modifier.fillMaxWidth().padding(vertical = 6.dp)) { KeyValueRow(label, value) }

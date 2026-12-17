@@ -36,6 +36,7 @@ class ExpandedTourTest {
     /** Most pages show the campaign after three months. The page about prisoners shows the one with a lost landing. */
     private val campaign = TestRule { base, test -> object : Statement() {
         override fun evaluate() {
+            if (test.methodName.startsWith("small")) org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
             runBlocking {
                 val store = CampaignRepository(ApplicationProvider.getApplicationContext())
                 store.writePreference("intro", "done")

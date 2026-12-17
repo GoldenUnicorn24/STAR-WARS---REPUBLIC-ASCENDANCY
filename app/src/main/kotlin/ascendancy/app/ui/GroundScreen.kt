@@ -107,7 +107,7 @@ internal fun GroundScreen(world: WorldState, session: GroundSession, model: Camp
                         BattleKey(if (model.battleSpeed == 0) "Start" else "Pause", "ground_pause", active = model.battleSpeed == 0, modifier = Modifier.width(72.dp)) { model.playBattle(if (model.battleSpeed == 0) 1 else 0) }
                     }
                 }
-                Text(progress(shown), Modifier.padding(start = 12.dp, bottom = 6.dp).testTag("ground_goal"), style = MaterialTheme.typography.labelMedium, color = Republic.Mint, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(if (over) session.outcome?.cause ?: progress(shown) else progress(shown), Modifier.padding(start = 12.dp, bottom = 6.dp).testTag("ground_goal"), style = MaterialTheme.typography.labelMedium, color = Republic.Mint, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         if (meter) view.meter?.let { text ->

@@ -22,9 +22,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import ascendancy.app.CampaignViewModel
 import ascendancy.app.art.Artwork
@@ -488,10 +491,18 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit, mode
 
 @Composable
 internal fun KeyValueRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    // Both on one line where they fit. Otherwise the longer side breaks, and the label never shrinks to a column of single letters.
+    Layout({
         Text(label, style = MaterialTheme.typography.bodyMedium, color = Republic.Muted)
-        Spacer(Modifier.width(12.dp))
-        Text(value, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
+        Text(value, style = MaterialTheme.typography.titleSmall, color = Republic.Paper, textAlign = TextAlign.End)
+    }, Modifier.fillMaxWidth()) { parts, constraints ->
+        val width = constraints.maxWidth; val gap = 12.dp.roundToPx()
+        val wanted = parts[0].maxIntrinsicWidth(Int.MAX_VALUE); val needed = parts[1].maxIntrinsicWidth(Int.MAX_VALUE)
+        val left = if (wanted + needed + gap <= width) wanted else minOf(wanted, maxOf(width - gap - needed, width * 2 / 5))
+        val name = parts[0].measure(Constraints(maxWidth = left.coerceAtLeast(0)))
+        val text = parts[1].measure(Constraints(maxWidth = (width - gap - name.width).coerceAtLeast(0)))
+        val height = maxOf(name.height, text.height)
+        layout(width, height) { name.placeRelative(0, (height - name.height) / 2); text.placeRelative(width - text.width, (height - text.height) / 2) }
     }
 }
 
