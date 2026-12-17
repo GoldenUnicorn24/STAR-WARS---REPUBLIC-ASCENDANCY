@@ -215,7 +215,7 @@ class BattleGalleryTest {
         if (w.player.aboard != own) (ascendancy.simulation.Simulation.dispatch(w, ascendancy.simulation.SocietyOrder.Board(EntityId("cmd.g${n++}"), w.playerId, own)) as? ascendancy.simulation.OrderResult.Applied)?.let { w = it.world }
         run(ascendancy.simulation.MilitaryOrder.IssueMission(EntityId("cmd.g${n++}"), w.playerId, own, MissionKind.ATTACK, umbara))
         while (w.battles.none { own in it.attackerFleetIds + it.defenderFleetIds }) { check(n++ < 400); w = ascendancy.simulation.Simulation.advance(w, 4, true).world }
-        run(ascendancy.simulation.TacticalOrder.Begin(EntityId("cmd.g.begin"), w.playerId, w.battles.first { own in it.attackerFleetIds + it.defenderFleetIds }.id))
+        run(ascendancy.simulation.TacticalOrder.Begin(EntityId("cmd.gbegin"), w.playerId, w.battles.first { own in it.attackerFleetIds + it.defenderFleetIds }.id))
         val text = ascendancy.app.ui.briefing(w, w.tactical!!)!!
         assertTrue(text.toString(), "Umbara" in text.aim && Regex("[1-9].*Schiff").containsMatchIn(text.own) && Regex("[1-9].*Schiff").containsMatchIn(text.foe))
         val catalog = runBlocking { ArtCatalog.load(compose.activity) }; val view = BattleView(); val session = w.tactical!!

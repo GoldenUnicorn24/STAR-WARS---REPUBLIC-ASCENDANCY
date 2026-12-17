@@ -83,7 +83,7 @@ class MigrationAndRestartTest {
         val old = json.encodeToString(SaveCodec.Envelope.serializer(), SaveCodec.Envelope(8, SaveCodec.digest(payload), payload)).encodeToByteArray()
         val decoded = SaveCodec.decode(old)
         assertTrue("the original is kept", decoded.needsBackup)
-        assertEquals(start, decoded.world.asBefore())
+        assertEquals(start.copy(story = LifeStory()), decoded.world.asBefore())
         assertNull("nobody is posted afterwards", decoded.world.wish)
         val again = SaveCodec.decode(SaveCodec.encode(decoded.world))
         assertFalse(again.needsBackup)
@@ -106,7 +106,7 @@ class MigrationAndRestartTest {
         val decoded = SaveCodec.decode(json.encodeToString(SaveCodec.Envelope.serializer(), SaveCodec.Envelope(9, SaveCodec.digest(payload), payload)).encodeToByteArray())
         assertTrue("the original is kept", decoded.needsBackup)
         // Format 12 counts munition and fuel on their own. Both begin with the one number the old format had.
-        assertEquals("nothing but the ships' files is touched", start.copy(ships = decoded.world.ships), decoded.world.asBefore())
+        assertEquals("nothing but the ships' files is touched", start.copy(ships = decoded.world.ships, story = LifeStory()), decoded.world.asBefore())
         for (ship in decoded.world.ships) {
             val old = start.ships.single { it.id == ship.id }
             assertEquals("nothing is refilled or repaired", old.copy(systems = old.systems.copy(ammo = old.systems.supply, fuel = old.systems.supply), history = ship.history, stores = ship.stores), ship)
@@ -248,7 +248,7 @@ class MigrationAndRestartTest {
             w = w.copy(tactical = session).let { it.copy(service = it.service.copy(guide = GuideRecord())) }
             val decoded = SaveCodec.decode(format10(w))
             assertTrue(decoded.needsBackup)
-            assertEquals("not one credit and not one shot differs", w, decoded.world.asBefore())
+            assertEquals("not one credit and not one shot differs", w.copy(story = LifeStory()), decoded.world.asBefore())
             assertEquals(if (rules.reserveBudget) Funding.RESERVE else Funding.STANDARD, decoded.world.rules.funding)
             assertEquals(Resources(360, 12, 8), Finance.daily(decoded.world))
             assertEquals(GuideMode.OFF, decoded.world.service.guide.mode)

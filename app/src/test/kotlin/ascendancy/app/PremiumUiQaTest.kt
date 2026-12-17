@@ -440,7 +440,10 @@ class PremiumUiQaTest {
         settle()
         assertTrue(world().ships.single { it.id == ship.id }.fleetId == target)
         pressBackButton()
+        // The confirmation of the transfer covers the lower edge for a moment, too.
+        compose.mainClock.advanceTimeBy(5_000)
         openFleet(target.value)
+        compose.breath()
         // The manual order is only offered while the automatic supply is switched off.
         clickTag("supply_auto"); settle()
         assertTrue(!world().fleet(target).autoSupply)

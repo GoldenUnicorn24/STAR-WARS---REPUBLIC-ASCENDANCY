@@ -16,6 +16,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -569,7 +571,9 @@ private fun CampaignBar(
                 modifier = Modifier.testTag("clock"),
             )
         } else {
-            ClockPill(speed, clock)
+            // On a narrow screen or with large letters date and money need the room. The clock keeps its picture and its full touch area.
+            val narrow = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 340
+            ClockPill(speed, clock, brief = narrow)
         }
         PremiumIconButton(
             icon = Glyphs.Search,
@@ -581,27 +585,27 @@ private fun CampaignBar(
 }
 
 @Composable
-internal fun ClockPill(speed: Int, onClick: () -> Unit) {
+internal fun ClockPill(speed: Int, onClick: () -> Unit, brief: Boolean = false) {
     val active = speed > 0
     Surface(
         onClick = onClick,
         shape = Republic.SmallCorner,
         color = if (active) Republic.BlueDim else Republic.Raised.copy(alpha = 0.7f),
         border = BorderStroke(0.75.dp, if (active) Republic.Blue.copy(alpha = 0.6f) else Republic.Line),
-        modifier = Modifier.heightIn(min = 48.dp).testTag("clock"),
+        modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).testTag("clock"),
     ) {
         Row(
             Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
         ) {
             Icon(
                 if (active) Glyphs.PlayCircle else Glyphs.PauseCircle,
-                null,
-                Modifier.size(16.dp),
+                if (brief) (if (active) "Zeit läuft, ${speed}×" else "Pause") else null,
+                Modifier.size(if (brief) 20.dp else 16.dp),
                 tint = if (active) Republic.Mint else Republic.Blue,
             )
-            Text(
+            if (!brief) Text(
                 if (active) "${speed}×" else "Pause",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = Republic.Paper,

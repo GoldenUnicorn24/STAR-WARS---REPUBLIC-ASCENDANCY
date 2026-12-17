@@ -18,10 +18,12 @@ class SaveCodecTest {
         val fixture = envelope(SaveCodec.encode(old))
         val migrated = SaveCodec.decode(repack(fixture, Json.parseToJsonElement(fixture.payload).jsonObject, 3))
         assertTrue(migrated.needsBackup)
-        assertEquals(start, migrated.world)
+        // The personal chronicle opens with its first page. Nothing else differs.
+        assertEquals(listOf("begin"), migrated.world.story.entries.map { it.key })
+        assertEquals(start, migrated.world.copy(story = start.story))
         val next = SaveCodec.decode(SaveCodec.encode(migrated.world))
         assertFalse(next.needsBackup)
-        assertEquals(start, next.world)
+        assertEquals(migrated.world, next.world)
         assertTrue(start.people.filterNot { it.id == start.playerId }.all { it.portrait != null })
     }
 
@@ -135,7 +137,8 @@ class SaveCodecTest {
             val loaded = SaveCodec.decode(repack(fixture, original, version))
             assertTrue(loaded.needsBackup)
             // The help is offered to new campaigns only.
-            assertEquals(start.copy(service = start.service.copy(guide = GuideRecord())), loaded.world)
+            assertEquals(start.copy(service = start.service.copy(guide = GuideRecord()), story = loaded.world.story), loaded.world)
+            assertEquals(listOf("begin"), loaded.world.story.entries.map { it.key })
             assertNotNull(DutyDesk.current(loaded.world))
         }
     }
