@@ -433,6 +433,9 @@ class PremiumUiQaTest {
         compose.onNode(hasText("Aurora", substring = true) and hasClickAction() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
         compose.onNode(hasText(ship.name) and hasClickAction() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
         captureSheet("34-transfer")
+        // Nobody confirms in the same third of a second. The app takes that for the second half of a double tap.
+        compose.breath()
+        compose.onNode(hasText("Transfer bestätigen") and hasClickAction()).assertIsEnabled()
         tap("Transfer bestätigen")
         settle()
         assertTrue(world().ships.single { it.id == ship.id }.fleetId == target)

@@ -377,7 +377,7 @@ internal fun SearchSheet(world: WorldState, model: CampaignViewModel, select: (D
             world.facilities.filter { it.kind in setOf(FacilityKind.ACADEMY, FacilityKind.FOUNDRY) }.forEach { fac ->
                 add(SearchItem(Detail(DetailKind.TRAINING, fac.id), fac.name, "Aktion · ${fac.kind.label} (${world.system(fac.systemId).name})", SearchGroup.ACTIONS, Glyphs.Shield, Republic.Crimson))
             }
-            world.groundFormations.forEach { formation ->
+            world.groundFormations.filter { !it.garrison }.forEach { formation ->
                 val alg = world.factions.first { it.id == formation.factionId }.allegiance
                 add(
                     SearchItem(

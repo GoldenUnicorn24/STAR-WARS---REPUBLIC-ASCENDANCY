@@ -231,13 +231,14 @@ internal fun LazyListScope.troopRegister(world: WorldState, state: RegisterState
     val all = world.groundFormations.filter { world.rules.mode == GameMode.CREATIVE || it.factionId == mine }
     fun work(f: GroundFormation) = when {
         world.activeGroundOpFor(f.id) != null -> "Einsatz"
+        f.garrison -> "Garnison"
         world.trainingOrders.any { it.targetFormationId == f.id && it.status in setOf(OrderStatus.ACTIVE, OrderStatus.QUEUED) } -> "Ausbildung"
         f.embarkedFleetId != null -> "Eingeschifft"
         else -> "Reserve"
     }
     val text = state.query.trim()
     val shown = all.filter { f -> text.isEmpty() || "${f.name} ${f.tier.label} ${world.system(f.systemId).name}".contains(text, true) }
-        .filter { state.filter == RegisterState.ALL || work(it) == state.filter }
+        .filter { if (state.filter == RegisterState.ALL) !it.garrison || text.isNotEmpty() else work(it) == state.filter }
         .sortedWith(compareByDescending<GroundFormation> { world.canCommandGround(world.playerId, it) }.thenBy { it.tier.ordinal }.thenBy { it.name })
     item(key = "troop_figures") {
         KeyFigures(listOf(
@@ -245,7 +246,7 @@ internal fun LazyListScope.troopRegister(world: WorldState, state: RegisterState
             Triple("verwundet", number(all.sumOf { it.wounded.toLong() }), if (all.any { it.wounded > 0 }) Os.warning else Os.text),
             Triple("in Ausbildung", number(world.trainingOrders.filter { it.factionId == mine && it.status in setOf(OrderStatus.ACTIVE, OrderStatus.QUEUED) }.sumOf { (GroundUnitCatalog.specs[it.unitTypeId]?.manpower ?: 0).toLong() }), Os.text)))
     }
-    item(key = "troop_tools") { ListTools(state.query, { state.query = it.take(40) }, "Verband oder Ort", listOf(RegisterState.ALL, "Einsatz", "Eingeschifft", "Ausbildung", "Reserve"), state.filter, { state.filter = it }) }
+    item(key = "troop_tools") { ListTools(state.query, { state.query = it.take(40) }, "Verband oder Ort", listOf(RegisterState.ALL, "Einsatz", "Eingeschifft", "Ausbildung", "Reserve", "Garnison"), state.filter, { state.filter = it }) }
     if (all.any { world.canCommandGround(world.playerId, it) }) item(key = "troop_count") { TroopCare(world, shown, state, model) }
     if (shown.isEmpty()) item(key = "troop_none") { Caption(if (all.isEmpty()) "Im aktuellen Spielstand sind keine Bodentruppen verzeichnet." else "Kein Verband passt zu Suche und Filter.") }
     items(shown, key = { it.id.value }) { f ->

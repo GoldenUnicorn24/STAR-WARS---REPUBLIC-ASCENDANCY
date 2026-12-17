@@ -24,7 +24,7 @@ object MandateDesk {
     /** Every unit both the player and the deputy may give orders to. */
     fun reach(w: WorldState, actor: EntityId, deputy: EntityId): RoutineScope = RoutineScope(RoutineKind.entries.toSet(),
         w.fleets.filter { w.canCommand(actor, it) && w.canCommand(deputy, it) && !w.shipsByFleet[it.id].isNullOrEmpty() }.map { it.id }.toSet(),
-        w.groundFormations.filter { w.canCommandGround(actor, it) && w.canCommandGround(deputy, it) }.map { it.id }.toSet(),
+        w.groundFormations.filter { !it.garrison && w.canCommandGround(actor, it) && w.canCommandGround(deputy, it) }.map { it.id }.toSet(),
         w.shipyards.filter { w.canCommission(actor, it) && w.canCommission(deputy, it) }.map { it.id }.toSet(),
         w.facilities.filter { w.canTrainAt(actor, it) && w.canTrainAt(deputy, it) }.map { it.id }.toSet())
 
@@ -119,6 +119,11 @@ object MandateDesk {
         val fleets = s.fleets.mapNotNull { w.fleetsById[it] }.filter { idle(w, it) }
         if (RoutineKind.SUPPLY in s.kinds) for (f in fleets) for (ship in w.shipsByFleet[f.id].orEmpty()) if (ship.systems.supply < 90) yield("${ship.name} versorgt" to { id -> Maintain(id, d, ship.id, null) })
         if (RoutineKind.REPAIR in s.kinds) for (f in fleets) yardAt(w, d, f)?.let { yard -> for (ship in w.shipsByFleet[f.id].orEmpty().sortedByDescending { it.damage }) if (ship.damage >= 10) yield("${ship.name} in der Werft" to { id -> Maintain(id, d, ship.id, yard.id) }) }
+        // No yard here: badly damaged ships go to the nearest one, and home again when they are mended.
+        if (RoutineKind.REPAIR in s.kinds) for (f in fleets) if (yardAt(w, d, f) == null && w.shipsByFleet[f.id].orEmpty().any { it.damage >= 20 })
+            w.shipyards.filter { it.factionId == f.factionId && it.id in s.yards && w.canCommission(d, it) && w.system(it.systemId).controllerId == f.factionId && it.systemId !in w.blockades }
+                .mapNotNull { y -> (Rules.flight(w, d, f.id, y.systemId) as? Quote.Available)?.value?.let { y to it.hours } }.minByOrNull { it.second }?.takeIf { it.second <= 240 }
+                ?.let { (yard, _) -> yield("${f.name} läuft ${yard.name} zur Reparatur an" to { id -> Order.Move(id, d, f.id, yard.systemId) }) }
         val troops = s.formations.mapNotNull { w.formationsById[it] }.filter { w.activeGroundOpFor(it.id) == null && w.operationOf(it.id) == null }
         if (RoutineKind.GARRISON in s.kinds) for (t in troops) {
             if (t.totalElements > 0 && (t.supply < 70 || t.readiness < 70 || t.wounded > 0)) yield("${t.name} aufgefrischt" to { id -> MilitaryOrder.RefitFormation(id, d, t.id) })
@@ -143,7 +148,7 @@ object MandateDesk {
             val home = s.homes[f.id] ?: f.systemId
             val since = w.hour - (s.trips[f.id] ?: -10_000)
             val ships = w.shipsByFleet[f.id].orEmpty()
-            if (f.systemId != home) { if (since >= 2 * DAY) yield("${f.name} kehrt nach ${w.system(home).name} zurück" to { id -> Order.Move(id, d, f.id, home) }) }
+            if (f.systemId != home) { if (since >= 2 * DAY && (RoutineKind.REPAIR !in s.kinds || ships.none { it.damage >= 10 } || yardAt(w, d, f) == null)) yield("${f.name} kehrt nach ${w.system(home).name} zurück" to { id -> Order.Move(id, d, f.id, home) }) }
             else if (since >= 5 * DAY && ships.all { it.systems.supply >= 70 && it.condition >= 70 }) trip(w, d, s, f)?.let { (t, _) -> yield("${f.name} fährt nach ${t.name}" to { id -> MilitaryOrder.IssueMission(id, d, f.id, if (RoutineKind.ESCORT in s.kinds && (RoutineKind.PATROL !in s.kinds || w.hour / DAY % 2 == 1L)) MissionKind.ESCORT else MissionKind.PATROL, t.id) }) }
         }
     }
