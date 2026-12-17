@@ -354,9 +354,6 @@ internal fun LazyListScope.operationsRegister(world: WorldState, open: (Detail) 
         items(mine, key = { it.id.value }) { OperationRow(world, it, open) }
         if (allied.isNotEmpty()) item(key = "joint_allied") { OsSection("Verbündete Kommandos") }
         items(allied, key = { it.id.value }) { OperationRow(world, it, open) }
-        val closed = plans.filter { !it.open }.sortedByDescending { it.endHour }
-        if (closed.isNotEmpty()) item(key = "joint_closed") { OsSection("Abgeschlossene Operationen") }
-        items(closed.take(12), key = { it.id.value }) { OperationRow(world, it, open) }
     }
     val missions = world.missions.filter { it.status == MissionStatus.ACTIVE && world.fleetsById[it.fleetId]?.factionId == world.player.factionId }
     if (world.battles.isNotEmpty() || world.groundOperations.isNotEmpty() || missions.isNotEmpty()) {
@@ -370,6 +367,10 @@ internal fun LazyListScope.operationsRegister(world: WorldState, open: (Detail) 
             val fleet = world.fleet(mission.fleetId)
             OsRow("${mission.kind.label} · ${world.system(mission.targetSystemId).name}", fleet.name + (fleet.voyage?.let { " · Ankunft ${timestamp(it.arrivalHour)}" } ?: " · vor Ort"), lead = { Icon(Glyphs.AltRoute, null, tint = Os.action) }) { open(Detail(DetailKind.FLEET, fleet.id)) } }
     }
+    // What is over comes after what is going on.
+    val closed = world.visibleOperations().filter { !it.open }.sortedByDescending { it.endHour }
+    if (closed.isNotEmpty()) item(key = "joint_closed") { OsSection("Abgeschlossene Operationen") }
+    items(closed.take(12), key = { it.id.value }) { OperationRow(world, it, open) }
     val reports = world.battleReports.map { Triple(it.endHour, it.id, it) } .sortedByDescending { it.first }
     item(key = "report_head") { OsSection("Berichte", note = "${world.battleReports.size + world.groundReports.size}") }
     if (reports.isEmpty() && world.groundReports.isEmpty()) item(key = "report_none") { Caption("Noch keine Gefechte. Sobald Flotten angreifen oder Truppen landen, stehen die Berichte hier dauerhaft.") }

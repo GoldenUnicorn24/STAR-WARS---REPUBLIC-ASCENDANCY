@@ -316,6 +316,23 @@ private fun FleetShips(world: WorldState, ships: List<Ship>, model: CampaignView
     if (shown.size > limit) TextButton({ limit += 30 }, Modifier.heightIn(min = Os.touch).testTag("ships_more")) { Text("Weitere ${minOf(30, shown.size - limit)} von ${shown.size - limit} anzeigen") }
 }
 
+/** Every stock and every system with its own value. Nothing here is a sum of something else, except the readiness in the corner of the picture. */
+@Composable
+private fun ShipState(world: WorldState, ship: Ship, fleet: Fleet) {
+    val sys = ship.systems; val mission = world.missions.lastOrNull { it.fleetId == fleet.id && it.status == MissionStatus.ACTIVE }
+    Column(Modifier.fillMaxWidth().plate().padding(horizontal = Os.l, vertical = Os.m).testTag("ship_figures"), verticalArrangement = Arrangement.spacedBy(Os.m)) {
+        val pairs = listOf("Panzerung" to ship.condition, "Schilde" to sys.shields, "Waffen" to sys.weapons, "Antrieb" to sys.engines, "Munition" to sys.ammo, "Treibstoff" to sys.fuel, "Vorräte" to sys.supply,
+            "Besatzung" to (sys.crew * 100 / ship.profile.crew.coerceAtLeast(1)))
+        for (row in pairs.chunked(if (largeType()) 1 else 2)) Row(horizontalArrangement = Arrangement.spacedBy(Os.l)) { row.forEach { (label, value) -> GaugeLine(label, value.coerceIn(0, 100), Modifier.weight(1f)) } }
+        Column {
+            FactLine("Standort", world.location(fleet))
+            FactLine("Auftrag", mission?.let { "${it.kind.label} ${world.system(it.targetSystemId).name}, seit ${duration(world.hour - it.startHour)}" } ?: "kein Einsatzbefehl")
+            if (ship.missingCrew > 0) FactLine("Es fehlen", "${number(ship.missingCrew.toLong())} von ${number(ship.profile.crew.toLong())} Personen", tint = Os.warning)
+            FactLine("Reichweite", if (ship.rangeInLegs == 1) "1 Etappe" else "${ship.rangeInLegs} Etappen")
+        }
+    }
+}
+
 @Composable
 private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit, model: CampaignViewModel) {
     val openQuick = LocalQuickActionOpener.current
@@ -348,17 +365,7 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit, mode
         DetailHeading("${hull.name.uppercase()}-KLASSE", ship.name, hull.specification)
     }
 
-    KeyFigures(listOf(
-        Triple("Hülle", "${ship.condition} %", Os.condition(ship.condition)),
-        Triple("Schilde", "${ship.systems.shields} %", Os.condition(ship.systems.shields)),
-        Triple("Waffen", "${ship.systems.weapons} %", Os.condition(ship.systems.weapons)),
-        Triple("Vorrat", "${ship.stock} %", Os.condition(ship.stock)),
-    ), Modifier.testTag("ship_figures"))
-    Column {
-        FactLine("Standort", world.location(fleet))
-        FactLine("Auftrag", world.missions.lastOrNull { it.fleetId == fleet.id && it.status == MissionStatus.ACTIVE }?.let { "${it.kind.label} ${world.system(it.targetSystemId).name}" } ?: "kein Einsatzbefehl")
-        FactLine("Besatzung", "${number(ship.systems.crew.toLong())} von ${number(ship.profile.crew.toLong())}", tint = if (ship.missingCrew > 0) Os.warning else Os.text)
-    }
+    ShipState(world, ship, fleet)
 
     PremiumPrimaryButton(
         label = "Schiff verlegen",

@@ -106,7 +106,7 @@ internal fun FleetBanner(world: WorldState, fleet: Fleet, modifier: Modifier = M
             Overline(if (fighting) "Im Gefecht · ${world.system(fleet.systemId).name}" else world.location(fleet), if (fighting) Os.danger else Republic.Metal)
             Text(fleet.name, style = MaterialTheme.typography.headlineSmall, color = Os.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(listOfNotNull(world.fleetCommander(fleet)?.name?.takeIf { world.fleetCommander(fleet)?.id != world.playerId }, if (ships.size == 1) "1 Schiff" else "${ships.size} Schiffe",
-                mission?.let { "${it.kind.label} ${world.system(it.targetSystemId).name}" } ?: fleet.voyage?.let { "Ankunft in ${duration(it.arrivalHour - world.hour)}" } ?: if (fighting) null else "Kein Auftrag").joinToString(" · "),
+                mission?.let { "${it.kind.label} ${world.system(it.targetSystemId).name}, seit ${duration((world.hour - it.startHour).coerceAtLeast(1))}" } ?: fleet.voyage?.let { "Ankunft in ${duration(it.arrivalHour - world.hour)}" } ?: if (fighting) null else "Kein Auftrag").joinToString(" · "),
                 style = Os.body, color = Os.quiet)
             if (ships.isNotEmpty()) Row(Modifier.padding(top = Os.s), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.l)) {
                 GaugeLine("bereit", ready, Modifier.weight(1f)); GaugeLine("Hülle", ships.sumOf { it.condition } / ships.size, Modifier.weight(1f)); GaugeLine("Vorrat", ships.minOf { it.stock }, Modifier.weight(1f))
