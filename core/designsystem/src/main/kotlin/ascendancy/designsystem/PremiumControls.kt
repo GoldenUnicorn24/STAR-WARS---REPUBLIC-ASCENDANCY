@@ -142,8 +142,8 @@ fun PremiumPrimaryButton(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .scale(scale)
-                .clip(Republic.SmallCorner)
-                .background(if (enabled) Brush.verticalGradient(listOf(lerp(fill, Color.White, 0.18f), fill, lerp(fill, Color.Black, 0.1f))) else SolidColor(fill))
+                .cut(Republic.SmallPlate)
+                .background(if (enabled) Brush.verticalGradient(listOf(lerp(fill, Color.White, 0.06f), fill, lerp(fill, Color.Black, 0.14f))) else SolidColor(fill))
                 .clickable(
                     enabled = active,
                     role = Role.Button,
@@ -238,7 +238,7 @@ fun PremiumSecondaryButton(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .scale(scale)
-                .plate(if (enabled) Republic.Raised else Republic.Base, Republic.SmallCorner, if (enabled) Republic.Line else Republic.Hairline)
+                .plate(if (enabled) Republic.Raised else Republic.Base, Republic.SmallPlate, if (enabled) Republic.Line else Republic.Hairline)
                 .clickable(
                     enabled = active,
                     role = Role.Button,
@@ -948,22 +948,20 @@ fun PremiumDecisionSheet(
             )
         },
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Republic.Inset)
-                .padding(bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Eyebrow(eyebrow, eyebrowColor)
-                Text(title, style = MaterialTheme.typography.headlineSmall, color = Republic.Paper)
+        // The facts scroll, the decision stays in sight below them.
+        Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+            Column(
+                Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Republic.Inset).padding(bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Eyebrow(eyebrow, eyebrowColor)
+                    Text(title, style = MaterialTheme.typography.headlineSmall, color = Republic.Paper)
+                }
+                content()
             }
-            content()
             RepublicHairline()
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(horizontal = Republic.Inset).padding(top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (destructive) {
                     PremiumDestructiveButton(
                         label = confirmLabel,

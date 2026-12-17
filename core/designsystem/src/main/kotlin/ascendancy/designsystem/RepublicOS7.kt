@@ -7,7 +7,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -17,7 +16,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -35,7 +36,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * RepublicOS 7. One typeface, one shape and one metal run through the whole game:
- * the typeface is Fira Sans (SIL Open Font License, see assets/licenses), the shape is the [Plate] with one cut corner,
+ * the typeface is Fira Sans (SIL Open Font License, see assets/licenses), the shape is the [PlateShape] with one cut corner,
  * the metal is a warm brass that marks rank, office and the beginning of a section, never a state.
  * Rules and examples: docs/V0.4.0_REPUBLICOS_7_DESIGN_SYSTEM.md.
  */
@@ -62,7 +63,7 @@ internal val accentState = mutableStateOf(Accent.REPUBLIC)
 fun ProvideAccent(accent: Accent) = LaunchedEffect(accent) { accentState.value = accent }
 
 /** A rectangle with one cut corner at the lower right and soft remaining corners. The one shape of buttons, panels and pictures. */
-class Plate(private val cut: Dp = 12.dp, private val radius: Dp = 5.dp) : Shape {
+class PlateShape(private val cut: Dp = 12.dp, private val radius: Dp = 5.dp) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
         val c = cut.toPx().coerceAtMost(size.minDimension / 2); val r = radius.toPx().coerceAtMost(size.minDimension / 2)
         Outline.Generic(Path().apply {
@@ -73,13 +74,13 @@ class Plate(private val cut: Dp = 12.dp, private val radius: Dp = 5.dp) : Shape 
             lineTo(0f, r); arcTo(Rect(0f, 0f, 2 * r, 2 * r), 180f, 90f, false); close()
         })
     }
-    override fun equals(other: Any?) = other is Plate && cut == other.cut && radius == other.radius
+    override fun equals(other: Any?) = other is PlateShape && cut == other.cut && radius == other.radius
     override fun hashCode() = cut.hashCode() * 31 + radius.hashCode()
 }
 
 /** The room behind every page: deep navy that fades to graphite, a few still stars and one orbit line. Drawn once per size. */
 fun Modifier.deck(): Modifier = drawWithCache {
-    val sky = Brush.verticalGradient(0f to Color(0xFF0E1828), 0.28f to Color(0xFF0A111D), 1f to Republic.Oled)
+    val sky = Brush.verticalGradient(0f to Color(0xFF0E1828), 0.16f to Republic.Ground, 0.62f to Republic.Ground, 1f to Republic.Oled)
     val glow = Brush.radialGradient(listOf(Color(0x1F5B8FD6), Color.Transparent), Offset(size.width * 0.86f, -size.width * 0.1f), size.width * 0.9f)
     var seed = 7_919L
     fun next(): Float { seed = (seed * 48_271L) % 2_147_483_647L; return seed / 2_147_483_647f }
@@ -93,8 +94,15 @@ fun Modifier.deck(): Modifier = drawWithCache {
     }
 }
 
+/** Cuts the drawing to a shape. Unlike clip it leaves the touch area a rectangle, so that no tap is lost on a cut corner. */
+fun Modifier.cut(shape: Shape): Modifier = drawWithCache {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val path = Path().apply { when (outline) { is Outline.Generic -> addPath(outline.path); is Outline.Rounded -> addRoundRect(outline.roundRect); is Outline.Rectangle -> addRect(outline.rect) } }
+    onDrawWithContent { clipPath(path) { this@onDrawWithContent.drawContent() } }
+}
+
 /** A raised surface: light falls from above, the upper edge catches it. */
-fun Modifier.plate(color: Color = Republic.Base, shape: Shape = Republic.Corner, edge: Color = Republic.Edge): Modifier = clip(shape)
+fun Modifier.plate(color: Color = Republic.Base, shape: Shape = Republic.Plate, edge: Color = Republic.Edge): Modifier = cut(shape)
     .background(Brush.verticalGradient(listOf(lerp(color, Color(0xFF3A5273), 0.14f), color)))
     .border(0.75.dp, Brush.verticalGradient(listOf(edge, Republic.Hairline.copy(alpha = 0.35f))), shape)
 
@@ -118,8 +126,8 @@ fun Modifier.bleed(side: Dp = Republic.Inset, top: Dp = 0.dp): Modifier = layout
 
 /** Darkens a picture just enough for text on its lower part and for marks on its upper edge. */
 fun Modifier.veil(strength: Float = 1f): Modifier = background(Brush.verticalGradient(
-    0f to Republic.Oled.copy(alpha = 0.38f * strength), 0.28f to Color.Transparent, 0.55f to Republic.Oled.copy(alpha = 0.5f * strength),
-    0.82f to Republic.Oled.copy(alpha = 0.92f * strength), 1f to Republic.Oled.copy(alpha = strength)))
+    0f to Republic.Ground.copy(alpha = 0.38f * strength), 0.28f to Color.Transparent, 0.55f to Republic.Ground.copy(alpha = 0.5f * strength),
+    0.82f to Republic.Ground.copy(alpha = 0.92f * strength), 1f to Republic.Ground.copy(alpha = strength)))
 
 /**
  * The opening picture of a page. It runs to the edges of the screen and fades into the page, the name stands on the dark part.
@@ -129,13 +137,16 @@ fun Modifier.veil(strength: Float = 1f): Modifier = background(Brush.verticalGra
 fun Stage(
     overline: String?, title: String, modifier: Modifier = Modifier, subtitle: String? = null, height: Dp = 248.dp, tint: Color = Republic.Metal,
     marks: @Composable (RowScope.() -> Unit)? = null, lead: (@Composable () -> Unit)? = null, media: @Composable (BoxScope.() -> Unit)? = null, below: @Composable (ColumnScope.() -> Unit)? = null,
-) = Box(modifier.fillMaxWidth().heightIn(min = if (media == null) 0.dp else height)) {
+) {
+    // On a phone held sideways the picture must not push the page out of sight.
+    val low = LocalConfiguration.current.screenHeightDp < 480
+    Box(modifier.fillMaxWidth().heightIn(min = if (media == null) 0.dp else if (low) minOf(height, 128.dp) else height)) {
     if (media != null) {
         Box(Modifier.matchParentSize().clipToBounds(), content = media)
         Box(Modifier.matchParentSize().veil())
     }
     if (marks != null) Row(Modifier.align(Alignment.TopEnd).padding(top = Os.m, end = Republic.Inset), horizontalArrangement = Arrangement.spacedBy(Os.s), verticalAlignment = Alignment.CenterVertically, content = marks)
-    Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = Republic.Inset, end = Republic.Inset, top = if (media == null) Os.m else 84.dp, bottom = Os.xs),
+    Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = Republic.Inset, end = Republic.Inset, top = if (media == null) Os.m else if (low) 44.dp else 84.dp, bottom = Os.xs),
         verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Os.m + 2.dp)) {
         lead?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -145,6 +156,7 @@ fun Stage(
             below?.invoke(this)
         }
     }
+}
 }
 
 /** Figures on an instrument: value above, name below, a thin tick between them. Breaks into two rows with large type. */

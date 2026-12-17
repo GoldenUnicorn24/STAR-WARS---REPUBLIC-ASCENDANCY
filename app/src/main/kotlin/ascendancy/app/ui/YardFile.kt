@@ -23,7 +23,7 @@ import ascendancy.simulation.*
 @Composable
 internal fun ClassThumb(art: AssetId?, craft: Boolean = false) {
     val craftArt = if (craft && art != null) currentArtCatalog().resolveCraft(art, variant = "cutout") else null
-    Box(Modifier.size(72.dp, 48.dp).plate(Republic.Raised, Republic.SmallCorner), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(72.dp, 48.dp).plate(Republic.Raised, Republic.SmallPlate), contentAlignment = Alignment.Center) {
         when {
             craftArt != null -> Artwork(craftArt.id, Modifier.fillMaxSize().padding(3.dp), variant = craftArt.variant, contentScale = ContentScale.Fit)
             !craft && art != null && hasArtwork(art, variant = "thumbnail") -> Artwork(art, Modifier.fillMaxSize(), variant = "thumbnail")

@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.sp
 object Republic {
     // Surfaces & Depth
     val Oled = Color(0xFF070B12)
+    /** The room behind the pages. Pictures fade into it. */
+    val Ground = Color(0xFF0A111D)
     val Base = Color(0xFF0F1723)
     val Raised = Color(0xFF182333)
     val Elevated = Color(0xFF233247)
@@ -80,11 +82,12 @@ object Republic {
     val Inset = 18.dp
     val Gap = 16.dp
     val SmallGap = 8.dp
-    val Corner: Shape = Plate(14.dp, 6.dp)
-    val LargeCorner = RoundedCornerShape(16.dp)
-    val SmallCorner: Shape = Plate(9.dp, 4.dp)
-    /** For surfaces without a direction, such as sheets and menus. */
-    val SoftCorner = RoundedCornerShape(8.dp)
+    val Corner = RoundedCornerShape(6.dp)
+    val LargeCorner = RoundedCornerShape(12.dp)
+    val SmallCorner = RoundedCornerShape(5.dp)
+    /** The shape of this game: one cut corner. Only for [plate] and the buttons, which draw it without changing the area that can be touched. */
+    val Plate: Shape = PlateShape(14.dp, 6.dp)
+    val SmallPlate: Shape = PlateShape(9.dp, 5.dp)
     val Pill = RoundedCornerShape(50)
 
     val TimeStyle = TextStyle(fontFamily = RepublicFont, fontFeatureSettings = "tnum")
@@ -148,8 +151,8 @@ fun RepublicTheme(content: @Composable () -> Unit) {
         colorScheme = remember(accentState.value) { republicColors() },
         typography = republicType,
         shapes = Shapes(
-            small = Republic.SoftCorner,
-            medium = Republic.SoftCorner,
+            small = Republic.Corner,
+            medium = Republic.Corner,
             large = Republic.LargeCorner,
             extraLarge = RoundedCornerShape(24.dp),
         ),
@@ -369,7 +372,7 @@ fun SecondaryAction(
 fun RepublicPanel(
     modifier: Modifier = Modifier,
     color: Color = Republic.Base,
-    shape: Shape = Republic.Corner,
+    shape: Shape = Republic.Plate,
     border: Boolean = false,
     padding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,

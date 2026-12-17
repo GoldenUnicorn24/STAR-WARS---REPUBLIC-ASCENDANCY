@@ -76,11 +76,11 @@ private fun MatterPanel(leads: Boolean, place: EntityId?, eyebrow: String, title
     content: @Composable ColumnScope.() -> Unit) {
     val art = place?.let { AssetId(it.value) }?.takeIf { leads && hasArtwork(it) }
     Box(modifier.fillMaxWidth().plate(if (leads) Republic.Raised else Republic.Base, edge = if (leads) tint.copy(alpha = 0.55f) else Republic.Edge)) {
-        if (art != null) Box(Modifier.fillMaxWidth().height(150.dp)) {
+        if (art != null) Box(Modifier.fillMaxWidth().height(132.dp)) {
             Artwork(art, Modifier.matchParentSize())
             Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Republic.Raised.copy(alpha = 0.25f), Republic.Raised.copy(alpha = 0.72f), Republic.Raised))))
         }
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = if (art != null) 58.dp else 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = if (art != null) 40.dp else 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Eyebrow(eyebrow, tint)
                 Text(title, style = if (leads) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge, color = Republic.Paper)
@@ -168,8 +168,8 @@ private fun PlayerHeader(world: WorldState, open: (Detail) -> Unit) {
     Stage(
         if (world.travelling(player.id)) "Auf Reisen" else listOfNotNull(world.system(player.locationId).name, player.aboard?.let { "an Bord · ${world.fleetsById[it]?.name}" }).joinToString(" · "),
         player.name, Modifier.bleed(top = 16.dp).clickable(role = Role.Button, onClickLabel = "Eigene Akte öffnen") { open(Detail(DetailKind.PERSON, player.id)) }.testTag("today_stage"),
-        listOfNotNull(rank, office, unit).distinct().joinToString(" · "), height = 232.dp,
-        lead = { PersonPortrait(world, player.id, 64) }, media = { PlaceBackdrop(world.placeArt(place), allegianceColor(world.allegianceOf(player))) },
+        listOfNotNull(rank, office, unit).distinct().joinToString(" · "), height = 196.dp,
+        lead = { PersonPortrait(world, player.id, 60) }, media = { PlaceBackdrop(world.placeArt(place), allegianceColor(world.allegianceOf(player))) },
     ) {
         // A second office is shown with its own rank, never merged into the first.
         posts.filter { it.id != post?.id && post != null }.forEach { second ->

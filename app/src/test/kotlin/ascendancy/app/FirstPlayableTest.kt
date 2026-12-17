@@ -169,6 +169,7 @@ class FirstPlayableTest {
         while (mine().any { it.repairOf != null }) { check(guard++ < 12); press("time_jump") }
 
         // The second mission is a choice again, not the end of a chain.
+        compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
         compose.waitUntil(20_000) { idle(); compose.onAllNodesWithTag("duty_accept").fetchSemanticsNodes().isNotEmpty() }
         assertTrue("${DutyDesk.offers(world).map { it.title }}", DutyDesk.offers(world).size >= 3)
         press("duty_choices")

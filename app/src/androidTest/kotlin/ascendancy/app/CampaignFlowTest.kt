@@ -111,7 +111,7 @@ class CampaignFlowTest {
         capture("10-galaxis-querformat")
         nav("MANAGE")
         tag("campaign_list").performScrollToIndex(0)
-        waitFor("Deine Verbände")
+        waitInList("Deine Verbände")
         tag("campaign_list").performScrollToNode(hasTestTag("fleet_card_fleet.first"))
         noticeGone()
         tag("fleet_card_fleet.first").performScrollTo()

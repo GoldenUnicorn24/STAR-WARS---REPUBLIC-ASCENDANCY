@@ -20,6 +20,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -87,6 +90,7 @@ internal fun Galaxy(
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var showRoutes by rememberSaveable { mutableStateOf(true) }
     var showSectors by rememberSaveable { mutableStateOf(true) }
+    var showInfluence by rememberSaveable { mutableStateOf(true) }
     var previewSystemId by rememberSaveable { mutableStateOf<String?>(null) }
     val place = rememberSaveable(saver = MapPlace.Saver) { MapPlace() }
 
@@ -97,7 +101,8 @@ internal fun Galaxy(
     }
     val lensRow: @Composable () -> Unit = {
         ScrollableTabs(MapLens.entries.map { it.label }, lens.label, { label -> model.lookFor(MapLens.entries.first { it.label == label }) }, Modifier.testTag("map_lens"))
-        if (visible.isEmpty() && lens != MapLens.ALL) Caption(lens.none)
+        // One question at a time, and the answer in words as well.
+        if (lens != MapLens.ALL) Text(if (visible.isEmpty()) lens.none else "${visible.size} ${if (visible.size == 1) "System" else "Systeme"} · ${lens.about}", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = Os.note, color = Os.quiet)
     }
     val sorted = remember(visible, query) {
         visible.filter { it.name.contains(query.trim(), true) || it.region.contains(query.trim(), true) }.sortedBy { it.name }
@@ -137,7 +142,7 @@ internal fun Galaxy(
 
     if (fullScreen || !wide) {
         // One work area. Full screen only takes away the bars around it, so nothing has to be learned twice.
-        Column(Modifier.fillMaxSize().background(Republic.Oled)) {
+        Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 CompactIconPill(
                     icon = if (fullScreen) Glyphs.FullscreenExit else Glyphs.Fullscreen,
@@ -160,8 +165,8 @@ internal fun Galaxy(
                 CompactIconPill(
                     icon = Glyphs.Layers,
                     contentDescription = "Filter, Ebenen und Legende",
-                    label = if (lens != MapLens.ALL) lens.label else if (filter != "Alle") filter else "Ebenen",
-                    active = showFilters || filter != "Alle" || lens != MapLens.ALL,
+                    label = if (filter != "Alle") filter else "Ebenen",
+                    active = showFilters || filter != "Alle",
                     onClick = { showFilters = !showFilters },
                     modifier = Modifier.testTag("map_filter_toggle"),
                 )
@@ -169,13 +174,14 @@ internal fun Galaxy(
                 if (fullScreen) ClockPill(model.speed, openClock)
                 else Text("${visible.size} Systeme", style = MaterialTheme.typography.labelMedium, color = Republic.Muted, maxLines = 1)
             }
+            if (!showDirectory || selected != null) Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) { lensRow() }
             AnimatedVisibility(showFilters) {
                 Column(Modifier.fillMaxWidth().background(Republic.Base).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    lensRow()
                     ScrollableTabs(listOf("Alle", "Republik", "Separatisten", "Neutral"), filter, model::filterGalaxy)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         MapToggleChip("Routen", showRoutes) { showRoutes = !showRoutes }
                         MapToggleChip("Regionen", showSectors) { showSectors = !showSectors }
+                        MapToggleChip("Einfluss", showInfluence) { showInfluence = !showInfluence }
                     }
                     GalaxyLegend()
                 }
@@ -189,7 +195,7 @@ internal fun Galaxy(
                             visible = visible,
                             selected = previewSystem?.id,
                             showRoutes = showRoutes,
-                            showSectors = showSectors,
+                            showSectors = showSectors, showInfluence = showInfluence,
                             place = place,
                             modifier = Modifier.weight(1.7f).fillMaxHeight(),
                             openSystem = { open(Detail(DetailKind.SYSTEM, it)) },
@@ -204,7 +210,7 @@ internal fun Galaxy(
                         visible = visible,
                         selected = selected ?: previewSystem?.id,
                         showRoutes = showRoutes,
-                        showSectors = showSectors,
+                        showSectors = showSectors, showInfluence = showInfluence,
                         place = place,
                         modifier = Modifier.fillMaxSize(),
                         openSystem = { id -> if (wide) open(Detail(DetailKind.SYSTEM, id)) else previewSystemId = id.value },
@@ -251,7 +257,7 @@ internal fun Galaxy(
                         visible = visible,
                         selected = selected,
                         showRoutes = showRoutes,
-                        showSectors = showSectors,
+                        showSectors = showSectors, showInfluence = showInfluence,
                         place = place,
                         modifier = Modifier.weight(1.7f).fillMaxHeight(),
                         openSystem = { open(Detail(DetailKind.SYSTEM, it)) },
@@ -264,7 +270,7 @@ internal fun Galaxy(
                 visible = visible,
                 selected = selected,
                 showRoutes = showRoutes,
-                showSectors = showSectors,
+                showSectors = showSectors, showInfluence = showInfluence,
                 place = place,
                 modifier = Modifier.fillMaxSize(),
                 openSystem = { open(Detail(DetailKind.SYSTEM, it)) },
@@ -287,13 +293,16 @@ private fun SystemPreviewOverlay(world: WorldState, system: StarSystem, model: C
     val mine = world.fleets.filter { world.attended(it) && it.systemId != system.id && world.shipsByFleet[it.id].orEmpty().isNotEmpty() }
     val course = remember(world, system.id) { mine.firstNotNullOfOrNull { fleet -> (Rules.flight(world, world.playerId, fleet.id, system.id) as? Quote.Available)?.let { fleet to it.value } } }
     val blocked = if (course == null && mine.isNotEmpty()) (Rules.flight(world, world.playerId, mine.first().id, system.id) as? Quote.Blocked)?.reason else null
-    Surface(modifier.fillMaxWidth().testTag("system_preview"), shape = Republic.Corner, color = Republic.Base.copy(alpha = 0.97f), border = BorderStroke(0.75.dp, accent.copy(alpha = 0.5f))) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Box(modifier.fillMaxWidth().plate(Republic.Base, edge = accent.copy(alpha = 0.6f)).testTag("system_preview")) {
+        Box(Modifier.fillMaxWidth().height(132.dp)) {
+            PlaceBackdrop(art, accent)
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Republic.Base.copy(alpha = 0.1f), Republic.Base.copy(alpha = 0.7f), Republic.Base))))
+        }
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 44.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (hasArtwork(art)) Box(Modifier.size(84.dp, 56.dp).clip(Republic.SmallCorner)) { Artwork(art, Modifier.fillMaxSize(), description = "Ansicht von ${system.name}") }
-                else FactionEmblem(faction, size = 40)
+                FactionEmblem(faction, size = 34)
                 Column(Modifier.weight(1f)) {
-                    Text(system.name, style = MaterialTheme.typography.titleLarge, color = Republic.Paper)
+                    Text(system.name, style = MaterialTheme.typography.headlineSmall, color = Republic.Paper)
                     Text("${system.region} · ${allegianceLabel(faction)}" + if (system.ownerId != system.controllerId) " · besetzt, gehört ${world.factions.first { it.id == system.ownerId }.name}" else "", style = MaterialTheme.typography.bodySmall, color = Republic.Muted)
                 }
                 if (system.id in world.blockades) StateMark("Gesperrt", Os.danger, Glyphs.Lock)
@@ -319,13 +328,13 @@ private fun SystemPreviewOverlay(world: WorldState, system: StarSystem, model: C
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GalaxyLegend() = FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-    LegendFaction(Allegiance.REPUBLIC, "Republik")
-    LegendFaction(Allegiance.NEUTRAL, "Neutral")
-    LegendFaction(Allegiance.SEPARATIST, "Separatisten")
+    LegendFaction(Allegiance.REPUBLIC, "Republik (rund)")
+    LegendFaction(Allegiance.NEUTRAL, "Neutral (Ring)")
+    LegendFaction(Allegiance.SEPARATIST, "Separatisten (Raute)")
     LegendMark(Republic.Mint, "eigener Verband")
     LegendMark(Republic.Red, "fremder Verband")
-    LegendMark(Republic.Amber, "Werft")
-    LegendMark(Republic.Blue, "Stützpunkt")
+    LegendMark(Republic.Amber, "Werft, ab mittlerem Zoom")
+    LegendMark(Republic.Blue, "Stützpunkt, ab mittlerem Zoom")
     LegendLine(Republic.Blue, "Route", false)
     LegendLine(Republic.Red, "gesperrt", true)
     LegendLine(Republic.Mint, "dein Flug", true)
@@ -412,6 +421,36 @@ private fun SystemDirectoryRow(
     RepublicHairline()
 }
 
+/** From this zoom on yards and bases are marked, and from [WORLDS_AT] on the worlds show their picture. */
+private const val DETAILS_AT = 1.7f
+private const val WORLDS_AT = 2.6f
+
+@Composable
+private fun produceDisc(): State<androidx.compose.ui.graphics.ImageBitmap?> {
+    val disc = remember { mutableStateOf(GalaxyDisc.ready()) }
+    LaunchedEffect(Unit) { if (disc.value == null) disc.value = GalaxyDisc.get() }
+    return disc
+}
+
+/** Round for the Republic, a standing square for the Separatists, an open ring for everybody else. The sides differ in shape, not only in color. */
+@Composable
+private fun WorldMark(side: Allegiance, color: Color) = Canvas(Modifier.size(15.dp)) {
+    val c = size.minDimension / 2
+    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.55f), Color.Transparent), center, c * 1.5f), c * 1.5f)
+    when (side) {
+        Allegiance.REPUBLIC -> { drawCircle(color, c * 0.5f); drawCircle(Color.White.copy(alpha = 0.85f), c * 0.2f) }
+        Allegiance.SEPARATIST -> { val r = c * 0.72f; drawPath(Path().apply { moveTo(center.x, center.y - r); lineTo(center.x + r, center.y); lineTo(center.x, center.y + r); lineTo(center.x - r, center.y); close() }, color); drawCircle(Color.White.copy(alpha = 0.8f), c * 0.18f) }
+        else -> drawCircle(color, c * 0.44f, style = Stroke(1.5.dp.toPx()))
+    }
+}
+
+/** A small arrowhead for warships in orbit. */
+@Composable
+private fun FleetMark(color: Color, modifier: Modifier) = Canvas(modifier.size(11.dp)) {
+    val p = Path().apply { moveTo(size.width, 0f); lineTo(size.width * 0.12f, size.height * 0.42f); lineTo(size.width * 0.46f, size.height * 0.54f); lineTo(size.width * 0.58f, size.height * 0.88f); close() }
+    drawPath(p, Republic.Oled, style = Stroke(2.dp.toPx())); drawPath(p, color)
+}
+
 private data class StarPoint(val system: StarSystem, val at: Offset)
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -422,6 +461,7 @@ private fun StarChartMap(
     selected: EntityId?,
     showRoutes: Boolean,
     showSectors: Boolean,
+    showInfluence: Boolean,
     place: MapPlace,
     modifier: Modifier,
     openSystem: (EntityId) -> Unit,
@@ -446,6 +486,10 @@ private fun StarChartMap(
     val targetFocus = world.systemsById[selected] ?: world.systemsById[world.player.locationId]
     val moving = world.fleets.filter { it.voyage != null && world.attended(it) }
     val maxZoom = 7f
+    val disc by produceDisc()
+    val sides = remember(world.systems) { world.systems.map { it.controllerId } }
+    var influence by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(sides) { influence = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Influence.image(world) } }
 
     val hostileFactions = remember(world) {
         world.factions.filter { it.allegiance == Allegiance.SEPARATIST }.map { it.id }.toSet()
@@ -471,13 +515,7 @@ private fun StarChartMap(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .clip(Republic.Corner)
-                .background(
-                    Brush.radialGradient(
-                        listOf(Color(0xFF101B2E), Color(0xFF0A101B), Republic.Oled),
-                    ),
-                )
-                .border(0.75.dp, Republic.Line.copy(alpha = 0.72f), Republic.Corner),
+                .clipToBounds(),
         ) {
             val width = with(density) { maxWidth.toPx() }
             val height = with(density) { maxHeight.toPx() }
@@ -544,41 +582,15 @@ private fun StarChartMap(
 
             Box(Modifier.fillMaxSize().transformable(state = transform, canPan = { zoom > 1f })) {
                 Canvas(Modifier.matchParentSize()) {
-                    // Subtle galactic concentric coordinate arcs & galactic core dust wash
-                    val coreCenter = Offset(size.width * 0.42f + offset.x * 0.35f, size.height * 0.45f + offset.y * 0.35f)
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(Republic.Blue.copy(alpha = 0.08f), Color.Transparent),
-                            center = coreCenter,
-                            radius = size.minDimension * 0.58f,
-                        ),
-                        radius = size.minDimension * 0.58f,
-                        center = coreCenter,
-                    )
-                    for (ring in listOf(0.24f, 0.48f, 0.72f)) {
-                        drawCircle(
-                            color = Republic.Hairline.copy(alpha = 0.24f),
-                            radius = size.minDimension * ring * zoom.coerceAtMost(2.5f),
-                            center = coreCenter,
-                            style = Stroke(width = 0.75.dp.toPx()),
-                        )
+                    // The disc moves a little slower than the chart, so that zooming feels like coming closer.
+                    val depth = 1f + (zoom - 1f) * 0.45f
+                    disc?.let { picture ->
+                        val w = size.width * 1.25f * depth; val h = size.height * 1.06f * depth
+                        drawImage(picture, dstOffset = IntOffset((center.x + offset.x * 0.45f - w / 2).roundToInt(), (center.y + offset.y * 0.45f - h / 2).roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()), filterQuality = FilterQuality.Low, alpha = 0.9f)
                     }
-
-                    // Subtle territorial influence aura around controlled systems (strictly WorldState-driven!)
-                    for (point in points) {
-                        val allegiance = world.allegiance(point.system)
-                        if (allegiance == Allegiance.NEUTRAL) continue
-                        val auraRadius = (26.dp.toPx() + point.system.strategicValue * 0.22f) * zoom.coerceAtMost(2.2f)
-                        val auraColor = allegianceColor(allegiance)
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(auraColor.copy(alpha = 0.09f), Color.Transparent),
-                                center = point.at,
-                                radius = auraRadius,
-                            ),
-                            radius = auraRadius,
-                            center = point.at,
-                        )
+                    influence?.takeIf { showInfluence }?.let { held ->
+                        val w = width * 0.88f * zoom; val h = height * 0.84f * zoom
+                        drawImage(held, dstOffset = IntOffset((center.x + offset.x - w / 2).roundToInt(), (center.y + offset.y - h / 2).roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()), filterQuality = FilterQuality.High)
                     }
 
                     // Multi-depth starfield with subtle parallax
@@ -777,23 +789,18 @@ private fun StarChartMap(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (isSelected) Box(Modifier.size(24.dp).border(1.5.dp, Republic.Paper, CircleShape))
-                        Box(
-                            Modifier
-                                .size(if (cluster) 18.dp else 12.dp)
-                                .background(factionColor.copy(alpha = 0.24f), CircleShape)
-                                .border(1.dp, factionColor.copy(alpha = 0.85f), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (cluster) {
-                                Text(group.size.toString(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = Republic.Paper)
-                            } else {
-                                Box(Modifier.size(5.dp).background(factionColor, CircleShape))
-                            }
+                        if (isSelected) Box(Modifier.size(34.dp).border(1.5.dp, Republic.Metal, CircleShape))
+                        if (cluster) Box(Modifier.size(21.dp).background(Republic.Raised, CircleShape).border(1.dp, Republic.Muted, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(group.size.toString(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Republic.Paper)
+                        } else if (zoom >= WORLDS_AT) Box(Modifier.size(27.dp).border(1.5.dp, factionColor, CircleShape).padding(2.dp), contentAlignment = Alignment.Center) {
+                            WorldDisc(system, 24.dp) { WorldMark(world.allegiance(system), factionColor) }
+                        } else WorldMark(world.allegiance(system), factionColor)
+                        // The plain view shows who is there. Yards and bases appear when there is room for them.
+                        if (hasFleet) FleetMark(if (group.any { it.system.id in ownSystems }) Republic.Mint else Republic.Red, Modifier.align(Alignment.TopEnd))
+                        if (zoom >= DETAILS_AT) {
+                            if (hasYard) Box(Modifier.align(Alignment.BottomEnd).size(7.dp).background(Republic.Amber, RoundedCornerShape(1.dp)))
+                            if (hasBase) Box(Modifier.align(Alignment.BottomStart).size(6.dp).background(Republic.Blue, RoundedCornerShape(1.dp)))
                         }
-                        if (hasFleet) Box(Modifier.align(Alignment.TopEnd).size(6.dp).background(if (group.any { it.system.id in ownSystems }) Republic.Mint else Republic.Red, CircleShape))
-                        if (hasYard) Box(Modifier.align(Alignment.BottomEnd).size(6.dp).background(Republic.Amber, CircleShape))
-                        if (hasBase) Box(Modifier.align(Alignment.BottomStart).size(5.dp).background(Republic.Blue, RoundedCornerShape(1.5.dp)))
                         DropdownMenu(
                             expanded = clusterMenu == system.id,
                             onDismissRequest = { clusterMenu = null },

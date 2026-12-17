@@ -3,17 +3,17 @@ package ascendancy.simulation
 import ascendancy.model.*
 
 /** One question to the galaxy map. Only the systems that answer it stay, so that the map never shows everything at once. */
-enum class MapLens(val label: String, val none: String) {
-    ALL("Alles", ""),
-    CONTESTED("Umkämpft", "Zurzeit wird nirgends gekämpft."),
-    MINE("Meine Verbände", "Dir untersteht kein Verband."),
-    TRAVEL("Reisen", "Niemand von deinen Leuten ist unterwegs."),
-    FLEETS("Flotten", "Keine eigene Flotte im Orbit."),
-    GROUND("Bodenoperationen", "Keine Bodenoperation und keine eigenen Truppen am Boden."),
-    ORDERS("Aufträge", "Kein Auftrag und keine offene Operation."),
-    SUPPLY("Nachschub", "Kein eigener Stützpunkt erreichbar."),
-    ALLIES("Verbündete", "Kein verbündetes Kommando in eigenen Systemen."),
-    REBUILD("Wiederaufbau", "Keine Welt wird wieder aufgebaut."),
+enum class MapLens(val label: String, val none: String, val about: String) {
+    ALL("Alles", "", ""),
+    CONTESTED("Umkämpft", "Zurzeit wird nirgends gekämpft.", "wo gekämpft wird, der Orbit gesperrt oder eine Welt besetzt ist"),
+    MINE("Meine Verbände", "Dir untersteht kein Verband.", "wo deine Verbände und Truppen stehen oder hinfliegen"),
+    TRAVEL("Reisen", "Niemand von deinen Leuten ist unterwegs.", "wo du oder deine Leute unterwegs sind"),
+    FLEETS("Flotten", "Keine eigene Flotte im Orbit.", "mit Schiffen der eigenen Seite im Orbit"),
+    GROUND("Bodenoperationen", "Keine Bodenoperation und keine eigenen Truppen am Boden.", "mit Bodengefechten oder eigenen Truppen"),
+    ORDERS("Aufträge", "Kein Auftrag und keine offene Operation.", "Ziele deiner Aufträge, Angebote und Operationen"),
+    SUPPLY("Nachschub", "Kein eigener Stützpunkt erreichbar.", "wo eigene Schiffe versorgt werden können"),
+    ALLIES("Verbündete", "Kein verbündetes Kommando in eigenen Systemen.", "mit Verbänden verbündeter Kommandos"),
+    REBUILD("Wiederaufbau", "Keine Welt wird wieder aufgebaut.", "die nach Kämpfen wieder aufgebaut werden"),
     ;
 
     fun systems(w: WorldState): Set<EntityId> {

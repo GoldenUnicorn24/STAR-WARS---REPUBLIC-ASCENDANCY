@@ -29,6 +29,8 @@ android {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
             all { test ->
+                // The pages show large pictures now, and one process walks through all of them.
+                test.maxHeapSize = "1536m"
                 test.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; events("failed") }
                 // Measured values of balance, tick time, save size and daily tasks belong into the log of the build.
                 test.addTestOutputListener { _, event ->
