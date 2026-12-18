@@ -50,15 +50,18 @@ internal fun PersonalCircleStep(
         }
         OutlinedTextField(person.name, { value -> edit { it.copy(name = value.take(40)) } },
             Modifier.fillMaxWidth(), label = { Text("Name der Person") }, singleLine = true)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(person.pronouns, { value -> edit { it.copy(pronouns = value.take(24)) } },
-                Modifier.weight(1f), label = { Text("Pronomen der Person") }, singleLine = true)
-            OutlinedTextField(person.gender, { value -> edit { it.copy(gender = value.take(24)) } },
-                Modifier.weight(1f), label = { Text("Geschlecht der Person") }, singleLine = true)
+        Eyebrow("GESCHLECHT DER BEGLEITUNG")
+        val companionGender = CharacterGrammar.fromGender(person.gender)
+        FilterLine(CharacterGender.entries.map { it.label }, companionGender.label) { label ->
+            val chosen = CharacterGender.entries.first { it.label == label }
+            edit { it.copy(gender = chosen.label, pronouns = chosen.pronouns) }
         }
-        AgeField("Alter der Person", "companion_age", person.age.takeIf { it > 0 }, null, listOf(20, 23, 27, 35, 45), 
-            if (person.age in 18..80) null else "Die Person muss zum Kampagnenbeginn zwischen 18 und 80 Jahre alt sein.", null, "geboren ${22 + person.age} VSY") { value ->
+        AgeField("Alter der Person", "companion_age", person.age.takeIf { it > 0 }, null, listOf(16, 18, 20, 23, 27, 35, 45),
+            if (person.age in 16..80) null else "Die Person muss zum Kampagnenbeginn zwischen 16 und 80 Jahre alt sein.", null, "geboren ${22 + person.age} VSY") { value ->
             edit { it.copy(age = value ?: 0) } }
+        FilterLine(listOf("Ab Tag 1 direkt zugeteilt", "Später begegnen"), if (person.directAssignDayOne) "Ab Tag 1 direkt zugeteilt" else "Später begegnen") { choice ->
+            edit { it.copy(directAssignDayOne = choice == "Ab Tag 1 direkt zugeteilt") }
+        }
         Eyebrow("HEIMATWELT")
         val worlds = remember(draft.homeworldId, draft.template) {
             val own = draft.startFile().homeworldId.value

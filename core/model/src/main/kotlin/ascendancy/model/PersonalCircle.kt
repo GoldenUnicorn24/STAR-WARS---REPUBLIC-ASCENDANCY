@@ -23,15 +23,15 @@ enum class CompanionCareer(
 
     /** Ranks a person can hold at the start, with the youngest age that fits the usual training. */
     val grades: List<CompanionGrade> get() = when (this) {
-        JEDI -> listOf(CompanionGrade("rank.jedi.padawan", "Padawan", ServiceTrack.JEDI, 2, 18, 28),
+        JEDI -> listOf(CompanionGrade("rank.jedi.padawan", "Padawan", ServiceTrack.JEDI, 2, 16, 28),
             CompanionGrade("rank.jedi.knight", "Jedi-Ritter", ServiceTrack.JEDI, 3, 20), CompanionGrade("rank.jedi.master", "Jedi-Meister", ServiceTrack.JEDI, 4, 32))
         NAVY, SEPARATIST -> listOf(CompanionGrade("rank.navy.ensign", "Leutnant", ServiceTrack.NAVY, 1, 20),
             CompanionGrade("rank.navy.lieutenant", "Kapitänleutnant", ServiceTrack.NAVY, 2, 22), CompanionGrade("rank.navy.captain", "Flottenkapitän", ServiceTrack.NAVY, 3, 25))
         GAR -> listOf(CompanionGrade("rank.army.officer", "Lieutenant", ServiceTrack.ARMY, 1, 20),
             CompanionGrade("rank.army.captain", "Captain", ServiceTrack.ARMY, 2, 22), CompanionGrade("rank.army.commander", "Commander", ServiceTrack.ARMY, 3, 23))
-        MILITIA -> listOf(CompanionGrade("rank.army.officer", "Lieutenant", ServiceTrack.ARMY, 1, 18), CompanionGrade("rank.army.captain", "Captain", ServiceTrack.ARMY, 2, 22))
-        CIVIL -> listOf(CompanionGrade("rank.work.hand", "Hafenarbeit", ServiceTrack.WORK, 1, 18), CompanionGrade("rank.work.lead", "Schichtleitung", ServiceTrack.WORK, 2, 22))
-        TRANSIT -> listOf(CompanionGrade("rank.civil.officer", "Referent", ServiceTrack.CIVIL, 1, 18), CompanionGrade("rank.civil.envoy", "Gesandter", ServiceTrack.CIVIL, 2, 24))
+        MILITIA -> listOf(CompanionGrade("rank.army.officer", "Lieutenant", ServiceTrack.ARMY, 1, 16), CompanionGrade("rank.army.captain", "Captain", ServiceTrack.ARMY, 2, 22))
+        CIVIL -> listOf(CompanionGrade("rank.work.hand", "Hafenarbeit", ServiceTrack.WORK, 1, 16), CompanionGrade("rank.work.lead", "Schichtleitung", ServiceTrack.WORK, 2, 22))
+        TRANSIT -> listOf(CompanionGrade("rank.civil.officer", "Referent", ServiceTrack.CIVIL, 1, 16), CompanionGrade("rank.civil.envoy", "Gesandter", ServiceTrack.CIVIL, 2, 24))
     }
 }
 
@@ -80,6 +80,7 @@ data class CompanionDraft(
     /** Rank id. Null keeps the usual starting rank of the career. */
     val rank: String? = null,
     val posting: ServicePosting = ServicePosting.INDEPENDENT,
+    val directAssignDayOne: Boolean = false,
 ) {
     val grade get() = career.grades.find { it.rank == rank } ?: career.grades.first { it.rank == career.rank }
 }
@@ -146,9 +147,9 @@ object Encounters {
         val file = draft.startFile()
         return buildList {
             if (partner.name.trim().length !in 2..40 || partner.name.any(Char::isISOControl)) add("Die Person braucht einen Namen mit 2 bis 40 Zeichen.")
-            if (partner.age !in 18..80) add("Die Person muss zum Kampagnenbeginn zwischen 18 und 80 Jahre alt sein.")
+            if (partner.age !in 16..80) add("Die Person muss zum Kampagnenbeginn zwischen 16 und 80 Jahre alt sein.")
             val grade = partner.grade
-            if (draft.mode == GameMode.CAREER && partner.age !in grade.youngest..grade.oldest && partner.age in 18..80)
+            if (draft.mode == GameMode.CAREER && partner.age !in grade.youngest..grade.oldest && partner.age in 16..80)
                 add(if (partner.age < grade.youngest) "${grade.label} ist hier erst ab ${grade.youngest} Jahren vorgesehen. Wähle einen niedrigeren Rang oder in der Sandbox eine abweichende Geschichte."
                     else "${grade.label} passt nur bis ${grade.oldest} Jahre. Wähle einen höheren Rang oder in der Sandbox eine abweichende Geschichte.")
             (posting(draft, partner.posting) as? Availability.No)?.let { add(it.reason) }
@@ -253,7 +254,7 @@ object Encounters {
     }
 
     private fun addCompanion(world: WorldState, draft: CompanionDraft): WorldState {
-        require(draft.name.trim().length in 2..40 && draft.name.none(Char::isISOControl) && draft.age in 18..80)
+        require(draft.name.trim().length in 2..40 && draft.name.none(Char::isISOControl) && draft.age in 16..80)
         require(draft.pronouns.length <= 24 && draft.gender.length <= 24 && draft.note.length <= 400)
         val career = draft.career
         val station = EntityId(career.system)
@@ -261,6 +262,7 @@ object Encounters {
         val organization = EntityId(career.organization)
         val home = EntityId(draft.homeworldId).also { require(it in world.systemsById) }
         val existing = draft.meeting == MeetingKind.EXISTING
+        val directDayOne = draft.directAssignDayOne
         val friends = draft.meeting == MeetingKind.FRIENDS
         val colleagues = draft.meeting == MeetingKind.PROFESSIONAL
         val grade = draft.grade
@@ -301,10 +303,10 @@ object Encounters {
                 else if (friends) setOf(RelationshipType.ACQUAINTANCE, RelationshipType.FRIEND)
                 else if (colleagues) setOf(RelationshipType.ACQUAINTANCE, RelationshipType.COLLEAGUE)
                 else setOf(RelationshipType.ACQUAINTANCE))
-        val known = existing || childhood || friends || colleagues
+        val known = existing || childhood || friends || colleagues || directDayOne
         val encounter = Encounter(EntityId("encounter.first"), companion, draft.meeting,
             if (known) EncounterPhase.MET else EncounterPhase.PLANNED,
-            opensHour = if (draft.meeting in setOf(MeetingKind.ENEMY, MeetingKind.BRIEFING)) 0 else 24,
+            opensHour = if (directDayOne || draft.meeting in setOf(MeetingKind.ENEMY, MeetingKind.BRIEFING)) 0 else 24,
             closesHour = 3 * GalacticCalendar.YEAR, systemId = home.takeIf { known }, metHour = 0L.takeIf { known }, authored = true)
         val commands = career == CompanionCareer.SEPARATIST && world.ships.any { it.id == separatistShip && it.commanderId == null }
         val mine = shared?.copy(ageLabel = "", title = when { existing -> "Partnerschaft mit ${person.name}"; colleagues -> "Lehrgang mit ${person.name}"; else -> "Freundschaft mit ${person.name}" },

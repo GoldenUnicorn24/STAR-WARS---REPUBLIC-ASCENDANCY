@@ -8,6 +8,7 @@ import kotlin.math.roundToInt
  * An unusual age is never corrected silently: it is either playable, or the form says why it is not.
  */
 object StartAge {
+    const val YOUNGEST = 16
     const val OLDEST = 80
 
     data class Limits(val career: IntRange, val free: IntRange, val clone: Boolean)
@@ -20,15 +21,15 @@ object StartAge {
             LifePath.SECTOR -> 32..75
             LifePath.SUPREME -> 38..OLDEST
             LifePath.WATCH -> 20..65
-            LifePath.PADAWAN -> 18..30
+            LifePath.PADAWAN -> 16..30
             null -> when (draft.track) {
-                OriginTrack.JEDI -> 18..30
+                OriginTrack.JEDI -> 16..30
                 OriginTrack.NAVY -> 20..65
-                else -> 18..OLDEST
+                else -> 16..OLDEST
             }
-            else -> 18..OLDEST
+            else -> 16..OLDEST
         }
-        return Limits(career, 18..OLDEST, false)
+        return Limits(career, 16..OLDEST, false)
     }
 
     fun path(draft: OriginDraft) = LifePath.entries.find { it.key == draft.template }

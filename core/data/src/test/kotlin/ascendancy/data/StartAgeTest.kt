@@ -71,7 +71,7 @@ class StartAgeTest {
             assertNull("$path", problem(path, age, GameMode.SANDBOX))
             check(path.draft().copy(name = "Ari Sol", age = age, mode = GameMode.SANDBOX, rules = RuleProfile(GameMode.SANDBOX)), age)
         }
-        for ((path, age) in listOf(LifePath.TROOPER to 25, LifePath.TROOPER to 6, LifePath.CITIZEN to 17, LifePath.CITIZEN to 120, LifePath.JEDI_GENERAL to 2))
+        for ((path, age) in listOf(LifePath.TROOPER to 25, LifePath.TROOPER to 6, LifePath.CITIZEN to 15, LifePath.CITIZEN to 120, LifePath.JEDI_GENERAL to 2))
             for (mode in GameMode.entries) assertNotNull("$path $age $mode", problem(path, age, mode))
     }
 

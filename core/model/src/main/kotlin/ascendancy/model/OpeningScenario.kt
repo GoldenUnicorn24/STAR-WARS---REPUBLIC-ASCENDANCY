@@ -104,7 +104,7 @@ object OpeningScenario {
         val name = draft.name.trim()
         require(name.length in 2..40 && name.none(Char::isISOControl))
         val isCloneOrigin = draft.originOutcome?.isClone == true
-        require(draft.age in 18..100 || (isCloneOrigin && draft.age in 8..100))
+        require(draft.age in 16..100 || (isCloneOrigin && draft.age in 8..100))
         require(draft.pronouns.length <= 24 && draft.pronouns.none(Char::isISOControl))
         val originOk = if (draft.originOutcome != null) {
             originalSystems.any { it.id == draft.origin } || systems.any { it.id == draft.origin }

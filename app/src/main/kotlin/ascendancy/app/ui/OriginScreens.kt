@@ -332,21 +332,25 @@ private fun IdentityPage(model: CampaignViewModel, draft: OriginDraft, onUpdate:
         singleLine = true,
         modifier = Modifier.fillMaxWidth().testTag("origins_name_input"),
     )
-    OutlinedTextField(draft.pronouns, { value -> onUpdate { it.copy(pronouns = value.take(24)) } }, Modifier.fillMaxWidth(), label = { Text("Pronomen (optional)") }, singleLine = true)
-    OutlinedTextField(draft.gender, { value -> onUpdate { it.copy(gender = value.take(24)) } }, Modifier.fillMaxWidth(), label = { Text("Geschlecht (optional)") }, singleLine = true)
+    Eyebrow("GESCHLECHT")
+    val selectedGender = CharacterGrammar.fromGender(draft.gender)
+    FilterLine(CharacterGender.entries.map { it.label }, selectedGender.label) { label ->
+        val chosen = CharacterGender.entries.first { it.label == label }
+        onUpdate { it.copy(gender = chosen.label, pronouns = chosen.pronouns) }
+    }
     val suggestion = remember(draft.template, draft.track, draft.homeworldId, draft.choices, draft.practice) { StartAge.suggested(draft) }
     val limits = remember(draft.template, draft.track) { StartAge.limits(draft) }
     val problem = remember(draft) { StartAge.problem(draft) }
     val age = draft.age ?: suggestion
     AgeField(
         label = "Alter beim Dienstantritt", tag = "age_input", value = draft.age, suggestion = suggestion,
-        quick = if (limits.clone) limits.career.toList() else listOf(20, 23, 30, 40, 55, 70).filter { it in limits.career },
+        quick = if (limits.clone) limits.career.toList() else listOf(16, 18, 20, 23, 30, 40, 55, 70).filter { it in limits.career },
         problem = problem, remark = remember(draft) { StartAge.remark(draft) },
         detail = if (limits.clone) "$age Lebensjahre, körperlich etwa ${age * 2} · Kamino ${22 + age} VSY" else "geboren ${22 + age} VSY",
     ) { value -> onUpdate { it.copy(age = value) } }
     if (draft.template == null) OutlinedTextField(draft.note, { value -> onUpdate { it.copy(note = value.take(400)) } },
         Modifier.fillMaxWidth(), label = { Text("Persönliche Notiz · lokal") })
-    Caption("Alter, Geschlecht und Pronomen bringen weder Vorteile noch Nachteile.", color = Republic.Subtle)
+    Caption("Geschlecht bestimmt die automatische deutsche Grammatik. Alter und Geschlecht bringen keine Spielwerte-Nachteile.", color = Republic.Subtle)
 }
 
 /**
