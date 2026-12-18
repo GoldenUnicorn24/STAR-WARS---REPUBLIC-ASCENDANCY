@@ -1,13 +1,30 @@
 # Changelog
 
-## 0.4.3 (In Arbeit — Phase 1 / P0 abgeschlossen, 2026-12-18)
-- **P0 Softlock-Behebung & Notfallreparatur (Anhang A)**:
-  - Sprungfähigkeit (`Ship.canJump`) sauber von Kampffähigkeit (`Ship.canFight`) und Hangarbetrieb (`Ship.canOperateHangar`) getrennt; beschädigte Waffen/Hangars blockieren normale Hyperraumreisen nicht.
-  - Konkrete Blockerliste (`EmergencyRepairDesk.diagnoseFlight`) mit aktuellem Wert und Mindestwert pro Schiff und System.
-  - Persistente, regelbasierte Notfallaufträge (`WorldState.emergencyOrders`, Save-Format 15): Bordtechniker-Notreparatur, Pelta-Notreparatur aus realen Laderaum-Vorräten, Feldreparatur an freundlichen Orten, Flottenteilung (Havaristen ausgliedern), Abschleppen & Bergung ohne Teleportation sowie Evakuieren & Abwracken mit Besatzungsrettung und Bergungswert.
-  - RepublicOS-7-Notfallpanel („RÜCKREISE BLOCKIERT“ / „ABFLUG BLOCKIERT“) direkt unter blockierten Rückreise-/Abflugaktionen und in der Schiffswartung (`ShipMaintenance`).
-  - Rückwärtskompatible Migration von Format-14-Spielständen (und älter) ohne Reset und mit Backup-Kennzeichnung (`needsBackup = true`).
-  - App-Version auf `0.4.3` (`versionCode = 18`) angehoben; 10 neue Unit-/Regressionstests in `EmergencyRepairPhase1Test` (gesamt 261 Core-Tests grün). — STAR WARS: REPUBLIC ASCENDANCY
+## [0.4.3] — Military Command, Character Revolution & Living Companions (`versionCode = 18`, Save-Format `15`, 2026-12-18)
+
+### Phase 1 (P0) — Notfallreparatur & Softlock-Behebung (Anhang A)
+- Sprungfähigkeit (`Ship.canJump`) sauber von Kampffähigkeit (`Ship.canFight`) und Hangarbetrieb (`Ship.canOperateHangar`) getrennt; beschädigte Waffen/Hangars blockieren normale Hyperraumreisen nicht.
+- Konkrete Blockerliste (`EmergencyRepairDesk.diagnoseFlight`) mit Ist-Wert und Mindestwert pro Schiff und System.
+- Persistente, regelbasierte Notfallaufträge (`WorldState.emergencyOrders`, Save-Format 15): Bordtechniker-Notreparatur, Pelta-Notreparatur aus realen Laderaum-Vorräten, Feldreparatur an freundlichen Orten, Flottenteilung, Abschleppen & Bergung ohne Teleportation sowie Evakuieren & Abwracken.
+- RepublicOS-7-Notfallpanel („RÜCKREISE BLOCKIERT“ / „ABFLUG BLOCKIERT“) direkt unter blockierten Aktionen und in `ShipMaintenance`.
+- Rückwärtskompatible Migration von Format-14-Spielständen (und älter) ohne Reset (`needsBackup = true`).
+
+### Phase 2 — Alle Katalog-Einheiten ab Tag 1
+- Epochen-Sperren für Raumschiffe, Staffeln und Bodentruppen aufgehoben (`unlockYear = 0`). Kosten, Werft-/Anlagenbindung, Bauzeiten, Fraktionsgrenzen und Mandate bleiben aktiv.
+
+### Phase 3 — Military Command
+- Flottenhierarchie (`parentFleetId` mit Zyklusschutz), Flaggschiff-Benennung (`flagshipId`), 4–12 individuelle Kernklone mit CT-Nummern & Rufnamen, Raumstationen & planetare Schilde, orbitale Unterstützung mit Munitions-/Credits-Kosten, Quartiere und militärische Auszeichnungen.
+- In RepublicOS 7 (`FleetFile` → `MilitaryCommandSection`) integriert.
+
+### Phase 4 — Charaktererstellung & Tag-1-Startbegleitung
+- Mindestalter auf **16** gesenkt; Geschlechtsauswahl auf **Männlich / Weiblich** mit automatischer deutscher Grammatik vereinheitlicht (kein separates Pronomen-Feld mehr).
+- Freiwillige Startbegleitung ab Tag 1 direkt zugeteilt (`directAssignDayOne`). Alte Spielstände mit Pronomen-Feldern bleiben voll kompatibel.
+
+### Phase 5 — Training/Mentoring, Freiwillige Beziehungen, Kanonische NPCs & HoloNet
+- Mentoring-Sitzungen (24-h-Abklingzeit, echter Fertigkeitsgewinn), freiwillige Beziehungen strikt vom Militärdienst getrennt (`CircleMode.NONE` & Jugendschutz unter 18), kanonische interaktive NPCs (Obi-Wan Kenobi, Captain Rex, Ahsoka Tano, Admiral Yularen, Padmé Amidala, Anakin Skywalker) und erweiterte HoloNet-Sendungen (`HoloBroadcast`).
+
+### Phase 6 — Integration, Tests, QA & Dokumentation
+- Alle 394 automatisierten Tests (272 Core + 122 Robolectric UI) grün; Debug-APK gebaut; 0 Lint-Fehler; 194/194 Basis-Assets verifiziert; 47 frische Robolectric-QA-Screenshots unter `docs/qa/v0.4.3/`; `V0.4.3_IMPLEMENTATION_STATUS.md` & `V0.4.3_TEST_REPORT.md` erstellt.
 
 ## [0.4.0] — Premium Galaxy (`versionCode = 17`, Save-Format `14`)
 

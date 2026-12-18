@@ -49,17 +49,17 @@ class IntegratedUiTest {
         }
         page("CIRCLE")
         click("Eigene Figur")
-        mapOf("Name der Person" to "Mira Vale", "Pronomen der Person" to "sie/ihr", "Geschlecht der Person" to "weiblich").forEach { (label, value) -> text(label, value) }
+        text("Name der Person", "Mira Vale")
+        click("Weiblich")
         tag("companion_character").performScrollTo().performClick()
         text("Notiz zur Person · lokal", "Mag alte Frachter")
         page("IDENTITY")
-        text("Pronomen (optional)", "er/ihm")
-        text("Geschlecht (optional)", "männlich")
-        fast("Name" to "Ari Ren", "Pronomen (optional)" to "they", "Alter beim Dienstantritt" to "31")
+        click("Männlich")
+        fast("Name" to "Ari Ren", "Alter beim Dienstantritt" to "31")
         page("CIRCLE")
-        fast("Name der Person" to "Mira Voss", "Geschlecht der Person" to "offen", "Alter der Person" to "29")
-        val mineExpected = mapOf("Name" to "Ari Ren", "Pronomen (optional)" to "they", "Geschlecht (optional)" to "männlich", "Alter beim Dienstantritt" to "31")
-        val theirsExpected = mapOf("Name der Person" to "Mira Voss", "Pronomen der Person" to "sie/ihr", "Geschlecht der Person" to "offen", "Alter der Person" to "29")
+        fast("Name der Person" to "Mira Voss", "Alter der Person" to "29")
+        val mineExpected = mapOf("Name" to "Ari Ren", "Alter beim Dienstantritt" to "31")
+        val theirsExpected = mapOf("Name der Person" to "Mira Voss", "Alter der Person" to "29")
         fun check() {
             page("IDENTITY")
             mineExpected.forEach { (label, value) -> assertEquals(label, value, read(label)) }
@@ -99,7 +99,8 @@ class IntegratedUiTest {
         val world = model.world.value!!
         assertEquals("Ari Ren", world.player.name)
         assertEquals("Mira Voss", world.peopleById.getValue(Encounters.companion).name)
-        assertEquals("offen", world.peopleById.getValue(Encounters.companion).gender)
+        assertEquals("Weiblich", world.peopleById.getValue(Encounters.companion).gender)
+        assertEquals("sie/ihr", world.peopleById.getValue(Encounters.companion).pronouns)
         assertEquals(31, world.player.age)
         assertEquals(29, world.peopleById.getValue(Encounters.companion).age)
         assertEquals(mine, world.portrait)

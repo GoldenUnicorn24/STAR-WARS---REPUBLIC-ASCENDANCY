@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * P0 regression: V0.3.3 lost the name as soon as a second field of the character form was edited.
- * Everything here goes through the rendered form, never through the ViewModel setters.
+ * Updated for V0.4.3 Phase 4: Männlich/Weiblich selector with automatic grammar (no separate Pronomen field).
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -54,7 +54,7 @@ class DraftInputTest {
     @Test
     fun editsOfDifferentFieldsWithoutRecompositionDoNotOverwriteEachOther() {
         openForm(template = false)
-        val fields = listOf(NAME to "Ari Sol", PRONOUNS to "sie/ihr", GENDER to "weiblich", NOTE to "Kurz notiert")
+        val fields = listOf(NAME to "Ari Sol", NOTE to "Kurz notiert")
         val actions = fields.map { (label, text) -> setter(label) to text }
         compose.runOnUiThread { actions.forEach { (set, text) -> set(AnnotatedString(text)) } }
         fields.forEach { (label, text) -> assertField(label, text) }
@@ -64,39 +64,36 @@ class DraftInputTest {
     fun selectReplaceDeleteAndSwitchesOfRulesKeepTheOtherFields() {
         openForm(template = false)
         type(NAME, "Ari Sol")
-        type(PRONOUNS, "sie/ihr")
+        click("Weiblich")
         field(NAME).performTextInputSelection(TextRange(4, 7))
         field(NAME).performTextInput("Ren")
         assertField(NAME, "Ari Ren")
-        assertField(PRONOUNS, "sie/ihr")
-        field(PRONOUNS).performTextClearance()
-        type(GENDER, "offen")
+        assertEquals("Weiblich", vm.originDraft!!.gender)
+        assertEquals("sie/ihr", vm.originDraft!!.pronouns)
         tag("setup_RULES").performClick()
         compose.onNodeWithText("Sandbox").performScrollTo().performClick()
         tag("setup_IDENTITY").performClick()
         compose.waitForIdle()
         assertField(NAME, "Ari Ren")
-        assertField(PRONOUNS, "")
-        assertField(GENDER, "offen")
+        assertEquals("Weiblich", vm.originDraft!!.gender)
     }
 
     @Test
     fun rotationLaterAndSecondDraftKeepSeparateValues() {
         openForm(template = false)
         type(NAME, "Ari Sol")
-        type(PRONOUNS, "sie/ihr")
+        click("Weiblich")
         compose.activityRule.scenario.recreate()
         compose.waitForIdle()
-        type(GENDER, "weiblich")
         assertField(NAME, "Ari Sol")
-        assertField(PRONOUNS, "sie/ihr")
+        assertEquals("Weiblich", vm.originDraft!!.gender)
         tag("origins_pause_draft").performClick()
         settle()
         click("Entwurf parken und neu beginnen")
         settle()
         click("Eigene Geschichte")
         type(NAME, "Ina Vale")
-        type(PRONOUNS, "er/ihm")
+        click("Männlich")
         assertField(NAME, "Ina Vale")
         tag("origins_pause_draft").performClick()
         settle()
@@ -104,35 +101,33 @@ class DraftInputTest {
         settle()
         click("Entwurf fortsetzen")
         assertField(NAME, "Ari Sol")
-        assertField(PRONOUNS, "sie/ihr")
-        assertField(GENDER, "weiblich")
+        assertEquals("Weiblich", vm.originDraft!!.gender)
     }
 
     @Test
     fun cancelledAndConfirmedStoryResetKeepIdentity() {
         openForm(template = false)
         type(NAME, "Ari Sol")
-        type(PRONOUNS, "sie/ihr")
+        click("Weiblich")
         tag("origins_begin").performClick()
         tag("origin_choice_0").performScrollTo().performClick()
         compose.onNodeWithTag("origins_back").performClick()
         tag("origins_reset_draft").performScrollTo().performClick()
         click("Abbrechen")
         assertEquals(1, vm.originDraft!!.choices.size)
-        type(GENDER, "weiblich")
         tag("origins_reset_draft").performScrollTo().performClick()
         click("Ersetzen")
         assertEquals(0, vm.originDraft!!.choices.size)
         assertField(NAME, "Ari Sol")
-        assertField(PRONOUNS, "sie/ihr")
-        assertField(GENDER, "weiblich")
+        assertEquals("Weiblich", vm.originDraft!!.gender)
+        assertEquals("sie/ihr", vm.originDraft!!.pronouns)
     }
 
     @Test
     fun portraitImportKeepsIdentityAndCampaignReceivesExactValues() {
         openForm(template = true)
         type(NAME, "Ari Sol")
-        type(PRONOUNS, "sie/ihr")
+        click("Weiblich")
         val model = vm
         val file = File(compose.activity.cacheDir, "pattern.png")
         Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.BLUE) }
@@ -142,7 +137,6 @@ class DraftInputTest {
         compose.runOnIdle { model.confirmPortraitCrop(0.5f, 0.5f, 1f) }
         settle()
         file.delete()
-        type(GENDER, "weiblich")
         assertField(NAME, "Ari Sol")
         val portrait = model.originDraft!!.portrait
         assertNotNull(portrait)
@@ -153,7 +147,7 @@ class DraftInputTest {
             val world = model.world.value!!
             assertEquals("Ari Sol", world.player.name)
             assertEquals("sie/ihr", world.player.pronouns)
-            assertEquals("weiblich", world.player.gender)
+            assertEquals("Weiblich", world.player.gender)
             assertEquals(portrait, world.portrait)
         }
         check()
@@ -173,8 +167,7 @@ class DraftInputTest {
                 click("Eigene Geschichte")
             }
             type(NAME, "Ari Sol")
-            type(PRONOUNS, "sie/ihr")
-            // Digit by digit, through values that are not allowed, and empty in between.
+            click("Weiblich")
             field(AGE).performTextInput("4")
             assertField(AGE, "4")
             tag("age_input_problem").performScrollTo()
@@ -189,7 +182,6 @@ class DraftInputTest {
             field(AGE).performTextInput("46")
             tag("age_input_more").performScrollTo().performClick()
             assertField(AGE, "47")
-            // Letters and signs are not a number.
             field(AGE).performTextReplacement("-5x2")
             assertField(AGE, "52")
             tag("setup_RULES").performClick()
@@ -199,7 +191,6 @@ class DraftInputTest {
             tag("setup_IDENTITY").performClick()
             assertField(AGE, "52")
             assertField(NAME, "Ari Sol")
-            assertField(PRONOUNS, "sie/ihr")
             compose.activityRule.scenario.recreate()
             compose.waitForIdle()
             assertField(AGE, "52")
@@ -224,16 +215,14 @@ class DraftInputTest {
 
     private fun fillInOrder(withNote: Boolean) {
         "Ari".forEach { field(NAME).performTextInput(it.toString()) }
-        type(PRONOUNS, "sie/ihr")
+        click("Weiblich")
         assertField(NAME, "Ari")
-        type(GENDER, "weiblich")
-        assertField(NAME, "Ari")
-        assertField(PRONOUNS, "sie/ihr")
+        assertEquals("Weiblich", vm.originDraft!!.gender)
+        assertEquals("sie/ihr", vm.originDraft!!.pronouns)
         if (withNote) type(NOTE, "Kommt aus dem Außenring")
         type(NAME, " Sol")
         assertField(NAME, "Ari Sol")
-        assertField(PRONOUNS, "sie/ihr")
-        assertField(GENDER, "weiblich")
+        assertEquals("Weiblich", vm.originDraft!!.gender)
         if (withNote) assertField(NOTE, "Kommt aus dem Außenring")
     }
 
@@ -291,8 +280,6 @@ class DraftInputTest {
 
     private companion object {
         const val NAME = "Name"
-        const val PRONOUNS = "Pronomen (optional)"
-        const val GENDER = "Geschlecht (optional)"
         const val AGE = "Alter beim Dienstantritt"
         const val NOTE = "Persönliche Notiz · lokal"
     }

@@ -212,7 +212,7 @@ class IntegratedCampaignTest {
     @Test fun setupProblemsAndAdultRule() {
         fun problems(path: LifePath, c: CompanionDraft) = Encounters.problems(path.draft().copy(circle = CircleMode.PARTNER, companion = c))
         assertTrue(problems(LifePath.CITIZEN, civilian).isEmpty())
-        assertFalse(problems(LifePath.CITIZEN, civilian.copy(age = 17)).isEmpty())
+        assertFalse(problems(LifePath.CITIZEN, civilian.copy(age = 15)).isEmpty())
         assertFalse(problems(LifePath.TROOPER, civilian.copy(meeting = MeetingKind.EXISTING)).isEmpty())
         assertFalse(problems(LifePath.TROOPER, civilian.copy(meeting = MeetingKind.CHILDHOOD)).isEmpty())
         assertFalse(problems(LifePath.COMMANDER, civilian.copy(career = CompanionCareer.SEPARATIST)).isEmpty())

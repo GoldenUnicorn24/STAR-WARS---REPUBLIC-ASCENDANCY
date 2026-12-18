@@ -170,7 +170,7 @@ class LogisticsTest {
         assertEquals(8, w.squadronsById.getValue(group.id).strength)
         w = w.on(24 * 4)
         assertEquals(12, w.squadronsById.getValue(group.id).strength)
-        assertTrue("${w.yardsById.getValue(yard).spares} ${w.orders}", w.yardsById.getValue(yard).spares.isEmpty() && w.orders.none { it.squadronClassId != null })
+        assertTrue("${w.yardsById.getValue(yard).spares} ${w.orders}", w.yardsById.getValue(yard).spares.isEmpty() && w.ordersListByYard[yard].orEmpty().none { it.squadronClassId != null })
     }
 
     @Test fun onlyTheSquadronsThatFlewCarryTheBattle() {

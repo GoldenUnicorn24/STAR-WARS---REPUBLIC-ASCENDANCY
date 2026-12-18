@@ -278,6 +278,7 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
                     StrategicMissionControl(world, fleet, model)
                     if (canMove && transit == null && activeBattle == null) FormationActions(world, fleet, model, close)
                     FleetStaffSection(world, fleet, model)
+                    MilitaryCommandSection(world, fleet, model)
                 }
                 OsSection("An Bord und vor Ort")
                 if (commander != null) RepublicRow(commander.name, "Verbandskommando", leading = { PersonPortrait(world, commander.id, 40) },
