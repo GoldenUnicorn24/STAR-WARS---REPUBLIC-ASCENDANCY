@@ -399,6 +399,8 @@ internal fun Portrait(
                 Brush.radialGradient(
                     listOf(Republic.Elevated, Republic.Raised, Republic.Base),
                 ),
+            ).then(
+                if (size >= 60) Modifier.padding(4.dp).border(0.75.dp, Republic.Metal.copy(alpha = 0.42f), CircleShape) else Modifier
             ),
             contentAlignment = Alignment.Center,
         ) {

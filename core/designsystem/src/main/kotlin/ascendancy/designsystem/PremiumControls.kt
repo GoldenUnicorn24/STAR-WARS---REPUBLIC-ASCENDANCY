@@ -787,11 +787,11 @@ fun PremiumTextField(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(Republic.SmallCorner)
-            .background(Color(0xFF0A111C))
-            .border(0.85.dp, Republic.Line, Republic.SmallCorner)
-            .padding(horizontal = 13.dp, vertical = 11.dp),
+            .background(Republic.Ground)
+            .border(0.75.dp, Republic.Line, Republic.SmallCorner)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         leadingIcon?.let { Icon(it, null, Modifier.size(18.dp), tint = Republic.Muted) }
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {

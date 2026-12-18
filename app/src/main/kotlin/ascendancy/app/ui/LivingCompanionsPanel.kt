@@ -53,7 +53,7 @@ internal fun LivingCompanionSection(world: WorldState, person: Person, model: Ca
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().testTag("living_companion_section")) {
         RepublicSectionHeader("Dienststatus & Mentorat", if (mentorRel != null) mentorRel.status.label.uppercase() else "PERSONALAKTE")
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val postSummary = when {
                     currentPost != null -> "Direkt zugeteilt · " + currentPost.name
                     matchingWish != null -> "Versetzungswunsch (wartet auf Mandat): " + matchingWish.posting.label
@@ -68,7 +68,7 @@ internal fun LivingCompanionSection(world: WorldState, person: Person, model: Ca
                     mentorRel.plan.forEach { step ->
                         KeyValueRow(step.focus.label, "${step.completedSessions}/${step.requiredSessions} Einheiten (Ziel ${step.targetSkill})")
                     }
-                    mentorRel.history.takeLast(2).forEach { entry -> Caption("• " + entry) }
+                    mentorRel.history.takeLast(2).forEach { entry -> Caption("• " + entry.replace(" -> ", " → ")) }
                     if (mentorRel.mentorId == player.id && mentorRel.status in setOf(MentorStatus.ACTIVE, MentorStatus.PAUSED)) {
                         val nextStatus = if (mentorRel.status == MentorStatus.ACTIVE) MentorStatus.PAUSED else MentorStatus.ACTIVE
                         PremiumSecondaryButton(
@@ -105,7 +105,7 @@ internal fun LivingCompanionSection(world: WorldState, person: Person, model: Ca
 
         RepublicSectionHeader("Training & Mentoring", "GEMEINSAME ÜBUNG")
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChoiceLine(
                     options = listOf(false to "Von ${person.name} lernen", true to "${person.name} anleiten"),
                     selected = actorIsMentor,

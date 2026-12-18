@@ -366,7 +366,7 @@ internal fun Battlefield(
                     }
                     side(Offset(at.x - bar / 2 - 6 * px, low + 3.5f * px), foe, tint, px)
                     if (unit.id in selected || camera.scale * 1_450 > 70 * px) {
-                        val name = text.measure(unit.name, TextStyle(color = Republic.Paper.copy(alpha = 0.85f), fontSize = 11.sp), maxLines = 1)
+                        val name = text.measure(unit.name, TextStyle(color = Republic.Paper.copy(alpha = 0.85f), fontSize = 12.sp), maxLines = 1)
                         drawText(name, topLeft = Offset(at.x - name.size.width / 2, low + 9 * px))
                     }
                 }

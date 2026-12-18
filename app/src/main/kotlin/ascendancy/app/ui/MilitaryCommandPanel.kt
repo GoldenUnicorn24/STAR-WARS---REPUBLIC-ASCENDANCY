@@ -47,7 +47,7 @@ internal fun MilitaryCommandSection(world: WorldState, fleet: Fleet, model: Camp
     var showAwards by remember(fleet.id) { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().testTag("military_command_section")) {
-        RepublicSectionHeader("Military Command", "${fleet.tier.label.uppercase()} · FÜHRUNG")
+        RepublicSectionHeader("Militärisches Kommando", "${fleet.tier.label.uppercase()} · FÜHRUNG")
 
         // 1. Flagship & 2. Fleet Hierarchy
         val parentFleet = fleet.parentFleetId?.let { world.fleetsById[it] }
@@ -121,22 +121,25 @@ internal fun MilitaryCommandSection(world: WorldState, fleet: Fleet, model: Camp
                     !free && !balance.covers(repairCost) -> "Benötigt ${number(repairCredits)} Cr, $repairAlloy Legierung."
                     else -> null
                 }
-                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(st.name, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
                         Text(
-                            text = if (st.underConstruction) "${st.name} · IM BAU (noch ${st.constructionRemainingHours} h · ${st.hull} %)" else "${st.name} · Hülle ${st.hull} % · Schild ${st.shieldGenerator} %${if (st.shieldActive) " · Schild aktiv" else ""}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Republic.Paper,
+                            text = if (st.underConstruction) "IM BAU · ${st.constructionRemainingHours} h" else if (st.shieldActive) "Schild aktiv" else "Schild inaktiv",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (st.underConstruction) Republic.Amber else Republic.Mint,
                         )
-                        if (canCmd && st.factionId == world.player.factionId) {
-                            PremiumSecondaryButton(
-                                label = if (missing > 0) "Station & Schilde instand setzen (${number(repairCredits)} Cr · $repairAlloy Leg.)" else "Station einsatzbereit (100 %)",
-                                onClick = { pending = PendingCommandAction.RepairStation(st, repairCredits, repairAlloy) },
-                                modifier = Modifier.fillMaxWidth().testTag("repair_station_${st.id.value}"),
-                                enabled = !model.busy && canRepair,
-                                disabledReason = repairReason,
-                            )
-                        }
+                    }
+                    GaugeLine("Hülle", st.hull)
+                    GaugeLine("Schild", st.shieldGenerator)
+                    if (canCmd && st.factionId == world.player.factionId) {
+                        PremiumSecondaryButton(
+                            label = if (missing > 0) "Station & Schilde instand setzen (${number(repairCredits)} Cr · $repairAlloy Leg.)" else "Station einsatzbereit (100 %)",
+                            onClick = { pending = PendingCommandAction.RepairStation(st, repairCredits, repairAlloy) },
+                            modifier = Modifier.fillMaxWidth().testTag("repair_station_${st.id.value}"),
+                            enabled = !model.busy && canRepair,
+                            disabledReason = repairReason,
+                        )
                     }
                 }
             }

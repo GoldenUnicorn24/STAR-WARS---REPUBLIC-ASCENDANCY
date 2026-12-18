@@ -155,14 +155,17 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                 }
             }
             RepublicSectionHeader("Zustand & Befinden", "AKTUELLE VERFASSUNG")
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    VitalGaugeTile("Gesundheit", person.condition.health, Modifier.weight(1f), suffix = "%")
-                    VitalGaugeTile("Moral", person.condition.morale, Modifier.weight(1f), suffix = "%")
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    VitalGaugeTile("Stress", person.condition.stress, Modifier.weight(1f), inverted = true, suffix = "%")
-                    VitalGaugeTile("Zufriedenheit", person.condition.satisfaction, Modifier.weight(1f), suffix = "%")
+            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        VitalGaugeTile("Gesundheit", person.condition.health, Modifier.weight(1f), suffix = "%")
+                        VitalGaugeTile("Moral", person.condition.morale, Modifier.weight(1f), suffix = "%")
+                    }
+                    RepublicHairline()
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        VitalGaugeTile("Stress", person.condition.stress, Modifier.weight(1f), inverted = true, suffix = "%")
+                        VitalGaugeTile("Zufriedenheit", person.condition.satisfaction, Modifier.weight(1f), suffix = "%")
+                    }
                 }
             }
 
@@ -173,8 +176,8 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                 val pRel = world.relationshipsByPerson[person.id].orEmpty().find { it.to == partner.id }
                 RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Eyebrow("PARTNERSCHAFT", Color(0xFFE09CC0))
-                        Icon(Glyphs.Heart, "Partnerschaft", Modifier.size(16.dp), tint = Color(0xFFE09CC0))
+                        Eyebrow("PARTNERSCHAFT", Republic.Rose)
+                        Icon(Glyphs.Heart, "Partnerschaft", Modifier.size(16.dp), tint = Republic.Rose)
                     }
                     RepublicRow(
                         title = partner.name,

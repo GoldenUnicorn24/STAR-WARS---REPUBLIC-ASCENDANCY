@@ -281,21 +281,23 @@ private fun TaskForceFile(
     val mandateReason = if (!hasMandate) "Für Einsatzverbände fehlt ein militärisches Mandat." else null
 
     RepublicPanel(Modifier.fillMaxWidth().testTag("taskforce_card_$key"), color = Republic.Base) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "${tf.name}${tf.designation?.let { " ($it)" } ?: ""} · ${tf.status.label}",
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 color = Republic.Paper,
                 modifier = Modifier.testTag("taskforce_title_$key"),
             )
             Caption("Wappen: ${tf.emblem.label} · ${tf.specialization.label}${tf.motto?.let { " · „$it“" } ?: ""}")
+            RepublicHairline()
             KeyValueRow("Heimathafen", portName)
             KeyValueRow("Führung", "$cmdName · Stv.: $depName")
             KeyValueRow("Einheiten", "${tf.fleetIds.size} Flotten · ${tf.formationIds.size} Bodenverbände")
             if (formationNames.isNotEmpty()) KeyValueRow("Bodenverbände", formationNames.joinToString(", "))
             KeyValueRow("Kernpersonal", memberNames.ifEmpty { listOf("Noch kein Kernpersonal zugeteilt") }.joinToString(", "))
+            RepublicHairline()
 
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 PremiumSecondaryButton(
                     label = "Umbenennen",
                     onClick = { editor = if (editor == FileEditor.RENAME) FileEditor.NONE else FileEditor.RENAME },
@@ -311,7 +313,7 @@ private fun TaskForceFile(
                     disabledReason = mandateReason,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 val others = factionTaskForces.filter { it.id != tf.id }
                 PremiumSecondaryButton(
                     label = "Zusammenführen",
@@ -320,12 +322,13 @@ private fun TaskForceFile(
                     enabled = !busy && hasMandate && others.isNotEmpty(),
                     disabledReason = mandateReason ?: if (others.isEmpty()) "Kein zweiter Einsatzverband zum Zusammenführen." else null,
                 )
-                PremiumSecondaryButton(
+                PremiumDestructiveButton(
                     label = "Auflösen",
                     onClick = {
                         issue("Einsatzverband ${tf.name} aufgelöst") { id, actor -> MilitaryCommandOrder.DissolveTaskForce(id, actor, tf.id) }
                     },
                     modifier = Modifier.weight(1f).testTag("dissolve_tf_$key"),
+                    icon = null,
                     enabled = !busy && hasMandate,
                     disabledReason = mandateReason,
                 )

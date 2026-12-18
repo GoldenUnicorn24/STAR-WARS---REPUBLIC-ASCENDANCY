@@ -58,7 +58,7 @@ object Republic {
     // Ink & Contrast
     val Paper = Color(0xFFF3F6FA)
     val Muted = Color(0xFFAEBACB)
-    val Subtle = Color(0xFF8493AA)
+    val Subtle = Color(0xFF8E9EB5)
 
     // Accents & Status (WCAG-AA verified on OLED & Base)
     /** Everything that can be touched or is selected. Follows [Accent], blue for the Republic. */
@@ -77,6 +77,8 @@ object Republic {
     val Red = Color(0xFFF2A2A2)
     val RedDim = Color(0xFF361D22)
     val Neutral = Color(0xFFCBBCA7)
+    /** Warm personal/partnership accent — never a combat or system state. */
+    val Rose = Color(0xFFE09CC0)
 
     // Geometry & Rhythm (4/8dp grid)
     val Inset = 18.dp
@@ -723,14 +725,11 @@ fun VitalGaugeTile(
     }
     Column(
         modifier = modifier
-            .clip(Republic.SmallCorner)
-            .background(Republic.Oled.copy(alpha = 0.6f))
-            .border(0.75.dp, Republic.Hairline, Republic.SmallCorner)
-            .padding(horizontal = 11.dp, vertical = 9.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = Republic.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = Republic.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("$value$suffix", style = MaterialTheme.typography.labelLarge, color = tint)
         }
         RepublicProgressBar(progress = value / 100f, color = tint, trackColor = Republic.Raised, height = 4.dp)

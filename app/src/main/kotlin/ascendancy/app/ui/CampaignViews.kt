@@ -530,17 +530,18 @@ internal fun ViewHeading(title: String, subtitle: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FilterLine(labels: List<String>, selected: String, choose: (String) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val chipShape = remember { PlateShape(cut = 6.dp, radius = 4.dp) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         labels.forEach { label ->
             val active = selected == label
             Surface(
                 onClick = { choose(label) },
-                shape = Republic.Pill,
-                color = if (active) Republic.BlueDim else Republic.Base,
-                border = BorderStroke(0.75.dp, if (active) Republic.Blue.copy(alpha = 0.75f) else Republic.Hairline),
+                shape = chipShape,
+                color = if (active) Republic.BlueDim else Republic.Raised.copy(alpha = 0.65f),
+                border = BorderStroke(0.75.dp, if (active) Republic.Blue.copy(alpha = 0.85f) else Republic.Hairline),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                     Text(
                         label,
                         style = MaterialTheme.typography.labelLarge,

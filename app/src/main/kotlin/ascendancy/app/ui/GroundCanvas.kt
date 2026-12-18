@@ -209,7 +209,7 @@ internal fun GroundField(
             }
             for (point in now.points) {
                 val at = place(point.x, point.y)
-                val size = text.measure(point.name, TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Republic.Paper))
+                val size = text.measure(point.name, TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Republic.Paper))
                 val corner = Offset((at.x - size.size.width / 2f).coerceIn(4 * px, maxOf(4 * px, this.size.width - size.size.width - 4 * px)), at.y - 30 * px - size.size.height)
                 drawRoundRect(Republic.Oled.copy(alpha = 0.62f), corner - Offset(5 * px, 2 * px), Size(size.size.width + 10 * px, size.size.height + 4 * px), CornerRadius(4 * px))
                 drawText(size, topLeft = corner)

@@ -795,8 +795,8 @@ private fun StarChartMap(
                         contentAlignment = Alignment.Center,
                     ) {
                         if (isSelected) Box(Modifier.size(34.dp).border(1.5.dp, Republic.Metal, CircleShape))
-                        if (cluster) Box(Modifier.size(21.dp).background(Republic.Raised, CircleShape).border(1.dp, Republic.Muted, CircleShape), contentAlignment = Alignment.Center) {
-                            Text(group.size.toString(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Republic.Paper)
+                        if (cluster) Box(Modifier.size(24.dp).background(Republic.Raised, CircleShape).border(1.dp, Republic.Muted, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(group.size.toString(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), color = Republic.Paper)
                         } else if (zoom >= WORLDS_AT) Box(Modifier.size(27.dp).border(1.5.dp, factionColor, CircleShape).padding(2.dp), contentAlignment = Alignment.Center) {
                             WorldDisc(system, 24.dp) { WorldMark(world.allegiance(system), factionColor) }
                         } else WorldMark(world.allegiance(system), factionColor)
