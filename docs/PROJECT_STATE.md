@@ -5,10 +5,10 @@
 | Entwicklungsbranch | `codex/v0.4.4-private-premium` |
 | Ausgangscommit | `edeced4860b3f76a3ed72796af150d597dff1bc4` |
 | Historisch grüner CI-Commit | `95c07a0911619e9d07b8c0781a38ed8246046a3b` |
-| App-ID, Gradle-Version | `com.goldenunicorn24.republicascendancy`, `0.4.4`, vorläufig Build `20` |
+| App-ID, Gradle-Version | `com.goldenunicorn24.republicascendancy`, `0.4.4`, Build `20` |
 | Spielstand | Datenbankschema 1, Spielstandformat 15, Transportarchiv 1 |
 | Grafik | 218 geprüfte Laufzeitdateien im bestehenden Manifest |
-| Abnahme | **SIGNING/UPGRADE BLOCKED**. Die Matrix enthält die unabhängigen QA-Ergebnisse. |
+| Abnahme | Neue private Signaturbasis für Build 20 freigegeben. Signierung und Zwei-APK-Abnahme werden getrennt dokumentiert. |
 
 Die Basis enthält Groks Notfallreparatur und Rettung, Story-Starts mit 13 Vorlagen, persönliche Begleiter und Ausbildung, sechs interaktive kanonische NPCs, Taskforces und Stationsbau. Dieser Branch bereitet signierte private Builds vor und erweitert die Sicherung um alle Slots und Einstellungen. Die ersten UI-Änderungen betreffen das lokale Updatecenter, doppelte Ortsgrafiken und sichtbare Pronomen.
 

@@ -2,6 +2,6 @@
   "applicationId": "com.goldenunicorn24.republicascendancy",
   "minVersionCode": 20,
   "versionNameRegex": "^\\d+\\.\\d+\\.\\d+(\\.\\d+)?(-[a-zA-Z0-9.]+)?$",
-  "signingCertificateSha256": "df484d3ca869ca214799ce23d5e6a3fc00482bbbb192f3a140a2e3e40baea8be",
+  "signingCertificateSha256": "af17e60c3e4dbbd01a96201809bdc201b5aaaf89380458778df2ee75fef8f1c5",
   "policy": "NEVER change applicationId, NEVER decrease versionCode, NEVER rotate signingCertificateSha256 without explicit owner approval."
 }
