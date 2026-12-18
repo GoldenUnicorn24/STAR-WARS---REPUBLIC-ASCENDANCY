@@ -92,9 +92,19 @@ object LivingCompanionsDesk {
         if (!world.together(actor.id, partner.id)) return OrderResult.Refused(Rejection.NOT_PRESENT)
         val mentor = if (order.actorIsMentor) actor else partner
         val student = if (order.actorIsMentor) partner else actor
+        val mentorRank = ServicePosts.rank(world, mentor.id)?.level ?: 0
+        val studentRank = ServicePosts.rank(world, student.id)?.level ?: 0
+        val skillGap = mentor.skills[order.focus.skill] - student.skills[order.focus.skill]
+        if (skillGap <= 0 && mentorRank <= studentRank) return OrderResult.Refused(Rejection.AUTHORITY)
+        if (order.focus == MentoringFocus.DISCIPLINE) {
+            val studentIsJedi = world.membershipsByPerson[student.id].orEmpty().any { it.organizationId == EntityId("org.jedi") }
+            val mentorIsJedi = world.membershipsByPerson[mentor.id].orEmpty().any { it.organizationId == EntityId("org.jedi") }
+            if (studentIsJedi && !mentorIsJedi && skillGap < 10) return OrderResult.Refused(Rejection.AUTHORITY)
+        }
+        if (mentor.condition.stress >= 90 || student.condition.stress >= 90) return OrderResult.Refused(Rejection.COOLDOWN)
         val recent = world.mentoringLog.lastOrNull { (it.mentorId == mentor.id && it.studentId == student.id) || (it.mentorId == student.id && it.studentId == mentor.id) }
         if (recent != null && world.hour - recent.hour < MENTORING_COOLDOWN_HOURS) return OrderResult.Refused(Rejection.COOLDOWN)
-        val gap = (mentor.skills[order.focus.skill] - student.skills[order.focus.skill]).coerceAtLeast(0)
+        val gap = skillGap.coerceAtLeast(0)
         val gain = if (gap >= 15) 2 else 1
         var nextSeq = world.nextId
         val session = MentoringSession(
@@ -107,7 +117,11 @@ object LivingCompanionsDesk {
             note = "${mentor.name} schult ${student.name} in ${order.focus.label} (+$gain)",
         )
         val updatedPeople = world.people.map {
-            if (it.id == student.id) it.copy(skills = bumpSkill(it.skills, order.focus.skill, gain), lastTrainingHour = world.hour) else it
+            when (it.id) {
+                student.id -> it.copy(skills = bumpSkill(it.skills, order.focus.skill, gain), lastTrainingHour = world.hour, condition = it.condition.copy(stress = (it.condition.stress + 6).coerceAtMost(100)))
+                mentor.id -> it.copy(condition = it.condition.copy(stress = (it.condition.stress + 4).coerceAtMost(100)))
+                else -> it
+            }
         }
         val (updatedRels, seqAfter) = adjustMutualBond(world.relationships, actor.id, partner.id, nextSeq, trustDelta = 4, respectDelta = 5, sympathyDelta = 2, affectionDelta = 0, addType = null)
         val next = world.copy(
@@ -128,10 +142,37 @@ object LivingCompanionsDesk {
         val partner = world.peopleById[order.partnerId] ?: return OrderResult.Refused(Rejection.INVALID)
         if (actor.id == partner.id) return OrderResult.Refused(Rejection.INVALID)
         if (!world.together(actor.id, partner.id)) return OrderResult.Refused(Rejection.NOT_PRESENT)
-        if (order.kind.romantic) {
-            if (world.circle == CircleMode.NONE) return OrderResult.Refused(Rejection.INVALID)
-            if (actor.age < 18 || partner.age < 18) return OrderResult.Refused(Rejection.NOT_ADULT)
+        // CircleMode.NONE means no starting companion, NOT an eternal ban on later voluntary adult relationships.
+        // Youth protection remains absolute: romantic interactions strictly require both parties >= 18.
+        if (order.kind.romantic && (actor.age < 18 || partner.age < 18)) {
+            return OrderResult.Refused(Rejection.NOT_ADULT)
         }
+        val recentInteraction = world.chronicle.recent.lastOrNull { ev ->
+            ev.kind == EventKind.RELATIONSHIP && actor.id in ev.people && partner.id in ev.people && world.hour - ev.hour < 12L
+        }
+        if (recentInteraction != null) return OrderResult.Refused(Rejection.COOLDOWN)
+
+        val partnerRel = world.relationships.firstOrNull { it.from == partner.id && it.to == actor.id }
+        val currentTrust = partnerRel?.trust ?: 30
+        val currentSympathy = partnerRel?.sympathy ?: 30
+        // Real NPC agency: overloaded partner politely defers; unready partner declines romantic proposal without any service penalty
+        if (partner.condition.stress >= 85) {
+            val deferred = world.recordEvent(
+                EventKind.RELATIONSHIP, order.id, "${actor.name} & ${partner.name}",
+                "${partner.name} verschiebt das Treffen wegen hoher Dienstlast (kein Dienstnachteil)",
+                setOf(actor.id, partner.id), emptySet(), actor.locationId,
+            )
+            return OrderResult.Applied(deferred)
+        }
+        if (order.kind.romantic && (currentTrust < 45 || currentSympathy < 50)) {
+            val declined = world.recordEvent(
+                EventKind.RELATIONSHIP, order.id, "${actor.name} & ${partner.name}",
+                "${partner.name} lehnt eine romantische Vertiefung derzeit höflich ab — kein Einfluss auf Dienst oder Rechte",
+                setOf(actor.id, partner.id), emptySet(), actor.locationId,
+            )
+            return OrderResult.Applied(declined)
+        }
+
         val (t, s, r, a, type) = when (order.kind) {
             PersonalInteractionKind.OFF_DUTY_DINNER -> Tuple5(3, 6, 2, 0, RelationshipType.FRIEND)
             PersonalInteractionKind.COUNSEL -> Tuple5(6, 4, 4, 0, null)
@@ -148,7 +189,7 @@ object LivingCompanionsDesk {
             relationships = updatedRels,
         ).recordEvent(
             EventKind.RELATIONSHIP, order.id, "${actor.name} & ${partner.name}",
-            "${order.kind.label} (außerhalb des Dienstes)",
+            "${order.kind.label} (einvernehmlich außerhalb des Dienstes)",
             setOf(actor.id, partner.id), emptySet(), actor.locationId,
         )
         return OrderResult.Applied(next)
@@ -203,6 +244,16 @@ object LivingCompanionsDesk {
             return OrderResult.Refused(Rejection.INVALID)
         }
         if (order.systemId != null && order.systemId !in world.systemsById) return OrderResult.Refused(Rejection.INVALID)
+        val hasOfficialRole = world.responsibilities(order.actor).any { it.military || it.post.kind == PositionKind.LEAD }
+        val isJedi = world.membershipsByPerson[order.actor].orEmpty().any { it.organizationId == EntityId("org.jedi") }
+        val authorized = when (order.channel) {
+            HoloChannel.CIVIL_WIRE -> true
+            HoloChannel.JEDI_ARCHIVE -> isJedi
+            HoloChannel.SENATE, HoloChannel.FRONT_DISPATCH, HoloChannel.FLEET_NET -> hasOfficialRole
+        }
+        if (!authorized) return OrderResult.Refused(Rejection.AUTHORITY)
+        val recentPost = world.holoBroadcasts.lastOrNull { it.authorId == order.actor && world.hour - it.hour < 6L }
+        if (recentPost != null) return OrderResult.Refused(Rejection.COOLDOWN)
         val id = EntityId("holo.run.${world.nextId}")
         val entry = HoloBroadcast(id, world.hour, order.channel, headline, body, order.systemId, order.actor)
         val next = world.copy(

@@ -37,6 +37,10 @@ data class CloneTrooper(
     val morale: Int = 85,
     val missions: Int = 0,
     val awards: List<EntityId> = emptyList(),
+    val canonicalPersonId: EntityId? = null,
+    val taskForceName: String? = null,
+    val trust: Int = 70,
+    val experience: Int = 0,
 )
 
 @Serializable
@@ -114,7 +118,7 @@ object MilitaryCommandCatalog {
 
     /** Initial 8 core clones (within 4–12 cadre) with authentic CT-numbers and callsigns. */
     fun defaultCoreClones(factionId: EntityId, formationId: EntityId?, flagshipId: EntityId?): List<CloneTrooper> = listOf(
-        CloneTrooper(EntityId("clone.ct-7567"), "CT-7567", "Rex", CloneRole.CAPTAIN, "Captain", factionId, formationId, flagshipId, morale = 92),
+        CloneTrooper(EntityId("clone.ct-7567"), "CT-7567", "Rex", CloneRole.CAPTAIN, "Captain", factionId, formationId, flagshipId, morale = 92, canonicalPersonId = CanonicalNpcCatalog.REX),
         CloneTrooper(EntityId("clone.ct-2224"), "CT-2224", "Cody", CloneRole.COMMANDER, "Marshal Commander", factionId, formationId, flagshipId, morale = 94),
         CloneTrooper(EntityId("clone.ct-5555"), "CT-5555", "Fives", CloneRole.ARC, "ARC-Trooper", factionId, formationId, flagshipId, morale = 90),
         CloneTrooper(EntityId("clone.ct-1409"), "CT-1409", "Echo", CloneRole.ARC, "ARC-Trooper", factionId, formationId, flagshipId, morale = 89),

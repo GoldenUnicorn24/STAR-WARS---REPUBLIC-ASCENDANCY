@@ -75,6 +75,10 @@ class ImeInputTest {
         if (withNote) {
             enter(NOTE, "Léon-K’ai · Coruscant")
             assertEquals("Léon-K’ai · Coruscant", value(NOTE))
+        } else {
+            // Move IME focus to the Age field and back to Name so focus switching is exercised on templates too
+            enter(AGE, "20")
+            assertEquals("20", value(AGE))
         }
         assertEquals("Ari", value(NAME))
         enter(NAME, "Ari Sol")
@@ -133,5 +137,6 @@ class ImeInputTest {
     private companion object {
         const val NAME = "Name"
         const val NOTE = "Persönliche Notiz · lokal"
+        const val AGE = "Alter beim Dienstantritt"
     }
 }
