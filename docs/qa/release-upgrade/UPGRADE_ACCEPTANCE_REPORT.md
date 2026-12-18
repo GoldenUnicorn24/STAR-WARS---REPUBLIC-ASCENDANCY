@@ -33,7 +33,7 @@ Stand: 18.12.2026 | Branch: `grok/v0.4.3.1-premium-recovery`
 - `:app:testDebugUnitTest --tests "ascendancy.app.update.UpdateCenterTest"` — **PASS**
   - SemVer-Vergleich, GitHub-Releases-Parser, SHA-256-Prüfung, Offline-Start still, manueller Offline-Fehler, Download + Abbruch + Verifikation + „Später installieren“ + Compose-UI bestanden.
 - `:app:lintDebug` & `:app:assembleDebugAndroidTest` — **PASS**
-- `:app:connectedDebugAndroidTest` (`ReleaseUpgradeQaDeviceTest`) auf GitHub Actions Android-Emulator (API 34):
+- **CI-Lauf `50392166290` (Commit `95c07a0`) — BEIDE Jobs GRÜN (`verify`: success in 1m37s, `emulator`: success in 7m40s)**, inkl. `:app:connectedDebugAndroidTest` (`ReleaseUpgradeQaDeviceTest`) auf GitHub Actions Android-Emulator (API 34):
   - Prüft permanente `applicationId`, `versionCode >= 19`, `versionName == 0.4.3.1`, Signaturzertifikat, echte SQLite-Persistenz und rendert das RepublicOS-7-Update-Center als Emulator-Screenshot (`14-update-center.png`).
 
 ## 4. Ehrlicher Status des Zwei-APK-In-Place-Upgrade-Tests (Abschnitt F)
