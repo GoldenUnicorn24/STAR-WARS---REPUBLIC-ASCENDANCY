@@ -172,10 +172,16 @@ class DesignSystemQaDeviceTest {
         settle()
         tapTag("battle_lead")
         compose.waitUntil(45_000) { vm.battle.value != null }
-        compose.waitForIdle()
         Thread.sleep(2_500)
-        if (compose.onAllNodesWithTag("battle_pause").fetchSemanticsNodes().isNotEmpty()) tapTag("battle_pause")
-        capture("12-space-battle")
+        // The battle starts paused. Tapping the key while it reads "Start" would start the frame loop, and Compose
+        // never becomes idle while the battle animates. Only pause when it is running; screenshots avoid waitForIdle.
+        val pause = compose.onAllNodesWithTag("battle_pause")
+        if (pause.fetchSemanticsNodes().isNotEmpty() &&
+            compose.onAllNodes(hasText("Pause") and hasAnyAncestor(hasTestTag("battle_pause")), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+            pause.onFirst().performClick()
+            Thread.sleep(800)
+        }
+        capture("12-space-battle", idle = false)
     }
 
     private fun activeTaskForces() = world.taskForces.filter { it.status != TaskForceStatus.DISSOLVED && it.factionId == world.player.factionId }
@@ -203,14 +209,20 @@ class DesignSystemQaDeviceTest {
      * move the detail column on the emulator, so the earlier screenshots stayed at the top of the page.
      */
     private fun scrollUntilShown(matcher: SemanticsMatcher) {
-        repeat(14) {
-            val visible = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() &&
-                runCatching { compose.onAllNodes(matcher).onFirst().assertIsDisplayed() }.isSuccess
-            if (visible) { compose.waitForIdle(); return }
-            // Real touch swipe on the page (pointer injection), no semantics scroll action.
-            compose.onRoot().performTouchInput { swipe(start = Offset(width * 0.5f, height * 0.72f), end = Offset(width * 0.5f, height * 0.32f), durationMillis = 400) }
-            compose.waitForIdle()
-            Thread.sleep(300)
+        fun visible() = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() &&
+            runCatching { compose.onAllNodes(matcher).onFirst().assertIsDisplayed() }.isSuccess
+        // Real touch swipe on the page (pointer injection), no semantics scroll action.
+        // Swipe up first to reveal content further down, then swipe down to reveal content above.
+        for (down in listOf(false, true)) {
+            repeat(14) {
+                if (visible()) { compose.waitForIdle(); return }
+                compose.onRoot().performTouchInput {
+                    if (down) swipe(start = Offset(width * 0.5f, height * 0.32f), end = Offset(width * 0.5f, height * 0.72f), durationMillis = 400)
+                    else swipe(start = Offset(width * 0.5f, height * 0.72f), end = Offset(width * 0.5f, height * 0.32f), durationMillis = 400)
+                }
+                compose.waitForIdle()
+                Thread.sleep(300)
+            }
         }
         compose.onAllNodes(matcher).onFirst().assertIsDisplayed()
     }
@@ -223,8 +235,8 @@ class DesignSystemQaDeviceTest {
         compose.waitForIdle()
     }
 
-    private fun capture(name: String) {
-        compose.waitForIdle()
+    private fun capture(name: String, idle: Boolean = true) {
+        if (idle) compose.waitForIdle()
         val image = checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "takeScreenshot returned null for $name" }
         val extDir = checkNotNull(instrumentation.targetContext.getExternalFilesDir("design-qa")).apply { mkdirs() }
         val tmp = File(extDir, "$name.png")
