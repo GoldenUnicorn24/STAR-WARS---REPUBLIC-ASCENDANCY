@@ -223,19 +223,30 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
         if (uri != null) model.previewArchive(uri) { archivePreview = uri to it }
     }
     archivePreview?.let { (uri, preview) ->
+        val canRestore = model.slots.isEmpty()
         AlertDialog(
             onDismissRequest = { archivePreview = null },
-            title = { Text("Sicherung wiederherstellen") },
+            title = { Text("Sicherung geprüft") },
             text = {
-                Text("${preview.slots} Spielstände, davon ${preview.damagedSlots} als beschädigt markiert. "+
-                    "${preview.settings} gespeicherte Einstellungen. Die Sicherung ersetzt die aktuellen Einstellungen.")
-            },
-            confirmButton = {
-                TextButton(onClick = { model.restoreArchive(uri, preview) { archivePreview = null } }, enabled = !model.busy) {
-                    Text("Wiederherstellen")
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${preview.slots} Spielstände, davon ${preview.damagedSlots} als beschädigt markiert. "+
+                        "${preview.settings} gespeicherte Einstellungen.")
+                    Text(if (canRestore) "Die Wiederherstellung ersetzt die aktuellen Einstellungen."
+                        else "Die Wiederherstellung ist in einem leeren Spielstandsarchiv verfügbar.")
                 }
             },
-            dismissButton = { TextButton(onClick = { archivePreview = null }) { Text("Abbrechen") } },
+            confirmButton = {
+                if (canRestore) {
+                    TextButton(onClick = { model.restoreArchive(uri, preview) { archivePreview = null } }, enabled = !model.busy) {
+                        Text("Wiederherstellen")
+                    }
+                } else {
+                    TextButton(onClick = { archivePreview = null }) { Text("Schließen") }
+                }
+            },
+            dismissButton = {
+                if (canRestore) TextButton(onClick = { archivePreview = null }) { Text("Abbrechen") }
+            },
         )
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -287,9 +298,8 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
             label = "Vollständige Sicherung öffnen",
             onClick = { archiveImporter.launch(arrayOf("application/octet-stream")) },
             modifier = Modifier.fillMaxWidth().testTag("import_archive"),
-            enabled = !model.busy && model.slots.isEmpty(),
+            enabled = !model.busy,
         )
-        if (model.slots.isNotEmpty()) Caption("Vollständige Sicherungen lassen sich in ein leeres Spielstandsarchiv importieren.")
         if (model.slots.isEmpty()) {
             EmptyStatePanel(Glyphs.Folder, "Keine Speicherstände", "Hier erscheinen automatische und manuelle Spielstände.")
         } else {
