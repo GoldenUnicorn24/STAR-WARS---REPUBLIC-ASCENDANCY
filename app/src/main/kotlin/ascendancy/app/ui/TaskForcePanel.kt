@@ -130,6 +130,15 @@ internal fun TaskForceBlock(world: WorldState, fleet: Fleet, model: CampaignView
         }
     }
 
+    // A military order refused elsewhere while this file is open (for example a stale assignment) is shown here too.
+    val rejectionTexts = remember { Rejection.entries.map(::rejectionText).toSet() }
+    var seenNotice by remember(fleet.id) { mutableStateOf(model.notice) }
+    LaunchedEffect(model.notice) {
+        val n = model.notice
+        if (n != null && n != seenNotice && n in rejectionTexts && pending == null) refusal = n
+        seenNotice = n
+    }
+
     RepublicHairline()
     Eyebrow("EINSATZVERBÄNDE · TASKFORCES (${factionTaskForces.size})", Republic.Blue)
     if (!hasMandate) Caption("Ohne militärisches Mandat sind Änderungen an Einsatzverbänden gesperrt.")

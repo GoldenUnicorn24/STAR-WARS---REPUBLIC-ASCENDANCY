@@ -1,6 +1,5 @@
 package ascendancy.app
 
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -134,6 +133,8 @@ class V0431TaskForceUiTest {
         val fleet = world.fleets.first { world.canCommand(world.playerId, it) }
         openFleetFile(fleet.name)
         scrollToTag("military_command_section")
+        tap("init_core_clones")
+        settle { world.clones.isNotEmpty() }
         tap("create_taskforce")
         type("tf_create_name", "Doppelname")
         tap("tf_create_submit")
@@ -143,10 +144,25 @@ class V0431TaskForceUiTest {
         scrollToTag("taskforce_create_form")
         compose.onNodeWithTag("tf_create_include_fleet").assertDoesNotExist()
         compose.onNodeWithText("gehört bereits zu einem Einsatzverband", substring = true).assertExists()
-        tap("tf_create_cancel")
+        // The engine refuses a stale assignment (a clone that already belongs to the first task force).
+        // The refusal must be visible in the section as "Abgelehnt: …", not only in the notice.
+        type("tf_create_name", "Zweiter Verband")
+        tap("tf_create_submit")
+        settle { active().any { it.name == "Zweiter Verband" } }
+        val first = active().single { it.name == "Doppelname" }
+        val second = active().single { it.name == "Zweiter Verband" }
+        val clone = world.clones.first { it.factionId == world.player.factionId }
+        vm.submit { id, actor -> MilitaryCommandOrder.ReassignTaskForce(id, actor, first.id, coreMemberIds = listOf(clone.id)) }
+        settle { clone.id in active().single { it.id == first.id }.coreMemberIds }
+        compose.onNodeWithTag("taskforce_refusal").assertDoesNotExist()
+        vm.submit { id, actor -> MilitaryCommandOrder.ReassignTaskForce(id, actor, second.id, coreMemberIds = listOf(clone.id)) }
+        settle { compose.onAllNodesWithTag("taskforce_refusal").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("taskforce_refusal").performScrollTo()
+        compose.onNodeWithText("Abgelehnt:", substring = true).assertExists()
+        assertTrue(active().single { it.id == second.id }.coreMemberIds.isEmpty())
 
         // Engine refuses a core member outside clone cadre and formation commanders.
-        val tf = active().single()
+        val tf = active().single { it.name == "Doppelname" }
         val eligible = MilitaryCommandDesk.eligibleCoreMembers(world, world.player.factionId)
         val civilian = world.people.first { p -> p.factionId == world.player.factionId && p.id !in eligible }
         val result = Simulation.dispatch(world, MilitaryCommandOrder.ReassignTaskForce(EntityId("cmd.ui-bad-member"), world.playerId, tf.id, coreMemberIds = listOf(civilian.id)))
@@ -179,8 +195,8 @@ class V0431TaskForceUiTest {
 
     private fun tap(tag: String) {
         scrollToTag(tag)
-        // Robolectric drops injected pointer clicks on the primary buttons here; the semantics click runs the same onClick.
-        if ("submit" in tag) compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick) else compose.onNodeWithTag(tag).performClick()
+        // A real pointer click, exactly as a finger tap. No semantics action.
+        compose.onNodeWithTag(tag).performClick()
         settle()
     }
 
