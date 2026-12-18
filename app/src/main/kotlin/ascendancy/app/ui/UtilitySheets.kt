@@ -140,7 +140,7 @@ internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {
     val orgCount = model.art.countByType("organization")
 
     SheetColumn {
-        Eyebrow("REPUBLICOS 6")
+        Eyebrow("REPUBLICOS 7")
         Text("Einstellungen", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
             PremiumSwitchRow(
@@ -180,6 +180,9 @@ internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {
         }
         Caption(model.battleQuality.note)
         PremiumSwitchRow("Bei Rucklern vereinfachen", "Nimmt Effekte aus einem Gefecht, das dein Gerät nicht flüssig zeichnet. Regeln und Tempo bleiben gleich.", model.autoQuality, model::toggleAutoQuality, Modifier.testTag("settings_auto_quality"))
+
+        Text("Updates", style = Os.title, color = Os.text)
+        UpdateCenterSection(model)
 
         Text("Hilfe", style = Os.title, color = Os.text)
         OsRow("Einführung erneut ansehen", "Fünf kurze Seiten. Deine Spielstände bleiben unberührt.", Modifier.testTag("intro_replay"),

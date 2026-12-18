@@ -3,6 +3,30 @@ plugins {
     kotlin("android")
     kotlin("plugin.compose")
 }
+
+val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+    ?: (project.findProperty("ANDROID_KEYSTORE_PATH") as String?)
+val releaseKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+    ?: (project.findProperty("ANDROID_KEYSTORE_PASSWORD") as String?)
+val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+    ?: (project.findProperty("ANDROID_KEY_ALIAS") as String?)
+val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+    ?: (project.findProperty("ANDROID_KEY_PASSWORD") as String?)
+val requireReleaseSigning = (System.getenv("REQUIRE_RELEASE_SIGNING")
+    ?: (project.findProperty("requireReleaseSigning") as String?))
+    .equals("true", ignoreCase = true)
+val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
+    !releaseKeystorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
+
+if (requireReleaseSigning && !hasReleaseSigning) {
+    throw GradleException(
+        "Release signing is required (REQUIRE_RELEASE_SIGNING=true), but ANDROID_KEYSTORE_PATH, " +
+            "ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, or ANDROID_KEY_PASSWORD is missing.",
+    )
+}
+
 android {
     namespace = "ascendancy.app"
     compileSdk = 35
@@ -14,6 +38,33 @@ android {
         versionCode = 19
         versionName = "0.4.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "GITHUB_OWNER", "\"GoldenUnicorn24\"")
+        buildConfigField("String", "GITHUB_REPO", "\"STAR-WARS---REPUBLIC-ASCENDANCY\"")
+    }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                val ksFile = file(releaseKeystorePath!!)
+                if (!ksFile.isFile) {
+                    throw GradleException("Configured release keystore file does not exist: ${ksFile.absolutePath}")
+                }
+                storeFile = ksFile
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                enableV1Signing = false
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
     buildFeatures {
         compose = true
@@ -67,6 +118,41 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+val verifyReleaseIdentity by tasks.registering {
+    group = "verification"
+    description = "Verifies immutable applicationId, monotonic versionCode, and versionName against config/release-identity.json."
+    val identityFile = rootProject.file("config/release-identity.json")
+    val appId = android.defaultConfig.applicationId
+    val vCode = android.defaultConfig.versionCode
+    val vName = android.defaultConfig.versionName
+    doLast {
+        if (!identityFile.isFile) {
+            throw GradleException("Missing permanent release identity contract: ${identityFile.absolutePath}")
+        }
+        val text = identityFile.readText()
+        val expectedAppId = Regex("\"applicationId\"\\s*:\\s*\"([^\"]+)\"").find(text)?.groupValues?.get(1)
+            ?: throw GradleException("applicationId missing in config/release-identity.json")
+        val minCode = Regex("\"minVersionCode\"\\s*:\\s*(\\d+)").find(text)?.groupValues?.get(1)?.toInt()
+            ?: throw GradleException("minVersionCode missing in config/release-identity.json")
+        val versionRegex = Regex("^\\d+\\.\\d+\\.\\d+(\\.\\d+)?(-[a-zA-Z0-9.]+)?$")
+
+        if (appId != expectedAppId) {
+            throw GradleException("IMMUTABLE IDENTITY VIOLATION: applicationId='${appId}' != expected='${expectedAppId}'")
+        }
+        if (vCode == null || vCode < minCode) {
+            throw GradleException("MONOTONIC VERSION VIOLATION: versionCode=${vCode} < minVersionCode=${minCode}")
+        }
+        if (vName.isNullOrBlank() || !versionRegex.matches(vName)) {
+            throw GradleException("INVALID VERSION NAME: versionName='${vName}' does not match release format")
+        }
+        logger.lifecycle("verifyReleaseIdentity OK: applicationId=$appId versionCode=$vCode versionName=$vName")
+    }
+}
+
+tasks.matching { it.name == "preBuild" || it.name == "check" }.configureEach {
+    dependsOn(verifyReleaseIdentity)
 }
 
 val pullEmulatorDesignScreenshots by tasks.registering {

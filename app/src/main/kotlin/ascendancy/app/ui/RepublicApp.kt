@@ -91,6 +91,7 @@ private enum class Overlay { SLOTS, SETTINGS, SEARCH, CLOCK }
 @Composable
 fun RepublicApp(model: CampaignViewModel) {
     val world by model.world.collectAsStateWithLifecycle()
+    val updateState by model.updates.state.collectAsStateWithLifecycle()
     val battle by model.battle.collectAsStateWithLifecycle()
     var showBattle by rememberSaveable { mutableStateOf(true) }
     // Only a battle that has just begun opens by itself. Turning the phone must not reopen one the player left.
@@ -229,6 +230,8 @@ fun RepublicApp(model: CampaignViewModel) {
                             onContinue = { enterCampaign(resetTab = false) },
                             onSlots = ::saves,
                             onSettings = { overlay = Overlay.SETTINGS },
+                            updateState = updateState,
+                            onDismissUpdate = model.updates::dismissForLater,
                         ) }
                         Page.START -> StoryPicker(
                             model = model,

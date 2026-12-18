@@ -625,6 +625,10 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                 busy = false
             }
         }
+        // Non-blocking startup update check (silent offline; skipped in Robolectric unit tests).
+        if (!android.os.Build.FINGERPRINT.equals("robolectric", ignoreCase = true)) {
+            updates.checkForUpdates(automatic = true)
+        }
     }
 
     private fun showError(error: Exception, message: String) {
@@ -634,6 +638,13 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun OriginDraft.identified() = if (id.isNotEmpty()) this else copy(id = UUID.randomUUID().toString())
+
+    val updates = ascendancy.app.update.UpdateManager(application, viewModelScope)
+
+    fun installUpdate(apkFilePath: String) {
+        val feedback = updates.installDownloadedApk(apkFilePath)
+        if (feedback != null) notice = feedback
+    }
 
     private fun commandId() = EntityId("cmd.${UUID.randomUUID()}")
 

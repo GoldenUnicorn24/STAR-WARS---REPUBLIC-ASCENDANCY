@@ -1,0 +1,9 @@
+{
+  "applicationId": "com.goldenunicorn24.republicascendancy",
+  "minVersionCode": 19,
+  "versionNameRegex": "^\\d+\\.\\d+\\.\\d+(\\.\\d+)?(-[a-zA-Z0-9.]+)?$",
+  "signingCertificateSha256": "df484d3ca869ca214799ce23d5e6a3fc00482bbbb192f3a140a2e3e40baea8be",
+  "githubOwner": "GoldenUnicorn24",
+  "githubRepo": "STAR-WARS---REPUBLIC-ASCENDANCY",
+  "policy": "NEVER change applicationId, NEVER decrease versionCode, NEVER rotate signingCertificateSha256 without explicit owner approval."
+}

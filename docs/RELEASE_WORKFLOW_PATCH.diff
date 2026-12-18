@@ -1,0 +1,250 @@
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/.github/workflows/release.yml
+@@ -0,0 +1,244 @@
++name: Republic Ascendancy Release Pipeline
++
++on:
++  workflow_dispatch:
++    inputs:
++      release_tag:
++        description: "Release tag matching versionName (e.g. v0.4.3.1)"
++        required: true
++        type: string
++      publish_release:
++        description: "Publish public GitHub Release (requires explicit owner approval)"
++        required: true
++        default: false
++        type: boolean
++      prerelease:
++        description: "Mark GitHub Release as pre-release"
++        required: false
++        default: false
++        type: boolean
++
++permissions:
++  contents: read
++
++concurrency:
++  group: release-${{ github.ref }}
++  cancel-in-progress: false
++
++jobs:
++  # 1 & 2. Validate source, identity, lint, unit & integration tests
++  validate_and_test:
++    name: "1-2. Validate, Identity & Unit/Integration Tests"
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    steps:
++      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
++      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
++        with:
++          distribution: temurin
++          java-version: "21.0.5+11.0.LTS"
++          cache: gradle
++      - name: Install Android SDK
++        run: |
++          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
++          [ -x "$SDKMANAGER" ] || SDKMANAGER="$(command -v sdkmanager)"
++          yes | "$SDKMANAGER" --licenses >/dev/null || true
++          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
++      - name: Validate permanent app identity and assets
++        run: |
++          python3 scripts/verify_release_identity.py --expected-version-name "${{ inputs.release_tag }}"
++          python3 scripts/verify_assets.py
++          python3 verify_v03_art.py --source . --allow-incomplete
++      - name: Run Lint, Unit and Integration Tests
++        run: |
++          chmod +x gradlew
++          ./gradlew --no-daemon verifyReleaseIdentity lintDebug testDebugUnitTest :core:simulation:test :core:data:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
++
++  # 3. Android Emulator Tests
++  emulator_tests:
++    name: "3. Android Emulator Instrumentation Tests"
++    needs: validate_and_test
++    runs-on: ubuntu-24.04
++    timeout-minutes: 40
++    steps:
++      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
++      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
++        with:
++          distribution: temurin
++          java-version: "21.0.5+11.0.LTS"
++          cache: gradle
++      - name: Enable KVM
++        run: |
++          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
++          sudo udevadm control --reload-rules
++          sudo udevadm trigger --name-match=kvm
++      - name: Run Android Emulator Tests
++        uses: reactivecircus/android-emulator-runner@v2
++        with:
++          api-level: 34
++          target: google_apis
++          arch: x86_64
++          profile: pixel_6
++          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
++          disable-animations: true
++          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest
++
++  # 4, 5, 7. Build signed Release APK, verify signature & identity, generate SHA-256
++  build_and_sign_release:
++    name: "4-5-7. Sign Release APK, Verify Identity/Signature & SHA-256"
++    needs: [validate_and_test, emulator_tests]
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    outputs:
++      apk_name: ${{ steps.package.outputs.apk_name }}
++      version_name: ${{ steps.package.outputs.version_name }}
++      version_code: ${{ steps.package.outputs.version_code }}
++    steps:
++      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
++      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
++        with:
++          distribution: temurin
++          java-version: "21.0.5+11.0.LTS"
++          cache: gradle
++      - name: Install Android SDK
++        run: |
++          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
++          [ -x "$SDKMANAGER" ] || SDKMANAGER="$(command -v sdkmanager)"
++          yes | "$SDKMANAGER" --licenses >/dev/null || true
++          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
++      - name: Build signed Release APK
++        env:
++          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
++          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
++          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
++          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
++          REQUIRE_RELEASE_SIGNING: "true"
++        run: |
++          set -euo pipefail
++          KEYSTORE_TMP="$(mktemp /tmp/republic-release-XXXXXX.p12)"
++          trap 'shred -u "$KEYSTORE_TMP" 2>/dev/null || rm -f "$KEYSTORE_TMP"' EXIT
++          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_TMP"
++          chmod 600 "$KEYSTORE_TMP"
++          export ANDROID_KEYSTORE_PATH="$KEYSTORE_TMP"
++          chmod +x gradlew
++          ./gradlew --no-daemon :app:assembleRelease
++      - name: Package, Verify Identity & Signature, Generate SHA-256
++        id: package
++        run: |
++          set -euo pipefail
++          VNAME=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
++          VCODE=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
++          APK_NAME="republic-ascendancy-v${VNAME}-b${VCODE}-release.apk"
++          mkdir -p build/release-dist
++          cp app/build/outputs/apk/release/app-release.apk "build/release-dist/${APK_NAME}"
++          python3 scripts/verify_release_identity.py --apk "build/release-dist/${APK_NAME}" --expected-version-name "${{ inputs.release_tag }}"
++          python3 scripts/verify_apk_signature.py "build/release-dist/${APK_NAME}"
++          python3 scripts/generate_release_checksums.py "build/release-dist/${APK_NAME}" --out-dir build/release-dist
++          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
++          echo "version_name=${VNAME}" >> "$GITHUB_OUTPUT"
++          echo "version_code=${VCODE}" >> "$GITHUB_OUTPUT"
++      - name: Upload signed release bundle artifact
++        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
++        with:
++          name: signed-release-bundle
++          path: build/release-dist/*
++          if-no-files-found: error
++
++  # 6. Upgrade compatibility test against previous published GitHub Release APK
++  upgrade_compatibility_test:
++    name: "6. In-Place Emulator Upgrade Compatibility Test"
++    needs: build_and_sign_release
++    runs-on: ubuntu-24.04
++    timeout-minutes: 40
++    steps:
++      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
++      - uses: actions/download-artifact@v4
++        with:
++          name: signed-release-bundle
++          path: build/release-dist
++      - name: Fetch previous published Release APK (if any)
++        id: prev
++        env:
++          GH_TOKEN: ${{ github.token }}
++        run: |
++          set -euo pipefail
++          mkdir -p build/prev-release
++          LATEST_TAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""')
++          if [ -z "$LATEST_TAG" ]; then
++            echo "has_previous=false" >> "$GITHUB_OUTPUT"
++            echo "No previous published GitHub Release found; baseline release."
++          else
++            gh release download "$LATEST_TAG" --pattern '*.apk' --dir build/prev-release
++            PREV_APK=$(ls build/prev-release/*.apk | head -n 1)
++            echo "has_previous=true" >> "$GITHUB_OUTPUT"
++            echo "prev_apk=$PREV_APK" >> "$GITHUB_OUTPUT"
++          fi
++      - name: Enable KVM
++        if: steps.prev.outputs.has_previous == 'true'
++        run: |
++          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
++          sudo udevadm control --reload-rules
++          sudo udevadm trigger --name-match=kvm
++      - name: Run In-Place Upgrade Test on Emulator
++        if: steps.prev.outputs.has_previous == 'true'
++        uses: reactivecircus/android-emulator-runner@v2
++        with:
++          api-level: 34
++          target: google_apis
++          arch: x86_64
++          profile: pixel_6
++          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
++          disable-animations: true
++          script: |
++            python3 scripts/verify_upgrade_compatibility.py               --old-apk "${{ steps.prev.outputs.prev_apk }}"               --new-apk "build/release-dist/${{ needs.build_and_sign_release.outputs.apk_name }}"               --adb               --evidence-dir build/release-upgrade-qa
++      - name: Upload upgrade QA evidence
++        if: always() && steps.prev.outputs.has_previous == 'true'
++        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
++        with:
++          name: release-upgrade-qa-evidence
++          path: build/release-upgrade-qa/**
++
++  # 8 & 9. Generate Release Notes & Publish GitHub Release (only when approved)
++  publish_github_release:
++    name: "8-9. Release Notes & Publish GitHub Release"
++    needs: [build_and_sign_release, upgrade_compatibility_test]
++    if: inputs.publish_release == true
++    runs-on: ubuntu-24.04
++    permissions:
++      contents: write
++    steps:
++      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
++        with:
++          fetch-depth: 0
++      - uses: actions/download-artifact@v4
++        with:
++          name: signed-release-bundle
++          path: build/release-dist
++      - name: Generate Release Notes & Publish
++        env:
++          GH_TOKEN: ${{ github.token }}
++        run: |
++          set -euo pipefail
++          TAG="${{ inputs.release_tag }}"
++          APK="build/release-dist/${{ needs.build_and_sign_release.outputs.apk_name }}"
++          SHA_FILE="${APK}.sha256"
++          MANIFEST="build/release-dist/release-manifest.json"
++          SHA_VAL=$(awk '{print $1}' "$SHA_FILE")
++          CERT_SHA=$(python3 -c "import json; print(json.load(open('$MANIFEST'))['signingCertificateSha256'])")
++          cat > build/RELEASE_NOTES.md <<EOF
++          # STAR WARS – REPUBLIC: ASCENDANCY ${TAG}
++
++          - **Version:** ${{ needs.build_and_sign_release.outputs.version_name }} (versionCode ${{ needs.build_and_sign_release.outputs.version_code }})
++          - **Application ID:** \`com.goldenunicorn24.republicascendancy\`
++          - **APK SHA-256:** \`${SHA_VAL}\`
++          - **Signing Certificate SHA-256:** \`${CERT_SHA}\`
++
++          ## Verifizierte Qualitätsprüfungen
++          - Permanente App-Identität & strikt steigender versionCode geprüft
++          - Unit-, Integrations- und Android-Emulatortests bestanden
++          - Permanente Release-Signatur verifiziert
++          - Update-Kompatibilität & Spielstand-Migration geprüft
++          EOF
++          FLAGS=""
++          if [ "${{ inputs.prerelease }}" = "true" ]; then FLAGS="--prerelease"; fi
++          gh release create "$TAG"             "$APK" "$SHA_FILE" "$MANIFEST"             --title "Republic: Ascendancy ${TAG}"             --notes-file build/RELEASE_NOTES.md             --generate-notes             $FLAGS

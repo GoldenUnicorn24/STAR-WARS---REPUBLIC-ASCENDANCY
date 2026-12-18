@@ -81,6 +81,7 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
                 database.write(
                     decoded.world, "Autospeicher", SaveKind.AUTO,
                     stored.takeIf { decoded.needsBackup },
+                    previousName = "Sicherung vor Migration (v${decoded.sourceVersion} → v${SaveCodec.VERSION})",
                 )
             }
             publishSaved(decoded.world)
@@ -250,6 +251,7 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
         database.write(
             decoded.world, "Autospeicher", SaveKind.AUTO,
             stored.takeIf { decoded.needsBackup },
+            previousName = "Sicherung vor Migration (v${decoded.sourceVersion} → v${SaveCodec.VERSION})",
         )
         publishSaved(decoded.world)
     }
@@ -264,7 +266,18 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
         val bytes = checkNotNull(resolver.openInputStream(uri)) { "Die Datei konnte nicht geöffnet werden." }
             .use { it.readBounded(SaveCodec.MAX_BYTES) }
         val decoded = SaveCodec.decode(bytes)
-        database.import("Import · ${decoded.world.player.name}", decoded.world.hour, bytes)
+        if (decoded.needsBackup) {
+            val backupSlot = SaveSlot(0L, "Import-Sicherung", SaveKind.RECOVERY, decoded.world.hour, System.currentTimeMillis(), false)
+            database.write(
+                decoded.world,
+                "Import · ${decoded.world.player.name}",
+                SaveKind.MANUAL,
+                previous = StoredSave(backupSlot, bytes),
+                previousName = "Sicherung vor Import-Migration (v${decoded.sourceVersion} → v${SaveCodec.VERSION})",
+            )
+        } else {
+            database.import("Import · ${decoded.world.player.name}", decoded.world.hour, bytes)
+        }
     }
 
     suspend fun preference(name: String): String? = serial { database.preference(name) }
