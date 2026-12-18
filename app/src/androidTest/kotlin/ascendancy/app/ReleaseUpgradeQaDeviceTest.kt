@@ -2,16 +2,14 @@ package ascendancy.app
 
 import android.content.Context
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import ascendancy.app.update.ApkVerifier
 import ascendancy.data.CampaignRepository
 import ascendancy.data.SaveKind
@@ -61,10 +59,13 @@ class ReleaseUpgradeQaDeviceTest {
         rule.onNodeWithContentDescription("Einstellungen").performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("update_center_panel").performScrollTo().assertIsDisplayed()
+        Thread.sleep(500)
 
         val outDir = File("/data/local/tmp/design-qa").apply { mkdirs() }
         val shot = File(outDir, "14-update-center.png")
-        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+        val bmp = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()) {
+            "uiAutomation.takeScreenshot() returned null"
+        }
         shot.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         assertTrue(shot.isFile && shot.length() > 1000L)
     }
