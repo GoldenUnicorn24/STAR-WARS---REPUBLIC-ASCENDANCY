@@ -122,9 +122,13 @@ class DesignSystemQaDeviceTest {
     private fun capture(name: String) {
         compose.waitForIdle()
         val image = checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "takeScreenshot returned null for $name" }
-        val folder = checkNotNull(instrumentation.targetContext.getExternalFilesDir("design-qa"))
-        folder.mkdirs()
-        File(folder, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val tmp = File(instrumentation.targetContext.cacheDir, "$name.png")
+        tmp.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
         image.recycle()
+        // Copy via shell to /data/local/tmp/design-qa so files survive UTP's post-test app uninstall.
+        instrumentation.uiAutomation.executeShellCommand("mkdir -p /data/local/tmp/design-qa && cat ${tmp.absolutePath} > /data/local/tmp/design-qa/$name.png").use { pfd ->
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).readBytes()
+        }
+        tmp.delete()
     }
 }

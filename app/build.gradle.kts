@@ -77,7 +77,7 @@ val pullEmulatorDesignScreenshots by tasks.registering {
         val adb = file("$sdkDir/platform-tools/adb").takeIf { it.exists() }?.absolutePath ?: "adb"
         val proc = ProcessBuilder(
             adb, "pull",
-            "/sdcard/Android/data/com.goldenunicorn24.republicascendancy/files/design-qa/.",
+            "/data/local/tmp/design-qa/.",
             outDir.absolutePath
         ).redirectErrorStream(true).start()
         val out = proc.inputStream.bufferedReader().readText()
