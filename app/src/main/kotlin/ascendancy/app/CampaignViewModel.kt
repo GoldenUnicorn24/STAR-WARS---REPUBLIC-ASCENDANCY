@@ -395,6 +395,13 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         private set
     private var battleLoop: Job? = null
 
+    /**
+     * True while the tactical clock coroutine is still alive. After a pause the coroutine can still be
+     * inside a tick that already started (advance runs on Dispatchers.Default) and writes that tick
+     * when it returns. Only once this is false is a paused battle guaranteed not to change any more.
+     */
+    val battleClockActive: Boolean get() = battleLoop?.isActive == true
+
     fun playBattle(speed: Int) {
         require(speed in 0..2)
         battleSpeed = speed

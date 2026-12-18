@@ -71,10 +71,16 @@ class GroundFlowTest {
         compose.runOnIdle { model.playBattle(2) }
         compose.waitUntil(60_000) { ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS); model.ground.value!!.let { s -> s.tick >= 260 || s.squads.any { it.active && it.strength < it.strengthMax * 9 / 10 } } }
         compose.runOnUiThread { model.playBattle(0) }; settle(); capture("05-bodengefecht-kontakt")
+        // A pause does not cancel a tick that is already being computed. Wait until the clock coroutine
+        // has ended, otherwise that tick can still land and the comparison below depends on timing.
+        compose.waitUntil(10_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); !model.battleClockActive }
         // Android rebuilds the page in the middle of the battle. It goes on exactly where it was.
         val before = model.ground.value!!
+        assertEquals("die Pause hält das Gefecht angehalten", 0, model.battleSpeed)
         assertFalse("das Gefecht läuft noch", before.finished)
         compose.activityRule.scenario.recreate(); wait("ground_screen"); settle()
+        compose.waitUntil(10_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); !vm.battleClockActive }
+        assertEquals("nach dem Neuaufbau bleibt das Gefecht angehalten", 0, vm.battleSpeed)
         assertEquals(before, vm.ground.value)
         val troops = vm.world.value!!.formationsById.getValue(TestGround.troops)
         // Nothing is booked before the report.
