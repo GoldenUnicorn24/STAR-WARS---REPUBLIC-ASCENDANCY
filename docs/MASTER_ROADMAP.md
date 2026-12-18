@@ -61,3 +61,10 @@ Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termin
 - 2.5D nur als gesonderter Auftrag
 
 3D bleibt eine Möglichkeit nach 1.0. Vor einer öffentlichen Verbreitung sind die Star-Wars-Rechte gesondert zu klären.
+
+## Private Testbasis 0.4.4
+
+1. P0: Permanente Signatur und bestätigte Verteilungshistorie auflösen. Dann signieren und Upgrade einschließlich Saves, Negativfällen und Offline-Fortsetzung abnehmen.
+2. P0: Vollständige Sicherungen, bestehende Format-14/15-Migration sowie Debug, Release und Android-Instrumentation absichern. [QA-Matrix](QA_MATRIX.md)
+3. P1: Vorher/Nachher-Audit von Heute, Akten, Kontakten und Kommando. Sichtbarkeit und Freigabe fehlender Einzelporträts sowie B2- und Schiffssprites prüfen.
+4. P1: Persönlichen Dienstplan als nächsten spielbaren Meilenstein für Jedi und militärischen Dienst ausbauen. Planung, Delegation, Rückkehr und speicherbaren Tagesabschluss an den Weltzustand binden. NPC-Katalog und Stationslogik danach erweitern.

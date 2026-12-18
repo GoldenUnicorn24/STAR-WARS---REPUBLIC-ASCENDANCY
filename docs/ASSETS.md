@@ -47,3 +47,7 @@ Jeder Eintrag in `app/src/main/assets/art/manifest.json` dokumentiert Herkunft, 
 Unveränderter Bestand mit 88 geprüften WebPs. Die 28 Portraits sind 16 Einzelbilder und 12 Poolbilder. Der Katalog wechselt nur die Variante derselben gespeicherten ID. Private JPEGs bleiben außerhalb von Manifest und Repository. Der lokale Importweg und die Rechtehinweise oben gelten unverändert.
 
 Zehn Klassen verwenden die bestehenden Schiffs-IDs. Acclamator, Consular, CR90, Providence, Munificent, Recusant und Lucrehulk folgen den [Werftregeln](V0.3_MILITARY_FOUNDATION.md). Die übrigen fünf Klassen bleiben für Gruppen reserviert. Eine taktische Ansicht erscheint nur bei vorhandener Variante.
+
+## Bestand für v0.4.4
+
+Das strikte Quellgate hat 218 WebPs bestätigt. Darunter sind 28 Porträts (16 individuelle und 12 Poolbilder), 76 Weltbilder und Varianten sowie 22 Einheitengrafiken. Die 15 zuletzt hinzugefügten taktischen Ansichten sind im aktuellen Manifest vorhanden. Die ältere Liste aus dem ersten 0.4.3.1-Grafikschritt beschreibt einen Zwischenstand. Für bekannte NPCs ohne eigenes freigegebenes Motiv gilt der bestehende Portrait-Fallback. Der separate Prüfauftrag für B2 und Schiffskanten bleibt offen. [Laufzeitmanifest](../app/src/main/assets/art/manifest.json) · [Inventar](V0.4.3.1_ASSET_INVENTORY.csv) · [Kontaktbögen](qa/v0.4.3.1/)
