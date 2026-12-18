@@ -79,6 +79,10 @@ object Republic {
     val Neutral = Color(0xFFCBBCA7)
     /** Warm personal/partnership accent — never a combat or system state. */
     val Rose = Color(0xFFE09CC0)
+    /** Periwinkle used for intelligence, personnel records and the respect axis. Same value as before, now a token. */
+    val Periwinkle = Color(0xFF93A8E8)
+    /** Violet used for creative-mode marks and the Techno Union. Same value as before, now a token. */
+    val Violet = Color(0xFFC5A3E8)
 
     // Geometry & Rhythm (4/8dp grid)
     val Inset = 18.dp
@@ -496,17 +500,20 @@ fun ScrollableTabs(
     selected: String,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** Share the width equally so that every tab is fully visible instead of being cut at the screen edge. */
+    fit: Boolean = false,
 ) {
     val scroll = rememberScrollState()
+    val fitted = fit && !largeType()
     Row(
-        modifier = modifier.fillMaxWidth().horizontalScroll(scroll),
+        modifier = if (fitted) modifier.fillMaxWidth() else modifier.fillMaxWidth().horizontalScroll(scroll),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEach { option ->
             val active = option == selected
             Box(
-                modifier = Modifier
+                modifier = (if (fitted) Modifier.weight(1f) else Modifier)
                     .heightIn(min = 48.dp)
                     .drawBehind {
                         if (active) {

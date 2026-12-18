@@ -32,10 +32,10 @@ internal fun organizationAccent(organization: Organization, world: WorldState): 
     "org.navy", "org.sector-command", "org.first", "org.patrol" -> Republic.Blue
     "org.gar", "org.kamino-training" -> Republic.Crimson
     "org.jedi" -> Republic.Mint
-    "org.intelligence" -> Color(0xFF93A8E8)
+    "org.intelligence" -> Republic.Periwinkle
     "org.kdy" -> Republic.Amber
     "org.confederacy" -> Republic.Red
-    "org.techno-union" -> Color(0xFFC5A3E8)
+    "org.techno-union" -> Republic.Violet
     "org.trade" -> Republic.Neutral
     else -> {
         val allegiance = world.factions.find { it.id == organization.factionId }?.allegiance ?: Allegiance.NEUTRAL
@@ -217,10 +217,10 @@ internal fun trackLabel(track: ServiceTrack): String = when (track) {
 
 internal fun eventKindColor(kind: EventKind): Color = when (kind) {
     EventKind.APPOINTMENT, EventKind.PROMOTION, EventKind.TRANSFER -> Republic.Blue
-    EventKind.APPLICATION, EventKind.RECOMMENDATION, EventKind.TRAINING, EventKind.PERSONNEL_RECORD -> Color(0xFF93A8E8)
+    EventKind.APPLICATION, EventKind.RECOMMENDATION, EventKind.TRAINING, EventKind.PERSONNEL_RECORD -> Republic.Periwinkle
     EventKind.RESIGNATION, EventKind.DISMISSAL, EventKind.TERM_ENDED -> Republic.Amber
     EventKind.ORGANIZATION, EventKind.MEMBERSHIP, EventKind.DELEGATION -> Republic.Mint
-    EventKind.RELATIONSHIP, EventKind.BIRTHDAY -> Color(0xFFE09CC0)
+    EventKind.RELATIONSHIP, EventKind.BIRTHDAY -> Republic.Rose
     EventKind.CONFLICT, EventKind.CRISIS, EventKind.SHORTAGE, EventKind.CASUALTY -> Republic.Red
     EventKind.OFFENSIVE, EventKind.BLOCKADE, EventKind.TERRITORY -> Republic.Amber
     EventKind.FLEET_MOVEMENT, EventKind.PRODUCTION, EventKind.READINESS -> Republic.Crimson

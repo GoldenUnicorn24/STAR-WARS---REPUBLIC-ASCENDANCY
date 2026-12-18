@@ -139,6 +139,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
         options = listOf("Übersicht", "Fähigkeiten", "Beziehungen", "Laufbahn"),
         selected = tab,
         onSelect = { tab = it },
+        fit = true,
     )
 
     when (tab) {
@@ -305,7 +306,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
 
             if (world.rules.mode == GameMode.CREATIVE) {
                 RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                    Eyebrow("KREATIVMODUS · STAMMDATEN", Color(0xFFC5A3E8))
+                    Eyebrow("KREATIVMODUS · STAMMDATEN", Republic.Violet)
                     OutlinedTextField(editName, { editName = it.take(40) }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true, shape = Republic.SmallCorner)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(editPronouns, { editPronouns = it.take(24) }, Modifier.weight(1f), label = { Text("Pronomen") }, singleLine = true, shape = Republic.SmallCorner)
@@ -439,7 +440,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                     val badges = buildList {
                         val personal = (own?.types.orEmpty() + theirs?.types.orEmpty()).filterNot { it == RelationshipType.COLLEAGUE || it == RelationshipType.SUPERVISOR }
                         val professional = (own?.types.orEmpty() + theirs?.types.orEmpty()).filter { it == RelationshipType.COLLEAGUE || it == RelationshipType.SUPERVISOR }
-                        personal.distinct().forEach { add(relationshipTypeLabel(it) to Color(0xFFE09CC0)) }
+                        personal.distinct().forEach { add(relationshipTypeLabel(it) to Republic.Rose) }
                         professional.distinct().forEach { add(relationshipTypeLabel(it) to Republic.Blue) }
                     }
                     if (badges.isEmpty()) {
@@ -452,9 +453,9 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                     Caption("Von dir zu ${person.name} →   ·   Zurück zu dir ←")
                     RelationshipAxisBar("Vertrauen", own?.trust ?: 0, theirs?.trust ?: 0, Republic.Blue)
                     RelationshipAxisBar("Sympathie", own?.sympathy ?: 0, theirs?.sympathy ?: 0, Republic.Mint)
-                    RelationshipAxisBar("Respekt", own?.respect ?: 0, theirs?.respect ?: 0, Color(0xFF93A8E8))
+                    RelationshipAxisBar("Respekt", own?.respect ?: 0, theirs?.respect ?: 0, Republic.Periwinkle)
                     RelationshipAxisBar("Loyalität", own?.loyalty ?: 0, theirs?.loyalty ?: 0, Republic.Amber)
-                    RelationshipAxisBar("Zuneigung", own?.affection ?: 0, theirs?.affection ?: 0, Color(0xFFE09CC0))
+                    RelationshipAxisBar("Zuneigung", own?.affection ?: 0, theirs?.affection ?: 0, Republic.Rose)
                     RelationshipAxisBar("Rivalität", own?.rivalry ?: 0, theirs?.rivalry ?: 0, Republic.Red)
                     ChatDesk.mood(world, person.id)?.let { KeyValueRow("Stimmung", it) }
 
@@ -498,7 +499,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                     )
                     if (pRel != null || reverseRel != null) {
                         Caption("Links · ${person.name} → ${partner.name}\nRechts · ${partner.name} → ${person.name}")
-                        RelationshipAxisBar("Zuneigung", pRel?.affection ?: 0, reverseRel?.affection ?: 0, Color(0xFFE09CC0))
+                        RelationshipAxisBar("Zuneigung", pRel?.affection ?: 0, reverseRel?.affection ?: 0, Republic.Rose)
                         RelationshipAxisBar("Vertrauen", pRel?.trust ?: 0, reverseRel?.trust ?: 0, Republic.Blue)
                     }
                 }
@@ -531,7 +532,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                             trailing = { RowArrow() },
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            personalLabels.take(2).forEach { StatusBadge(it, Color(0xFFE09CC0)) }
+                            personalLabels.take(2).forEach { StatusBadge(it, Republic.Rose) }
                             workLabels.take(1).forEach { StatusBadge(it, Republic.Blue) }
                         }
                         CompactMetricStrip(
@@ -608,7 +609,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                     RepublicSectionHeader("Voraussetzungen · ${nextRank.name}", "NÄCHSTER DIENSTGRAD")
                     RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
                         if (world.rules.freeAppointments) {
-                            StatusBadge("Kreativmodus: Freie Ernennungen aktiv", Color(0xFFC5A3E8))
+                            StatusBadge("Kreativmodus: Freie Ernennungen aktiv", Republic.Violet)
                         }
                         RequirementCheckRow(
                             label = "Dienstzeit",
@@ -1208,7 +1209,7 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
 
             if (world.rules.mode == GameMode.CREATIVE) {
                 RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                    Eyebrow("KREATIVMODUS · ORGANISATION", Color(0xFFC5A3E8))
+                    Eyebrow("KREATIVMODUS · ORGANISATION", Republic.Violet)
                     OutlinedTextField(rename, { rename = it.take(48) }, Modifier.fillMaxWidth(), label = { Text("Organisationsname") }, singleLine = true, shape = Republic.SmallCorner)
                     PrimaryAction("Umbenennen", {
                         model.submit { id, actor -> SocietyOrder.RenameOrganization(id, actor, organization.id, rename) }
@@ -1645,7 +1646,7 @@ internal fun ChronicleFile(world: WorldState, open: (Detail) -> Unit) {
             listOf(
                 "Karriere" to Republic.Blue,
                 "Organisation" to Republic.Mint,
-                "Beziehung" to Color(0xFFE09CC0),
+                "Beziehung" to Republic.Rose,
                 "Militär" to Republic.Crimson,
                 "System" to Republic.Amber,
             ).forEach { (bucket, color) ->
@@ -1658,7 +1659,7 @@ internal fun ChronicleFile(world: WorldState, open: (Detail) -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Karriere ${bucketCounts["Karriere"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Blue)
             Text("Org ${bucketCounts["Organisation"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Mint)
-            Text("Beziehung ${bucketCounts["Beziehung"]}", style = MaterialTheme.typography.labelSmall, color = Color(0xFFE09CC0))
+            Text("Beziehung ${bucketCounts["Beziehung"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Rose)
             Text("Militär ${bucketCounts["Militär"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Crimson)
         }
     }

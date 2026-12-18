@@ -94,7 +94,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
                 posts.forEach { PremiumFilterChip(it.post.name, office == it, { choose(it.post.id.value) }, Modifier.testTag("office_pick_${it.post.id.value}")) }
             }
             if (ships.isNotEmpty()) KeyFigures(listOf(
-                Triple("Bereitschaft", "${ships.sumOf { it.readiness } / ships.size} %", Os.condition(ships.sumOf { it.readiness } / ships.size)),
+                Triple("Bereit\u00ADschaft", "${ships.sumOf { it.readiness } / ships.size} %", Os.condition(ships.sumOf { it.readiness } / ships.size)),
                 Triple(if (ships.size == 1) "Schiff" else "Schiffe", "${ships.size}", Os.text),
                 Triple("Soldaten", number(troops.sumOf { it.manpower.toLong() }), Os.text),
                 Triple("Credits", number(world.account.balance.credits), Os.text)), Modifier.testTag("command_figures"))

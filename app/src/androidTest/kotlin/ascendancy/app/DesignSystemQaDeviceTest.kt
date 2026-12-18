@@ -106,6 +106,74 @@ class DesignSystemQaDeviceTest {
 
         scrollUntilShown(hasTestTag("run_mentoring"))
         capture("08-companion-mentoring")
+
+        // Back to the fleet file: stations and task forces.
+        Espresso.pressBack()
+        settle()
+        tapTag("nav_MANAGE")
+        settle()
+        compose.onAllNodesWithText(fleet.name, substring = true).filter(hasClickAction()).onFirst().performScrollTo().performClick()
+        settle()
+        scrollUntilShown(hasTestTag("toggle_build_station"))
+        capture("09-stations")
+
+        if (activeTaskForces().isEmpty()) {
+            scrollUntilShown(hasTestTag("create_taskforce"))
+            tapTag("create_taskforce")
+            scrollUntilShown(hasTestTag("tf_create_submit"))
+            typeField("tf_create_name", "Speerspitze Kuat")
+            Espresso.closeSoftKeyboard()
+            scrollUntilShown(hasTestTag("tf_create_submit"))
+            tapTag("tf_create_submit")
+            settle { activeTaskForces().isNotEmpty() }
+        }
+        val tfKey = activeTaskForces().first().id.value
+        scrollUntilShown(hasTestTag("dissolve_tf_$tfKey"))
+        capture("10-taskforce-actions")
+
+        Espresso.pressBack()
+        settle()
+        tapTag("nav_GALAXY")
+        settle()
+        Thread.sleep(1_500)
+        capture("11-galaxy")
+    }
+
+    /** Space battle of the Jedi general template, to show the unit labels on the battlefield. */
+    @Test
+    fun capturePortraitBattleLabels() {
+        compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+        compose.waitUntil(30_000) { compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT }
+        compose.waitUntil(45_000) { compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        tapTag("new_campaign")
+        tapTag("templates")
+        tapTag("v1.JEDI_GENERAL")
+        tapTag("origins_name_input")
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("origins_name_input")), useUnmergedTree = true).performTextReplacement("Ari Sol")
+        Espresso.closeSoftKeyboard()
+        tapTag("origins_begin")
+        Thread.sleep(400)
+        tapTag("origins_launch_campaign")
+        compose.waitUntil(45_000) { vm.world.value != null }
+        settle()
+        for (key in listOf("duty_accept", "duty_board", "duty_step")) { tapTag(key); settle() }
+        var guard = 0
+        while (world.battles.isEmpty()) { check(guard++ < 12) { "no battle started" }; tapTag("duty_time"); settle() }
+        tapTag("duty_battle")
+        settle()
+        tapTag("battle_lead")
+        compose.waitUntil(45_000) { vm.battle.value != null }
+        compose.waitForIdle()
+        Thread.sleep(2_500)
+        if (compose.onAllNodesWithTag("battle_pause").fetchSemanticsNodes().isNotEmpty()) tapTag("battle_pause")
+        capture("12-space-battle")
+    }
+
+    private fun activeTaskForces() = world.taskForces.filter { it.status != TaskForceStatus.DISSOLVED && it.factionId == world.player.factionId }
+
+    private fun typeField(tag: String, text: String) {
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true).performTextReplacement(text)
+        compose.waitForIdle()
     }
 
     private fun tapTag(tag: String) {
@@ -138,7 +206,8 @@ class DesignSystemQaDeviceTest {
         compose.onAllNodes(matcher).onFirst().assertIsDisplayed()
     }
 
-    private fun settle() {
+    private fun settle(until: () -> Boolean = { !vm.busy }) {
+        compose.waitUntil(45_000) { until() }
         compose.waitUntil(30_000) { !vm.busy }
         compose.waitForIdle()
         Thread.sleep(250)
