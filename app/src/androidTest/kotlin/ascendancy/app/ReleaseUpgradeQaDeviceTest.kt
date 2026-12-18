@@ -61,12 +61,13 @@ class ReleaseUpgradeQaDeviceTest {
         rule.onNodeWithTag("update_center_panel").performScrollTo().assertIsDisplayed()
         Thread.sleep(500)
 
-        val outDir = File("/data/local/tmp/design-qa").apply { mkdirs() }
-        val shot = File(outDir, "14-update-center.png")
-        val bmp = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()) {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val bmp = requireNotNull(uiAutomation.takeScreenshot()) {
             "uiAutomation.takeScreenshot() returned null"
         }
-        shot.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        assertTrue(shot.isFile && shot.length() > 1000L)
+        val localShot = File(context.cacheDir, "14-update-center.png")
+        localShot.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        assertTrue(localShot.isFile && localShot.length() > 1000L)
+        uiAutomation.executeShellCommand("mkdir -p /data/local/tmp/design-qa && cp ${localShot.absolutePath} /data/local/tmp/design-qa/14-update-center.png").close()
     }
 }
