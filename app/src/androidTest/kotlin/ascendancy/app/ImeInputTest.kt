@@ -47,7 +47,7 @@ class ImeInputTest {
 
     @get:Rule val chain: org.junit.rules.RuleChain = org.junit.rules.RuleChain.outerRule(cleanDb).around(compose)
 
-    @Test fun ownStory() { open("own_story"); typeIdentity() }
+    @Test fun ownStory() { open("own_story"); typeIdentity(withNote = true) }
 
     @Test fun template() { open("templates", "v1.PADAWAN"); typeIdentity() }
 
@@ -56,7 +56,7 @@ class ImeInputTest {
         open("own_story")
         for (pause in listOf(120, 30, 0)) repeat(4) { round ->
             enter(NAME, if (round % 2 == 0) "Arian Solveig" else "Mira", pause)
-            enter(GENDER, if (round % 2 == 0) "weiblich" else "divers", pause)
+            enter(NOTE, if (round % 2 == 0) "Aus Corellia · 22 VSY" else "Notiz", pause)
         }
     }
 
@@ -68,23 +68,25 @@ class ImeInputTest {
         path.forEach { tag(it).performScrollTo().performClick() }
     }
 
-    private fun typeIdentity() {
+    private fun typeIdentity(withNote: Boolean = false) {
         enter(NAME, "Ari")
-        enter(PRONOUNS, "sie/ihr")
-        enter(GENDER, "weiblich")
+        tag("gender_female").performScrollTo().performClick()
+        tag("gender_female").assertIsSelected()
+        if (withNote) {
+            enter(NOTE, "Léon-K’ai · Coruscant")
+            assertEquals("Léon-K’ai · Coruscant", value(NOTE))
+        }
         assertEquals("Ari", value(NAME))
-        assertEquals("sie/ihr", value(PRONOUNS))
         enter(NAME, "Ari Sol")
-        enter(PRONOUNS, "sie")
         Espresso.closeSoftKeyboard()
         compose.waitForIdle()
         assertEquals("Ari Sol", value(NAME))
-        assertEquals("sie", value(PRONOUNS))
-        assertEquals("weiblich", value(GENDER))
+        tag("gender_female").performScrollTo().assertIsSelected()
         compose.activityRule.scenario.recreate()
         compose.waitForIdle()
         assertEquals("Ari Sol", value(NAME))
-        assertEquals("weiblich", value(GENDER))
+        tag("gender_female").performScrollTo().assertIsSelected()
+        if (withNote) assertEquals("Léon-K’ai · Coruscant", value(NOTE))
     }
 
     /** Replaces the content like a keyboard: select all, grow a composing word, then leave without committing. */
@@ -130,7 +132,6 @@ class ImeInputTest {
 
     private companion object {
         const val NAME = "Name"
-        const val PRONOUNS = "Pronomen (optional)"
-        const val GENDER = "Geschlecht (optional)"
+        const val NOTE = "Persönliche Notiz · lokal"
     }
 }

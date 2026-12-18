@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ascendancy.app.CampaignViewModel
@@ -334,9 +336,24 @@ private fun IdentityPage(model: CampaignViewModel, draft: OriginDraft, onUpdate:
     )
     Eyebrow("GESCHLECHT")
     val selectedGender = CharacterGrammar.fromGender(draft.gender)
-    FilterLine(CharacterGender.entries.map { it.label }, selectedGender.label) { label ->
-        val chosen = CharacterGender.entries.first { it.label == label }
-        onUpdate { it.copy(gender = chosen.label, pronouns = chosen.pronouns) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CharacterGender.entries.forEach { chosen ->
+            val active = selectedGender == chosen
+            Surface(
+                onClick = { onUpdate { it.copy(gender = chosen.label, pronouns = chosen.pronouns) } },
+                shape = Republic.Pill,
+                color = if (active) Republic.BlueDim else Republic.Base,
+                border = BorderStroke(0.75.dp, if (active) Republic.Blue.copy(alpha = 0.75f) else Republic.Hairline),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("gender_${chosen.name.lowercase()}")
+                    .semantics { selected = active },
+            ) {
+                Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
+                    Text(chosen.label, style = MaterialTheme.typography.labelLarge, color = if (active) Republic.Paper else Republic.Muted)
+                }
+            }
+        }
     }
     val suggestion = remember(draft.template, draft.track, draft.homeworldId, draft.choices, draft.practice) { StartAge.suggested(draft) }
     val limits = remember(draft.template, draft.track) { StartAge.limits(draft) }
@@ -349,7 +366,7 @@ private fun IdentityPage(model: CampaignViewModel, draft: OriginDraft, onUpdate:
         detail = if (limits.clone) "$age Lebensjahre, körperlich etwa ${age * 2} · Kamino ${22 + age} VSY" else "geboren ${22 + age} VSY",
     ) { value -> onUpdate { it.copy(age = value) } }
     if (draft.template == null) OutlinedTextField(draft.note, { value -> onUpdate { it.copy(note = value.take(400)) } },
-        Modifier.fillMaxWidth(), label = { Text("Persönliche Notiz · lokal") })
+        Modifier.fillMaxWidth().testTag("origins_note_input"), label = { Text("Persönliche Notiz · lokal") })
     Caption("Geschlecht bestimmt die automatische deutsche Grammatik. Alter und Geschlecht bringen keine Spielwerte-Nachteile.", color = Republic.Subtle)
 }
 
