@@ -1,0 +1,26 @@
+diff --git a/.github/workflows/android.yml b/.github/workflows/android.yml
+index 886b077..3f6e31c 100644
+--- a/.github/workflows/android.yml
++++ b/.github/workflows/android.yml
+@@ -1,7 +1,7 @@
+ name: Android Premium Experience
+ on:
+   push:
+-    branches: [main, "claude/**", "codex/**", "gemini/**", "antigravity/**"]
++    branches: [main, "claude/**", "codex/**", "gemini/**", "antigravity/**", "grok/**"]
+   pull_request:
+   workflow_dispatch:
+ 
+@@ -55,9 +55,10 @@ jobs:
+       # One name per build, so that nobody confuses two versions that are both called 0.4.0.
+       - name: Name the APK
+         run: |
++          VERSION=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
+           CODE=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
+-          echo "APK_NAME=republic-ascendancy-v0.4.0-b${CODE}-${GITHUB_SHA::7}-debug" >> "$GITHUB_ENV"
+-          mkdir -p build/apk && cp app/build/outputs/apk/debug/app-debug.apk "build/apk/republic-ascendancy-v0.4.0-b${CODE}-${GITHUB_SHA::7}-debug.apk"
++          echo "APK_NAME=republic-ascendancy-v${VERSION}-b${CODE}-${GITHUB_SHA::7}-debug" >> "$GITHUB_ENV"
++          mkdir -p build/apk && cp app/build/outputs/apk/debug/app-debug.apk "build/apk/republic-ascendancy-v${VERSION}-b${CODE}-${GITHUB_SHA::7}-debug.apk"
+       - name: Upload debug APK
+         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+         with:

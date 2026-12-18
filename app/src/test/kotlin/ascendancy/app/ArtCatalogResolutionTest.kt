@@ -180,7 +180,9 @@ class ArtCatalogResolutionTest {
         val yavinMoon = world.bodies.single { it.id == EntityId("body.yavin-iv") }
         assertEquals(AssetId("body.yavin-iv"), catalog.resolveBody(yavinMoon)?.id)
         val narShaddaa = world.bodies.single { it.id == EntityId("body.nar-shaddaa") }
-        assertNull("Undelivered moon must not fall back to Nal Hutta hero", catalog.resolveBody(narShaddaa))
+        assertEquals(AssetId("body.nar-shaddaa"), catalog.resolveBody(narShaddaa)?.id)
+        val undeliveredMoon = narShaddaa.copy(id = EntityId("body.undelivered-test-moon"))
+        assertNull("Undelivered moon must not fall back to parent planet hero", catalog.resolveBody(undeliveredMoon))
         val kuatPlanet = world.bodies.single { it.id == EntityId("body.kuat") }
         assertEquals(AssetId("system.kuat"), catalog.resolveBody(kuatPlanet)?.id)
 

@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class AssetAuditTest {
-    private val worlds = setOf("body.sullust", "body.jakku", "body.abregado", "body.aargau", "body.sarrish", "body.nar-shaddaa", "body.concordia", "body.rori", "body.forest-moon")
+    private val worlds = emptySet<String>()
     private val topViews = setOf("craft.v-19", "craft.v-wing", "craft.laat-i", "craft.laat-c", "craft.vulture", "craft.hyena")
     private val groundViews = setOf("unit.clone-p1", "unit.clone-p2", "unit.arc-trooper", "unit.at-rt", "unit.at-te", "unit.b1", "unit.b2", "unit.droideka", "unit.aat")
 
@@ -27,7 +27,7 @@ class AssetAuditTest {
         val world = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander())
         assertEquals(71, world.systems.size); assertEquals(145, world.bodies.size)
         assertEquals(worlds, world.bodies.filter { it.kind in setOf(BodyKind.PLANET, BodyKind.MOON) && catalog.resolveBody(it) == null }.map { it.id.value }.toSet())
-        assertEquals(setOf("system.sullust", "system.jakku", "system.abregado", "system.aargau", "system.sarrish"), world.systems.filter { catalog.resolvePlanet(it.id) == null }.map { it.id.value }.toSet())
+        assertEquals(emptySet<String>(), world.systems.filter { catalog.resolvePlanet(it.id) == null }.map { it.id.value }.toSet())
         val classes = NavalCatalog.profiles.keys + SquadronCatalog.specs.keys
         assertEquals(17, classes.size)
         assertEquals(topViews, classes.filter { SpriteCatalog.path(catalog, it) == null }.map { it.value }.toSet())

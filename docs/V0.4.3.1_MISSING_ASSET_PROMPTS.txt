@@ -1,0 +1,33 @@
+# V0.4.3.1 Verbleibende Grafik-Lücken (15 taktische Draufsichten + optionale Charakter-/Infrastruktur-Erweiterungen)
+
+Die 9 im Asset-Lock (ASCENDANCY_V03_Asset_Lock.json) fehlenden Welten-/Mond-Hero-Grafiken wurden in V0.4.3.1 vollständig erstellt, visuell geprüft (docs/qa/v0.4.3.1/contact_sheet_9_hero_worlds.png) und im strikten Gate (203/203) abgenommen.
+
+Von den historisch 24 Lücken aus V0.4.0 verbleiben exakt 15 taktische Draufsichten (Top-Down-Sprites, 512x512 WebP mit Alpha-Transparenz):
+
+## 6 Raumgefecht-Draufsichten (512x512 WebP, transparent)
+- craft.v-19 -> app/src/main/assets/art/ships/v-19-tactical.webp
+  Prompt: Top-down orthographic tactical sprite of a sleek three-wing republic starfighter, crisp metallic hull, subtle panel lines, centered facing up, transparent background, no text.
+- craft.v-wing -> app/src/main/assets/art/ships/v-wing-tactical.webp
+  Prompt: Top-down orthographic tactical sprite of a compact wedge-shaped twin-fin interceptor starfighter, republic grey/red markings, centered facing up, transparent background, no text.
+- craft.laat-i -> app/src/main/assets/art/ships/laat-i-tactical.webp
+  Prompt: Top-down orthographic tactical sprite of a republic assault gunship with swept wings and dorsal turret, white/crimson hull plating, centered facing up, transparent background, no text.
+- craft.laat-c -> app/src/main/assets/art/ships/laat-c-tactical.webp
+  Prompt: Top-down orthographic tactical sprite of a heavy republic carrier gunship with open cargo frame, white/grey armored hull, centered facing up, transparent background, no text.
+- craft.vulture -> app/src/main/assets/art/ships/vulture-tactical.webp
+  Prompt: Top-down orthographic tactical sprite of a slender droid starfighter with twin parallel wing-legs, dark gunmetal and blue-grey markings, centered facing up, transparent background, no text.
+- craft.hyena -> app/src/main/assets/art/ships/hyena-tactical.webp
+  Prompt: Top-down orthographic tactical sprite of a twin-hull droid bomber starfighter, gunmetal and blue accents, centered facing up, transparent background, no text.
+
+## 9 Bodengefecht-Draufsichten (512x512 WebP, transparent)
+- unit.clone-p1 -> app/src/main/assets/art/units/clone-p1-tactical.webp
+- unit.clone-p2 -> app/src/main/assets/art/units/clone-p2-tactical.webp
+- unit.arc-trooper -> app/src/main/assets/art/units/arc-trooper-tactical.webp
+- unit.at-rt -> app/src/main/assets/art/units/at-rt-tactical.webp
+- unit.at-te -> app/src/main/assets/art/units/at-te-tactical.webp
+- unit.b1 -> app/src/main/assets/art/units/b1-tactical.webp
+- unit.b2 -> app/src/main/assets/art/units/b2-tactical.webp
+- unit.droideka -> app/src/main/assets/art/units/droideka-tactical.webp
+- unit.aat -> app/src/main/assets/art/units/aat-tactical.webp
+
+## Lizenz- & IP-Hinweis
+Vor öffentlicher oder kommerzieller Distribution sind Franchise-Namen, kanonische Charakter-Portraits (Obi-Wan, Anakin, Ahsoka, Rex, Yularen, Padmé) und Fahrzeug-Silhouetten rechtlich freizugeben.

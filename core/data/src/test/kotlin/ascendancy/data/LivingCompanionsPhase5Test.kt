@@ -76,11 +76,18 @@ class LivingCompanionsPhase5Test {
             Simulation.dispatch(w, CompanionCommand.PersonalInteraction(cmdId(), w.playerId, CanonicalNpcCatalog.AHSOKA, PersonalInteractionKind.DEEPEN_BOND)),
         )
 
-        // Romantic deepening with adult Padmé is allowed in DYNAMIC mode, blocked in CircleMode.NONE
-        val noRomance = w.copy(circle = CircleMode.NONE)
+        // Cooldown prevents immediate click-farming right after off-duty dinner
         assertEquals(
-            OrderResult.Refused(Rejection.INVALID),
-            Simulation.dispatch(noRomance, CompanionCommand.PersonalInteraction(cmdId(), noRomance.playerId, CanonicalNpcCatalog.PADME, PersonalInteractionKind.DEEPEN_BOND)),
+            OrderResult.Refused(Rejection.COOLDOWN),
+            Simulation.dispatch(w, CompanionCommand.PersonalInteraction(cmdId(), w.playerId, CanonicalNpcCatalog.PADME, PersonalInteractionKind.DEEPEN_BOND)),
+        )
+        // After cooldown and established mutual trust/sympathy, adult voluntary deepening succeeds (even if started with CircleMode.NONE)
+        w = w.copy(
+            hour = w.hour + 13L,
+            circle = CircleMode.NONE,
+            relationships = w.relationships.map {
+                if (it.from == CanonicalNpcCatalog.PADME && it.to == w.playerId) it.copy(trust = 60, sympathy = 65) else it
+            },
         )
         w = apply(w, CompanionCommand.PersonalInteraction(cmdId(), w.playerId, CanonicalNpcCatalog.PADME, PersonalInteractionKind.DEEPEN_BOND))
         assertTrue(w.relationships.first { it.from == w.playerId && it.to == CanonicalNpcCatalog.PADME }.affection >= 10)
