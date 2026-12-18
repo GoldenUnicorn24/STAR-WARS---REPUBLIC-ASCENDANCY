@@ -197,6 +197,8 @@ data class Fleet(
     val tier: FormationTier = FormationTier.TASK_FORCE,
     val autoSupply: Boolean = true,
     val supply: SupplyNote? = null,
+    val flagshipId: EntityId? = null,
+    val parentFleetId: EntityId? = null,
 )
 
 @Serializable
@@ -340,6 +342,10 @@ data class WorldState(
     val rendezvous: List<Rendezvous> = emptyList(),
     val holonet: HoloSettings = HoloSettings(),
     val emergencyOrders: List<EmergencyOrder> = emptyList(),
+    val clones: List<CloneTrooper> = emptyList(),
+    val stations: List<OrbitalStation> = emptyList(),
+    val quarters: List<QuartersAssignment> = emptyList(),
+    val awards: List<MilitaryAward> = emptyList(),
     /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
     @kotlinx.serialization.Transient val payer: EntityId? = null,
 ) {
