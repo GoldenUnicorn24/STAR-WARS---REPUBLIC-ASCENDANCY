@@ -1,6 +1,5 @@
 package ascendancy.app.update
 
-import ascendancy.app.registerComposeHost
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -8,8 +7,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import ascendancy.app.BuildConfig
+import ascendancy.app.registerComposeHost
 import ascendancy.app.ui.UpdateAvailableBanner
 import ascendancy.app.ui.UpdateCenterPanel
+import ascendancy.app.ui.UpdateCenterSection
 import ascendancy.designsystem.RepublicTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,6 +32,16 @@ class UpdateCenterTest {
 
     @get:Rule(order = 1)
     val compose = createComposeRule()
+
+    @Test
+    fun privateUpdateCenterShowsInstalledBuildAndAndroidUpdateInstructions() {
+        compose.setContent { RepublicTheme { UpdateCenterSection() } }
+        compose.onNodeWithTag("update_center_panel").assertIsDisplayed()
+        compose.onNodeWithText("Installiert: Version ${BuildConfig.VERSION_NAME} · Build ${BuildConfig.VERSION_CODE}").assertIsDisplayed()
+        compose.onNodeWithText("Android-Dateimanager", substring = true).assertIsDisplayed()
+        compose.onNodeWithTag("update_check_button").assertDoesNotExist()
+        compose.onNodeWithTag("menu_update_banner").assertDoesNotExist()
+    }
 
     private val sampleReleaseJson = """
         {

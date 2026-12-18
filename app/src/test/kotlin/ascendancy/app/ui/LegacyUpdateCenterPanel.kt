@@ -217,3 +217,44 @@ private fun ReleaseNotesBlock(release: ReleaseInfo) {
         )
     }
 }
+
+/**
+ * Non-intrusive, dismissible update notice on the main menu.
+ * Never shown offline and never blocks launching or continuing a campaign.
+ */
+@Composable
+internal fun UpdateAvailableBanner(
+    state: UpdateState,
+    onOpenSettings: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val available = state as? UpdateState.UpdateAvailable ?: return
+    if (available.dismissed) return
+
+    RepublicPanel(
+        modifier = Modifier.fillMaxWidth().testTag("menu_update_banner"),
+        color = Republic.Base.copy(alpha = 0.92f),
+    ) {
+        Eyebrow("UPDATE VERFÜGBAR · OPTIONAL", Republic.Mint)
+        Text(
+            text = "Version ${available.release.versionName} steht bereit (${formatByteSize(available.release.apkSizeBytes)}).",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Republic.Paper,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PremiumPrimaryButton(
+                label = "Update-Center",
+                onClick = onOpenSettings,
+                modifier = Modifier.weight(1f).testTag("menu_update_open"),
+            )
+            PremiumSecondaryButton(
+                label = "Später",
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f).testTag("menu_update_dismiss"),
+            )
+        }
+    }
+}
