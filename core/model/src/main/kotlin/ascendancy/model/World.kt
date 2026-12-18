@@ -428,8 +428,18 @@ data class WorldState(
     fun hasAuthority(actorId: EntityId, organizationId: EntityId, permission: Permission): Boolean =
         authorize(actorId, permission, organizationId).granted
 
-    fun canCommand(actorId: EntityId, fleet: Fleet) =
-        authorize(actorId, Permission.ISSUE_FLIGHT_ORDERS, fleet.organizationId, fleet.id).granted
+    fun canCommand(actorId: EntityId, fleet: Fleet): Boolean {
+        if (authorize(actorId, Permission.ISSUE_FLIGHT_ORDERS, fleet.organizationId, fleet.id).granted) return true
+        var parentId = fleet.parentFleetId
+        val visited = HashSet<EntityId>(4).apply { add(fleet.id) }
+        while (parentId != null && visited.add(parentId)) {
+            val parent = fleetsById[parentId] ?: break
+            if (parent.factionId != fleet.factionId) break
+            if (authorize(actorId, Permission.ISSUE_FLIGHT_ORDERS, parent.organizationId, parent.id).granted) return true
+            parentId = parent.parentFleetId
+        }
+        return false
+    }
 
     fun canCommission(actorId: EntityId, yard: Shipyard) =
         authorize(actorId, Permission.COMMISSION_SHIP, yard.organizationId, yard.id).granted

@@ -96,7 +96,7 @@ data class OriginDraft(
 )
 
 @Serializable
-enum class SetupPage(val label: String) { IDENTITY("Identität"), CAREER("Laufbahn"), CIRCLE("Umfeld"), RULES("Regeln") }
+enum class SetupPage(val label: String) { IDENTITY("Identität"), CAREER("Laufbahn"), CIRCLE("Begleitung"), RULES("Startbedingungen") }
 
 /** A prepared life already has its career. */
 val OriginDraft.pages get() = SetupPage.entries.filter { it != SetupPage.CAREER || template == null }

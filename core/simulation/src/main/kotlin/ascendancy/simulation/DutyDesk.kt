@@ -212,7 +212,12 @@ object DutyDesk {
         val d = w.service.active ?: return w
         if (d.phase.terminal) return w
         if (!valid(w, d)) return finish(w, d, DutyPhase.INVALID)
-        if (w.hour > (d.deadline ?: Long.MAX_VALUE)) return finish(w, d, if (d.outcome == DutyPhase.SUCCESS || d.outcome == DutyPhase.PARTIAL) DutyPhase.PARTIAL else DutyPhase.FAILURE)
+        val activeEmergency = d.fleet != null && d.steps.getOrNull(d.done)?.kind == StepKind.RETURN &&
+            w.emergencyOrders.any { it.status == EmergencyOrderStatus.ACTIVE && it.fleetId == d.fleet }
+        val effectiveDeadline = (d.deadline ?: Long.MAX_VALUE).let { base ->
+            if (activeEmergency && base < Long.MAX_VALUE - 72L) base + 72L else base
+        }
+        if (w.hour > effectiveDeadline) return finish(w, d, if (d.outcome == DutyPhase.SUCCESS || d.outcome == DutyPhase.PARTIAL) DutyPhase.PARTIAL else DutyPhase.FAILURE)
         if (d.steps.isNotEmpty()) return DutyChains.progress(w)
         if (w.hour < (d.ready ?: Long.MAX_VALUE)) return w
         if (d.fleet != null && w.fleetsById[d.fleet]?.let {

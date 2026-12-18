@@ -317,7 +317,7 @@ object EmergencyRepairDesk {
         val cost = if (free) Resources(0, 0, 0) else Resources(18L * points, (points + 3L) / 4L, 0L)
         if (!free && !account.balance.covers(cost)) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
 
-        val hours = 3 + (points + 4) / 5
+        val hours = 2 + (points + 6) / 7
         val tHull = maxOf(ship.condition, JumpThresholds.PELTA_TARGET_HULL)
         val tEng = maxOf(ship.systems.engines, JumpThresholds.PELTA_TARGET_ENGINES)
         val tHyp = maxOf(ship.systems.hyperdrive, JumpThresholds.PELTA_TARGET_HYPERDRIVE)
