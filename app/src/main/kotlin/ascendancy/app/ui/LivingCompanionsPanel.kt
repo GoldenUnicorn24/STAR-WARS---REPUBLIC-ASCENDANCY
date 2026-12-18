@@ -44,7 +44,65 @@ internal fun LivingCompanionSection(world: WorldState, person: Person, model: Ca
         else -> null
     }
 
+    val currentPost = ServicePosts.current(world, person.id)
+    val matchingWish = world.wish?.takeIf { it.personId == person.id }
+    val mentorRel = world.mentorRelationships.firstOrNull {
+        (it.mentorId == player.id && it.studentId == person.id) || (it.mentorId == person.id && it.studentId == player.id)
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().testTag("living_companion_section")) {
+        RepublicSectionHeader("Dienststatus & Mentorat", if (mentorRel != null) mentorRel.status.label.uppercase() else "PERSONALAKTE")
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                val postSummary = when {
+                    currentPost != null -> "Direkt zugeteilt · " + currentPost.name
+                    matchingWish != null -> "Versetzungswunsch (wartet auf Mandat): " + matchingWish.posting.label
+                    else -> "Eigenständiger Dienst · " + (world.systemsById[person.locationId]?.name ?: person.locationId.value)
+                }
+                KeyValueRow("Zuteilung", postSummary)
+                if (mentorRel != null) {
+                    RepublicHairline()
+                    Eyebrow("PERSISTENTES MENTORAT · " + mentorRel.responsibility.uppercase(), if (mentorRel.status == MentorStatus.ACTIVE) Republic.Mint else Republic.Amber)
+                    KeyValueRow("Status", mentorRel.status.label)
+                    KeyValueRow("Aktuelles Ziel", mentorRel.currentGoal)
+                    mentorRel.plan.forEach { step ->
+                        KeyValueRow(step.focus.label, "${step.completedSessions}/${step.requiredSessions} Einheiten (Ziel ${step.targetSkill})")
+                    }
+                    mentorRel.history.takeLast(2).forEach { entry -> Caption("• " + entry) }
+                    if (mentorRel.mentorId == player.id && mentorRel.status in setOf(MentorStatus.ACTIVE, MentorStatus.PAUSED)) {
+                        val nextStatus = if (mentorRel.status == MentorStatus.ACTIVE) MentorStatus.PAUSED else MentorStatus.ACTIVE
+                        PremiumSecondaryButton(
+                            label = if (nextStatus == MentorStatus.PAUSED) "Mentorat pausieren" else "Mentorat fortsetzen",
+                            onClick = {
+                                model.submit { id, actor ->
+                                    CompanionCommand.UpdateMentorPlan(id, actor, mentorRel.id, status = nextStatus)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().testTag("toggle_mentor_status"),
+                            enabled = !model.busy,
+                        )
+                    }
+                } else if (sameSystem && !unmet && !inCustody && person.factionId == player.factionId) {
+                    PremiumSecondaryButton(
+                        label = "Persistentes Mentorat beginnen",
+                        onClick = {
+                            model.submit { id, actor ->
+                                CompanionCommand.StartMentorship(
+                                    id = id,
+                                    actor = actor,
+                                    studentId = person.id,
+                                    responsibility = "Offiziers- & Einsatzmentoring",
+                                    currentGoal = "Gefechts- und Führungsreife",
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("start_mentorship"),
+                        enabled = !model.busy,
+                    )
+                }
+            }
+        }
+
         RepublicSectionHeader("Training & Mentoring", "GEMEINSAME ÜBUNG")
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

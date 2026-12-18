@@ -109,6 +109,35 @@ internal fun EmergencyFlightPanel(
                 )
                 ShipEmergencyButtons(world, ship, model) { pending = it }
             }
+
+            // Optional per-fleet Auto Emergency Repair policy (default OFF on old saves)
+            val policy = world.autoRepairPolicies[fleet.id] ?: AutoEmergencyRepairPolicy()
+            val canCmdFleet = world.canCommand(world.playerId, fleet)
+            RepublicHairline()
+            Eyebrow("AUTO-NOTREPARATUR · ${if (policy.enabled) "AKTIV" else "AUS (OPT-IN)"}", if (policy.enabled) Republic.Mint else Republic.Muted)
+            KeyValueRow("Budget / Reserve", "${number(policy.maxCreditsPerIncident)} Cr max · ${number(policy.minCreditReserve)} Cr Reserve")
+            KeyValueRow("Priorität", "${policy.priority.label} · Bezahltes Abschleppen: ${if (policy.allowPaidTow) "Ja" else "Nein"}")
+            if (canCmdFleet) {
+                ChoiceLine(
+                    options = RepairPriority.entries.map { it to it.label },
+                    selected = policy.priority,
+                    onSelect = { nextPrio ->
+                        model.submit { id, actor ->
+                            EmergencyCommand.ConfigureAutoRepair(id, actor, fleet.id, policy.copy(priority = nextPrio))
+                        }
+                    },
+                )
+                PremiumSecondaryButton(
+                    label = if (policy.enabled) "Auto-Notreparatur deaktivieren" else "Auto-Notreparatur aktivieren (${number(policy.maxCreditsPerIncident)} Cr)",
+                    onClick = {
+                        model.submit { id, actor ->
+                            EmergencyCommand.ConfigureAutoRepair(id, actor, fleet.id, policy.copy(enabled = !policy.enabled))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("emergency_toggle_auto_repair"),
+                    enabled = !model.busy,
+                )
+            }
         }
     }
 
@@ -194,7 +223,7 @@ private fun ShipEmergencyButtons(
     if (scrapQuote is Quote.Available) {
         val p = scrapQuote.value
         PremiumSecondaryButton(
-            label = "Evakuieren & Abwracken · ${p.hours} h (+${p.salvageRefund.alloy} Legierung)",
+            label = if (p.salvageRefund.alloy > 0L) "Werft-Abwracken · ${p.hours} h (+${p.salvageRefund.alloy} Legierung)" else "Notfall-Evakuierung & Aufgabe · ${p.hours} h (0 Schrottwert)",
             onClick = { onSelect(PendingEmergencyAction.Scrap(ship, p)) },
             modifier = Modifier.fillMaxWidth().testTag("emergency_scrap_${ship.id.value}"),
             enabled = !model.busy,
