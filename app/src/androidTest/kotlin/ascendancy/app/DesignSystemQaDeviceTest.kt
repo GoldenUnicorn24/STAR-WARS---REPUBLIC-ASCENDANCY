@@ -3,6 +3,7 @@ package ascendancy.app
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -46,6 +47,8 @@ class DesignSystemQaDeviceTest {
         compose.waitUntil(30_000) { compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT }
 
         compose.waitUntil(45_000) { compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        // The menu artwork loads asynchronously; the first baseline caught it before it was drawn.
+        Thread.sleep(2_500)
         capture("01-main-menu")
 
         tapTag("new_campaign")
@@ -71,8 +74,7 @@ class DesignSystemQaDeviceTest {
         val fleet = world.fleets.first { world.canCommand(world.playerId, it) }
         compose.onAllNodesWithText(fleet.name, substring = true).filter(hasClickAction()).onFirst().performScrollTo().performClick()
         settle()
-        scrollToTag("designate_flagship")
-        compose.onNodeWithTag("designate_flagship").assertIsDisplayed()
+        scrollUntilShown(hasTestTag("designate_flagship"))
         capture("05-fleet-command")
 
         Espresso.pressBack()
@@ -94,15 +96,15 @@ class DesignSystemQaDeviceTest {
         }
         compose.onAllNodesWithText(companion.name, substring = true).filter(hasClickAction()).onFirst().performScrollTo().performClick()
         settle()
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Personalakte").fetchSemanticsNodes().isNotEmpty() }
+        Thread.sleep(600)
         capture("07-companion-dossier")
 
-        compose.onAllNodesWithText("Zustand & Befinden").onFirst().performScrollTo()
-        compose.waitForIdle()
-        compose.onNodeWithText("Zustand & Befinden").assertIsDisplayed()
+        // Bring the vitals themselves into view, not only the heading at the bottom edge.
+        scrollUntilShown(hasText("Zufriedenheit"))
         capture("07b-companion-vitals")
 
-        scrollToTag("run_mentoring")
-        compose.onNodeWithTag("run_mentoring").assertIsDisplayed()
+        scrollUntilShown(hasTestTag("run_mentoring"))
         capture("08-companion-mentoring")
     }
 
@@ -117,6 +119,23 @@ class DesignSystemQaDeviceTest {
         compose.waitUntil(30_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
         runCatching { compose.onNodeWithTag(tag).performScrollTo() }
         compose.waitForIdle()
+    }
+
+    /**
+     * Scrolls the detail page with real swipe gestures until [matcher] is on screen. Semantics scroll actions did not
+     * move the detail column on the emulator, so the earlier screenshots stayed at the top of the page.
+     */
+    private fun scrollUntilShown(matcher: SemanticsMatcher) {
+        repeat(14) {
+            val visible = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() &&
+                runCatching { compose.onAllNodes(matcher).onFirst().assertIsDisplayed() }.isSuccess
+            if (visible) { compose.waitForIdle(); return }
+            // Real touch swipe on the page (pointer injection), no semantics scroll action.
+            compose.onRoot().performTouchInput { swipe(start = Offset(width * 0.5f, height * 0.72f), end = Offset(width * 0.5f, height * 0.32f), durationMillis = 400) }
+            compose.waitForIdle()
+            Thread.sleep(300)
+        }
+        compose.onAllNodes(matcher).onFirst().assertIsDisplayed()
     }
 
     private fun settle() {
