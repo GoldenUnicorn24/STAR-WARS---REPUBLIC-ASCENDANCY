@@ -438,7 +438,7 @@ internal fun Profile(
         item(key = "identity") {
             Column(verticalArrangement = Arrangement.spacedBy(Os.m)) {
                 Stage(if (world.travelling(person.id)) "Auf Reisen" else "Zurzeit: ${world.system(person.locationId).name}", person.name, Modifier.bleed(top = 16.dp),
-                    listOfNotNull(ageLabel, person.gender.takeIf { it.isNotBlank() }, person.pronouns.takeIf { it.isNotBlank() }).joinToString(" · ") + "\nAus ${world.system(person.origin).name} · ${world.playerFaction.name}", height = 232.dp,
+                    listOfNotNull(ageLabel, person.gender.takeIf { it.isNotBlank() }).joinToString(" · ") + "\nAus ${world.system(person.origin).name} · ${world.playerFaction.name}", height = 232.dp,
                     lead = { Box(Modifier.clickable(role = Role.Button, onClickLabel = "Porträt ändern") { photo = !photo }.testTag("profile_portrait")) { PersonPortrait(world, person.id, 96) } },
                     media = { PlaceBackdrop(world.placeArt(person.locationId.takeUnless { world.travelling(person.id) }), allegianceColor(world.allegianceOf(person))) })
                 if (photo) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Os.s)) {

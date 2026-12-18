@@ -40,7 +40,6 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
     var selectedSkill by rememberSaveable(person.id.value) { mutableStateOf(Skill.LEADERSHIP) }
     var showSkillMenu by remember { mutableStateOf(false) }
     var editName by rememberSaveable(person.id.value) { mutableStateOf(person.name) }
-    var editPronouns by rememberSaveable(person.id.value) { mutableStateOf(person.pronouns) }
     var editGender by rememberSaveable(person.id.value) { mutableStateOf(person.gender) }
 
     val isPlayer = person.id == world.playerId
@@ -75,7 +74,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
             Text(listOfNotNull(faction, person.originTrack, if (person.knownCharacter) "Kanon" else if (isPlayer) "Eigene Akte" else null)
                 .joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = Republic.Muted)
         }
-        Caption(listOfNotNull(ageDisplay, person.gender.takeIf { it.isNotBlank() }, person.pronouns.takeIf { it.isNotBlank() },
+        Caption(listOfNotNull(ageDisplay, person.gender.takeIf { it.isNotBlank() },
             origin?.let { "Aus $it" }, location?.name?.let { "Standort $it" }).joinToString(" · "))
         if (primaryOrg != null) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -308,12 +307,9 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                 RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
                     Eyebrow("KREATIVMODUS · STAMMDATEN", Republic.Violet)
                     OutlinedTextField(editName, { editName = it.take(40) }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true, shape = Republic.SmallCorner)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(editPronouns, { editPronouns = it.take(24) }, Modifier.weight(1f), label = { Text("Pronomen") }, singleLine = true, shape = Republic.SmallCorner)
-                        OutlinedTextField(editGender, { editGender = it.take(24) }, Modifier.weight(1f), label = { Text("Geschlecht") }, singleLine = true, shape = Republic.SmallCorner)
-                    }
+                    OutlinedTextField(editGender, { editGender = it.take(24) }, Modifier.fillMaxWidth(), label = { Text("Geschlecht") }, singleLine = true, shape = Republic.SmallCorner)
                     PrimaryAction("Stammdaten sichern", {
-                        model.submit { id, actor -> SocietyOrder.EditPerson(id, actor, person.id, editName, editPronouns, editGender) }
+                        model.submit { id, actor -> SocietyOrder.EditPerson(id, actor, person.id, editName, person.pronouns, editGender) }
                     }, Modifier.fillMaxWidth(), icon = Glyphs.Save, enabled = !model.busy && editName.trim().length >= 2)
                 }
             }

@@ -342,7 +342,10 @@ private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: Campai
     val full = Modifier.fillMaxWidth()
     fun act(action: DutyAction) = model.submit { id, actor -> SocietyOrder.Service(id, actor, job.serial, action, job.kind.takeIf { action == DutyAction.ACCEPT }) }
     val military = job.fleet != null && job.steps.isNotEmpty()
-    MatterPanel(leads, job.system, if (job.phase == DutyPhase.OFFER) (if (job.required) "DIENSTBEFEHL" else "DIENSTANGEBOT") else "AKTUELLER AUFTRAG · ${job.phase.label}",
+    val offerArt = job.system.takeUnless {
+        job.phase == DutyPhase.OFFER && it == world.player.locationId && !world.travelling(world.playerId)
+    }
+    MatterPanel(leads, offerArt, if (job.phase == DutyPhase.OFFER) (if (job.required) "DIENSTBEFEHL" else "DIENSTANGEBOT") else "AKTUELLER AUFTRAG · ${job.phase.label}",
         job.title, if (job.required) Republic.Amber else Republic.Blue) {
         val running = job.phase != DutyPhase.OFFER && !job.phase.terminal
         Text(world.system(job.system).name + " · " + (world.organizationsById[job.organization]?.name ?: "") +
