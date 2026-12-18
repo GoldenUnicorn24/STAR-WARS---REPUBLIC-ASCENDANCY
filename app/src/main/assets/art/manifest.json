@@ -2790,9 +2790,9 @@
       "path": "units/b2-tactical.webp",
       "width": 512,
       "height": 512,
-      "bytes": 30550,
-      "sha256": "7258ac914f760f619f32eb74835a5c0bee4fcb859bfd26289474d3c1131281ae",
-      "source": "Senkrechte orthografische Draufsicht, Blickrichtung nach oben, KI-generiert für V0.4.3.1 (1024x1024 nativ, keine fremde Vorlage), Hintergrund per Rand-Flutfüllung freigestellt, auf 512x512 mit Alpha skaliert und im Kontaktbogen visuell geprüft.",
+      "bytes": 31454,
+      "sha256": "8d6eb6e9bb898538a1013b98e2e893f85b0e34c44b9d69b8ad305aaa60f4c844",
+      "source": "Hohe Draufsicht des B2-Superkampfdroiden, Blickrichtung nach oben, KI-generiert für V0.4.3.1 mit der vorhandenen units/b2-thumbnail.webp als Identitätsreferenz (gewölbter Kopf, breite Schultern, Armblaster), keine fremde Quelle; Hintergrund per Rand-Flutfüllung freigestellt, auf 512x512 mit Alpha skaliert. Ersetzt die vorherige Datei, die ein gepanzertes Fahrzeug zeigte. Gegen das Thumbnail visuell geprüft: Motiv ist der humanoide B2, Kamera hoch, aber leicht von hinten oben.",
       "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.4.3.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
       "status": "reviewed"
     },
