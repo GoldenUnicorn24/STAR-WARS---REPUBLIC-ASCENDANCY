@@ -126,7 +126,7 @@ object SquadronCatalog {
             heavyLift = false,
             attack = 26,
             defense = 22,
-            unlockYear = 1,
+            unlockYear = 0,
             artwork = AssetId("ship.arc-170"),
             duty = SquadronRole.ESCORT,
         ),
@@ -143,7 +143,7 @@ object SquadronCatalog {
             heavyLift = false,
             attack = 24,
             defense = 18,
-            unlockYear = 2,
+            unlockYear = 0,
             artwork = AssetId("ship.v-wing"),
             duty = SquadronRole.INTERCEPTOR,
         ),
@@ -187,8 +187,8 @@ object SquadronCatalog {
         if (world.rules.mode == GameMode.CREATIVE) return true
         val allegiance = world.factions.singleOrNull { it.id == yard.factionId }?.allegiance ?: return false
         if (allegiance != spec.allegiance) return false
-        val elapsedYears = world.hour / GalacticCalendar.YEAR
-        return elapsedYears >= spec.unlockYear
+        // V0.4.3 Phase 2: All catalog units are unlocked from Day 1 (no era locks). Costs, yard, time & mandates remain.
+        return true
     }
 }
 
@@ -438,7 +438,7 @@ object GroundUnitCatalog {
             needsHeavyLift = false,
             attack = 24,
             defense = 25,
-            unlockYear = 1,
+            unlockYear = 0,
             artwork = AssetId("unit.clone-p2"),
         ),
         GroundUnitSpec(
@@ -556,8 +556,8 @@ object GroundUnitCatalog {
         if (facility.kind == FacilityKind.ACADEMY && spec.allegiance != Allegiance.REPUBLIC) return false
         if (facility.kind == FacilityKind.FOUNDRY && spec.allegiance != Allegiance.SEPARATIST) return false
         if (allegiance != spec.allegiance) return false
-        val elapsedYears = world.hour / GalacticCalendar.YEAR
-        return elapsedYears >= spec.unlockYear
+        // V0.4.3 Phase 2: All catalog units are unlocked from Day 1 (no era locks). Costs, facility, time & mandates remain.
+        return true
     }
 }
 

@@ -44,25 +44,16 @@ class ProductionRulesAuditTest {
         assertTrue(Rules.commission(career, career.playerId, kuatYard.id, EntityId("hull.acclamator")) is Quote.Available)
         assertTrue(Rules.commission(career, career.playerId, kuatYard.id, EntityId("hull.recusant")) is Quote.Blocked)
 
-        // Era-locked Republic fighter (ARC-170 = 21 VSY, V-Wing = 20 VSY) blocked in 22 VSY
-        assertEquals(
-            Quote.Blocked(Rejection.ERA_LOCKED),
-            MilitaryRules.buildSquadron(career, career.playerId, kuatYard.id, EntityId("craft.arc-170")),
-        )
-        assertEquals(
-            Quote.Blocked(Rejection.ERA_LOCKED),
-            MilitaryRules.buildSquadron(career, career.playerId, kuatYard.id, EntityId("craft.v-wing")),
-        )
+        // V0.4.3 Phase 2: All Republic fighters (including ARC-170, V-Wing) are unlocked from Day 1 in Career
+        assertTrue(MilitaryRules.buildSquadron(career, career.playerId, kuatYard.id, EntityId("craft.arc-170")) is Quote.Available)
+        assertTrue(MilitaryRules.buildSquadron(career, career.playerId, kuatYard.id, EntityId("craft.v-wing")) is Quote.Available)
         // Cross-faction Vulture blocked at Republic yard
         assertTrue(
             MilitaryRules.buildSquadron(career, career.playerId, kuatYard.id, EntityId("craft.vulture")) is Quote.Blocked,
         )
 
-        // Ground training: Clone Phase II era-locked in 22 VSY; B1 cross-faction blocked at Kamino
-        assertEquals(
-            Quote.Blocked(Rejection.ERA_LOCKED),
-            MilitaryRules.trainGroundUnit(career, career.playerId, tipoca.id, EntityId("unit.clone-p2"), leg.id),
-        )
+        // V0.4.3 Phase 2: Clone Phase II unlocked from Day 1 in Career; B1 cross-faction still blocked at Kamino
+        assertTrue(MilitaryRules.trainGroundUnit(career, career.playerId, tipoca.id, EntityId("unit.clone-p2"), leg.id) is Quote.Available)
         assertTrue(
             MilitaryRules.trainGroundUnit(career, career.playerId, tipoca.id, EntityId("unit.b1"), leg.id) is Quote.Blocked,
         )

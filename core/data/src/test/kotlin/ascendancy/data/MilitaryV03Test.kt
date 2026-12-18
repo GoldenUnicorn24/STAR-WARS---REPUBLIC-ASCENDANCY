@@ -107,11 +107,8 @@ class MilitaryV03Test {
 
     @Test
     fun c3SquadronsEraLocksHangarLimitsAndDeterministicSpaceCombatReload() {
-        // Era lock: ARC-170 locked in 22 VSY (year 0), allowed in Creative mode
-        assertEquals(
-            Quote.Blocked(Rejection.ERA_LOCKED),
-            MilitaryRules.buildSquadron(start, start.playerId, kuatYard, EntityId("craft.arc-170")),
-        )
+        // V0.4.3 Phase 2: ARC-170 unlocked from Day 1 (no era locks); costs/yard/mandates still apply
+        assertTrue(MilitaryRules.buildSquadron(start, start.playerId, kuatYard, EntityId("craft.arc-170")) is Quote.Available)
         val creative = start.copy(rules = RuleProfile(mode = GameMode.CREATIVE))
         assertTrue(MilitaryRules.buildSquadron(creative, creative.playerId, kuatYard, EntityId("craft.arc-170")) is Quote.Available)
 
@@ -173,11 +170,8 @@ class MilitaryV03Test {
         val garLegion = EntityId("gar.legion-1")
         val cisLegion = EntityId("cis.army-geonosis")
 
-        // Kamino trains clones (Phase I), rejects Phase II in 22 VSY, and NEVER trains droids!
-        assertEquals(
-            Quote.Blocked(Rejection.ERA_LOCKED),
-            MilitaryRules.trainGroundUnit(supremeStart, supremeStart.playerId, tipoca, EntityId("unit.clone-p2"), garLegion),
-        )
+        // V0.4.3 Phase 2: Kamino trains both Phase I and Phase II clones from Day 1, and NEVER trains droids!
+        assertTrue(MilitaryRules.trainGroundUnit(supremeStart, supremeStart.playerId, tipoca, EntityId("unit.clone-p2"), garLegion) is Quote.Available)
         assertEquals(
             Quote.Blocked(Rejection.AUTHORITY),
             MilitaryRules.trainGroundUnit(supremeStart, supremeStart.playerId, tipoca, EntityId("unit.b1"), garLegion),
