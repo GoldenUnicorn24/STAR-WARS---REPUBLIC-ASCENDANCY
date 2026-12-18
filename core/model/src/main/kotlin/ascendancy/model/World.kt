@@ -339,6 +339,7 @@ data class WorldState(
     val chats: List<Chat> = emptyList(),
     val rendezvous: List<Rendezvous> = emptyList(),
     val holonet: HoloSettings = HoloSettings(),
+    val emergencyOrders: List<EmergencyOrder> = emptyList(),
     /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
     @kotlinx.serialization.Transient val payer: EntityId? = null,
 ) {

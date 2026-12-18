@@ -1,4 +1,13 @@
-# Changelog — STAR WARS: REPUBLIC ASCENDANCY
+# Changelog
+
+## 0.4.3 (In Arbeit — Phase 1 / P0 abgeschlossen, 2026-12-18)
+- **P0 Softlock-Behebung & Notfallreparatur (Anhang A)**:
+  - Sprungfähigkeit (`Ship.canJump`) sauber von Kampffähigkeit (`Ship.canFight`) und Hangarbetrieb (`Ship.canOperateHangar`) getrennt; beschädigte Waffen/Hangars blockieren normale Hyperraumreisen nicht.
+  - Konkrete Blockerliste (`EmergencyRepairDesk.diagnoseFlight`) mit aktuellem Wert und Mindestwert pro Schiff und System.
+  - Persistente, regelbasierte Notfallaufträge (`WorldState.emergencyOrders`, Save-Format 15): Bordtechniker-Notreparatur, Pelta-Notreparatur aus realen Laderaum-Vorräten, Feldreparatur an freundlichen Orten, Flottenteilung (Havaristen ausgliedern), Abschleppen & Bergung ohne Teleportation sowie Evakuieren & Abwracken mit Besatzungsrettung und Bergungswert.
+  - RepublicOS-7-Notfallpanel („RÜCKREISE BLOCKIERT“ / „ABFLUG BLOCKIERT“) direkt unter blockierten Rückreise-/Abflugaktionen und in der Schiffswartung (`ShipMaintenance`).
+  - Rückwärtskompatible Migration von Format-14-Spielständen (und älter) ohne Reset und mit Backup-Kennzeichnung (`needsBackup = true`).
+  - App-Version auf `0.4.3` (`versionCode = 18`) angehoben; 10 neue Unit-/Regressionstests in `EmergencyRepairPhase1Test` (gesamt 261 Core-Tests grün). — STAR WARS: REPUBLIC ASCENDANCY
 
 ## [0.4.0] — Premium Galaxy (`versionCode = 17`, Save-Format `14`)
 

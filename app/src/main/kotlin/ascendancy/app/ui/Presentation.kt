@@ -56,7 +56,7 @@ internal fun rejectionText(reason: Rejection): String = when (reason) {
     Rejection.RELATIONSHIP_REQUIRED -> "Zugehörigkeit oder Beziehung reichen für die Zustimmung noch nicht aus."
     Rejection.ALREADY_EXISTS -> "Dieser Eintrag besteht bereits."
     Rejection.IN_BATTLE -> "Während eines aktiven Gefechts ist diese Aktion gesperrt."
-    Rejection.SYSTEM_DAMAGED -> "Beschädigte Schiffssysteme (Hülle, Antrieb, Hyperantrieb oder Hangar) blockieren den Befehl."
+    Rejection.SYSTEM_DAMAGED -> "Kritische Sprung- oder Betriebssysteme (Hülle, Antrieb oder Hyperantrieb) unterschreiten das Minimum."
     Rejection.CREW_SHORTAGE -> "Die Besatzung reicht für diesen Einsatz nicht aus. Personal zuerst ergänzen."
     Rejection.HANGAR_FULL -> "Keine ausreichende Hangarkapazität auf diesem Trägerschiff."
     Rejection.ERA_LOCKED -> "Diese Klasse ist im aktuellen Kriegsjahr noch nicht freigegeben."

@@ -84,6 +84,26 @@ object Simulation {
                 is Quote.Blocked -> return OrderResult.Refused(quote.reason)
                 is Quote.Available -> change.maintain(order, quote.value)
             }
+            is EmergencyCommand.StartRepair -> when (val quote = EmergencyRepairDesk.quoteRepair(world, order.actor, order.shipId, order.kind, order.helperShipId)) {
+                is Quote.Blocked -> return OrderResult.Refused(quote.reason)
+                is Quote.Available -> change.startEmergencyOrder(order.id, order.actor, order.shipId, quote.value)
+            }
+            is EmergencyCommand.StartTow -> when (val quote = EmergencyRepairDesk.quoteTowSalvage(world, order.actor, order.shipId, order.helperShipId, order.targetSystemId)) {
+                is Quote.Blocked -> return OrderResult.Refused(quote.reason)
+                is Quote.Available -> change.startEmergencyOrder(order.id, order.actor, order.shipId, quote.value)
+            }
+            is EmergencyCommand.StartEvacuateAndScrap -> when (val quote = EmergencyRepairDesk.quoteEvacuateAndScrap(world, order.actor, order.shipId)) {
+                is Quote.Blocked -> return OrderResult.Refused(quote.reason)
+                is Quote.Available -> change.startEmergencyOrder(order.id, order.actor, order.shipId, quote.value)
+            }
+            is EmergencyCommand.SplitBlocked -> when (val quote = EmergencyRepairDesk.quoteSplitBlocked(world, order.actor, order.fleetId, order.name)) {
+                is Quote.Blocked -> return OrderResult.Refused(quote.reason)
+                is Quote.Available -> change.splitBlocked(order, quote.value)
+            }
+            is EmergencyCommand.CancelOrder -> when (val quote = EmergencyRepairDesk.quoteCancel(world, order.actor, order.orderId)) {
+                is Quote.Blocked -> return OrderResult.Refused(quote.reason)
+                is Quote.Available -> change.cancelEmergencyOrder(order, quote.value)
+            }
             is Order.ReplenishCrew -> when (val quote = NavalRules.crewQuote(world, order.actor, order.ship)) {
                 is Quote.Blocked -> return OrderResult.Refused(quote.reason)
                 is Quote.Available -> change.replenishCrew(order, quote.value)
@@ -410,6 +430,194 @@ object Simulation {
             bookFor(fleet.factionId, Resources(0, 0, 0) - plan.cost, action, order.id)
             val text = if (order.yard == null) "Vorräte ergänzt" else if (plan.queued) "Reparatur eingereiht" else "Reparatur beauftragt"
             report(ship.id, fleet, order.id, order.actor, "${ship.name} · $text")
+        }
+
+        private fun trimEmergencyHistory(list: List<EmergencyOrder>): List<EmergencyOrder> {
+            val active = list.filter { it.status == EmergencyOrderStatus.ACTIVE }
+            val done = list.filter { it.status != EmergencyOrderStatus.ACTIVE }.takeLast(JumpThresholds.MAX_HISTORY_ORDERS)
+            return done + active
+        }
+
+        fun startEmergencyOrder(commandId: EntityId, actor: EntityId, shipId: EntityId, plan: EmergencyPlan) {
+            val ship = world.ships.single { it.id == shipId }
+            val fleet = world.fleet(ship.fleetId)
+            val helper = plan.helperShipId?.let { id -> world.ships.single { it.id == id } }
+            val updatedShips = world.ships.map { current ->
+                when (current.id) {
+                    ship.id -> if (plan.onboardSupplyUsed > 0) {
+                        current.copy(systems = current.systems.copy(supply = (current.systems.supply - plan.onboardSupplyUsed).coerceAtLeast(0)))
+                    } else current
+                    helper?.id -> if (plan.storesUsed.total > 0 && current.tender) {
+                        current.copy(stores = current.hold - plan.storesUsed)
+                    } else current
+                    else -> current
+                }
+            }
+            val job = EmergencyOrder(
+                id = id("emerg"),
+                kind = plan.kind,
+                fleetId = fleet.id,
+                shipId = ship.id,
+                systemId = fleet.systemId,
+                targetSystemId = plan.targetSystemId,
+                helperShipId = plan.helperShipId,
+                towFleetId = helper?.fleetId,
+                paid = plan.cost,
+                storesUsed = plan.storesUsed,
+                startHour = world.hour,
+                readyHour = world.hour + plan.hours,
+                status = EmergencyOrderStatus.ACTIVE,
+                targetHull = plan.targetHull,
+                targetEngines = plan.targetEngines,
+                targetHyperdrive = plan.targetHyperdrive,
+                accountId = world.accountForFaction(fleet.factionId)?.id,
+            )
+            world = world.copy(ships = updatedShips, emergencyOrders = trimEmergencyHistory(world.emergencyOrders + job))
+            if (plan.cost != Resources(0, 0, 0)) {
+                bookFor(fleet.factionId, Resources(0, 0, 0) - plan.cost, LedgerReason.REPAIR, commandId)
+            }
+            report(ship.id, fleet, commandId, actor, "${ship.name} · ${plan.kind.label} beauftragt (${plan.hours} h)")
+        }
+
+        fun splitBlocked(order: EmergencyCommand.SplitBlocked, plan: SplitBlockedPlan) {
+            val source = world.fleet(order.fleetId)
+            val created = source.copy(
+                id = id("fleet"),
+                name = plan.suggestedName,
+                tier = FormationTier.FLOTILLA,
+            )
+            world = world.copy(
+                fleets = world.fleets + created,
+                ships = world.ships.map { if (it.id in plan.blockedShipIds) it.copy(fleetId = created.id) else it },
+            )
+            report(created.id, source, order.id, order.actor, "${plan.blockedShipIds.size} beschädigte Schiffe in ${created.name} ausgegliedert")
+        }
+
+        fun cancelEmergencyOrder(order: EmergencyCommand.CancelOrder, refund: Resources) {
+            val existing = world.emergencyOrders.single { it.id == order.orderId && it.status == EmergencyOrderStatus.ACTIVE }
+            val fleet = world.fleet(existing.fleetId)
+            world = world.copy(
+                emergencyOrders = trimEmergencyHistory(world.emergencyOrders.map {
+                    if (it.id == existing.id) it.copy(status = EmergencyOrderStatus.CANCELLED) else it
+                }),
+            )
+            if (refund != Resources(0, 0, 0)) {
+                val account = world.commands.firstOrNull { it.accountId == existing.accountId }?.accountId
+                if (account == null) bookFor(fleet.factionId, refund, LedgerReason.REFUND, order.id)
+                else world = world.copy(accounts = world.accounts.map { if (it.id == account) it.copy(balance = it.balance + refund) else it })
+            }
+            report(existing.shipId, fleet, order.id, order.actor, "${existing.kind.label} abgebrochen")
+        }
+
+        private fun finishEmergency(order: EmergencyOrder) {
+            val ship = world.ships.singleOrNull { it.id == order.shipId }
+            val fleet = ship?.let { world.fleetsById[it.fleetId] }
+            if (ship == null || fleet == null) {
+                world = world.copy(
+                    emergencyOrders = trimEmergencyHistory(world.emergencyOrders.map {
+                        if (it.id == order.id) it.copy(status = EmergencyOrderStatus.CANCELLED) else it
+                    }),
+                )
+                return
+            }
+            val completed = world.emergencyOrders.map {
+                if (it.id == order.id) it.copy(status = EmergencyOrderStatus.COMPLETED) else it
+            }
+            when (order.kind) {
+                EmergencyOrderKind.ONBOARD_JURY_RIG,
+                EmergencyOrderKind.PELTA_EMERGENCY,
+                EmergencyOrderKind.FIELD_REPAIR -> {
+                    val addedWear = if (order.kind == EmergencyOrderKind.ONBOARD_JURY_RIG) 8 else 0
+                    val repairedSystems = ship.systems.copy(
+                        engines = maxOf(ship.systems.engines, order.targetEngines),
+                        hyperdrive = maxOf(ship.systems.hyperdrive, order.targetHyperdrive),
+                    )
+                    val helperName = order.helperShipId?.let { hid -> world.ships.singleOrNull { it.id == hid }?.name }
+                    val note = if (helperName != null) "${order.kind.label} ($helperName)" else order.kind.label
+                    val mended = ship.copy(
+                        condition = maxOf(ship.condition, order.targetHull),
+                        systems = repairedSystems,
+                        wear = (ship.wear + addedWear).coerceAtMost(100),
+                    ).logged(ship, world.hour, DamageCause.REPAIRED, note, fleet.systemId, order.id)
+                    world = world.copy(
+                        emergencyOrders = trimEmergencyHistory(completed),
+                        ships = world.ships.map { if (it.id == ship.id) mended else it },
+                    )
+                    report(ship.id, fleet, order.id, world.playerId, "${ship.name} · ${order.kind.label} abgeschlossen")
+                }
+                EmergencyOrderKind.TOW_SALVAGE -> {
+                    val targetSystemId = order.targetSystemId ?: fleet.systemId
+                    val tug = order.helperShipId?.let { hid -> world.ships.singleOrNull { it.id == hid } }
+                    val movedIds = setOfNotNull(ship.id, tug?.id)
+                    val targetFleet = world.fleets.firstOrNull {
+                        it.factionId == fleet.factionId && it.systemId == targetSystemId &&
+                            it.tier == FormationTier.RESERVE && it.voyage == null && !world.inBattle(it)
+                    } ?: Fleet(
+                        id = id("fleet"),
+                        name = uniqueRecoveryFleetName(world.system(targetSystemId).name),
+                        factionId = fleet.factionId,
+                        systemId = targetSystemId,
+                        organizationId = fleet.organizationId,
+                        tier = FormationTier.RESERVE,
+                    ).also { world = world.copy(fleets = world.fleets + it) }
+                    world = world.copy(
+                        emergencyOrders = trimEmergencyHistory(completed),
+                        ships = world.ships.map { s -> if (s.id in movedIds) s.copy(fleetId = targetFleet.id) else s },
+                        squadrons = world.squadrons.map { sq -> if (sq.carrierShipId in movedIds) sq.copy(systemId = targetSystemId) else sq },
+                    )
+                    report(ship.id, targetFleet, order.id, world.playerId, "${ship.name} nach ${world.system(targetSystemId).name} geschleppt")
+                }
+                EmergencyOrderKind.EVACUATE_AND_SCRAP -> {
+                    val hull = world.hull(ship.hullId)
+                    val factor = ship.condition.coerceAtLeast(10)
+                    val salvage = Resources(
+                        credits = (hull.cost.credits * factor) / 400L,
+                        alloy = (hull.cost.alloy * factor) / 200L,
+                        fuel = 0L,
+                    )
+                    var rescuedCrew = ship.systems.crew
+                    val remainingShips = world.ships.filterNot { it.id == ship.id }.map { other ->
+                        if (rescuedCrew > 0 && other.fleetId == fleet.id && other.missingCrew > 0) {
+                            val add = minOf(rescuedCrew, other.missingCrew)
+                            rescuedCrew -= add
+                            other.copy(systems = other.systems.copy(crew = other.systems.crew + add))
+                        } else other
+                    }
+                    val carriers = remainingShips.filter {
+                        val f = world.fleetsById[it.fleetId]
+                        f != null && f.factionId == fleet.factionId && f.systemId == fleet.systemId && it.profile.hangar > 0
+                    }
+                    val usedByCarrier = carriers.associate { c -> c.id to world.usedHangarSlots(c.id) }.toMutableMap()
+                    val updatedSquadrons = world.squadrons.mapNotNull { sq ->
+                        if (sq.carrierShipId != ship.id) sq else {
+                            val dest = carriers.firstOrNull { c -> (usedByCarrier[c.id] ?: 0) + sq.spec.hangarSlots <= c.profile.hangar }
+                            if (dest != null) {
+                                usedByCarrier[dest.id] = (usedByCarrier[dest.id] ?: 0) + sq.spec.hangarSlots
+                                sq.copy(carrierShipId = dest.id)
+                            } else null
+                        }
+                    }
+                    world = world.copy(
+                        emergencyOrders = trimEmergencyHistory(completed),
+                        ships = remainingShips,
+                        squadrons = updatedSquadrons,
+                    )
+                    if (salvage != Resources(0, 0, 0)) {
+                        bookFor(fleet.factionId, salvage, LedgerReason.REFUND, order.id)
+                    }
+                    report(ship.id, fleet, order.id, world.playerId, "${ship.name} evakuiert und abgewrackt (+${salvage.credits} Cr, +${salvage.alloy} Legierung)")
+                }
+            }
+        }
+
+        private fun uniqueRecoveryFleetName(systemName: String): String {
+            val base = "Bergung $systemName".take(40)
+            if (world.fleets.none { it.name.equals(base, true) }) return base
+            for (i in 2..99) {
+                val candidate = "Bergung $systemName $i".take(40)
+                if (world.fleets.none { it.name.equals(candidate, true) }) return candidate
+            }
+            return "Bergung ${world.nextId}".take(40)
         }
 
         fun replenishCrew(order: Order.ReplenishCrew, cost: Resources) {
@@ -852,6 +1060,7 @@ object Simulation {
             if (world.corridor.status == CorridorStatus.WATCH) next = minOf(next, world.corridor.disruptionHour)
             world.fleets.forEach { fleet -> fleet.voyage?.let { next = minOf(next, it.arrivalHour) } }
             world.orders.filter { it.status == OrderStatus.ACTIVE }.forEach { next = minOf(next, it.readyHour) }
+            world.emergencyOrders.filter { it.status == EmergencyOrderStatus.ACTIVE }.forEach { next = minOf(next, it.readyHour) }
             world.trainingOrders.filter { it.status == OrderStatus.ACTIVE }.forEach { next = minOf(next, it.readyHour) }
             world.battles.forEach { next = minOf(next, it.nextPhaseHour) }
             world.groundOperations.forEach { next = minOf(next, it.nextPhaseHour) }
@@ -919,6 +1128,9 @@ object Simulation {
             }
             for (training in world.trainingOrders.filter { it.status == OrderStatus.ACTIVE && it.readyHour <= hour }) {
                 quietly(elsewhere(world.formationsById[training.targetFormationId]?.organizationId)) { finishTraining(training) }
+            }
+            for (emergency in world.emergencyOrders.filter { it.status == EmergencyOrderStatus.ACTIVE && it.readyHour <= hour }) {
+                quietly(elsewhere(world.fleetsById[emergency.fleetId]?.organizationId)) { finishEmergency(emergency) }
             }
             for (battle in world.battles.filter { it.nextPhaseHour <= hour }) {
                 val before = world

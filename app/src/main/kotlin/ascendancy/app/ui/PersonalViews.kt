@@ -297,21 +297,41 @@ internal fun DutyChainView(world: WorldState, job: Duty, model: CampaignViewMode
                 }
             }
             StepKind.HOLD -> Caption("Der Verband hält Position. Die Zeit läuft, sobald du vorspulst.")
-            else -> LeadAction(leads, when (step.kind) {
-                StepKind.EMBARK -> "Truppen einschiffen"
-                StepKind.DEPLOY -> "Verband entsenden"
-                StepKind.LAND -> "Landung befehlen"
-                StepKind.RETURN -> "Rückreise antreten"
-                StepKind.TRAVEL -> "Dorthin reisen"
-                else -> "Beginnen · ${step.hours} h"
-            }, { act(DutyAction.STEP) }, full.testTag("duty_step"), enabled = !model.busy)
+            else -> {
+                LeadAction(leads, when (step.kind) {
+                    StepKind.EMBARK -> "Truppen einschiffen"
+                    StepKind.DEPLOY -> "Verband entsenden"
+                    StepKind.LAND -> "Landung befehlen"
+                    StepKind.RETURN -> "Rückreise antreten"
+                    StepKind.TRAVEL -> "Dorthin reisen"
+                    else -> "Beginnen · ${step.hours} h"
+                }, { act(DutyAction.STEP) }, full.testTag("duty_step"), enabled = !model.busy)
+                if (fleet != null && (step.kind == StepKind.RETURN || step.kind == StepKind.DEPLOY)) {
+                    val diagnosis = EmergencyRepairDesk.diagnoseFlight(
+                        world, world.playerId, fleet.id, step.system,
+                        allowHostileDestination = step.kind == StepKind.DEPLOY,
+                    )
+                    if (!diagnosis.canDepart || diagnosis.activeOrders.isNotEmpty()) {
+                        EmergencyFlightPanel(
+                            world, fleet, step.system, diagnosis, model,
+                            heading = if (step.kind == StepKind.RETURN) "RÜCKREISE BLOCKIERT" else "ABFLUG BLOCKIERT",
+                        )
+                    }
+                }
+            }
         }
     }
+    val activeEmergencyReady = fleet?.let { f ->
+        val shipIds = world.shipsByFleet[f.id].orEmpty().map { it.id }.toSet()
+        world.emergencyOrders.filter {
+            it.status == EmergencyOrderStatus.ACTIVE && (it.fleetId == f.id || it.shipId in shipIds || it.helperShipId in shipIds)
+        }.map { it.readyHour }
+    }.orEmpty()
     if (battle == null && world.tactical == null) {
-        val next = listOfNotNull(job.ready, fleet?.voyage?.arrivalHour, world.journeys.find { it.personId == world.playerId }?.arrivalHour,
-            job.unit?.let { world.activeGroundOpFor(it)?.nextPhaseHour }).filter { it > world.hour }.minOrNull()
+        val next = (listOfNotNull(job.ready, fleet?.voyage?.arrivalHour, world.journeys.find { it.personId == world.playerId }?.arrivalHour,
+            job.unit?.let { world.activeGroundOpFor(it)?.nextPhaseHour }) + activeEmergencyReady).filter { it > world.hour }.minOrNull()
         val hours = ((next ?: (world.hour + 24)) - world.hour).coerceIn(1, 100).toInt()
-        if (waiting || step.kind == StepKind.READY || step.kind == StepKind.HOLD)
+        if (waiting || step.kind == StepKind.READY || step.kind == StepKind.HOLD || activeEmergencyReady.isNotEmpty())
             key(world.hour) { SecondaryAction("Vorspulen · bis zu $hours h", { model.nextDuty(hours) }, modifier.testTag("duty_time"), enabled = !model.busy) }
     }
 }

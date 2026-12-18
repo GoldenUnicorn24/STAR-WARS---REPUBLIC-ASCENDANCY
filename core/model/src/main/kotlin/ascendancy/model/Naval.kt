@@ -111,6 +111,20 @@ val Ship.repairCost get() = Resources(20L * damage, (damage + 3L) / 4L, 0)
 val Ship.missingCrew get() = (profile.crew - systems.crew).coerceAtLeast(0)
 fun Ship.crewReplacementCost(atFriendlyYard: Boolean): Resources =
     Resources(missingCrew.toLong() * if (atFriendlyYard) 2L else 3L, 0, 0)
-val Ship.canJump get() = condition >= 15 && systems.engines >= 20 && systems.hyperdrive >= 20
+/**
+ * Hyperspace jump capability is strictly separated from combat capability.
+ * Damaged hangars, weapons, shields, or sensors do NOT block normal travel.
+ */
+val Ship.minJumpCrew get() = (profile.crew + JumpThresholds.MIN_CREW_DIVISOR - 1) / JumpThresholds.MIN_CREW_DIVISOR
+val Ship.hasJumpCrew get() = systems.crew * JumpThresholds.MIN_CREW_DIVISOR >= profile.crew
+val Ship.canJump get() = condition >= JumpThresholds.MIN_HULL &&
+    systems.engines >= JumpThresholds.MIN_ENGINES &&
+    systems.hyperdrive >= JumpThresholds.MIN_HYPERDRIVE
+val Ship.canFight get() = condition >= JumpThresholds.COMBAT_MIN_HULL &&
+    systems.weapons >= JumpThresholds.COMBAT_MIN_WEAPONS &&
+    systems.engines >= JumpThresholds.COMBAT_MIN_ENGINES &&
+    hasJumpCrew
 val Ship.canOperateHangar get() = systems.hangar == null || systems.hangar >= 25
-fun WorldState.inRepair(ship: Ship) = orders.any { it.repairOf == ship.id }
+fun WorldState.activeEmergencyOrderFor(shipId: EntityId): EmergencyOrder? =
+    emergencyOrders.firstOrNull { it.status == EmergencyOrderStatus.ACTIVE && (it.shipId == shipId || it.helperShipId == shipId) }
+fun WorldState.inRepair(ship: Ship) = orders.any { it.repairOf == ship.id } || activeEmergencyOrderFor(ship.id) != null

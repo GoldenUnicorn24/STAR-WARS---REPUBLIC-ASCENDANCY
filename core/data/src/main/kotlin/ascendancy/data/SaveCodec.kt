@@ -9,8 +9,8 @@ import java.security.MessageDigest
 import java.util.Base64
 
 object SaveCodec {
-    /** 14: garrisons, replies, pinned chats and the subject a chat is on. All of it has a neutral default, so a save of format 13 is taken over as it is. */
-    const val VERSION = 14
+    /** 15: persistent emergency repair, tow, and evacuation/scrap orders. Neutral default emptyList(), so format 14 and older migrate cleanly with backup. */
+    const val VERSION = 15
     const val MAX_BYTES = 16 * 1024 * 1024
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
@@ -156,6 +156,21 @@ object SaveCodec {
         validateCore(world)
         validateLivingWorld(world)
         require(world.hulls.associateBy { it.id } == NavalCatalog.profiles.mapValues { it.value.hull })
+        val activeEmerg = world.emergencyOrders.filter { it.status == EmergencyOrderStatus.ACTIVE }
+        val emergShipRefs = activeEmerg.flatMap { listOfNotNull(it.shipId, it.helperShipId) }
+        require(world.emergencyOrders.size <= JumpThresholds.MAX_TOTAL_ORDERS && emergShipRefs.size == emergShipRefs.toSet().size) { "Ungültige Notfallaufträge." }
+        require(world.emergencyOrders.all { e ->
+            e.systemId in world.systemsById &&
+                (e.targetSystemId == null || e.targetSystemId in world.systemsById) &&
+                e.startHour in 0..world.hour && e.readyHour >= e.startHour &&
+                e.paid.covers(ZERO) && e.storesUsed.valid &&
+                (e.status != EmergencyOrderStatus.ACTIVE || (
+                    e.readyHour > world.hour &&
+                        e.fleetId in world.fleetsById &&
+                        world.ships.any { it.id == e.shipId } &&
+                        (e.helperShipId == null || world.ships.any { it.id == e.helperShipId })
+                ))
+        }) { "Ungültige Notfallauftragsdaten." }
         require(world.ships.all { ship ->
             with(ship.systems) {
                 listOfNotNull(engines, hyperdrive, shields, weapons, sensors, hangar, supply, ammo, fuel, ship.wear).all { it in 0..100 } &&
@@ -185,6 +200,7 @@ object SaveCodec {
             addAll(world.ships.map { it.id })
             addAll(world.shipyards.map { it.id })
             addAll(world.orders.map { it.id })
+            addAll(world.emergencyOrders.map { it.id })
             addAll(world.dispatches.map { it.id })
             add(world.corridor.id)
             addAll(world.acceptedCommands)

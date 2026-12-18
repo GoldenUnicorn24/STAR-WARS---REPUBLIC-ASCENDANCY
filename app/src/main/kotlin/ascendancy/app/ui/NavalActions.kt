@@ -86,7 +86,12 @@ internal fun ShipMaintenance(world: WorldState, ship: Ship, model: CampaignViewM
     var repair by remember(ship.id) { mutableStateOf<Boolean?>(null) }
     if (ship.damage > 0) {
         if (yard != null) PremiumSecondaryButton("Reparatur planen", { repair = true }, Modifier.fillMaxWidth().testTag("repair"))
-        else Caption("Reparatur an einer eigenen Werft möglich.")
+        else {
+            Caption("Keine eigene Werft im System · Notfalloptionen verfügbar.")
+            ShipEmergencySection(world, ship, model)
+        }
+    } else if (world.activeEmergencyOrderFor(ship.id) != null) {
+        ShipEmergencySection(world, ship, model)
     }
     if (ship.stock < 100 && !fleet.autoSupply) PremiumSecondaryButton("Nachversorgen", { repair = false }, Modifier.fillMaxWidth().testTag("supply"))
     if (ship.missingCrew > 0) {
