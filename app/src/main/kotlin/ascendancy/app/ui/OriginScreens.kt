@@ -198,6 +198,7 @@ internal fun OriginsPrologueScreen(
                             SetupPage.CAREER -> CareerPage(draft, allSystemsById, updateDraft)
                             SetupPage.CIRCLE -> PersonalCircleStep(model, draft, updateDraft)
                             SetupPage.RULES -> RulesPage(draft, updateDraft)
+                            SetupPage.DOSSIER -> OriginsSummaryStep(draft = draft, outcome = draft.startFile(), allSystemsById = allSystemsById)
                         }
                     }
 
@@ -238,14 +239,37 @@ internal fun OriginsPrologueScreen(
             ) {
                 if (draft.stepIndex == 0) {
                     val last = page == draft.pages.last()
-                    // The dossier is one touch away from every page. Nobody has to walk through all of them.
                     val begin = {
                         turned = android.os.SystemClock.uptimeMillis()
                         if (blocked == null) updateDraft { it.copy(homeworldId = OriginsEngine.effectiveHomeworld(it).value, stepIndex = 1) }
                     }
                     val label = if (preset) "Zur Startakte" else "Zum Prolog"
-                    if (last) PrimaryAction(label, begin, Modifier.fillMaxWidth().testTag("origins_begin"), Icons.AutoMirrored.Outlined.ArrowForward, blocked == null, blocked)
-                    else {
+                    if (last && preset) {
+                        SecondaryAction(
+                            label = "Zurück",
+                            onClick = { if (pageIndex > 0) updateDraft { it.copy(page = draft.pages[pageIndex - 1]) } },
+                            modifier = Modifier.weight(0.42f).testTag("origins_prev_page"),
+                        )
+                        PrimaryAction(
+                            label = if (model.busy) "Erstelle Welt …" else "Kampagne starten",
+                            onClick = {
+                                if (settled() && !model.busy && blocked == null && circleReady) {
+                                    model.startFromDraft(onComplete)
+                                }
+                            },
+                            modifier = Modifier.weight(0.58f).testTag("origins_launch_campaign"),
+                            enabled = !model.busy && blocked == null && circleReady,
+                            disabledReason = blocked ?: if (circleReady) null else "Die Angaben zur eigenen Figur passen noch nicht zusammen.",
+                            icon = Icons.AutoMirrored.Outlined.ArrowForward,
+                        )
+                    } else if (last) {
+                        SecondaryAction(
+                            label = "Zurück",
+                            onClick = { if (pageIndex > 0) updateDraft { it.copy(page = draft.pages[pageIndex - 1]) } },
+                            modifier = Modifier.weight(0.42f).testTag("origins_prev_page"),
+                        )
+                        PrimaryAction(label, begin, Modifier.weight(0.58f).testTag("origins_begin"), Icons.AutoMirrored.Outlined.ArrowForward, blocked == null, blocked)
+                    } else {
                         SecondaryAction(label, begin, Modifier.weight(0.5f).testTag("origins_begin"), enabled = blocked == null)
                         // A new button for every page, or the protection against double taps swallows the next one.
                         key(page) {
@@ -656,6 +680,20 @@ private fun OriginsSummaryStep(
         KeyValueRow("Laufbahn", career)
         KeyValueRow("Alter", ageText)
         KeyValueRow("Heimatwelt", allSystemsById[outcome.homeworldId.value]?.name ?: outcome.homeworldId.value)
+        val commandMandate = ServicePosts.command(preview, preview.playerId)
+        val mandateSummary = when {
+            commandMandate != null -> commandMandate.post.name + " (" + commandMandate.fleets.size + " Flotten, " + commandMandate.formations.size + " Verbände)"
+            preview.responsibilities(preview.playerId).any { it.military } -> "Dienstposten ohne eigenes Flottenmandat"
+            else -> "Kein militärisches Kommandomandat"
+        }
+        KeyValueRow("Mandat", mandateSummary)
+        val startFleet = commandMandate?.fleets?.firstOrNull()
+        val startShip = startFleet?.let { fl -> preview.ships.find { it.id == fl.flagshipId } ?: preview.ships.firstOrNull { it.fleetId == fl.id } }
+            ?: preview.ships.firstOrNull { it.commanderId == preview.playerId }
+        val startFormation = commandMandate?.formations?.firstOrNull() ?: preview.groundFormations.firstOrNull { it.commanderId == preview.playerId }
+        startShip?.let { KeyValueRow("Schiff", it.name) }
+        startFleet?.let { KeyValueRow("Flotte", it.name) }
+        startFormation?.let { KeyValueRow("Verband", it.name) }
         KeyValueRow("Startsystem", allSystemsById[outcome.startSystemId.value]?.name ?: outcome.startSystemId.value)
         KeyValueRow("Persönliches Konto", "${number(outcome.personalCredits)} Credits")
         KeyValueRow("Startruf / Erfahrung", "${outcome.condition.reputation} Ruf · ${outcome.condition.experience} EP")
@@ -671,10 +709,23 @@ private fun OriginsSummaryStep(
             }
         }
         val post = ServicePosts.current(preview, Encounters.companion)
-        KeyValueRow("Posten", post?.name ?: if (preview.wish != null) "vorgemerkt: ${draft.companion.posting.label}" else "am eigenen Standort")
+        val mentorRel = preview.mentorRelationships.find { it.studentId == Encounters.companion && it.mentorId == preview.playerId }
+        val statusText = when {
+            post != null -> "Direkt zugeteilt (Tag 1) · " + post.name
+            preview.wish != null -> "Versetzungswunsch (wartet auf Mandat): " + draft.companion.posting.label
+            else -> "Unabhängiger Dienst · am eigenen Standort"
+        }
+        KeyValueRow("Zuteilung", statusText)
+        mentorRel?.let {
+            KeyValueRow("Mentorat", it.responsibility + " (" + it.status.label + ")")
+            KeyValueRow("Trainingsziel", it.currentGoal)
+        }
         preview.ships.find { it.commanderId == Encounters.companion }?.let { KeyValueRow("Schiff", it.name) }
         preview.groundFormations.find { it.commanderId == Encounters.companion }?.let { KeyValueRow("Verband", it.name) }
-        KeyValueRow("Zu Beginn", if (Encounters.companion in preview.unmet) "noch unbekannt · ${draft.companion.meeting.label}" else draft.companion.meeting.label)
+        preview.peopleById[Encounters.companion]?.let { comp ->
+            KeyValueRow("Standort", allSystemsById[comp.locationId.value]?.name ?: comp.locationId.value)
+        }
+        KeyValueRow("Zu Beginn", if (Encounters.companion in preview.unmet) "noch unbekannt · " + draft.companion.meeting.label else draft.companion.meeting.label)
     } else Caption(draft.circle.description)
     CompanionNotes(draft)
 

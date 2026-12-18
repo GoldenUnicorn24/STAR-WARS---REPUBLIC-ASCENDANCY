@@ -13,6 +13,39 @@ enum class MentoringFocus(val label: String, val skill: Skill) {
 }
 
 @Serializable
+enum class MentorStatus(val label: String) {
+    ACTIVE("Aktiv"),
+    PAUSED("Pausiert"),
+    COMPLETED("Abgeschlossen"),
+    ENDED("Beendet"),
+}
+
+@Serializable
+data class MentorPlanStep(
+    val focus: MentoringFocus,
+    val targetSkill: Int,
+    val completedSessions: Int = 0,
+    val requiredSessions: Int = 3,
+) {
+    val completed: Boolean get() = completedSessions >= requiredSessions
+}
+
+/** Persistent mentor/student relationship with real responsibility, training plan, history and anti-farming timestamp. */
+@Serializable
+data class MentorRelationship(
+    val id: EntityId,
+    val mentorId: EntityId,
+    val studentId: EntityId,
+    val responsibility: String,
+    val startedHour: Long,
+    val status: MentorStatus = MentorStatus.ACTIVE,
+    val currentGoal: String,
+    val plan: List<MentorPlanStep> = emptyList(),
+    val history: List<String> = emptyList(),
+    val lastSessionHour: Long? = null,
+)
+
+@Serializable
 data class MentoringSession(
     val id: EntityId,
     val mentorId: EntityId,

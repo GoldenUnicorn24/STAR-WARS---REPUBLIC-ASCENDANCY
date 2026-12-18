@@ -335,10 +335,10 @@ class IntegratedUiTest {
         text("Name", "Ari Sol")
         text("Alter beim Dienstantritt", "34")
         capture("40-eigene-identitaet")
-        for (page in listOf("CAREER", "CIRCLE", "RULES")) { tag("origins_next_page").performClick(); compose.waitForIdle(); capture("41-eigene-${page.lowercase()}") }
+        for (page in listOf("CAREER", "CIRCLE", "RULES", "DOSSIER")) { tag("origins_next_page").performClick(); compose.waitForIdle(); capture("41-eigene-${page.lowercase()}") }
         compose.onAllNodesWithTag("origins_next_page").assertCountEquals(0)
         // Back walks through the pages and never loses the draft.
-        repeat(3) { tag("origins_back").performClick(); compose.waitForIdle() }
+        repeat(4) { tag("origins_back").performClick(); compose.waitForIdle() }
         assertEquals("34", read("Alter beim Dienstantritt"))
         assertEquals("Ari Sol", read("Name"))
         text("Alter beim Dienstantritt", "12")

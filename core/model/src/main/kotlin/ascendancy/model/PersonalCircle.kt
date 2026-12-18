@@ -235,7 +235,11 @@ object Encounters {
             return if (fits) Availability.Yes else Availability.No("Dieser Werdegang passt nicht zu deiner Dienststelle. Wähle eine unabhängige Laufbahn.")
         }
         if (!officer) return Availability.No("In einem Kommando der Republik dienen hier nur Marine, Grand Army und Jedi-Orden.")
-        return if (commands) Availability.Yes
+        val jediMentorPadawan = file.organizationId.value == "org.jedi" &&
+            (path == LifePath.JEDI_GENERAL || file.rankId.value in setOf("rank.jedi.knight", "rank.jedi.master")) &&
+            partner.career == CompanionCareer.JEDI && grade.level <= 2 &&
+            posting == ServicePosting.SUBORDINATE
+        return if (commands || jediMentorPadawan) Availability.Yes
             else Availability.Later("Du führst zu Beginn keinen Verband. Die gewünschte Zuteilung wird vorgemerkt. Sobald du ein Kommando hast, kannst du sie anordnen. Von selbst geschieht nichts.")
     }
 
@@ -329,6 +333,66 @@ object Encounters {
             encounters = listOf(encounter),
             portraits = draft.portrait?.let { mapOf(companion to it) }.orEmpty(),
         )
+        val playerJediLevel = lived.membershipsByPerson[player].orEmpty()
+            .mapNotNull { lived.ranksById[it.rankId] }
+            .filter { it.track == ServiceTrack.JEDI }
+            .maxOfOrNull { it.level } ?: 0
+        val isJediMentorPadawan = playerJediLevel >= 3 &&
+            draft.career == CompanionCareer.JEDI &&
+            draft.grade.level <= 2 &&
+            draft.posting in setOf(ServicePosting.SUBORDINATE, ServicePosting.SAME_UNIT, ServicePosting.DEPUTY)
+
+        fun attachPadawanMentorship(target: WorldState): WorldState {
+            if (!isJediMentorPadawan) return target
+            val jediOrg = target.organizations.firstOrNull { it.id.value == "org.jedi" }?.id ?: organization
+            val hasPost = ServicePosts.current(target, companion) != null
+            val padawanPosId = EntityId("position.service.padawan")
+            val withPost = if (hasPost) target else target.copy(
+                positions = target.positions + Position(
+                    id = padawanPosId,
+                    organizationId = jediOrg,
+                    roleId = EntityId("role.staff"),
+                    name = "Padawan-Ausbildung",
+                    kind = PositionKind.STAFF,
+                    requiredRankId = EntityId(grade.rank),
+                ),
+                appointments = target.appointments + Appointment(
+                    id = EntityId("office.service.padawan"),
+                    personId = companion,
+                    factionId = faction,
+                    roleId = EntityId("role.staff"),
+                    positionId = padawanPosId,
+                    startsHour = target.hour,
+                ),
+            )
+            val mentorRel = MentorRelationship(
+                id = EntityId("mentor.day1.padawan"),
+                mentorId = player,
+                studentId = companion,
+                responsibility = "Padawan-Ausbildung",
+                startedHour = target.hour,
+                status = MentorStatus.ACTIVE,
+                currentGoal = "Grundlagen der Macht & Disziplin",
+                plan = listOf(
+                    MentorPlanStep(MentoringFocus.DISCIPLINE, 55, 0, 3),
+                    MentorPlanStep(MentoringFocus.DIPLOMACY, 50, 0, 2),
+                    MentorPlanStep(MentoringFocus.TACTICS, 50, 0, 2),
+                ),
+                history = listOf("Tag 1 (" + target.hour + "h): Direkte Padawan-Zuteilung (" + target.player.name + " -> " + draft.name.trim() + ")"),
+            )
+            val hasBond = withPost.relationships.any { it.from == player && it.to == companion }
+            val extraBonds = if (hasBond) emptyList() else listOf(
+                Relationship(EntityId("rel.mentor.day1.out"), player, companion, trust = 62, sympathy = 65, respect = 58, loyalty = 70, affection = 0, types = setOf(RelationshipType.ACQUAINTANCE, RelationshipType.COLLEAGUE)),
+                Relationship(EntityId("rel.mentor.day1.in"), companion, player, trust = 65, sympathy = 72, respect = 60, loyalty = 75, affection = 0, types = setOf(RelationshipType.ACQUAINTANCE, RelationshipType.COLLEAGUE)),
+            )
+            return withPost.copy(
+                people = withPost.people.map { p -> if (p.id == companion) p.copy(locationId = withPost.player.locationId) else p },
+                mentorRelationships = withPost.mentorRelationships.filterNot { it.id == mentorRel.id } + mentorRel,
+                relationships = withPost.relationships + extraBonds,
+                encounters = withPost.encounters.map { e -> if (e.personId == companion && draft.directAssignDayOne) e.copy(phase = EncounterPhase.MET, metHour = target.hour) else e },
+            )
+        }
+
         return when (val result = ServicePosts.place(lived, player, companion, draft.posting, "companion", opening = true)) {
             is PostingResult.Placed -> {
                 val syncedLoc = if (draft.posting == ServicePosting.INDEPENDENT) null else (
@@ -337,11 +401,13 @@ object Encounters {
                         ?: ServicePosts.command(result.world, player)?.fleets?.firstOrNull()?.systemId
                         ?: result.world.player.locationId
                 )
-                if (syncedLoc == null) result.world
-                else result.world.copy(people = result.world.people.map { p -> if (p.id == companion) p.copy(locationId = syncedLoc) else p })
+                val located = if (syncedLoc == null) result.world
+                    else result.world.copy(people = result.world.people.map { p -> if (p.id == companion) p.copy(locationId = syncedLoc) else p })
+                attachPadawanMentorship(located)
             }
-            // Chosen before the player has a command. Nothing is created; the wish waits for a real mandate.
-            is PostingResult.Waiting -> lived.copy(wish = PostingWish(companion, draft.posting))
+            // Chosen before the player has a command. Approved Jedi mentors still receive their Day-1 Padawan; otherwise only a wish is stored.
+            is PostingResult.Waiting -> if (isJediMentorPadawan && draft.directAssignDayOne) attachPadawanMentorship(lived)
+                else lived.copy(wish = PostingWish(companion, draft.posting))
             is PostingResult.Refused -> throw IllegalArgumentException(result.reason)
         }
     }
