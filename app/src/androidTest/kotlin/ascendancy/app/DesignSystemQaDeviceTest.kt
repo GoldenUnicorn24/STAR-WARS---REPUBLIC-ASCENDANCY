@@ -186,10 +186,10 @@ class DesignSystemQaDeviceTest {
             compose.onNodeWithTag("briefing_close").performClick()
             compose.waitUntil(15_000) { compose.onAllNodesWithTag("battle_briefing").fetchSemanticsNodes().isEmpty() }
         }
-        if (compose.onAllNodesWithTag("battle_all").fetchSemanticsNodes().isNotEmpty()) {
-            compose.onNodeWithTag("battle_all").performClick()
-            Thread.sleep(600)
-        }
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag("battle_all").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("battle_all").performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag("battle_none").fetchSemanticsNodes().isNotEmpty() }
+        Thread.sleep(600)
         capture("12-space-battle", idle = false)
     }
 
