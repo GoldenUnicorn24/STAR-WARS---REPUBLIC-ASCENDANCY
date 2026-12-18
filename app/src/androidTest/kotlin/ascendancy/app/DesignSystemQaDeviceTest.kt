@@ -2,7 +2,6 @@ package ascendancy.app
 
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
-import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -14,7 +13,6 @@ import ascendancy.model.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /**
  * Captures genuine Android Emulator portrait screenshots of the core RepublicOS 7 screens
@@ -246,22 +244,6 @@ class DesignSystemQaDeviceTest {
 
     private fun capture(name: String, idle: Boolean = true) {
         if (idle) compose.waitForIdle()
-        val image = checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "takeScreenshot returned null for $name" }
-        val extDir = checkNotNull(instrumentation.targetContext.getExternalFilesDir("design-qa")).apply { mkdirs() }
-        val tmp = File(extDir, "$name.png")
-        tmp.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        image.recycle()
-        // executeShellCommand executes binaries directly without sh -c, so run mkdir and cp separately.
-        runShell("mkdir -p /data/local/tmp/design-qa")
-        runShell("cp ${tmp.absolutePath} /data/local/tmp/design-qa/$name.png")
-        // Strict: stat prints only the byte size on success; a missing file yields an error text, which is not a number.
-        val size = runShell("stat -c %s /data/local/tmp/design-qa/$name.png").trim().toLongOrNull() ?: -1L
-        org.junit.Assert.assertTrue("Screenshot not persisted to /data/local/tmp/design-qa/$name.png (size=$size)", size > 0L)
-        tmp.delete()
+        captureQaScreenshot(instrumentation, name)
     }
-
-    private fun runShell(cmd: String): String =
-        instrumentation.uiAutomation.executeShellCommand(cmd).use { pfd ->
-            android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().readText()
-        }
 }

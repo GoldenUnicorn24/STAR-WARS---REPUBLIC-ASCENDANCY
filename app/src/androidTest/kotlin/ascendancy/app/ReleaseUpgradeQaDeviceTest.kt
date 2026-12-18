@@ -1,7 +1,6 @@
 package ascendancy.app
 
 import android.content.Context
-import android.graphics.Bitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -20,7 +19,6 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class ReleaseUpgradeQaDeviceTest {
@@ -59,15 +57,7 @@ class ReleaseUpgradeQaDeviceTest {
         rule.onNodeWithContentDescription("Einstellungen").performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("update_center_panel").performScrollTo().assertIsDisplayed()
-        Thread.sleep(500)
-
-        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val bmp = requireNotNull(uiAutomation.takeScreenshot()) {
-            "uiAutomation.takeScreenshot() returned null"
-        }
-        val localShot = File(context.cacheDir, "14-update-center.png")
-        localShot.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        assertTrue(localShot.isFile && localShot.length() > 1000L)
-        uiAutomation.executeShellCommand("mkdir -p /data/local/tmp/design-qa && cp ${localShot.absolutePath} /data/local/tmp/design-qa/14-update-center.png").close()
+        rule.waitForIdle()
+        captureQaScreenshot(InstrumentationRegistry.getInstrumentation(), "14-update-center")
     }
 }
