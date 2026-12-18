@@ -79,10 +79,8 @@ Für alle UI- und UX-Änderungen gilt das dauerhafte projektspezifische Designsy
 - RepublicOS 7 wird verfeinert, niemals neu erfunden: `PlateShape`, `Stage`, `SectionMark`, `Instruments`, `Gauge` und die bestehenden Premium-Grafiken bleiben erhalten; kein Box-in-Box, keine runden Pill-Bubbles in geschnittenen Platten, keine Neon-Überladung, keine englischen Überschriften in deutscher UI.
 - Visuelle Abnahme von UI-Änderungen erfordert **echte Android-Emulator-Vorher/Nachher-Screenshots** (über GitHub Actions `android.yml`, `DesignSystemQaDeviceTest`). Robolectric-Screenshots sind als solche zu kennzeichnen und ersetzen den Emulator-Nachweis nicht.
 
-## 11. Verbindliche Release-, Signierungs- und Update-Infrastruktur (docs/RELEASE_PROCESS.md)
-Ab v0.4.3.1 gilt die dauerhafte Release-, Signierungs- und Update-Infrastruktur gemäß `docs/RELEASE_PROCESS.md` und `config/release-identity.json` verbindlich für **alle** Entwicklungsagenten (**Grok, Codex, Claude, Antigravity**):
-- **Permanente App-Identität:** `applicationId = "com.goldenunicorn24.republicascendancy"` darf niemals verändert werden. `versionCode` steigt strikt monoton; `versionName` entspricht der jeweiligen Release-Version. `verifyReleaseIdentity` und `scripts/verify_release_identity.py` sind Pflicht-Gates.
-- **Permanente APK-Signierung:** Alle öffentlichen Release-APKs werden ausschließlich mit dem einmalig eingerichteten permanenten Release-Keystore (über geschützte GitHub Actions Secrets `ANDROID_KEYSTORE_*`, Zertifikats-SHA-256 in `config/release-identity.json`) signiert. Niemals private Schlüssel, Passwörter, Keystores oder Tokens committen; niemals eigenmächtig einen Ersatzschlüssel erzeugen.
-- **Release-Pipeline & Freigabe:** Keine Veröffentlichung eines GitHub Releases bei fehlgeschlagenen Pflichtprüfungen und niemals ohne ausdrückliche Freigabe des Projekteigentümers.
-- **RepublicOS 7 Update Center:** Bleibt vollständig optional, offline-fähig, frei von GitHub-Tokens in der APK und prüft vor jeder Installation über den offiziellen Android-Paketinstaller sowohl SHA-256-Prüfsumme als auch Signaturzertifikat.
-- **Spielstände & Migration:** Alle Charaktere, Begleiter, Beziehungen, Flotten, Taskforces, Ressourcen und Einstellungen bleiben über Updates erhalten. Vor jeder Formatmigration wird automatisch ein lokales `RECOVERY`-Backup angelegt; manueller Export und Import bleiben erhalten; kein Update darf einen neuen Spielstand erzwingen.
+## 11. Private APK-Verteilung
+
+- Die App-ID bleibt `com.goldenunicorn24.republicascendancy`. Versionsname und Buildnummer stehen in `app/build.gradle.kts`. Eine private APK braucht eine höhere Buildnummer als jeder zuvor an Tester verteilte Build gleicher App-ID.
+- Private APKs werden im geschützten Build-Umfeld mit dem vorhandenen PKCS12 signiert. Signaturdaten bleiben außerhalb von Git und CI. Die App verweist auf den Android-Paketinstaller. Quellcode und synthetische QA-Berichte können auf den beauftragten Branch.
+- [Release-Prozess](docs/RELEASE_PROCESS.md), [Buildregister](docs/PRIVATE_RELEASES.md) und [QA-Matrix](docs/QA_MATRIX.md) halten Build, Abnahme und offene Nachweise fest.

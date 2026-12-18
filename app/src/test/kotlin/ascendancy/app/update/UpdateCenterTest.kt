@@ -1,5 +1,6 @@
 package ascendancy.app.update
 
+import ascendancy.app.registerComposeHost
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -24,7 +25,10 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class UpdateCenterTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val composeHost = registerComposeHost()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val sampleReleaseJson = """

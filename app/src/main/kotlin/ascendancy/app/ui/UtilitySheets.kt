@@ -1,5 +1,6 @@
 package ascendancy.app.ui
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import ascendancy.app.BuildConfig
 import ascendancy.app.CampaignViewModel
 import ascendancy.app.art.Artwork
 import ascendancy.app.art.hasArtwork
+import ascendancy.data.ArchivePreview
 import ascendancy.data.SaveKind
 import ascendancy.designsystem.*
 import ascendancy.model.*
@@ -182,7 +184,7 @@ internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {
         PremiumSwitchRow("Bei Rucklern vereinfachen", "Nimmt Effekte aus einem Gefecht, das dein Gerät nicht flüssig zeichnet. Regeln und Tempo bleiben gleich.", model.autoQuality, model::toggleAutoQuality, Modifier.testTag("settings_auto_quality"))
 
         Text("Updates", style = Os.title, color = Os.text)
-        UpdateCenterSection(model)
+        UpdateCenterSection()
 
         Text("Hilfe", style = Os.title, color = Os.text)
         OsRow("Einführung erneut ansehen", "Fünf kurze Seiten. Deine Spielstände bleiben unberührt.", Modifier.testTag("intro_replay"),
@@ -213,6 +215,29 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
     var name by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf<Long?>(null) }
     var exportId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var archivePreview by remember { mutableStateOf<Pair<Uri, ArchivePreview>?>(null) }
+    val archiveExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) model.exportArchive(uri)
+    }
+    val archiveImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) model.previewArchive(uri) { archivePreview = uri to it }
+    }
+    archivePreview?.let { (uri, preview) ->
+        AlertDialog(
+            onDismissRequest = { archivePreview = null },
+            title = { Text("Sicherung wiederherstellen") },
+            text = {
+                Text("${preview.slots} Spielstände, davon ${preview.damagedSlots} als beschädigt markiert. "+
+                    "${preview.settings} gespeicherte Einstellungen. Die Sicherung ersetzt die aktuellen Einstellungen.")
+            },
+            confirmButton = {
+                TextButton(onClick = { model.restoreArchive(uri, preview) { archivePreview = null } }, enabled = !model.busy) {
+                    Text("Wiederherstellen")
+                }
+            },
+            dismissButton = { TextButton(onClick = { archivePreview = null }) { Text("Abbrechen") } },
+        )
+    }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) model.import(uri)
     }
@@ -252,6 +277,19 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
             icon = Glyphs.Folder,
             enabled = !model.busy,
         )
+        PremiumSecondaryButton(
+            label = "Alle Spielstände und Einstellungen sichern",
+            onClick = { archiveExporter.launch("republic-ascendancy-sicherung.rasc") },
+            modifier = Modifier.fillMaxWidth().testTag("export_archive"),
+            enabled = !model.busy,
+        )
+        PremiumSecondaryButton(
+            label = "Vollständige Sicherung öffnen",
+            onClick = { archiveImporter.launch(arrayOf("application/octet-stream")) },
+            modifier = Modifier.fillMaxWidth().testTag("import_archive"),
+            enabled = !model.busy && model.slots.isEmpty(),
+        )
+        if (model.slots.isNotEmpty()) Caption("Vollständige Sicherungen lassen sich in ein leeres Spielstandsarchiv importieren.")
         if (model.slots.isEmpty()) {
             EmptyStatePanel(Glyphs.Folder, "Keine Speicherstände", "Hier erscheinen automatische und manuelle Spielstände.")
         } else {

@@ -2,6 +2,8 @@
 
 Stand: 18.12.2026 | Branch: `grok/v0.4.3.1-premium-recovery`
 
+> Historischer Grok-Bericht. Der aktuelle Stand und die private Abnahme stehen in [Private Builds](../../PRIVATE_RELEASES.md).
+
 ## 1. Geprüfte Vorversionen & Ausgangslage
 - **GitHub Releases:** 0 veröffentlichte Releases vorhanden.
 - **Bisherige APK (`republic-ascendancy-0.4.3-phase1-debug.apk`):**
@@ -37,7 +39,7 @@ Stand: 18.12.2026 | Branch: `grok/v0.4.3.1-premium-recovery`
   - Prüft permanente `applicationId`, `versionCode >= 19`, `versionName == 0.4.3.1`, Signaturzertifikat, echte SQLite-Persistenz und rendert das RepublicOS-7-Update-Center als Emulator-Screenshot (`14-update-center.png`).
 
 ## 4. Ehrlicher Status des Zwei-APK-In-Place-Upgrade-Tests (Abschnitt F)
-- **Skript & Pipeline fertig:** `scripts/verify_upgrade_compatibility.py` (`--old-apk`, `--new-apk`, `--adb`, Logs + Vorher/Nachher-Screenshots) und Job `6. In-Place Emulator Upgrade Compatibility Test` in `docs/workflows/release.yml` / `docs/RELEASE_WORKFLOW_PATCH.diff` sind vollständig implementiert.
+- **Skript & Pipeline fertig:** `scripts/verify_upgrade_compatibility.py` (`--old-apk`, `--new-apk`, `--adb`, Logs + Vorher/Nachher-Screenshots) und Job `6. In-Place Emulator Upgrade Compatibility Test` in `docs/workflows/release.yml.disabled` / `docs/RELEASE_WORKFLOW_PATCH.diff.disabled` sind vollständig implementiert.
 - **Aktuell noch BLOCKED / ausstehend für den Live-Zwei-APK-Upgrade-Lauf:**
   1. Es existiert noch keine frühere, mit dem permanenten Release-Schlüssel signierte Release-APK (v0.4.3 war eine ephemäre Debug-APK; v0.4.3.1 wird die erste permanent signierte Basisversion).
-  2. Der Release-Workflow (`.github/workflows/release.yml`) kann wegen fehlendem `workflow`-Scope des `gh`-Tokens erst nach Einspielen von `docs/RELEASE_WORKFLOW_PATCH.diff` direkt in CI laufen.
+  2. Der Release-Workflow (`.github/workflows/release.yml`) kann wegen fehlendem `workflow`-Scope des `gh`-Tokens nur als Entwurf vorliegen. Die Veröffentlichungspipeline ist seit v0.4.4 stillgelegt.

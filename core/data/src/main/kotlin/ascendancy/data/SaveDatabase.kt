@@ -6,6 +6,8 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import ascendancy.model.WorldState
+import java.io.InputStream
+import java.io.OutputStream
 
 enum class SaveKind { AUTO, MANUAL, RECOVERY }
 
@@ -104,6 +106,35 @@ internal class SaveDatabase(context: Context, name: String = "campaign.db") :
 
     fun damage(id: Long) {
         writableDatabase.update("saves", ContentValues().apply { put("damaged", 1) }, "id = ?", arrayOf(id.toString()))
+    }
+
+    fun writeArchive(output: OutputStream) = readableDatabase.transaction {
+        val preferences = query("preferences", arrayOf("name", "value"), null, null, null, null, "name").use { cursor ->
+            buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getString(1)) }
+        }
+        CampaignArchive.write(output, slots(), preferences) { id -> checkNotNull(read(id)) }
+    }
+
+    fun restoreArchive(input: InputStream, preview: ArchivePreview) = writableDatabase.transaction {
+        check(slots().isEmpty()) { "Ein vollständiges Archiv kann nur in eine Installation ohne Spielstände importiert werden." }
+        delete("preferences", null, null)
+        val imported = CampaignArchive.read(input, onSlot = { (slot, bytes) ->
+            insertOrThrow("saves", null, ContentValues().apply {
+                put("id", slot.id)
+                put("name", slot.name)
+                put("kind", slot.kind.name)
+                put("hour", slot.hour)
+                put("saved_at", slot.savedAt)
+                put("damaged", if (slot.damaged) 1 else 0)
+                put("data", bytes)
+            })
+        }, onPreference = { key, value ->
+            insertOrThrow("preferences", null, ContentValues().apply {
+                put("name", key)
+                put("value", value)
+            })
+        })
+        require(imported == preview) { "Die Datei wurde seit der Vorschau geändert." }
     }
 
     fun preference(name: String): String? = readableDatabase.query(

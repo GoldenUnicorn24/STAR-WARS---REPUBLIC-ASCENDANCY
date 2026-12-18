@@ -4,26 +4,28 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
-import time
 from pathlib import Path
 
+from generate_release_checksums import sha256_file
 from verify_apk_signature import inspect_apk_signature
-from verify_release_identity import find_tool, parse_apk_badging
+from verify_release_identity import CONTRACT_PATH, find_tool, parse_apk_badging
 
 EXPECTED_APP_ID = "com.goldenunicorn24.republicascendancy"
 
 
-def run_adb(adb: str, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([adb, *args], capture_output=True, text=True, check=check)
+def run_adb(adb: str, serial: str, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([adb, "-s", serial, *args], capture_output=True, text=True, check=check)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify APK upgrade compatibility between old and new release APKs.")
     parser.add_argument("--old-apk", type=Path, required=True, help="Previous release APK")
     parser.add_argument("--new-apk", type=Path, required=True, help="New release APK")
-    parser.add_argument("--adb", action="store_true", help="Run live in-place upgrade test on connected emulator/device")
+    parser.add_argument("--emulator", help="Serial of an isolated emulator already running the old APK and seeded test saves")
+    parser.add_argument("--wrong-signature-apk", type=Path, help="Higher-code QA APK with the same applicationId and a different existing QA signer")
     parser.add_argument("--evidence-dir", type=Path, default=Path("build/release-upgrade-qa"), help="Directory for logs/screenshots")
     args = parser.parse_args()
 
@@ -37,6 +39,9 @@ def main() -> int:
         errors.append(f"applicationId mismatch: old={old_id}, new={new_id}, expected={EXPECTED_APP_ID}")
     if old_id != new_id:
         errors.append(f"applicationId changed: {old_id} -> {new_id}")
+    expected_cert = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))["signingCertificateSha256"]
+    if new_sig["sha256"] != expected_cert:
+        errors.append("New APK is not signed with the registered release certificate")
     if old_sig["sha256"] != new_sig["sha256"]:
         errors.append(f"Signing certificate changed: {old_sig['sha256']} -> {new_sig['sha256']}")
     if new_code <= old_code:
@@ -48,6 +53,7 @@ def main() -> int:
         "staticChecksPassed": len(errors) == 0,
         "errors": errors,
         "emulatorExecuted": False,
+        "saveRetentionVerified": False,
     }
 
     if errors:
@@ -57,52 +63,67 @@ def main() -> int:
 
     print(f"STATIC UPGRADE CHECK OK: {old_id} v{old_name} (b{old_code}) -> v{new_name} (b{new_code}), matching cert {new_sig['sha256'][:16]}...")
 
-    if args.adb:
+    if args.emulator:
+        serial = args.emulator
+        if not re.fullmatch(r"emulator-\d+", serial):
+            parser.error("--emulator must identify an isolated Android emulator")
         adb = find_tool("adb")
+        if run_adb(adb, serial, "shell", "getprop", "ro.kernel.qemu").stdout.strip() != "1":
+            parser.error("Selected device is not an emulator")
         args.evidence_dir.mkdir(parents=True, exist_ok=True)
-        logs: list[str] = []
+        log = args.evidence_dir / "upgrade-adb.log"
 
-        def log_step(title: str, proc: subprocess.CompletedProcess[str]) -> None:
-            logs.append(f"=== {title} (rc={proc.returncode}) ===\n{proc.stdout}{proc.stderr}")
+        def step(*command: str) -> subprocess.CompletedProcess[str]:
+            result = run_adb(adb, serial, *command, check=False)
+            with log.open("a", encoding="utf-8") as file:
+                file.write(f"$ adb -s {serial} {' '.join(command)} (rc={result.returncode})\n{result.stdout}{result.stderr}\n")
+            return result
 
-        # 1. Clean install of old APK
-        run_adb(adb, "uninstall", EXPECTED_APP_ID, check=False)
-        p_old = run_adb(adb, "install", str(args.old_apk))
-        log_step("Install OLD APK", p_old)
+        def check_installed(apk: Path, code: int) -> None:
+            package = step("shell", "dumpsys", "package", EXPECTED_APP_ID)
+            if package.returncode or not re.search(rf"\bversionCode={code}\b", package.stdout):
+                raise RuntimeError(f"Expected build {code} already installed on {serial}")
+            path = step("shell", "pm", "path", EXPECTED_APP_ID)
+            paths = [line.removeprefix("package:") for line in path.stdout.splitlines() if line.startswith("package:")]
+            if path.returncode or len(paths) != 1:
+                raise RuntimeError("Could not identify the installed standalone APK")
+            pulled = args.evidence_dir / ".installed.apk"
+            try:
+                pulled.unlink(missing_ok=True)
+                step("pull", paths[0], str(pulled)).check_returncode()
+                if sha256_file(pulled) != sha256_file(apk):
+                    raise RuntimeError("Installed APK bytes differ from the verified input APK")
+            finally:
+                pulled.unlink(missing_ok=True)
 
-        # 2. Launch old APK to initialize DB & create baseline state
-        p_launch_old = run_adb(adb, "shell", "am", "start", "-W", "-n", f"{EXPECTED_APP_ID}/ascendancy.app.MainActivity")
-        log_step("Launch OLD APK", p_launch_old)
-        time.sleep(5)
-        with (args.evidence_dir / "01-before-upgrade.png").open("wb") as f:
-            subprocess.run([adb, "exec-out", "screencap", "-p"], stdout=f, check=True)
+        def screenshot(name: str) -> None:
+            with (args.evidence_dir / name).open("wb") as image:
+                subprocess.run([adb, "-s", serial, "exec-out", "screencap", "-p"], stdout=image, check=True)
 
-        # 3. Install NEW APK as in-place update WITHOUT uninstall
-        p_new = run_adb(adb, "install", "-r", str(args.new_apk))
-        log_step("In-place upgrade install NEW APK (-r)", p_new)
+        if args.wrong_signature_apk:
+            wrong_id, wrong_code, _ = parse_apk_badging(args.wrong_signature_apk)
+            wrong_sig = inspect_apk_signature(args.wrong_signature_apk)
+            if wrong_id != new_id or wrong_code <= new_code or wrong_sig["sha256"] == expected_cert:
+                parser.error("Wrong-signer QA APK must have the same package, a higher code and an independent QA signer")
 
-        # 4. Verify installed package versionCode matches new APK
-        p_dump = run_adb(adb, "shell", "dumpsys", "package", EXPECTED_APP_ID)
-        log_step("dumpsys package after upgrade", p_dump)
-        if f"versionCode={new_code}" not in p_dump.stdout:
-            raise RuntimeError(f"Expected versionCode={new_code} in dumpsys package output")
-
-        # 5. Launch upgraded app and confirm no crash
-        run_adb(adb, "logcat", "-c", check=False)
-        p_launch_new = run_adb(adb, "shell", "am", "start", "-W", "-n", f"{EXPECTED_APP_ID}/ascendancy.app.MainActivity")
-        log_step("Launch NEW APK after upgrade", p_launch_new)
-        time.sleep(6)
-        with (args.evidence_dir / "02-after-upgrade.png").open("wb") as f:
-            subprocess.run([adb, "exec-out", "screencap", "-p"], stdout=f, check=True)
-
-        p_pid = run_adb(adb, "shell", "pidof", EXPECTED_APP_ID, check=False)
-        log_step("pidof after upgrade", p_pid)
-        if p_pid.returncode != 0 or not p_pid.stdout.strip():
-            raise RuntimeError("App process is not running after upgrade launch (possible crash).")
-
-        (args.evidence_dir / "upgrade-adb.log").write_text("\n".join(logs), encoding="utf-8")
+        check_installed(args.old_apk, old_code)
+        screenshot("01-before-upgrade.png")
+        step("install", "-r", str(args.new_apk.resolve())).check_returncode()
+        check_installed(args.new_apk, new_code)
+        for apk, reason in [(args.old_apk, "INSTALL_FAILED_VERSION_DOWNGRADE"),
+                            (args.wrong_signature_apk, "INSTALL_FAILED_UPDATE_INCOMPATIBLE")]:
+            if apk is None:
+                continue
+            rejected = step("install", "-r", str(apk.resolve()))
+            if not rejected.returncode or reason not in (rejected.stdout + rejected.stderr):
+                raise RuntimeError(f"Expected Android to reject {apk.name} with {reason}")
+            check_installed(args.new_apk, new_code)
+            report[reason] = True
+        step("shell", "am", "start", "-W", "-n", f"{EXPECTED_APP_ID}/ascendancy.app.MainActivity").check_returncode()
+        screenshot("02-after-upgrade.png")
         report["emulatorExecuted"] = True
-        print(f"EMULATOR IN-PLACE UPGRADE OK! Evidence written to {args.evidence_dir}")
+        report["emulatorApiLevel"] = step("shell", "getprop", "ro.build.version.sdk").stdout.strip()
+        print("Package upgrade verified. Compare the seeded save data and gameplay in the emulator before accepting the build.")
 
     args.evidence_dir.mkdir(parents=True, exist_ok=True)
     (args.evidence_dir / "upgrade-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

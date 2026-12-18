@@ -1,3 +1,7 @@
+import java.security.KeyStore
+import java.security.MessageDigest
+import java.util.HexFormat
+
 plugins {
     id("com.android.application")
     kotlin("android")
@@ -15,6 +19,7 @@ val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
 val requireReleaseSigning = (System.getenv("REQUIRE_RELEASE_SIGNING")
     ?: (project.findProperty("requireReleaseSigning") as String?))
     .equals("true", ignoreCase = true)
+val allowUnsignedReleaseQa = providers.gradleProperty("unsignedReleaseQa").map { it == "true" }.orElse(false)
 val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
     !releaseKeystorePassword.isNullOrBlank() &&
     !releaseKeyAlias.isNullOrBlank() &&
@@ -35,19 +40,18 @@ android {
         applicationId = "com.goldenunicorn24.republicascendancy"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "0.4.3.1"
+        versionCode = 20
+        versionName = "0.4.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "GITHUB_OWNER", "\"GoldenUnicorn24\"")
-        buildConfigField("String", "GITHUB_REPO", "\"STAR-WARS---REPUBLIC-ASCENDANCY\"")
     }
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
                 val ksFile = file(releaseKeystorePath!!)
                 if (!ksFile.isFile) {
-                    throw GradleException("Configured release keystore file does not exist: ${ksFile.absolutePath}")
+                    throw GradleException("SIGNING BLOCKED: configured release keystore is unavailable.")
                 }
+                storeType = "PKCS12"
                 storeFile = ksFile
                 storePassword = releaseKeystorePassword
                 keyAlias = releaseKeyAlias
@@ -117,7 +121,6 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
 val verifyReleaseIdentity by tasks.registering {
@@ -153,6 +156,40 @@ val verifyReleaseIdentity by tasks.registering {
 
 tasks.matching { it.name == "preBuild" || it.name == "check" }.configureEach {
     dependsOn(verifyReleaseIdentity)
+}
+
+val checkReleasePackaging by tasks.registering {
+    doLast {
+        if (!requireReleaseSigning && !allowUnsignedReleaseQa.get()) {
+            throw GradleException("SIGNING BLOCKED: Use scripts/build_private_release.py or explicitly request unsigned QA.")
+        }
+        if (allowUnsignedReleaseQa.get() && hasReleaseSigning) {
+            throw GradleException("Remove release signing credentials before packaging unsigned QA.")
+        }
+        if (hasReleaseSigning) {
+            val identity = rootProject.file("config/release-identity.json").readText()
+            val expected = Regex("\"signingCertificateSha256\"\\s*:\\s*\"([a-f0-9]{64})\"")
+                .find(identity)?.groupValues?.get(1)
+            val certificate = try {
+                val store = KeyStore.getInstance("PKCS12")
+                file(releaseKeystorePath!!).inputStream().use { store.load(it, releaseKeystorePassword!!.toCharArray()) }
+                check(store.isKeyEntry(releaseKeyAlias))
+                checkNotNull(store.getCertificate(releaseKeyAlias))
+            } catch (_: Exception) {
+                throw GradleException("SIGNING BLOCKED: the configured signing certificate could not be loaded.")
+            }
+            val fingerprint = HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(certificate.encoded),
+            )
+            if (fingerprint != expected) {
+                throw GradleException("SIGNING BLOCKED: configured certificate differs from the release identity.")
+            }
+        }
+    }
+}
+
+tasks.matching { it.name == "packageRelease" || it.name == "bundleRelease" }.configureEach {
+    dependsOn(checkReleasePackaging)
 }
 
 val pullEmulatorDesignScreenshots by tasks.registering {

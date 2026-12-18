@@ -12,3 +12,8 @@ captures/
 *.pem
 keystore.properties
 release-keystore*
+*.apk
+*.aab
+*.pfx
+
+__pycache__/

@@ -22,7 +22,10 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class PremiumControlsTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val composeHost = registerComposeHost()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     @Test

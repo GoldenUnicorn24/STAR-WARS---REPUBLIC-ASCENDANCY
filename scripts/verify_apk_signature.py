@@ -41,6 +41,9 @@ def inspect_apk_signature(apk_path: Path) -> dict[str, object]:
         raise RuntimeError(f"apksigner verification failed for {apk_path}:\n{proc.stdout}\n{proc.stderr}")
 
     out = proc.stdout
+    signer_count = re.search(r"^Number of signers:\s*(\d+)\s*$", out, re.MULTILINE)
+    if not signer_count or signer_count.group(1) != "1":
+        raise RuntimeError("Expected exactly one APK signer")
     sha_m = re.search(r"Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F]{64})", out)
     dn_m = re.search(r"Signer #1 certificate DN:\s*(.+)", out)
     v2 = "Verified using v2 scheme (APK Signature Scheme v2): true" in out

@@ -30,40 +30,29 @@ jobs:
       - name: Verify runtime assets (source)
         run: |
           python3 scripts/verify_assets.py
-          python3 verify_v03_art.py --source . --allow-incomplete
-      # Optional. With this repository secret every build carries the same signature and installs over the one before.
-      - name: Use the stable debug key if one is configured
-        env:
-          KEYSTORE: ${{ secrets.ASCENDANCY_DEBUG_KEYSTORE }}
-        run: |
-          if [ -n "$KEYSTORE" ]; then mkdir -p ~/.android; echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore; echo "Stable debug key in use"; else echo "No stable key configured, this build gets a new one"; fi
+          python3 verify_v03_art.py --source .
       - name: Lint, test and build
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon lintDebug testDebugUnitTest :core:simulation:test :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
+          ./gradlew --no-daemon lintDebug testDebugUnitTest testReleaseUnitTest :core:simulation:test :core:model:test :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
       - name: Build the release variant (unsigned, not published)
         run: |
-          ./gradlew --no-daemon :app:assembleRelease
+          ./gradlew --no-daemon :app:assembleRelease -PunsignedReleaseQa=true
           stat -c '%s bytes release, unsigned' app/build/outputs/apk/release/*.apk
       - name: Verify runtime assets inside built APK
         run: |
-          python3 verify_v03_art.py --apk app/build/outputs/apk/debug/app-debug.apk --allow-incomplete
+          python3 verify_v03_art.py --apk app/build/outputs/apk/debug/app-debug.apk
           stat -c '%s bytes' app/build/outputs/apk/debug/app-debug.apk
           sha256sum app/build/outputs/apk/debug/app-debug.apk
           "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk
           "${ANDROID_HOME}/build-tools/35.0.0/aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk | head -1
-      # One name per build, so that nobody confuses two versions that are both called 0.4.0.
-      - name: Name the APK
+      - name: Record debug build name from APK metadata
         run: |
-          CODE=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
-          echo "APK_NAME=republic-ascendancy-v0.4.0-b${CODE}-${GITHUB_SHA::7}-debug" >> "$GITHUB_ENV"
-          mkdir -p build/apk && cp app/build/outputs/apk/debug/app-debug.apk "build/apk/republic-ascendancy-v0.4.0-b${CODE}-${GITHUB_SHA::7}-debug.apk"
-      - name: Upload debug APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: ${{ env.APK_NAME }}
-          path: build/apk/*.apk
-          if-no-files-found: error
+          PACKAGE=$("${ANDROID_HOME}/build-tools/35.0.0/aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk | sed -n '/^package: /p')
+          CODE=$(sed -n "s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p" <<< "$PACKAGE")
+          VERSION=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$PACKAGE")
+          test -n "$CODE" && test -n "$VERSION"
+          echo "Debug QA APK: republic-ascendancy-v${VERSION}-b${CODE}-${GITHUB_SHA::7}-debug.apk"
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

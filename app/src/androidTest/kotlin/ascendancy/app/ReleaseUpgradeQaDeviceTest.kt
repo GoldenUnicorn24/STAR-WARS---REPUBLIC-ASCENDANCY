@@ -31,8 +31,8 @@ class ReleaseUpgradeQaDeviceTest {
     fun verifyPermanentIdentitySignatureAndUpdateCenterOnEmulator() {
         val context: Context = rule.activity.applicationContext
         assertEquals("com.goldenunicorn24.republicascendancy", context.packageName)
-        assertTrue("versionCode must be >= 19", BuildConfig.VERSION_CODE >= 19)
-        assertEquals("0.4.3.1", BuildConfig.VERSION_NAME)
+        assertTrue("versionCode must be >= 20", BuildConfig.VERSION_CODE >= 20)
+        assertEquals("0.4.4", BuildConfig.VERSION_NAME)
 
         val certs = ApkVerifier.extractInstalledCertSha256(context.packageManager, context.packageName)
         assertTrue("Installed APK must expose at least one signing certificate", certs.isNotEmpty())

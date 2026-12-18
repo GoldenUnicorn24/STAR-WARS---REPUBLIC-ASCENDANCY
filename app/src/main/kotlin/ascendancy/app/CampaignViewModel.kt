@@ -14,6 +14,7 @@ import ascendancy.app.art.ArtCatalog
 import ascendancy.app.ui.rejectionText
 import ascendancy.data.CampaignRepository
 import ascendancy.data.PortraitImporter
+import ascendancy.data.ArchivePreview
 import ascendancy.data.SaveSlot
 import ascendancy.model.AimPoint
 import ascendancy.model.Formation
@@ -376,6 +377,25 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         done()
     }
 
+    fun exportArchive(uri: Uri) = perform("Das Archiv konnte nicht gesichert werden.") {
+        repository.exportArchive(uri)
+        notice = "Vollständiges Archiv exportiert"
+    }
+
+    fun previewArchive(uri: Uri, show: (ArchivePreview) -> Unit) =
+        perform("Die Sicherung konnte nicht gelesen werden. Prüfe Format und Dateiintegrität.") {
+            show(repository.previewArchive(uri))
+        }
+
+    fun restoreArchive(uri: Uri, preview: ArchivePreview, done: () -> Unit) =
+        perform("Die Sicherung konnte nicht importiert werden. Prüfe die Datei und ob das Archiv leer ist.") {
+            repository.restoreArchive(uri, preview)
+            notice = null
+            done()
+            loadSession()
+            if (notice == null) notice = "Sicherung und Einstellungen wiederhergestellt"
+        }
+
     fun export(slot: SaveSlot, uri: Uri) = perform("Export ist fehlgeschlagen.") {
         repository.export(slot.id, uri)
         notice = "Spielstand exportiert"
@@ -625,10 +645,6 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                 busy = false
             }
         }
-        // Non-blocking startup update check (silent offline; skipped in Robolectric unit tests).
-        if (!android.os.Build.FINGERPRINT.equals("robolectric", ignoreCase = true)) {
-            updates.checkForUpdates(automatic = true)
-        }
     }
 
     private fun showError(error: Exception, message: String) {
@@ -639,14 +655,30 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
 
     private fun OriginDraft.identified() = if (id.isNotEmpty()) this else copy(id = UUID.randomUUID().toString())
 
-    val updates = ascendancy.app.update.UpdateManager(application, viewModelScope)
-
-    fun installUpdate(apkFilePath: String) {
-        val feedback = updates.installDownloadedApk(apkFilePath)
-        if (feedback != null) notice = feedback
-    }
-
     private fun commandId() = EntityId("cmd.${UUID.randomUUID()}")
+
+    private suspend fun loadSession() {
+        loadIntro()
+        val resume = repository.resumeLatest()
+        slots = repository.slots()
+        haptics = repository.preference("haptics") != "false"
+        crisisPause = repository.preference("crisisPause") != "false"
+        animationsEnabled = repository.preference("animationsEnabled") != "false"
+        suspend fun volume(name: String, usual: Int) = repository.preference(name)?.toIntOrNull()?.coerceIn(0, 100) ?: usual
+        volumes(volume("musicVolume", musicVolume), volume("effectVolume", effectVolume), volume("uiVolume", uiVolume), volume("airVolume", airVolume), store = false)
+        battleQuality = repository.preference("battleQuality")?.let { name -> ascendancy.app.battle.BattleQuality.entries.find { it.name == name } } ?: battleQuality
+        autoQuality = repository.preference("autoQuality") != "false"
+        galaxyLens = repository.preference("galaxyLens")?.let { name -> MapLens.entries.find { it.name == name } } ?: MapLens.ALL
+        favorites = readKeys("favorites").toSet()
+        recent = readKeys("recent")
+        readDispatches = world.value?.service?.readReports.orEmpty()
+        galaxyFilter = repository.preference("galaxyFilter") ?: "Alle"
+        reportFilter = repository.preference("reportFilter") ?: "Alle"
+        originDraft = repository.loadOriginDraft()?.identified()
+        otherDraft = repository.loadOriginDraft(other = true)?.identified()
+        if (resume.recovered) notice = "Letzter intakter Autospeicher wiederhergestellt."
+        if (resume.unavailable) notice = "Autospeicher nicht lesbar. In den Speicherständen kann ein anderer Stand geladen werden."
+    }
 
     // Stays behind the last property. A fast answer of the disk continues before the constructor is done, and a property
     // declared further down does not exist yet. That broke the first reading of the saves now and then.
@@ -661,26 +693,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         }
         viewModelScope.launch {
             try {
-                loadIntro()
-                val resume = repository.resumeLatest()
-                slots = repository.slots()
-                haptics = repository.preference("haptics") != "false"
-                crisisPause = repository.preference("crisisPause") != "false"
-                animationsEnabled = repository.preference("animationsEnabled") != "false"
-                suspend fun volume(name: String, usual: Int) = repository.preference(name)?.toIntOrNull()?.coerceIn(0, 100) ?: usual
-                volumes(volume("musicVolume", musicVolume), volume("effectVolume", effectVolume), volume("uiVolume", uiVolume), volume("airVolume", airVolume), store = false)
-                battleQuality = repository.preference("battleQuality")?.let { name -> ascendancy.app.battle.BattleQuality.entries.find { it.name == name } } ?: battleQuality
-                autoQuality = repository.preference("autoQuality") != "false"
-                galaxyLens = repository.preference("galaxyLens")?.let { name -> MapLens.entries.find { it.name == name } } ?: MapLens.ALL
-                favorites = readKeys("favorites").toSet()
-                recent = readKeys("recent")
-                readDispatches = world.value?.service?.readReports.orEmpty()
-                galaxyFilter = repository.preference("galaxyFilter") ?: "Alle"
-                reportFilter = repository.preference("reportFilter") ?: "Alle"
-                originDraft = repository.loadOriginDraft()?.identified()
-                otherDraft = repository.loadOriginDraft(other = true)?.identified()
-                if (resume.recovered) notice = "Letzter intakter Autospeicher wiederhergestellt."
-                if (resume.unavailable) notice = "Autospeicher nicht lesbar. In den Speicherständen kann ein anderer Stand geladen werden."
+                loadSession()
             } catch (error: Exception) {
                 showError(error, "Spielstände konnten nicht geöffnet werden.")
             } finally {

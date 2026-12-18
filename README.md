@@ -59,10 +59,10 @@ python3 scripts/verify_assets.py
 python3 verify_v03_art.py --source . --allow-incomplete
 ./gradlew --no-daemon lintDebug testDebugUnitTest :core:simulation:test \
   :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest -DcaptureQa=true
-python3 verify_v03_art.py --apk app/build/outputs/apk/debug/app-debug.apk --allow-incomplete
+python3 verify_v03_art.py --apk app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Die Debug-APK liegt unter `app/build/outputs/apk/debug/app-debug.apk` (`versionName 0.3.2`, `versionCode 9`) und wird in GitHub Actions als `republic-ascendancy-v0.3.2-debug` bereitgestellt.
+Die lokale Debug-APK liegt unter `app/build/outputs/apk/debug/app-debug.apk`. Für private Testinstallationen mit dauerhafter Signatur gilt der [private Release-Prozess](docs/RELEASE_PROCESS.md).
 
 ```sh
 ./gradlew :core:data:connectedDebugAndroidTest :app:connectedDebugAndroidTest

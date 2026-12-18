@@ -30,7 +30,10 @@ import java.io.File
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xhdpi")
 class V0431UiPolishScreenshotTest {
 
-    @get:Rule
+    @get:Rule(order = 0)
+    val composeHost = registerComposeHost()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
     private fun captureIfRequested(name: String) {

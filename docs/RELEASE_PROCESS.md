@@ -1,121 +1,42 @@
-# STAR WARS – REPUBLIC: ASCENDANCY — Dauerhafter Release-, Signierungs- und Update-Prozess
+# Private APKs bauen und aktualisieren
 
-Stand: 18.12.2026 | Verbindlich ab v0.4.3.1 für **alle** Entwicklungsagenten (**Grok, Codex, Claude, Antigravity**) und menschliche Maintainer.
+Leon erhält die geprüfte APK direkt und leitet sie privat an seine Tester weiter. App und Einstellungen funktionieren offline. Die App-ID `com.goldenunicorn24.republicascendancy` bleibt fest. Android braucht für ein Update dieselbe Signatur und eine höhere Buildnummer. Das Buildregister erfasst bestätigte Verteilungen separat von QA-Builds. [Buildregister](PRIVATE_RELEASES.md)
 
----
+## Geschützter Build
 
-## 1. Permanente App-Identität (Vertrag: `config/release-identity.json`)
+1. Den freigegebenen Quellstand sauber auschecken. Java 21 und Android SDK 35 mit Build Tools 35.0.0 installieren. `ANDROID_HOME` auf das SDK setzen.
+2. Tatsächliche Tester-APKs oder freigegebene Installationsnachweise prüfen. `apksigner verify --verbose --print-certs` zeigt den Zertifikatsfingerabdruck. `aapt2 dump badging` zeigt App-ID, Buildnummer, Versionsname und Android-Anforderungen. Bei Unklarheit über die höchste verteilte Nummer bleibt die Auslieferung gesperrt.
+3. Das vorhandene PKCS12 und dessen Passwortschutz aus Leons freigegebener Verwahrung verwenden. Eine verschlüsselte Offline-Sicherung nach einem Wiederherstellungstest bei Leon belassen. Passwörter getrennt davon aufbewahren. In einer geschützten Sitzung die Variablen `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` und `ANDROID_KEY_PASSWORD` injizieren. Den Keystore außerhalb des Checkouts halten, temporäre Kopien nur mit Eigentümerzugriff anlegen und nach dem Build entfernen.
+4. In der geschützten Sitzung mit der bestätigten Nummer und einem neuen privaten Ausgabeverzeichnis außerhalb des Checkouts bauen.
 
-| Feld | Verbindlicher Wert / Regel |
-|---|---|
-| `applicationId` | `com.goldenunicorn24.republicascendancy` (**niemals ändern**) |
-| `versionCode` | Strikt monoton steigend (Basis ab v0.4.3.1: `19`, jedes Release `> vorheriges Release`) |
-| `versionName` | Exakte Release-Version (Format `MAJOR.MINOR.PATCH[.HOTFIX][-pre]`, z. B. `0.4.3.1`) |
-| Update-Quelle | Öffentliches GitHub-Repository `GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY` |
-
-### Automatisierte Prüfungen
-- **Gradle-Task `verifyReleaseIdentity`** (in `app/build.gradle.kts`, automatisch in `preBuild` und `check` eingebunden): bricht den Build sofort ab, wenn `applicationId`, `minVersionCode` oder `versionName` verletzt werden.
-- **CI-/CLI-Skript `scripts/verify_release_identity.py`**: prüft Gradle-Konfiguration, optional eine gebaute APK (`--apk`) via `aapt2` und optional strikten Anstieg gegenüber einer Vorversion (`--previous-apk` / `--previous-version-code`).
-
----
-
-## 2. Permanente APK-Signierung
-
-### Ausgangsprüfung (18.12.2026)
-- Bisherige Releases auf GitHub: **keine (0 Releases)**.
-- Bisherige GitHub Actions Secrets: **keine**.
-- Frühere Playtest-/Phase-1-APK (`republic-ascendancy-0.4.3-phase1-debug.apk`): signiert mit ephemärem `CN=Android Debug`-Zertifikat (`b45388fcd0e174b295203c862f345644665e7dbe7f5d617ca57f156d39e752bf`). Es existierte kein permanenter Release-Schlüssel.
-
-### Dauerhafter Release-Keystore (einmalig eingerichtet)
-- Format: **PKCS12 (`.p12`), RSA 4096 Bit, Gültigkeit 10.000 Tage**
-- Alias: `republic-ascendancy-release`
-- **Öffentlicher Zertifikats-Fingerprint (SHA-256)** (in `config/release-identity.json` gepinnt):
-  `df484d3ca869ca214799ce23d5e6a3fc00482bbbb192f3a140a2e3e40baea8be`
-- Signaturverfahren: **APK Signature Scheme v2 + v3** (v1 deaktiviert, `minSdk = 26`).
-
-### Geschützte GitHub Actions Secrets (ausschließlicher Speicherort in CI)
-In den Repository-Secrets sind ausschließlich hinterlegt (Werte werden niemals ausgegeben oder committet):
-1. `ANDROID_KEYSTORE_BASE64` — Base64-kodierte PKCS12-Keystore-Datei
-2. `ANDROID_KEYSTORE_PASSWORD` — Keystore-Passwort
-3. `ANDROID_KEY_ALIAS` — Schlüssel-Alias (`republic-ascendancy-release`)
-4. `ANDROID_KEY_PASSWORD` — Schlüssel-Passwort
-
-### Unverhandelbare Sicherheitsregeln
-- **Niemals** Keystores (`*.p12`, `*.jks`, `*.keystore`), Passwörter, `keystore.properties` oder Tokens committen (`.gitignore` blockiert diese Dateien zusätzlich).
-- **Niemals** eigenmächtig einen Ersatzschlüssel für ein späteres Release erzeugen. Ein Schlüsselwechsel bricht Android-In-Place-Updates für alle bestehenden Spieler.
-- Für lokale/CI-Release-Builds greift `app/build.gradle.kts` auf die Umgebungsvariablen `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` zu. Mit `REQUIRE_RELEASE_SIGNING=true` bricht der Build sofort ab, wenn Zugangsdaten fehlen.
-- Signaturprüfung vor jedem Release: `python3 scripts/verify_apk_signature.py <release.apk>`.
-
-### Sichere Offline-Backup-Strategie (Aktion für Projekteigentümer Leon Stark)
-Da GitHub Actions Secrets **write-only** sind (nicht erneut herunterladbar), liegt zur einmaligen Offline-Sicherung eine geschützte Kopie außerhalb des Git-Repositories auf der Box unter:
-- `/home/box/.android/republic-ascendancy-release-keystore/republic-ascendancy-release.p12` (`chmod 600`)
-- `/home/box/.android/republic-ascendancy-release-keystore/keystore-credentials.txt` (`chmod 600`)
-
-**Verbindliche Backup-Schritte für den Eigentümer:**
-1. Beide Dateien auf **mindestens zwei getrennte Offline-Medien** sichern (z. B. verschlüsselter Passwortmanager wie Bitwarden/1Password/KeePassXC + verschlüsselter USB-Stick im Safe).
-2. Integrität des Backups durch einen Probelauf von `keytool -list -v -keystore republic-ascendancy-release.p12` prüfen und den öffentlichen SHA-256-Fingerprint `df484d3ca869ca214799ce23d5e6a3fc00482bbbb192f3a140a2e3e40baea8be` bestätigen.
-3. Nach erfolgreicher Offline-Verifizierung die temporäre Kopie auf der Box mit `shred -u /home/box/.android/republic-ascendancy-release-keystore/*` sicher löschen.
-
----
-
-## 3. GitHub Release Pipeline (9 Pflichtschritte)
-
-Die vollständige Release-Pipeline liegt unter `docs/workflows/release.yml` sowie als sofort anwendbarer Git-Patch unter `docs/RELEASE_WORKFLOW_PATCH.diff`.
-
-> **Hinweis zum `workflow`-Scope:** Da das aktuelle CLI-Token nur `gist, read:org, repo` (kein `workflow`-Scope) besitzt, kann `.github/workflows/release.yml` nicht direkt vom Agenten gepusht werden. Nach Freigabe/Einrichtung des `workflow`-Scopes wird der Patch einmalig mit `git apply docs/RELEASE_WORKFLOW_PATCH.diff` eingespielt.
-
-### Verbindliche Pipeline-Schritte
-1. **Quellcode & Identität validieren:** `verify_release_identity.py`, `verify_assets.py`, `verify_v03_art.py`, `lintDebug`.
-2. **Unit- und Integrationstests:** `testDebugUnitTest`, `:core:simulation:test`, `:core:data:testDebugUnitTest`.
-3. **Android-Emulatortests:** `:app:connectedDebugAndroidTest`, `:core:data:connectedDebugAndroidTest` auf API-34-Emulator.
-4. **Signierte Release-APK erstellen:** `REQUIRE_RELEASE_SIGNING=true ./gradlew :app:assembleRelease` mit temporär entschlüsseltem Keystore (`trap` löscht nach Build).
-5. **Signatur & Paketidentität prüfen:** `verify_release_identity.py --apk ...` und `verify_apk_signature.py ...`.
-6. **Update-Kompatibilität mit vorheriger Release-APK testen:** `verify_upgrade_compatibility.py --old-apk ... --new-apk ... --adb` auf dem Android-Emulator.
-7. **SHA-256-Prüfsumme & Manifest erzeugen:** `generate_release_checksums.py` erzeugt `.apk.sha256` und `release-manifest.json`.
-8. **Release Notes erzeugen:** Versionsdaten, APK-SHA-256, Zertifikats-Fingerprint und bestandene Gates.
-9. **GitHub Release veröffentlichen:** Nur bei `publish_release=true` (ausdrückliche Freigabe durch Leon Stark) und nur wenn alle vorherigen Pflichtjobs grün sind.
-
----
-
-## 4. RepublicOS 7 Update Center (Jetpack Compose)
-
-Implementiert in `app/src/main/kotlin/ascendancy/app/update/` und `app/src/main/kotlin/ascendancy/app/ui/UpdateCenterView.kt`:
-- **Automatische Prüfung beim Start:** Non-blocking auf `Dispatchers.IO`; bei fehlender Internetverbindung komplett still (kein Fehlerdialog, kein Spielabbruch).
-- **Manuelle Prüfung in den Einstellungen:** Eingebettet im RepublicOS-7-Einstellungsbogen (`REPUBLICOS 7 · UPDATE-CENTER`).
-- **Transparenz & Kontrolle:** Zeigt installierte vs. verfügbare Version, Release Notes, Downloadgröße, Fortschrittsbalken, **Download abbrechen** und **Später installieren**.
-- **Sicherheitsprüfung vor Installation (`ApkVerifier`):**
-  1. Streaming-SHA-256-Prüfsumme gegen Release-`.sha256`-Asset bzw. Release-Metadaten (bei fehlender oder falscher Prüfsumme wird die APK gelöscht und abgelehnt).
-  2. Paketidentität (`com.goldenunicorn24.republicascendancy`) und strikt höherer `versionCode`.
-  3. Signaturzertifikats-Abgleich gegen die aktuell installierte App via `PackageManager`.
-- **Installation:** Offizieller Android-Paketinstaller über `FileProvider` (`${applicationId}.fileprovider`) + `ACTION_VIEW` (`REQUEST_INSTALL_PACKAGES`).
-- **Kein Token in der APK:** Verwendet ausschließlich die öffentliche GitHub-Releases-API. Keine erzwungenen Updates, 100 % Offline-Spielbarkeit.
-
----
-
-## 5. Spielstände, Migration & Export/Import
-
-- **Versioniertes Speicherformat:** `SaveCodec.VERSION = 15` (SHA-256-gesicherter JSON-Umschlag, vollständige Migration von Format 1–14 auf 15).
-- **Erhalt aller Spieldaten:** Charaktere, Begleiter, Beziehungen, Flotten, Taskforces, Stationen, Ressourcen, Aufträge und Einstellungen (`preferences`) bleiben bei jedem Update vollständig erhalten.
-- **Automatisches lokales Backup vor jeder Migration:** `SaveDatabase.write` legt vor dem Überschreiben automatisch einen `SaveKind.RECOVERY`-Slot (`Sicherung vor Migration (vX → v15)`) mit den unveränderten Original-Bytes an.
-- **Manueller Export & Import:** Im Speicherstände-Archiv (`SaveSheet`) jederzeit über Android Storage Access Framework (`CreateDocument` / `OpenDocument`). Auch der Import älterer Spielstände legt vor der Migration automatisch ein Recovery-Backup an.
-- **Kein erzwungener Neustart:** Ein Update darf niemals automatisch einen neuen Spielstand erzwingen.
-
----
-
-## 6. Verbindliche Abnahmetests vor jedem Release
-
-Vor jedem öffentlichen Release nach der Basisversion v0.4.3.1 ist der In-Place-Update-Abnahmetest auf dem Android-Emulator auszuführen:
-```bash
-python3 scripts/verify_upgrade_compatibility.py \
-  --old-apk <vorherige-release.apk> \
-  --new-apk <neue-release.apk> \
-  --adb \
-  --evidence-dir docs/qa/release-upgrade
+```sh
+python3 scripts/build_private_release.py \
+  --highest-distributed-code "$VERIFIED_HIGHEST_DISTRIBUTED_CODE" \
+  --output "$PRIVATE_DELIVERY_DIRECTORY"
 ```
-Geprüft und mit Logs + Screenshots dokumentiert werden: identische `applicationId`, identische Signatur, höherer `versionCode`, erfolgreiche Update-Installation ohne Deinstallation (`adb install -r`), vollständiger Spielstanderhalt, erfolgreiche Speichermigration und fehlerfreier Spielstart.
 
----
+Das Gradle-Gate prüft das PKCS12-Zertifikat gegen `config/release-identity.json`. Das Python-Skript kontrolliert die Signatur der fertigen APK, Gradle- und Paketmetadaten, Launcher-Icon und das strikte Grafik-Gate. Es legt `republic-ascendancy-v<VERSION>-b<CODE>-<SHA>-signed.apk`, die SHA-256-Datei und `release-manifest.json` mit Commit und APK-Größe geschützt ab. Der Upgrade-Status bleibt `pending`, bis die Datenprüfung unten erfolgt ist. Der Schalter `-PunsignedReleaseQa=true` ist ausschließlich für die unsignierte lokale oder CI-Buildprüfung vorgesehen.
 
-## 7. Verbindlichkeit für alle Entwicklungsagenten
+GitHub dient dem Quellcode und der synthetischen Testauswertung. Der historische Veröffentlichungsentwurf unter `docs/workflows/release.yml.disabled` und sein `.diff.disabled`-Patch sind archiviert. Private APKs, Keystores und Passwörter gehören weder in Git noch in öffentliche Releases oder Actions-Artefakte. [Android-App-Signierung](https://developer.android.com/studio/publish/app-signing)
 
-Jeder Entwicklungsagent (**Grok, Codex, Claude, Antigravity**) muss vor Release-relevanten Änderungen diese Datei und `config/release-identity.json` einhalten. Abweichungen bedürfen der ausdrücklichen Freigabe von Leon Stark.
+## Anleitung für Tester
+
+- Die von Leon erhaltene APK im Android-Dateimanager öffnen und **Aktualisieren** wählen. Die bisherige App installiert lassen. Falls Android die Installationsfreigabe verlangt, nur für den gewählten Dateiöffner erlauben. Die Freigabe lässt sich danach wieder entziehen.
+- Bei „App nicht installiert“ zuerst Absender, Dateihash, App-ID, Zertifikat, Buildnummer, Android-Version und freien Speicher prüfen. Spielstände behalten.
+- Bei einer älteren Installation mit abweichender Signatur zuerst **in der alten App** einen Export aller erreichbaren Spielstände anlegen und seine Lesbarkeit prüfen. Ältere Builds bieten gegebenenfalls nur einzelne JSON-Exporte. Dann Einstellungen separat festhalten, falls sie auf dem Altgerät zugänglich sind. Ohne einen nachgewiesen wiederherstellbaren Export bleibt ein Wechsel blockiert. Ein einmaliger Wechsel erfordert Leons ausdrückliche Zustimmung nach der Backup-Prüfung.
+- Ab v0.4.4 exportiert **Speicherstände → Alle Spielstände und Einstellungen sichern** ein Archiv über den Android-Dateidialog. Enthalten sind alle lokalen Slot-IDs, Originalspielstände, eingebettete eigene Fotos und Einstellungen. **Vollständige Sicherung öffnen** zeigt vor dem Import die Anzahl der Spielstände und Einstellungen an. Die Wiederherstellung ist nur in einem leeren Spielstandsarchiv verfügbar und ersetzt nach Bestätigung die Einstellungen. Einzelne JSON-Spielstände lassen sich weiterhin zusätzlich importieren. Sicherungsdateien mit eigenen Bildern privat halten.
+
+## Upgrade-Abnahme auf Testgeräten
+
+1. Eine authentische ältere APK mit demselben Zertifikat auf einem isolierten Emulator installieren. Wenn historische Dateien fehlen, zwei getrennte QA-Builds mit demselben freigegebenen Schlüssel und steigenden, reservierten Codes verwenden. Die Herkunft im Abnahmebericht festhalten.
+2. Altstände und eine Testkampagne mit Testporträts anlegen. Slot-IDs, Einstellungen, Credits, Flotten, Beziehungen, Taskforces, aktive Missionen und Notfallaufträge vor dem Update festhalten. Testergebnisse aus diesem Schritt können dem Abnahmebericht beigefügt werden.
+3. Das Skript mit dem bereits vorbereiteten Emulator aufrufen. Es prüft die installierten APK-Bytes, aktualisiert per `adb install -r`, testet den Downgrade und akzeptiert optional eine falsche Signatur als zusätzlichen Negativtest.
+
+```sh
+python3 scripts/verify_upgrade_compatibility.py \
+  --old-apk "$BASE_APK" --new-apk "$NEW_APK" \
+  --emulator emulator-5554 --wrong-signature-apk "$WRONG_SIGNER_QA_APK" \
+  --evidence-dir "$PRIVATE_QA_DIRECTORY"
+```
+
+4. Dieselben Daten nach dem Update und nach einem Prozessneustart vergleichen. Offline spielen, erneut speichern und den gespeicherten Stand laden. Erst dann den Upgrade-Nachweis im Buildregister vermerken. Die Skriptausgabe belegt APK-Identität und Installation. Sie protokolliert die Datenprüfung als offen. Den Ablauf auf einer zweiten unterstützten API wiederholen und Leons Galaxy S26 Ultra separat prüfen, sobald das Gerät zugänglich ist.

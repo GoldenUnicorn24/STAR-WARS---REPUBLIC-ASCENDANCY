@@ -36,8 +36,8 @@ class UpdateManager(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     val installedVersionName: String = BuildConfig.VERSION_NAME,
     val installedVersionCode: Long = BuildConfig.VERSION_CODE.toLong(),
-    private val githubOwner: String = BuildConfig.GITHUB_OWNER,
-    private val githubRepo: String = BuildConfig.GITHUB_REPO,
+    private val githubOwner: String = "GoldenUnicorn24",
+    private val githubRepo: String = "STAR-WARS---REPUBLIC-ASCENDANCY",
     private val verifier: (File, String?) -> ApkVerificationResult = { file, sha ->
         ApkVerifier.verifyDownloadedApk(
             context = context,

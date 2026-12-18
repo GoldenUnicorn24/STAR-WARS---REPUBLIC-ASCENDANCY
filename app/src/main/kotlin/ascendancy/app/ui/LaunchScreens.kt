@@ -81,8 +81,6 @@ internal fun MainMenu(
     onContinue: () -> Unit,
     onSlots: () -> Unit,
     onSettings: () -> Unit,
-    updateState: ascendancy.app.update.UpdateState = ascendancy.app.update.UpdateState.Idle,
-    onDismissUpdate: () -> Unit = {},
 ) {
     val motionActive = animationsEnabled && LocalRepublicMotionEnabled.current && android.animation.ValueAnimator.areAnimatorsEnabled()
     // The two values are read while drawing only. Read here, the whole menu would be composed anew for every frame.
@@ -173,7 +171,6 @@ internal fun MainMenu(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Wordmark(wide)
-                    UpdateAvailableBanner(updateState, onSettings, onDismissUpdate)
                     if (snapshot != null) LastCampaign(snapshot, loading, onContinue)
                     val start = Modifier.testTag("new_campaign")
                     if (snapshot == null) PremiumPrimaryButton("Neues Spiel", onNew, start.fillMaxWidth(), Icons.AutoMirrored.Outlined.ArrowForward, !loading)

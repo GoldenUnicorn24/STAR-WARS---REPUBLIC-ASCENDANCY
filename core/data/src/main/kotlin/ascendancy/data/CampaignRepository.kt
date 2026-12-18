@@ -280,6 +280,23 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
         }
     }
 
+    suspend fun exportArchive(uri: Uri) = serial {
+        flushDirty()
+        checkNotNull(resolver.openOutputStream(uri, "wt")) { "Die Datei konnte nicht geöffnet werden." }
+            .buffered().use(database::writeArchive)
+    }
+
+    suspend fun previewArchive(uri: Uri): ArchivePreview = serial {
+        checkNotNull(resolver.openInputStream(uri)) { "Die Datei konnte nicht geöffnet werden." }
+            .buffered().use { CampaignArchive.read(it) }
+    }
+
+    suspend fun restoreArchive(uri: Uri, preview: ArchivePreview) = serial {
+        check(current.value == null) { "Eine Kampagne ist geöffnet." }
+        checkNotNull(resolver.openInputStream(uri)) { "Die Datei konnte nicht geöffnet werden." }
+            .buffered().use { database.restoreArchive(it, preview) }
+    }
+
     suspend fun preference(name: String): String? = serial { database.preference(name) }
 
     suspend fun writePreference(name: String, value: String) = serial { database.putPreference(name, value) }

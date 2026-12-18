@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.4] · Private Testbasis (Build 20 vorgesehen)
+
+- Das Updatecenter zeigt die installierte Version und erklärt die Aktualisierung über Android. Die Kampagne bleibt offline spielbar.
+- Das Speicherstandsarchiv kann alle Spielstände samt Einstellungen und eigenen Bildern in einer Datei sichern. Der Import zeigt den Inhalt vor der Wiederherstellung an.
+- Heute zeigt ein lokales Dienstangebot ohne wiederholtes Titelbild. Die Personalakten zeigen Geschlecht und Laufbahn ohne sichtbares Pronomenfeld.
+- Signierte Auslieferung und Upgrade-Abnahme sind offen. [Privates Buildregister](docs/PRIVATE_RELEASES.md)
+
 ## [0.4.3] — Military Command, Character Revolution & Living Companions (`versionCode = 18`, Save-Format `15`, 2026-12-18)
 
 ### Phase 1 (P0) — Notfallreparatur & Softlock-Behebung (Anhang A)
