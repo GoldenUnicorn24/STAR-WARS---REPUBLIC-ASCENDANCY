@@ -148,11 +148,13 @@ object Encounters {
         return buildList {
             if (partner.name.trim().length !in 2..40 || partner.name.any(Char::isISOControl)) add("Die Person braucht einen Namen mit 2 bis 40 Zeichen.")
             if (partner.age !in 16..80) add("Die Person muss zum Kampagnenbeginn zwischen 16 und 80 Jahre alt sein.")
-            val grade = partner.grade
-            if (draft.mode == GameMode.CAREER && partner.age !in grade.youngest..grade.oldest && partner.age in 16..80)
-                add(if (partner.age < grade.youngest) "${grade.label} ist hier erst ab ${grade.youngest} Jahren vorgesehen. Wähle einen niedrigeren Rang oder in der Sandbox eine abweichende Geschichte."
-                    else "${grade.label} passt nur bis ${grade.oldest} Jahre. Wähle einen höheren Rang oder in der Sandbox eine abweichende Geschichte.")
-            (posting(draft, partner.posting) as? Availability.No)?.let { add(it.reason) }
+            // Alternative gameplay rule (V0.4.3.1): companion career ranks are playable from age 16..80 in Career and Sandbox;
+            // strict youth protection (18+) applies to romantic relationships below.
+            when (val av = posting(draft, partner.posting)) {
+                is Availability.No -> add(av.reason)
+                is Availability.Later -> if (partner.directAssignDayOne && partner.posting != ServicePosting.INDEPENDENT) add("Direkte Tag-1-Zuteilung nicht möglich: ${av.reason}")
+                is Availability.Yes -> Unit
+            }
             val hostile = setOf(file.factionId.value, partner.career.faction) == setOf("faction.republic", "faction.cis")
             when (partner.meeting) {
                 MeetingKind.CHILDHOOD -> {
@@ -161,7 +163,7 @@ object Encounters {
                     else if (kotlin.math.abs(partner.age - file.chronologicalAge) > 5) add("Für eine gemeinsame Kindheit dürfen höchstens fünf Jahre zwischen euch liegen.")
                 }
                 MeetingKind.EXISTING -> {
-                    if (!file.isClone && (file.chronologicalAge < 20 || partner.age < 20)) add("Ihr seid in dieser Vorgeschichte seit zwei Jahren ein Paar. Beide müssen dafür mindestens 20 Jahre alt sein.")
+                    if (!file.isClone && (file.chronologicalAge < 18 || partner.age < 18)) add("Eine bestehende romantische Partnerschaft ist ausschließlich für Erwachsene (beide mindestens 18 Jahre) zulässig.")
                     if (file.isClone) add("Eine bestehende Beziehung setzt voraus, dass beide nach Lebensjahren erwachsen sind. Für Klone in 22 VSY ist das nicht möglich.")
                     if (hostile) add("Ihr steht auf verfeindeten Seiten. Eine bestehende Beziehung passt dazu nicht. Möglich ist eine Begegnung im Gefecht.")
                 }
@@ -257,8 +259,8 @@ object Encounters {
         require(draft.name.trim().length in 2..40 && draft.name.none(Char::isISOControl) && draft.age in 16..80)
         require(draft.pronouns.length <= 24 && draft.gender.length <= 24 && draft.note.length <= 400)
         val career = draft.career
-        val station = EntityId(career.system)
         val faction = EntityId(career.faction)
+        val station = if (draft.directAssignDayOne && faction == world.player.factionId) world.player.locationId else EntityId(career.system)
         val organization = EntityId(career.organization)
         val home = EntityId(draft.homeworldId).also { require(it in world.systemsById) }
         val existing = draft.meeting == MeetingKind.EXISTING
@@ -328,7 +330,16 @@ object Encounters {
             portraits = draft.portrait?.let { mapOf(companion to it) }.orEmpty(),
         )
         return when (val result = ServicePosts.place(lived, player, companion, draft.posting, "companion", opening = true)) {
-            is PostingResult.Placed -> result.world
+            is PostingResult.Placed -> {
+                val syncedLoc = if (draft.posting == ServicePosting.INDEPENDENT) null else (
+                    result.world.ships.firstOrNull { it.commanderId == companion }?.let { result.world.fleetsById[it.fleetId]?.systemId }
+                        ?: result.world.groundFormations.firstOrNull { it.commanderId == companion }?.systemId
+                        ?: ServicePosts.command(result.world, player)?.fleets?.firstOrNull()?.systemId
+                        ?: result.world.player.locationId
+                )
+                if (syncedLoc == null) result.world
+                else result.world.copy(people = result.world.people.map { p -> if (p.id == companion) p.copy(locationId = syncedLoc) else p })
+            }
             // Chosen before the player has a command. Nothing is created; the wish waits for a real mandate.
             is PostingResult.Waiting -> lived.copy(wish = PostingWish(companion, draft.posting))
             is PostingResult.Refused -> throw IllegalArgumentException(result.reason)

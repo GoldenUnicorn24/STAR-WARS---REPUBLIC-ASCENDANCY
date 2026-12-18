@@ -284,8 +284,9 @@ class EmergencyRepairPhase1Test {
         val reducedMate = start.copy(
             ships = start.ships.map { if (it.id == mate.id) it.copy(systems = it.systems.copy(crew = mate.profile.crew / 2)) else it },
         )
+        // Outside a friendly shipyard (Cato Neimoidia): evacuation & abandon grants ZERO salvage refund
         val scrapQuote = EmergencyRepairDesk.quoteEvacuateAndScrap(reducedMate, reducedMate.playerId, flagshipId) as Quote.Available
-        assertTrue(scrapQuote.value.salvageRefund.alloy > 0)
+        assertEquals(Resources(0L, 0L, 0L), scrapQuote.value.salvageRefund)
 
         val started = (Simulation.dispatch(
             reducedMate,
@@ -297,8 +298,18 @@ class EmergencyRepairPhase1Test {
         assertTrue(done.ships.none { it.id == flagshipId })
         val mateAfter = done.ships.single { it.id == mate.id }
         assertEquals(mate.profile.crew, mateAfter.systems.crew) // rescued crew transferred up to cap
-        assertTrue(done.account.balance.alloy >= balanceBeforeFinish.alloy + scrapQuote.value.salvageRefund.alloy)
+        assertEquals(balanceBeforeFinish.alloy, done.account.balance.alloy)
         SaveCodec.validate(done)
+
+        // Inside a friendly shipyard (Kuat): scrapping grants regulated salvage refund > 0
+        val atKuat = reducedMate.copy(fleets = reducedMate.fleets.map { if (it.id == fleetId) it.copy(systemId = EntityId("system.kuat")) else it }, people = reducedMate.people.map { if (it.aboard == fleetId) it.copy(locationId = EntityId("system.kuat")) else it }, squadrons = reducedMate.squadrons.map { if (it.carrierShipId in reducedMate.shipsByFleet.getValue(fleetId).map { s -> s.id }) it.copy(systemId = EntityId("system.kuat")) else it })
+        val yardQuote = EmergencyRepairDesk.quoteEvacuateAndScrap(atKuat, atKuat.playerId, flagshipId) as Quote.Available
+        assertTrue(yardQuote.value.salvageRefund.alloy > 0 && yardQuote.value.salvageRefund.credits > 0)
+        val yardStarted = (Simulation.dispatch(atKuat, EmergencyCommand.StartEvacuateAndScrap(cmdId(), atKuat.playerId, flagshipId)) as OrderResult.Applied).world
+        val yardBefore = yardStarted.account.balance
+        val yardDone = Simulation.advance(yardStarted, yardQuote.value.hours, pauseAtCrisis = false).world
+        assertTrue(yardDone.account.balance.alloy >= yardBefore.alloy + yardQuote.value.salvageRefund.alloy)
+        SaveCodec.validate(yardDone)
     }
 
     @Test

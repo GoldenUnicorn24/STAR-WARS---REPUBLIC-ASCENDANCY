@@ -14,22 +14,9 @@ object StartAge {
     data class Limits(val career: IntRange, val free: IntRange, val clone: Boolean)
 
     fun limits(draft: OriginDraft): Limits {
-        val path = path(draft)
         if (draft.track.isClone) return Limits(9..10, 9..13, true)
-        val career = when (path) {
-            LifePath.COMMANDER, LifePath.JEDI_GENERAL -> 21..75
-            LifePath.SECTOR -> 32..75
-            LifePath.SUPREME -> 38..OLDEST
-            LifePath.WATCH -> 20..65
-            LifePath.PADAWAN -> 16..30
-            null -> when (draft.track) {
-                OriginTrack.JEDI -> 16..30
-                OriginTrack.NAVY -> 20..65
-                else -> 16..OLDEST
-            }
-            else -> 16..OLDEST
-        }
-        return Limits(career, 16..OLDEST, false)
+        // Alternative gameplay rule (V0.4.3.1): all active non-clone paths are playable from age 16 in Career and Sandbox/Creative.
+        return Limits(YOUNGEST..OLDEST, YOUNGEST..OLDEST, false)
     }
 
     fun path(draft: OriginDraft) = LifePath.entries.find { it.key == draft.template }

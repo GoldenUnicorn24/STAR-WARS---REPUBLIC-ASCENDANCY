@@ -317,7 +317,7 @@ object EmergencyRepairDesk {
         val cost = if (free) Resources(0, 0, 0) else Resources(18L * points, (points + 3L) / 4L, 0L)
         if (!free && !account.balance.covers(cost)) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
 
-        val hours = 4 + (points + 3) / 4
+        val hours = 3 + (points + 4) / 5
         val tHull = maxOf(ship.condition, JumpThresholds.PELTA_TARGET_HULL)
         val tEng = maxOf(ship.systems.engines, JumpThresholds.PELTA_TARGET_ENGINES)
         val tHyp = maxOf(ship.systems.hyperdrive, JumpThresholds.PELTA_TARGET_HYPERDRIVE)
@@ -442,9 +442,6 @@ object EmergencyRepairDesk {
                 }
         }.sortedWith(compareByDescending<Ship> { it.fleetId == fleet.id }.thenByDescending { it.tender }.thenByDescending { it.profile.strength }.thenBy { it.id.value })
 
-        val tug = if (helperShipId != null) towCandidates.firstOrNull { it.id == helperShipId } else towCandidates.firstOrNull()
-        if (tug == null) return Quote.Blocked(Rejection.NOT_PRESENT)
-
         val friendlyYardSystems = world.shipyards
             .filter { it.factionId == fleet.factionId && world.system(it.systemId).controllerId == fleet.factionId && it.systemId != fleet.systemId }
             .map { it.systemId }
@@ -460,27 +457,87 @@ object EmergencyRepairDesk {
         } ?: return Quote.Blocked(Rejection.NO_ROUTE)
 
         val (destId, path) = chosenTargetAndPath
-        val legs = (path.legs.size - 1).coerceAtLeast(1)
-        val hours = maxOf(4, path.hours * 2)
-        val fuel = 2L * legs * (tug.fuelPerLeg + ship.fuelPerLeg)
-        val free = world.rules.unlimitedResources && fleet.factionId == world.account.factionId
-        val cost = if (free) Resources(0, 0, 0) else Resources(400L + path.hours * 15L, 0L, fuel)
-        if (!free && !account.balance.covers(cost)) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
-
         val destName = world.system(destId).name
+        val legs = (path.legs.size - 1).coerceAtLeast(1)
+        val free = world.rules.unlimitedResources && fleet.factionId == world.account.factionId
+
+        // 1. Local authorized tug
+        val localTug = if (helperShipId != null) towCandidates.firstOrNull { it.id == helperShipId } else towCandidates.firstOrNull()
+        if (localTug != null) {
+            val hours = maxOf(4, path.hours * 2)
+            val fuel = 2L * legs * (localTug.fuelPerLeg + ship.fuelPerLeg)
+            val cost = if (free) Resources(0, 0, 0) else Resources(400L + path.hours * 15L, 0L, fuel)
+            if (!free && !account.balance.covers(cost)) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
+            return Quote.Available(
+                EmergencyPlan(
+                    kind = EmergencyOrderKind.TOW_SALVAGE,
+                    cost = cost,
+                    hours = hours,
+                    helperShipId = localTug.id,
+                    helperShipName = localTug.name,
+                    targetSystemId = destId,
+                    targetSystemName = destName,
+                    detail = "${localTug.name} schleppt ${ship.name} in $hours h nach $destName (Werft) · beide Schiffe gebunden",
+                ),
+            )
+        }
+
+        // 2. Remote authorized faction tug (callable rescue with real approach ETA & fuel, no teleportation)
+        val remoteCandidates = world.ships.mapNotNull { candidate ->
+            if (candidate.id == ship.id || world.inRepair(candidate) || !candidate.canJump || !candidate.hasJumpCrew) return@mapNotNull null
+            if (!candidate.tender && candidate.profile.strength < ship.profile.strength / 2) return@mapNotNull null
+            val f = world.fleet(candidate.fleetId)
+            if (f.factionId != fleet.factionId || f.systemId == fleet.systemId || f.voyage != null || world.inBattle(f) || !world.canCommand(actor, f)) return@mapNotNull null
+            val approach = Rules.shortestPath(world, fleet.factionId, f.systemId, fleet.systemId) ?: return@mapNotNull null
+            Triple(candidate, f, approach)
+        }.sortedWith(compareBy({ it.third.hours }, { if (it.first.tender) 0 else 1 }, { it.first.id.value }))
+
+        val remoteMatch = if (helperShipId != null) remoteCandidates.firstOrNull { it.first.id == helperShipId } else remoteCandidates.firstOrNull()
+        if (remoteMatch != null) {
+            val (tug, tugFleet, approach) = remoteMatch
+            val approachLegs = (approach.legs.size - 1).coerceAtLeast(1)
+            val hours = maxOf(6, approach.hours + path.hours * 2)
+            val fuel = approachLegs * tug.fuelPerLeg + 2L * legs * (tug.fuelPerLeg + ship.fuelPerLeg)
+            val cost = if (free) Resources(0, 0, 0) else Resources(650L + (approach.hours + path.hours) * 18L, 0L, fuel)
+            if (!free && !account.balance.covers(cost)) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
+            val fromName = world.system(tugFleet.systemId).name
+            return Quote.Available(
+                EmergencyPlan(
+                    kind = EmergencyOrderKind.TOW_SALVAGE,
+                    cost = cost,
+                    hours = hours,
+                    helperShipId = tug.id,
+                    helperShipName = tug.name,
+                    targetSystemId = destId,
+                    targetSystemName = destName,
+                    detail = "Angeforderter Helfer ${tug.name} (Anmarsch von $fromName ${approach.hours} h) schleppt ${ship.name} in insgesamt $hours h nach $destName (Werft)",
+                ),
+            )
+        }
+
+        // 3. Regulated shipyard recovery mandate (even when no player helper ship is available anywhere)
+        if (helperShipId != null) return Quote.Blocked(Rejection.NOT_PRESENT)
+        val hours = maxOf(8, path.hours * 3)
+        val fuel = 3L * legs * ship.fuelPerLeg.coerceAtLeast(1L)
+        val cost = if (free) Resources(0, 0, 0) else Resources(1200L + path.hours * 35L, 0L, fuel)
+        if (!free && !account.balance.covers(cost)) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
         return Quote.Available(
             EmergencyPlan(
                 kind = EmergencyOrderKind.TOW_SALVAGE,
                 cost = cost,
                 hours = hours,
-                helperShipId = tug.id,
-                helperShipName = tug.name,
+                helperShipId = null,
+                helperShipName = "Werft-Bergungsschlepper ($destName)",
                 targetSystemId = destId,
                 targetSystemName = destName,
-                detail = "${tug.name} schleppt ${ship.name} in $hours h nach $destName (Werft) · beide Schiffe gebunden",
+                detail = "Bergungsmandat: Werft-Schlepper aus $destName (Anmarsch + Schlepp $hours h) · reguläre Bergungsgebühr",
             ),
         )
     }
+
+    fun hasSalvageFacility(world: WorldState, systemId: EntityId, factionId: EntityId): Boolean =
+        world.shipyards.any { it.systemId == systemId && it.factionId == factionId && world.system(systemId).controllerId == factionId } ||
+            world.stations.any { it.systemId == systemId && it.factionId == factionId && it.operational }
 
     fun quoteEvacuateAndScrap(world: WorldState, actor: EntityId, shipId: EntityId): Quote<EmergencyPlan> {
         val ship = world.ships.singleOrNull { it.id == shipId } ?: return Quote.Blocked(Rejection.INVALID)
@@ -496,6 +553,7 @@ object EmergencyRepairDesk {
             return Quote.Blocked(Rejection.TRANSPORT_REQUIRED)
         }
 
+        val hasFacility = hasSalvageFacility(world, fleet.systemId, fleet.factionId)
         val otherFriendlyShips = world.ships.any { other ->
             other.id != ship.id && world.fleet(other.fleetId).let { f ->
                 f.factionId == fleet.factionId && f.systemId == fleet.systemId && f.voyage == null && !world.inBattle(f)
@@ -503,23 +561,35 @@ object EmergencyRepairDesk {
         }
         val hostileSystem = MilitaryRules.isHostileFaction(world, fleet.factionId, world.system(fleet.systemId).controllerId)
         val free = world.rules.unlimitedResources && fleet.factionId == world.account.factionId
-        val evacCost = if (!free && hostileSystem && !otherFriendlyShips) Resources(300L, 0L, 0L) else Resources(0L, 0L, 0L)
-        if (!free && !account.balance.covers(evacCost)) return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
+        val standardCost = if (!free && hostileSystem && !otherFriendlyShips) Resources(300L, 0L, 0L) else Resources(0L, 0L, 0L)
+        // Emergency life-pod evacuation remains available at 0 cost when an immobile ship's faction cannot cover extraction fee
+        val evacCost = when {
+            free -> Resources(0L, 0L, 0L)
+            account.balance.covers(standardCost) -> standardCost
+            !ship.canJump || !ship.hasJumpCrew -> Resources(0L, 0L, 0L)
+            else -> return Quote.Blocked(Rejection.INSUFFICIENT_RESOURCES)
+        }
 
         val hull = world.hull(ship.hullId)
         val factor = ship.condition.coerceAtLeast(10)
-        val salvage = Resources(
+        val salvage = if (hasFacility) Resources(
             credits = (hull.cost.credits * factor) / 400L,
             alloy = (hull.cost.alloy * factor) / 200L,
             fuel = 0L,
-        )
+        ) else Resources(0L, 0L, 0L)
+
+        val detail = if (hasFacility) {
+            "Abwracken in Werft/Anlage: Evakuiert Besatzung (${ship.systems.crew} Mann) und verwertet ${ship.name} in 4 h · Bergungswert ${salvage.credits} Cr / ${salvage.alloy} Legierung"
+        } else {
+            "Evakuieren & Aufgeben (außerhalb Werft): Evakuiert Besatzung (${ship.systems.crew} Mann) und gibt ${ship.name} in 4 h auf · kein Bergungswert"
+        }
         return Quote.Available(
             EmergencyPlan(
                 kind = EmergencyOrderKind.EVACUATE_AND_SCRAP,
                 cost = evacCost,
                 hours = 4,
                 salvageRefund = salvage,
-                detail = "Evakuiert Besatzung (${ship.systems.crew} Mann) und wrackt ${ship.name} in 4 h ab · Bergungswert ${salvage.credits} Cr / ${salvage.alloy} Legierung",
+                detail = detail,
             ),
         )
     }

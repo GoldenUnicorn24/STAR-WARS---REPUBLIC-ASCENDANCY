@@ -66,11 +66,14 @@ class StartAgeTest {
     @Test fun unusualAgesAreExplainedAndBelongToTheSandbox() {
         fun problem(path: LifePath, age: Int, mode: GameMode = GameMode.CAREER) =
             StartAge.problem(path.draft().copy(age = age, mode = mode, rules = RuleProfile(mode)))
-        for ((path, age) in listOf(LifePath.SUPREME to 23, LifePath.SECTOR to 25, LifePath.PADAWAN to 50, LifePath.TROOPER to 12)) {
-            assertNotNull("$path", problem(path, age))
-            assertNull("$path", problem(path, age, GameMode.SANDBOX))
-            check(path.draft().copy(name = "Ari Sol", age = age, mode = GameMode.SANDBOX, rules = RuleProfile(GameMode.SANDBOX)), age)
+        // V0.4.3.1: non-clone paths allow ages 16..80 in Career and Sandbox; clones still keep biological Kamino range in Career
+        for ((path, age) in listOf(LifePath.SUPREME to 16, LifePath.SUPREME to 23, LifePath.SECTOR to 16, LifePath.JEDI_GENERAL to 16, LifePath.PADAWAN to 50)) {
+            assertNull("$path career $age", problem(path, age, GameMode.CAREER))
+            check(path.draft().copy(name = "Ari Sol", age = age, mode = GameMode.CAREER, rules = RuleProfile(GameMode.CAREER)), age)
         }
+        assertNotNull("TROOPER 12 career", problem(LifePath.TROOPER, 12, GameMode.CAREER))
+        assertNull("TROOPER 12 sandbox", problem(LifePath.TROOPER, 12, GameMode.SANDBOX))
+        check(LifePath.TROOPER.draft().copy(name = "Ari Sol", age = 12, mode = GameMode.SANDBOX, rules = RuleProfile(GameMode.SANDBOX)), 12)
         for ((path, age) in listOf(LifePath.TROOPER to 25, LifePath.TROOPER to 6, LifePath.CITIZEN to 15, LifePath.CITIZEN to 120, LifePath.JEDI_GENERAL to 2))
             for (mode in GameMode.entries) assertNotNull("$path $age $mode", problem(path, age, mode))
     }

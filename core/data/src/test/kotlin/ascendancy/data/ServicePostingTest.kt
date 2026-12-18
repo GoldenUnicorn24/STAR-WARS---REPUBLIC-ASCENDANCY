@@ -186,9 +186,11 @@ class ServicePostingTest {
 
     @Test fun hostileOfficersAndYoungRanksAreExplained() {
         assertTrue(Encounters.problems(draft(LifePath.JEDI_GENERAL, commander.copy(career = CompanionCareer.SEPARATIST, rank = "rank.navy.captain", posting = ServicePosting.DEPUTY, meeting = MeetingKind.ENEMY))).any { "Seitenwechsel" in it })
-        assertTrue(Encounters.problems(draft(LifePath.JEDI_GENERAL, commander.copy(age = 19))).any { "ab 23 Jahren" in it })
+        // V0.4.3.1: companion ages >= 16 allowed in Career; romantic EXISTING requires both >= 18 (youth protection)
+        assertTrue(Encounters.problems(draft(LifePath.JEDI_GENERAL, commander.copy(age = 19))).isEmpty())
         assertTrue(Encounters.problems(draft(LifePath.JEDI_GENERAL, commander.copy(age = 19)).copy(mode = GameMode.SANDBOX, rules = RuleProfile(GameMode.SANDBOX))).isEmpty())
-        assertTrue(Encounters.problems(draft(LifePath.JEDI_GENERAL, commander.copy(age = 18, meeting = MeetingKind.EXISTING))).any { "20 Jahre" in it })
+        assertTrue(Encounters.problems(draft(LifePath.JEDI_GENERAL, commander.copy(age = 17, meeting = MeetingKind.EXISTING))).any { "18 Jahre" in it })
+        assertTrue(Encounters.problems(draft(LifePath.JEDI_GENERAL, commander.copy(age = 18, meeting = MeetingKind.EXISTING))).isEmpty())
         assertTrue(Encounters.problems(draft(LifePath.CITIZEN, CompanionDraft(career = CompanionCareer.CIVIL, posting = ServicePosting.DEPUTY))).isNotEmpty())
         assertTrue(Encounters.problems(draft(LifePath.CITIZEN, CompanionDraft(career = CompanionCareer.CIVIL, posting = ServicePosting.SAME_UNIT))).isEmpty())
     }

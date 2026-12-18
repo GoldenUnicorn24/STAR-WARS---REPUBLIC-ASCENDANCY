@@ -54,7 +54,7 @@ fun OriginDraft.startFile(): OriginOutcome {
     }
     val age = this.age ?: nominal
     val stations = listOfNotNull(
-        18 to "Aufnahme an der Akademie von Anaxes. Ilyra Vey begleitet die erste Navigationsprüfung.",
+        minOf(18, age) to "Aufnahme an der Akademie von Anaxes. Ilyra Vey begleitet die erste Navigationsprüfung.",
         StartAge.station(22, nominal, age, training = true) to "Wachdienst über Kuat. Eine falsche Transitmeldung zwingt die Brücke zum Abbruch.",
         // A short career has no room for years as an instructor.
         if (age < 28) null else StartAge.station(27, nominal, age) to "Nach der Aufarbeitung des Vorfalls übernimmt die ehemalige Wache die Ausbildung neuer Crews.",

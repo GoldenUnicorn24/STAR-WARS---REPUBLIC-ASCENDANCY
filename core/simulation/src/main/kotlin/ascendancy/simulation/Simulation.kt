@@ -556,6 +556,15 @@ object Simulation {
                 EmergencyOrderKind.TOW_SALVAGE -> {
                     val targetSystemId = order.targetSystemId ?: fleet.systemId
                     val tug = order.helperShipId?.let { hid -> world.ships.singleOrNull { it.id == hid } }
+                    if (order.helperShipId != null && (tug == null || world.inBattle(world.fleet(tug.fleetId)))) {
+                        val refund = EmergencyRepairDesk.refundAmount(order, world.hour)
+                        world = world.copy(emergencyOrders = trimEmergencyHistory(world.emergencyOrders.map {
+                            if (it.id == order.id) it.copy(status = EmergencyOrderStatus.CANCELLED) else it
+                        }))
+                        if (refund != Resources(0, 0, 0)) bookFor(fleet.factionId, refund, LedgerReason.REFUND, order.id)
+                        report(ship.id, fleet, order.id, world.playerId, "Schleppauftrag für ${ship.name} abgebrochen (Hilfsschiff ausgefallen)")
+                        return
+                    }
                     val movedIds = setOfNotNull(ship.id, tug?.id)
                     val targetFleet = world.fleets.firstOrNull {
                         it.factionId == fleet.factionId && it.systemId == targetSystemId &&
@@ -576,13 +585,14 @@ object Simulation {
                     report(ship.id, targetFleet, order.id, world.playerId, "${ship.name} nach ${world.system(targetSystemId).name} geschleppt")
                 }
                 EmergencyOrderKind.EVACUATE_AND_SCRAP -> {
+                    val hasFacility = EmergencyRepairDesk.hasSalvageFacility(world, fleet.systemId, fleet.factionId)
                     val hull = world.hull(ship.hullId)
                     val factor = ship.condition.coerceAtLeast(10)
-                    val salvage = Resources(
+                    val salvage = if (hasFacility) Resources(
                         credits = (hull.cost.credits * factor) / 400L,
                         alloy = (hull.cost.alloy * factor) / 200L,
                         fuel = 0L,
-                    )
+                    ) else Resources(0L, 0L, 0L)
                     var rescuedCrew = ship.systems.crew
                     val remainingShips = world.ships.filterNot { it.id == ship.id }.map { other ->
                         if (rescuedCrew > 0 && other.fleetId == fleet.id && other.missingCrew > 0) {
@@ -605,15 +615,24 @@ object Simulation {
                             } else null
                         }
                     }
+                    val updatedFleets = world.fleets.map { f ->
+                        if (f.id == fleet.id && f.flagshipId == ship.id) {
+                            val replacement = remainingShips.filter { it.fleetId == f.id }.maxByOrNull { it.profile.strength }?.id
+                            f.copy(flagshipId = replacement)
+                        } else f
+                    }
                     world = world.copy(
                         emergencyOrders = trimEmergencyHistory(completed),
+                        fleets = updatedFleets,
                         ships = remainingShips,
                         squadrons = updatedSquadrons,
                     )
                     if (salvage != Resources(0, 0, 0)) {
                         bookFor(fleet.factionId, salvage, LedgerReason.REFUND, order.id)
                     }
-                    report(ship.id, fleet, order.id, world.playerId, "${ship.name} evakuiert und abgewrackt (+${salvage.credits} Cr, +${salvage.alloy} Legierung)")
+                    val note = if (hasFacility) "${ship.name} in Werft evakuiert und abgewrackt (+${salvage.credits} Cr, +${salvage.alloy} Legierung)"
+                    else "${ship.name} außerhalb einer Werft evakuiert und aufgegeben (kein Bergungswert)"
+                    report(ship.id, fleet, order.id, world.playerId, note)
                 }
             }
         }
