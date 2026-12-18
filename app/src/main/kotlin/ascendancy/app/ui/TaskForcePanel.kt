@@ -313,13 +313,13 @@ private fun TaskForceFile(
                     disabledReason = mandateReason,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            // Full width each: next to the lock icon, "Zusammenführen" broke after "Zusammenführe" in a half-width button.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 val others = factionTaskForces.filter { it.id != tf.id }
                 PremiumSecondaryButton(
                     label = "Zusammenführen",
                     onClick = { editor = if (editor == FileEditor.MERGE) FileEditor.NONE else FileEditor.MERGE },
-                    modifier = Modifier.weight(1f).testTag("tf_merge_open_$key"),
-                    horizontalPadding = 6.dp,
+                    modifier = Modifier.fillMaxWidth().testTag("tf_merge_open_$key"),
                     enabled = !busy && hasMandate && others.isNotEmpty(),
                     disabledReason = mandateReason ?: if (others.isEmpty()) "Kein zweiter Einsatzverband zum Zusammenführen." else null,
                 )
@@ -328,7 +328,7 @@ private fun TaskForceFile(
                     onClick = {
                         issue("Einsatzverband ${tf.name} aufgelöst") { id, actor -> MilitaryCommandOrder.DissolveTaskForce(id, actor, tf.id) }
                     },
-                    modifier = Modifier.weight(1f).testTag("dissolve_tf_$key"),
+                    modifier = Modifier.fillMaxWidth().testTag("dissolve_tf_$key"),
                     icon = null,
                     enabled = !busy && hasMandate,
                     disabledReason = mandateReason,

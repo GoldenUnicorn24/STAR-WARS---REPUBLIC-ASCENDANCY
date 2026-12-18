@@ -181,6 +181,11 @@ class DesignSystemQaDeviceTest {
             pause.onFirst().performClick()
             Thread.sleep(800)
         }
+        // The briefing covers the battlefield. "Erst ansehen" closes it without starting the fight.
+        if (compose.onAllNodesWithTag("briefing_close").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag("briefing_close").performClick()
+            Thread.sleep(1_500)
+        }
         capture("12-space-battle", idle = false)
     }
 
