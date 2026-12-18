@@ -151,6 +151,84 @@ class V043FeaturesUiTest {
         capture("v043-01-notfallpanel")
     }
 
+
+    @Test
+    fun anhangAReturnStepShowsBlockedEmergencyPanelUnderReturnAction() {
+        launchJediGeneral()
+        val model = vm
+        val w0 = checkNotNull(model.world.value)
+        val cato = EntityId("system.cato-neimoidia")
+        val kuat = EntityId("system.kuat")
+        val fleet = w0.fleets.first { w0.canCommand(w0.playerId, it) }
+        val fleetShips = w0.shipsByFleet[fleet.id].orEmpty()
+        val flagship = fleetShips.first()
+        val issuer = w0.people.first { it.factionId == w0.player.factionId && it.id != w0.playerId }.id
+        val orgId = fleet.organizationId ?: EntityId("org.first")
+
+        val duty = Duty(
+            serial = w0.service.serial,
+            kind = DutyKind.STRIKE,
+            title = "Blockade brechen · Cato Neimoidia",
+            issuer = issuer,
+            organization = orgId,
+            system = cato,
+            control = w0.system(cato).controllerId,
+            skill = Skill.TACTICS,
+            phase = DutyPhase.ASSIGNED,
+            fleet = fleet.id,
+            deadline = w0.hour + 300,
+            startHour = w0.hour,
+            steps = listOf(
+                DutyStep(StepKind.READY, "Verband bereit", kuat),
+                DutyStep(StepKind.DEPLOY, "Blockade brechen", cato),
+                DutyStep(StepKind.HOLD, "Orbit sichern", cato),
+                DutyStep(StepKind.RETURN, "Rückkehr nach Kuat", kuat),
+            ),
+            done = 3,
+        )
+
+        compose.runOnIdle {
+            model.desk { w ->
+                w.copy(
+                    account = w.account.copy(balance = Resources(500_965, 500, 500)),
+                    people = w.people.map { p ->
+                        if (p.id == w.playerId || p.aboard == fleet.id) p.copy(locationId = cato, aboard = fleet.id) else p
+                    },
+                    fleets = w.fleets.map { f -> if (f.id == fleet.id) f.copy(systemId = cato, voyage = null) else f },
+                    ships = w.ships.map { s ->
+                        if (s.id == flagship.id) s.copy(
+                            condition = 10,
+                            systems = s.systems.copy(engines = 12, hyperdrive = 8, weapons = 20, hangar = s.systems.hangar?.let { 5 }, supply = 80),
+                        ) else s
+                    },
+                    squadrons = w.squadrons.map { sq ->
+                        if (sq.carrierShipId in fleetShips.map { it.id }) sq.copy(systemId = cato) else sq
+                    },
+                    service = w.service.copy(active = duty),
+                )
+            }
+        }
+        settle { !vm.busy && vm.world.value?.service?.active?.title == "Blockade brechen · Cato Neimoidia" }
+
+        // Navigate to TODAY tab where the active duty card renders "Rückreise antreten"
+        tag("nav_TODAY").performClick()
+        settle()
+
+        // Verify "Rückreise antreten" and directly below it the EmergencyFlightPanel with concrete blockers & options
+        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("duty_step"))
+        compose.onNodeWithTag("duty_step").assertExists()
+        compose.onNodeWithText("Rückreise antreten", substring = true).assertExists()
+
+        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("emergency_flight_panel"))
+        compose.onNodeWithTag("emergency_flight_panel").assertExists()
+        compose.onNodeWithText("RÜCKREISE BLOCKIERT", substring = true).assertExists()
+        compose.onNodeWithText("Hülle 10 % (Mindestens 15 %)", substring = true).assertExists()
+        compose.onNodeWithText("Antrieb 12 % (Mindestens 20 %)", substring = true).assertExists()
+        compose.onNodeWithText("Hyperantrieb 8 % (Mindestens 20 %)", substring = true).assertExists()
+        compose.onAllNodesWithText("Bordtechniker-Notreparatur", substring = true).onFirst().assertExists()
+        capture("v043-01b-rueckreise-blockiert-dienst")
+    }
+
     private fun launchJediGeneral() {
         compose.waitUntil(20_000) {
             compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
