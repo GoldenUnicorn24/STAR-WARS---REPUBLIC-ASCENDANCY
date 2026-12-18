@@ -1,0 +1,83 @@
+package ascendancy.data
+
+import ascendancy.model.*
+import ascendancy.simulation.*
+import org.junit.Assert.*
+import org.junit.Test
+
+class LivingCompanionsPhase5Test {
+    private var seq = 1L
+    private fun cmdId() = EntityId("cmd.phase5-${seq++}")
+
+    private fun startWorld(): WorldState = OpeningScenario.create(
+        CommanderDraft("Leon Stark", EntityId("system.coruscant"), 28, "er/ihm", gender = "Männlich"),
+    ).withoutCommands().let { w ->
+        w.copy(people = w.people.map { if (it.id == w.playerId) it.copy(locationId = EntityId("system.coruscant"), aboard = null) else it })
+    }
+
+    private fun apply(world: WorldState, order: Order): WorldState {
+        val res = Simulation.dispatch(world, order)
+        assertTrue("Expected Applied for $order, got $res", res is OrderResult.Applied)
+        return (res as OrderResult.Applied).world
+    }
+
+    @Test
+    fun canonicalNpcsInstallCleanlyAndParticipateInMentoringAndHoloNet() {
+        var w = startWorld()
+        w = apply(w, CompanionCommand.InstallCanonicalNpcs(cmdId(), w.playerId))
+        assertNotNull(w.peopleById[CanonicalNpcCatalog.OBI_WAN])
+        assertNotNull(w.peopleById[CanonicalNpcCatalog.REX])
+        assertNotNull(w.peopleById[CanonicalNpcCatalog.AHSOKA])
+        assertNotNull(w.peopleById[CanonicalNpcCatalog.YULAREN])
+        assertNotNull(w.peopleById[CanonicalNpcCatalog.PADME])
+        assertNotNull(w.peopleById[CanonicalNpcCatalog.ANAKIN])
+        assertTrue(w.holoBroadcasts.isNotEmpty())
+        SaveCodec.validate(w)
+
+        // Mentoring with Obi-Wan on Coruscant (player as student) raises player diplomacy & enforces 24h cooldown
+        val dipBefore = w.player.skills[Skill.DIPLOMACY]
+        w = apply(w, CompanionCommand.RunMentoring(cmdId(), w.playerId, CanonicalNpcCatalog.OBI_WAN, MentoringFocus.DIPLOMACY, actorIsMentor = false))
+        assertTrue(w.player.skills[Skill.DIPLOMACY] > dipBefore)
+        assertEquals(1, w.mentoringLog.size)
+        assertEquals(
+            OrderResult.Refused(Rejection.COOLDOWN),
+            Simulation.dispatch(w, CompanionCommand.RunMentoring(cmdId(), w.playerId, CanonicalNpcCatalog.OBI_WAN, MentoringFocus.DIPLOMACY, actorIsMentor = false)),
+        )
+
+        val reloaded = SaveCodec.decode(SaveCodec.encode(w)).world
+        assertEquals(w, reloaded)
+    }
+
+    @Test
+    fun voluntaryRelationshipsAreSeparatedFromServiceAndRespectCircleModeAndAdultRule() {
+        var w = startWorld()
+        w = apply(w, CompanionCommand.InstallCanonicalNpcs(cmdId(), w.playerId))
+
+        // Off-duty dinner with Padmé on Coruscant works without military authority & boosts sympathy/trust
+        val beforeSym = w.relationships.first { it.from == w.playerId && it.to == CanonicalNpcCatalog.PADME }.sympathy
+        w = apply(w, CompanionCommand.PersonalInteraction(cmdId(), w.playerId, CanonicalNpcCatalog.PADME, PersonalInteractionKind.OFF_DUTY_DINNER))
+        val afterSym = w.relationships.first { it.from == w.playerId && it.to == CanonicalNpcCatalog.PADME }.sympathy
+        assertTrue(afterSym > beforeSym)
+
+        // Romantic deepening with 16-year-old Ahsoka is strictly refused with NOT_ADULT
+        assertEquals(
+            OrderResult.Refused(Rejection.NOT_ADULT),
+            Simulation.dispatch(w, CompanionCommand.PersonalInteraction(cmdId(), w.playerId, CanonicalNpcCatalog.AHSOKA, PersonalInteractionKind.DEEPEN_BOND)),
+        )
+
+        // Romantic deepening with adult Padmé is allowed in DYNAMIC mode, blocked in CircleMode.NONE
+        val noRomance = w.copy(circle = CircleMode.NONE)
+        assertEquals(
+            OrderResult.Refused(Rejection.INVALID),
+            Simulation.dispatch(noRomance, CompanionCommand.PersonalInteraction(cmdId(), noRomance.playerId, CanonicalNpcCatalog.PADME, PersonalInteractionKind.DEEPEN_BOND)),
+        )
+        w = apply(w, CompanionCommand.PersonalInteraction(cmdId(), w.playerId, CanonicalNpcCatalog.PADME, PersonalInteractionKind.DEEPEN_BOND))
+        assertTrue(w.relationships.first { it.from == w.playerId && it.to == CanonicalNpcCatalog.PADME }.affection >= 10)
+
+        // HoloNet expansion broadcast persists
+        w = apply(w, CompanionCommand.PublishHoloBroadcast(cmdId(), w.playerId, HoloChannel.FRONT_DISPATCH, "Entsatz bei Cato Neimoidia", "Der 1. Einsatzverband meldet Rückkehr nach Kuat.", EntityId("system.kuat")))
+        assertEquals(2, w.holoBroadcasts.size)
+        val reloaded = SaveCodec.decode(SaveCodec.encode(w)).world
+        assertEquals(w, reloaded)
+    }
+}

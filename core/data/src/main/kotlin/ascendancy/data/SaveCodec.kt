@@ -204,6 +204,8 @@ object SaveCodec {
             addAll(world.clones.map { it.id })
             addAll(world.stations.map { it.id })
             addAll(world.awards.map { it.id })
+            addAll(world.mentoringLog.map { it.id })
+            addAll(world.holoBroadcasts.map { it.id })
             addAll(world.dispatches.map { it.id })
             add(world.corridor.id)
             addAll(world.acceptedCommands)

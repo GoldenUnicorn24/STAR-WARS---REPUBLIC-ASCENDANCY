@@ -65,9 +65,13 @@ object Simulation {
             is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
             else -> result
         }
+        if (order is CompanionCommand) return when (val result = LivingCompanionsDesk.handle(world, order)) {
+            is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
+            else -> result
+        }
         val change = Change(world)
         when (order) {
-            is BulkOrder, is OperationOrder, is MilitaryCommandOrder -> error("Handled before Change")
+            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand -> error("Handled before Change")
             is TacticalOrder.Begin -> change.beginBattle(order)?.let { return OrderResult.Refused(it) }
             is TacticalOrder.Conclude -> {
                 val hours = change.concludeBattle(order) ?: return OrderResult.Refused(Rejection.INVALID)

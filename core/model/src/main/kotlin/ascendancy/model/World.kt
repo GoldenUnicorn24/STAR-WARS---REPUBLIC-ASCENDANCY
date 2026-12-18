@@ -346,6 +346,8 @@ data class WorldState(
     val stations: List<OrbitalStation> = emptyList(),
     val quarters: List<QuartersAssignment> = emptyList(),
     val awards: List<MilitaryAward> = emptyList(),
+    val mentoringLog: List<MentoringSession> = emptyList(),
+    val holoBroadcasts: List<HoloBroadcast> = emptyList(),
     /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
     @kotlinx.serialization.Transient val payer: EntityId? = null,
 ) {
