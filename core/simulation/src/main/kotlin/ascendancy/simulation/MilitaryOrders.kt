@@ -558,6 +558,8 @@ object CombatEngine {
             ships = updatedShips,
             squadrons = updatedSquadrons,
             groundFormations = updatedFormations,
+            orders = world.orders.filterNot { it.repairOf in destroyedIds },
+            emergencyOrders = world.emergencyOrders.filterNot { it.shipId in destroyedIds },
         )
 
         if (!finished) {

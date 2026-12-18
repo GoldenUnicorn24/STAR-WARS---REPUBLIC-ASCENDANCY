@@ -317,7 +317,7 @@ object TacticalEngine {
             if (escaped.isNotEmpty()) add("Abgesetzt: ${escaped.joinToString()}")
             add("Persönlich geführt · ${session.tick / TacticalSession.TICKS_PER_SECOND} s Gefecht · ${hours(session)} h Einsatzzeit · ${session.commands} Befehle")
         }
-        return CombatEngine.settle(world.copy(ships = ships, squadrons = squadrons, tactical = null,
+        return CombatEngine.settle(world.copy(ships = ships, squadrons = squadrons, tactical = null, orders = world.orders.filterNot { it.repairOf in destroyedIds }, emergencyOrders = world.emergencyOrders.filterNot { it.shipId in destroyedIds },
             groundFormations = CombatEngine.stranded(world, ships, battle.attackerFleetIds + battle.defenderFleetIds)), battle, victor, leaving,
             survivors(true), survivors(false), destroyed.map { it.name }, damaged, squadronLosses, rounds, nextId)
             .let { (state, report) ->

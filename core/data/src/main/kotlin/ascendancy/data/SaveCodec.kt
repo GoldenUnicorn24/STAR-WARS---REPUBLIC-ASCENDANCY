@@ -59,7 +59,8 @@ object SaveCodec {
         validate(hardpoints)
         // The personal chronicle begins with what the chronicle of an older campaign still knows about the player.
         val told = if (envelope.version < 14) StoryDesk.day(hardpoints) else hardpoints
-        return Decoded(told, envelope.version, envelope.version != VERSION || told != original)
+        val withCanon = CanonicalNpcCatalog.ensureInstalled(told)
+        return Decoded(withCanon, envelope.version, envelope.version != VERSION || withCanon != original)
     }
 
     /**

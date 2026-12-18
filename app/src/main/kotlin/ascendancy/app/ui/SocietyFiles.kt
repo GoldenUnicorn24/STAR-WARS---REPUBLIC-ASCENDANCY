@@ -208,6 +208,8 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                 }
             }
 
+            if (!isPlayer) LivingCompanionSection(world, person, model)
+
             // Active Postings & Mandate
             RepublicSectionHeader("Dienstposten & Mandat", "VERANTWORTUNG")
             if (activePositions.isEmpty()) {

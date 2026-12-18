@@ -165,6 +165,7 @@ internal fun HoloFeed(world: WorldState, area: HoloArea, items: List<HoloItem>, 
             if (item.hour / 24 != day) { day = item.hour / 24; val label = dayLabel(world, item.hour); item(key = "day_${item.hour / 24}") { Text(label, Modifier.padding(top = 6.dp), style = Os.note, color = Os.faint) } }
             item(key = item.id) { if (area == HoloArea.NEWS && item.systemId != null && !archive) Story(world, item, model, open) else HoloRow(world, item, archive, model, open) }
         }
+        if (area == HoloArea.NEWS) item(key = "holo_broadcasts") { HoloBroadcastsSection(world, model) }
         item(key = "chronicle") { FileLink("Chronik öffnen", "Vollständiges Verzeichnis aller Ereignisse und Jahresarchiv", Glyphs.Article) { open(Detail(DetailKind.CHRONICLE)) } }
     }
 }

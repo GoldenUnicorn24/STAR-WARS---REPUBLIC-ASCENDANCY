@@ -88,6 +88,7 @@ object OpeningScenario {
             .let { Commands.install(it, fresh = true) }.let(Defence::install)
             .let { if (it.people.any { p -> p.portrait == null }) PortraitAssignments.initialize(it) else it }
             .let { LogisticsSetup.open(it, "Gebrauchszustand zu Beginn der Kampagne") }
+            .let(CanonicalNpcCatalog::ensureInstalled)
             // The help is offered once per campaign and never starts by itself.
             .let { it.copy(service = it.service.copy(guide = GuideRecord(GuideMode.OFFERED))) }
     }

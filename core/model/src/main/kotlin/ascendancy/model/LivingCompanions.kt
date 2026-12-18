@@ -60,6 +60,29 @@ object CanonicalNpcCatalog {
     val PADME = EntityId("person.canon.padme")
     val ANAKIN = EntityId("person.canon.anakin")
 
+    val ALL_IDS: Set<EntityId> get() = setOf(OBI_WAN, REX, AHSOKA, YULAREN, PADME, ANAKIN)
+
+    /** Idempotently installs any missing canonical NPCs without duplicating, altering existing people/IDs, or shifting world.nextId/relationships. */
+    fun ensureInstalled(world: WorldState): WorldState {
+        val republic = world.factions.firstOrNull { it.allegiance == Allegiance.REPUBLIC } ?: return world
+        val missing = createRoster(republic.id, world.systemsById).filter { it.id !in world.peopleById }
+        if (missing.isEmpty()) return world
+        val updated = world.copy(
+            people = world.people + missing,
+            holoBroadcasts = if (world.holoBroadcasts.isEmpty()) listOf(
+                HoloBroadcast(
+                    id = EntityId("holo.canon.intro"),
+                    hour = world.hour,
+                    channel = HoloChannel.SENATE,
+                    headline = "Republikanische Führung meldet Einsatzbereitschaft",
+                    body = "General Obi-Wan Kenobi, Captain Rex (CT-7567), Ahsoka Tano, Admiral Yularen, Senatorin Padmé Amidala und General Anakin Skywalker koordinieren die Kern- und Randsektoren.",
+                    systemId = EntityId("system.coruscant"),
+                ),
+            ) else world.holoBroadcasts,
+        )
+        return PortraitAssignments.initialize(updated)
+    }
+
     fun createRoster(republicId: EntityId, systems: Map<EntityId, StarSystem>): List<Person> {
         val coruscant = EntityId("system.coruscant").takeIf { it in systems } ?: systems.keys.first()
         val kuat = EntityId("system.kuat").takeIf { it in systems } ?: coruscant
