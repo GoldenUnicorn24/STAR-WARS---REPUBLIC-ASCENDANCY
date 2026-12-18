@@ -71,7 +71,8 @@ class DesignSystemQaDeviceTest {
         val fleet = world.fleets.first { world.canCommand(world.playerId, it) }
         compose.onAllNodesWithText(fleet.name, substring = true).filter(hasClickAction()).onFirst().performScrollTo().performClick()
         settle()
-        scrollToTag("military_command_section")
+        scrollToTag("designate_flagship")
+        compose.onNodeWithTag("designate_flagship").assertIsDisplayed()
         capture("05-fleet-command")
 
         Espresso.pressBack()
@@ -95,7 +96,13 @@ class DesignSystemQaDeviceTest {
         settle()
         capture("07-companion-dossier")
 
-        scrollToTag("living_companion_section")
+        compose.onAllNodesWithText("Zustand & Befinden").onFirst().performScrollTo()
+        compose.waitForIdle()
+        compose.onNodeWithText("Zustand & Befinden").assertIsDisplayed()
+        capture("07b-companion-vitals")
+
+        scrollToTag("run_mentoring")
+        compose.onNodeWithTag("run_mentoring").assertIsDisplayed()
         capture("08-companion-mentoring")
     }
 
@@ -129,8 +136,9 @@ class DesignSystemQaDeviceTest {
         // executeShellCommand executes binaries directly without sh -c, so run mkdir and cp separately.
         runShell("mkdir -p /data/local/tmp/design-qa")
         runShell("cp ${tmp.absolutePath} /data/local/tmp/design-qa/$name.png")
-        val check = runShell("ls /data/local/tmp/design-qa/$name.png")
-        org.junit.Assert.assertTrue("Screenshot not persisted to /data/local/tmp/design-qa/$name.png: $check", check.contains("$name.png"))
+        // Strict: stat prints only the byte size on success; a missing file yields an error text, which is not a number.
+        val size = runShell("stat -c %s /data/local/tmp/design-qa/$name.png").trim().toLongOrNull() ?: -1L
+        org.junit.Assert.assertTrue("Screenshot not persisted to /data/local/tmp/design-qa/$name.png (size=$size)", size > 0L)
         tmp.delete()
     }
 
