@@ -97,9 +97,15 @@ class MilitaryCommandPhase3Test {
         // Build Sector Citadel with planetary shield
         val beforeCredits = w.account.balance.credits
         w = apply(w, MilitaryCommandOrder.BuildStation(cmdId(), w.playerId, kuat, StationKind.SECTOR_CITADEL, "Kuat Zitadelle"))
-        val st = w.stations.single()
-        assertTrue(st.shieldActive)
+        val stBuilding = w.stations.single()
+        assertTrue("Non-creative station must be under construction, not instant", stBuilding.underConstruction)
+        assertFalse("Shield cannot be active while station is under construction", stBuilding.shieldActive)
         assertEquals(beforeCredits - StationKind.SECTOR_CITADEL.credits, w.account.balance.credits)
+        // Advance real build time (168h for Sector Citadel)
+        val targetH = w.hour + StationKind.SECTOR_CITADEL.buildHours; while (w.hour < targetH) { w = Simulation.advance(w, (targetH - w.hour).coerceAtMost(24L).toInt()).world }
+        val st = w.stations.single()
+        assertFalse(st.underConstruction)
+        assertTrue(st.shieldActive)
 
         // Damage station shield & repair with real cost
         w = w.copy(stations = w.stations.map { it.copy(hull = 70, shieldGenerator = 20) })

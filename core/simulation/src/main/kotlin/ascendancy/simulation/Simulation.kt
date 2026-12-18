@@ -108,6 +108,7 @@ object Simulation {
                 is Quote.Blocked -> return OrderResult.Refused(quote.reason)
                 is Quote.Available -> change.splitBlocked(order, quote.value)
             }
+            is EmergencyCommand.ConfigureAutoRepair -> return EmergencyRepairDesk.configureAutoRepair(world, order)
             is EmergencyCommand.CancelOrder -> when (val quote = EmergencyRepairDesk.quoteCancel(world, order.actor, order.orderId)) {
                 is Quote.Blocked -> return OrderResult.Refused(quote.reason)
                 is Quote.Available -> change.cancelEmergencyOrder(order, quote.value)
@@ -1184,6 +1185,8 @@ object Simulation {
             val beforeDuty = world.service.active
             val openBefore = EncounterDesk.open(world)
             world = DutyDesk.tick(world)
+            world = MilitaryCommandDesk.tickStations(world, (hour - previousHour).coerceAtLeast(1L), previousHour)
+            world = EmergencyRepairDesk.tickAutoRepair(world)
             val (followed, decision) = OperationDesk.tick(world)
             world = followed
             if (decision) return true

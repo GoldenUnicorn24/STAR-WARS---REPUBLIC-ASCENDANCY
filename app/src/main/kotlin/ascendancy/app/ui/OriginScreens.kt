@@ -638,11 +638,27 @@ private fun OriginsSummaryStep(
     } else {
         "${outcome.chronologicalAge} Jahre (Geboren ${22 + outcome.chronologicalAge} VSY)"
     }
-    // The dossier stays readable while the companion's details still contradict each other.
-    val preview = remember(draft) {
-        val safe = if (Encounters.problems(draft).isEmpty()) draft else draft.copy(circle = CircleMode.DYNAMIC)
-        OpeningScenario.create(safe.commander())
+    // The dossier stays readable and NEVER crashes even when name, age, or companion fields are still incomplete.
+    val draftIssues = remember(draft) {
+        buildList {
+            if (draft.name.trim().length !in 2..40 || draft.name.any(Char::isISOControl)) add("Name fehlt oder ungültig (2–40 Zeichen).")
+            StartAge.problem(draft)?.let(::add)
+            addAll(Encounters.problems(draft))
+        }
     }
+    val preview = remember(draft) {
+        val validNameDraft = if (draft.name.trim().length in 2..40 && draft.name.none(Char::isISOControl)) draft else draft.copy(name = "Vorschau")
+        val validAgeDraft = if (StartAge.problem(validNameDraft) == null) validNameDraft else validNameDraft.copy(age = StartAge.suggested(validNameDraft))
+        val safe = if (Encounters.problems(validAgeDraft).isEmpty()) validAgeDraft else validAgeDraft.copy(circle = CircleMode.NONE)
+        runCatching { OpeningScenario.create(safe.commander()) }.getOrNull()
+    }
+    if (draftIssues.isNotEmpty()) {
+        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+            Text("Startakte-Vorschau · noch offene Angaben", style = MaterialTheme.typography.titleSmall, color = Republic.Amber)
+            draftIssues.forEach { issue -> Caption("• " + issue) }
+        }
+    }
+    if (preview == null) return
     val career = preview.player.originTrack ?: outcome.track.label
     HeroArtworkBanner(
         assetId = if (hasArtwork(startArt)) startArt else ArtCatalog.Opening,

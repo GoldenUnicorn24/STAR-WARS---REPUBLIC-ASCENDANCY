@@ -73,6 +73,60 @@ sealed interface MilitaryCommandOrder : Order {
         val tier: QuartersTier,
     ) : MilitaryCommandOrder
 
+
+    data class CreateTaskForce(
+        override val id: EntityId,
+        override val actor: EntityId,
+        val name: String,
+        val designation: String? = null,
+        val homePortSystemId: EntityId,
+        val commanderId: EntityId,
+        val deputyId: EntityId? = null,
+        val specialization: TaskForceSpecialization = TaskForceSpecialization.ASSAULT,
+        val motto: String? = null,
+        val emblem: TaskForceEmblem = TaskForceEmblem.REPUBLIC_CREST,
+        val fleetIds: List<EntityId> = emptyList(),
+        val formationIds: List<EntityId> = emptyList(),
+        val coreMemberIds: List<EntityId> = emptyList(),
+    ) : MilitaryCommandOrder
+
+    data class RenameTaskForce(
+        override val id: EntityId,
+        override val actor: EntityId,
+        val taskForceId: EntityId,
+        val name: String,
+        val designation: String? = null,
+        val motto: String? = null,
+        val emblem: TaskForceEmblem? = null,
+    ) : MilitaryCommandOrder
+
+    data class ReassignTaskForce(
+        override val id: EntityId,
+        override val actor: EntityId,
+        val taskForceId: EntityId,
+        val commanderId: EntityId? = null,
+        val deputyId: EntityId? = null,
+        val homePortSystemId: EntityId? = null,
+        val status: TaskForceStatus? = null,
+        val specialization: TaskForceSpecialization? = null,
+        val fleetIds: List<EntityId>? = null,
+        val formationIds: List<EntityId>? = null,
+        val coreMemberIds: List<EntityId>? = null,
+    ) : MilitaryCommandOrder
+
+    data class MergeTaskForces(
+        override val id: EntityId,
+        override val actor: EntityId,
+        val sourceTaskForceId: EntityId,
+        val targetTaskForceId: EntityId,
+    ) : MilitaryCommandOrder
+
+    data class DissolveTaskForce(
+        override val id: EntityId,
+        override val actor: EntityId,
+        val taskForceId: EntityId,
+    ) : MilitaryCommandOrder
+
     data class GrantAward(
         override val id: EntityId,
         override val actor: EntityId,
@@ -111,6 +165,11 @@ object MilitaryCommandDesk {
         is MilitaryCommandOrder.RepairStationShields -> repairStationShields(world, order)
         is MilitaryCommandOrder.RequestOrbitalSupport -> requestOrbitalSupport(world, order)
         is MilitaryCommandOrder.AssignQuarters -> assignQuarters(world, order)
+        is MilitaryCommandOrder.CreateTaskForce -> createTaskForce(world, order)
+        is MilitaryCommandOrder.RenameTaskForce -> renameTaskForce(world, order)
+        is MilitaryCommandOrder.ReassignTaskForce -> reassignTaskForce(world, order)
+        is MilitaryCommandOrder.MergeTaskForces -> mergeTaskForces(world, order)
+        is MilitaryCommandOrder.DissolveTaskForce -> dissolveTaskForce(world, order)
         is MilitaryCommandOrder.GrantAward -> grantAward(world, order)
     }
 
@@ -244,17 +303,24 @@ object MilitaryCommandDesk {
         val stationId = EntityId("station.run.${debited.nextId}")
         val stationName = order.name?.trim()?.takeIf { it.length in 2..40 && it.none(Char::isISOControl) } ?: "${order.kind.label} ${system.name}"
         val instant = world.rules.unlimitedResources && actor.factionId == world.account.factionId
+        val buildHours = if (instant) 0L else order.kind.buildHours
         val station = OrbitalStation(
             id = stationId,
             name = stationName,
             systemId = system.id,
             factionId = actor.factionId,
             kind = order.kind,
-            hull = if (instant) 100 else 45,
-            shieldGenerator = if (instant) 100 else 40,
+            hull = if (instant) 100 else 30,
+            shieldGenerator = if (instant) 100 else 30,
+            constructionRemainingHours = buildHours,
+            constructionTotalHours = buildHours,
         )
         var next = debited.copy(nextId = debited.nextId + 1, stations = debited.stations + station)
-        next = next.recordEvent(EventKind.PRODUCTION, order.id, system.name, if (instant) "$stationName errichtet" else "$stationName im Bau (Ausbau über Stations-Instandsetzung)", setOf(order.actor), emptySet(), system.id)
+        next = next.recordEvent(
+            EventKind.PRODUCTION, order.id, system.name,
+            if (instant) "$stationName errichtet" else "$stationName in Bau gegeben (${buildHours}h Bauzeit)",
+            setOf(order.actor), emptySet(), system.id,
+        )
         return OrderResult.Applied(next)
     }
 
@@ -282,6 +348,12 @@ object MilitaryCommandDesk {
         if (fleet.voyage != null) return OrderResult.Refused(Rejection.IN_TRANSIT)
         if (fleet.systemId != order.systemId) return OrderResult.Refused(Rejection.NOT_PRESENT)
         if (world.inBattle(fleet)) return OrderResult.Refused(Rejection.IN_BATTLE)
+        val recentSupport = world.chronicle.recent.lastOrNull { ev ->
+            ev.kind == EventKind.READINESS && ev.systemId == order.systemId &&
+                (ev.effect.contains("Orbital") || ev.effect.contains("Schildunterdrückung")) &&
+                world.hour - ev.hour < 6L
+        }
+        if (recentSupport != null) return OrderResult.Refused(Rejection.COOLDOWN)
         val warships = world.warships(fleet.id).filter { it.systems.weapons >= 30 && it.systems.ammo >= order.kind.ammoCostPct }
         if (warships.isEmpty()) return OrderResult.Refused(Rejection.SYSTEM_DAMAGED)
         val free = world.rules.unlimitedResources && fleet.factionId == world.account.factionId
@@ -318,7 +390,13 @@ object MilitaryCommandDesk {
         val person = world.peopleById[order.personId] ?: return OrderResult.Refused(Rejection.INVALID)
         val actor = world.peopleById[order.actor] ?: return OrderResult.Refused(Rejection.INVALID)
         if (person.factionId != actor.factionId) return OrderResult.Refused(Rejection.AUTHORITY)
-        if (order.shipId != null && world.ships.none { it.id == order.shipId }) return OrderResult.Refused(Rejection.INVALID)
+        if (order.tier in setOf(QuartersTier.FLAGSHIP_SUITE, QuartersTier.COMMAND_CITADEL) && !hasMilitaryMandate(world, order.actor)) {
+            return OrderResult.Refused(Rejection.AUTHORITY)
+        }
+        if (order.shipId != null) {
+            val ship = world.ships.singleOrNull { it.id == order.shipId } ?: return OrderResult.Refused(Rejection.INVALID)
+            if (world.fleet(ship.fleetId).factionId != actor.factionId) return OrderResult.Refused(Rejection.AUTHORITY)
+        }
         val free = world.rules.unlimitedResources && actor.factionId == world.account.factionId
         val cost = if (free) Resources(0, 0, 0) else Resources(order.tier.costCredits, 0, 0)
         if (!free && !world.account.balance.covers(cost)) return OrderResult.Refused(Rejection.INSUFFICIENT_RESOURCES)
@@ -361,5 +439,253 @@ object MilitaryCommandDesk {
             setOfNotNull(order.actor, person?.id), emptySet(), actor.locationId,
         )
         return OrderResult.Applied(next)
+    }
+
+    private fun validCoreMember(world: WorldState, factionId: EntityId, memberId: EntityId): Boolean {
+        val person = world.peopleById[memberId]
+        if (person != null) return person.factionId == factionId
+        val clone = world.clones.singleOrNull { it.id == memberId }
+        if (clone != null) return clone.factionId == factionId && clone.status != CloneStatus.KIA
+        return false
+    }
+
+    private fun activeTaskForcesExcluding(world: WorldState, excludeId: EntityId? = null): List<TaskForce> =
+        world.taskForces.filter { it.status != TaskForceStatus.DISSOLVED && it.id != excludeId }
+
+    private fun createTaskForce(world: WorldState, order: MilitaryCommandOrder.CreateTaskForce): OrderResult {
+        val actor = world.peopleById[order.actor] ?: return OrderResult.Refused(Rejection.INVALID)
+        if (!hasMilitaryMandate(world, order.actor)) return OrderResult.Refused(Rejection.AUTHORITY)
+        val cleanName = order.name.trim()
+        if (cleanName.length !in 2..40 || cleanName.any(Char::isISOControl)) return OrderResult.Refused(Rejection.INVALID)
+        val homePort = world.systemsById[order.homePortSystemId] ?: return OrderResult.Refused(Rejection.INVALID)
+        if (homePort.controllerId != actor.factionId) return OrderResult.Refused(Rejection.AUTHORITY)
+        val commander = world.peopleById[order.commanderId] ?: return OrderResult.Refused(Rejection.INVALID)
+        if (commander.factionId != actor.factionId) return OrderResult.Refused(Rejection.AUTHORITY)
+        if (order.deputyId != null) {
+            val deputy = world.peopleById[order.deputyId] ?: return OrderResult.Refused(Rejection.INVALID)
+            if (deputy.factionId != actor.factionId || deputy.id == commander.id) return OrderResult.Refused(Rejection.INVALID)
+        }
+        val fleets = order.fleetIds.distinct()
+        val formations = order.formationIds.distinct()
+        val members = order.coreMemberIds.distinct()
+        for (fid in fleets) {
+            val fl = world.fleetsById[fid] ?: return OrderResult.Refused(Rejection.INVALID)
+            if (!world.canCommand(order.actor, fl)) return OrderResult.Refused(Rejection.AUTHORITY)
+        }
+        for (gid in formations) {
+            val fm = world.formationsById[gid] ?: return OrderResult.Refused(Rejection.INVALID)
+            if (fm.factionId != actor.factionId) return OrderResult.Refused(Rejection.AUTHORITY)
+        }
+        // Core members must be real existing personnel/clones (no free soldiers)
+        if (members.any { !validCoreMember(world, actor.factionId, it) }) return OrderResult.Refused(Rejection.INVALID)
+        // Exclusive membership: no fleet, formation or core member may be double-counted across active task forces
+        val activeOthers = activeTaskForcesExcluding(world)
+        if (fleets.any { f -> activeOthers.any { f in it.fleetIds } }) return OrderResult.Refused(Rejection.ALREADY_EXISTS)
+        if (formations.any { g -> activeOthers.any { g in it.formationIds } }) return OrderResult.Refused(Rejection.ALREADY_EXISTS)
+        if (members.any { m -> activeOthers.any { m in it.coreMemberIds } }) return OrderResult.Refused(Rejection.ALREADY_EXISTS)
+
+        val tfId = EntityId("taskforce.run.${world.nextId}")
+        val tf = TaskForce(
+            id = tfId,
+            name = cleanName,
+            designation = order.designation?.trim()?.takeIf { it.isNotEmpty() && it.length <= 16 && it.none(Char::isISOControl) },
+            factionId = actor.factionId,
+            homePortSystemId = homePort.id,
+            commanderId = commander.id,
+            deputyId = order.deputyId,
+            status = TaskForceStatus.ACTIVE,
+            specialization = order.specialization,
+            motto = order.motto?.trim()?.takeIf { it.isNotEmpty() && it.length <= 80 && it.none(Char::isISOControl) },
+            emblem = order.emblem,
+            fleetIds = fleets,
+            formationIds = formations,
+            coreMemberIds = members,
+            createdHour = world.hour,
+        )
+        val updatedClones = world.clones.map { if (it.id in members) it.copy(taskForceName = cleanName) else it }
+        val next = world.copy(
+            nextId = world.nextId + 1,
+            taskForces = world.taskForces + tf,
+            clones = updatedClones,
+        ).recordEvent(
+            EventKind.READINESS, order.id, cleanName,
+            "Einsatzverband $cleanName (${order.specialization.label}) aufgestellt",
+            setOf(order.actor, commander.id), emptySet(), homePort.id,
+        )
+        return OrderResult.Applied(next)
+    }
+
+    private fun renameTaskForce(world: WorldState, order: MilitaryCommandOrder.RenameTaskForce): OrderResult {
+        val actor = world.peopleById[order.actor] ?: return OrderResult.Refused(Rejection.INVALID)
+        if (!hasMilitaryMandate(world, order.actor)) return OrderResult.Refused(Rejection.AUTHORITY)
+        val tf = world.taskForces.singleOrNull { it.id == order.taskForceId } ?: return OrderResult.Refused(Rejection.INVALID)
+        if (tf.factionId != actor.factionId || tf.status == TaskForceStatus.DISSOLVED) return OrderResult.Refused(Rejection.AUTHORITY)
+        val cleanName = order.name.trim()
+        if (cleanName.length !in 2..40 || cleanName.any(Char::isISOControl)) return OrderResult.Refused(Rejection.INVALID)
+        val updated = tf.copy(
+            name = cleanName,
+            designation = order.designation?.trim()?.takeIf { it.isNotEmpty() && it.length <= 16 && it.none(Char::isISOControl) } ?: tf.designation,
+            motto = order.motto?.trim()?.takeIf { it.isNotEmpty() && it.length <= 80 && it.none(Char::isISOControl) } ?: tf.motto,
+            emblem = order.emblem ?: tf.emblem,
+        )
+        val next = world.copy(
+            taskForces = world.taskForces.map { if (it.id == tf.id) updated else it },
+            clones = world.clones.map { if (it.id in tf.coreMemberIds) it.copy(taskForceName = cleanName) else it },
+        ).recordEvent(
+            EventKind.READINESS, order.id, cleanName,
+            "Einsatzverband umbenannt (${tf.name} -> $cleanName)",
+            setOf(order.actor), emptySet(), tf.homePortSystemId,
+        )
+        return OrderResult.Applied(next)
+    }
+
+    private fun reassignTaskForce(world: WorldState, order: MilitaryCommandOrder.ReassignTaskForce): OrderResult {
+        val actor = world.peopleById[order.actor] ?: return OrderResult.Refused(Rejection.INVALID)
+        if (!hasMilitaryMandate(world, order.actor)) return OrderResult.Refused(Rejection.AUTHORITY)
+        val tf = world.taskForces.singleOrNull { it.id == order.taskForceId } ?: return OrderResult.Refused(Rejection.INVALID)
+        if (tf.factionId != actor.factionId || tf.status == TaskForceStatus.DISSOLVED) return OrderResult.Refused(Rejection.AUTHORITY)
+        val newCmd = order.commanderId ?: tf.commanderId
+        if (world.peopleById[newCmd]?.factionId != actor.factionId) return OrderResult.Refused(Rejection.AUTHORITY)
+        val newDep = order.deputyId ?: tf.deputyId
+        if (newDep != null && (world.peopleById[newDep]?.factionId != actor.factionId || newDep == newCmd)) return OrderResult.Refused(Rejection.INVALID)
+        val newPort = order.homePortSystemId ?: tf.homePortSystemId
+        if (world.systemsById[newPort]?.controllerId != actor.factionId) return OrderResult.Refused(Rejection.AUTHORITY)
+        val newFleets = (order.fleetIds ?: tf.fleetIds).distinct()
+        val newFormations = (order.formationIds ?: tf.formationIds).distinct()
+        val newMembers = (order.coreMemberIds ?: tf.coreMemberIds).distinct()
+        for (fid in newFleets) {
+            val fl = world.fleetsById[fid] ?: return OrderResult.Refused(Rejection.INVALID)
+            if (!world.canCommand(order.actor, fl)) return OrderResult.Refused(Rejection.AUTHORITY)
+        }
+        for (gid in newFormations) {
+            val fm = world.formationsById[gid] ?: return OrderResult.Refused(Rejection.INVALID)
+            if (fm.factionId != actor.factionId) return OrderResult.Refused(Rejection.AUTHORITY)
+        }
+        if (newMembers.any { !validCoreMember(world, actor.factionId, it) }) return OrderResult.Refused(Rejection.INVALID)
+        val activeOthers = activeTaskForcesExcluding(world, tf.id)
+        if (newFleets.any { f -> activeOthers.any { f in it.fleetIds } }) return OrderResult.Refused(Rejection.ALREADY_EXISTS)
+        if (newFormations.any { g -> activeOthers.any { g in it.formationIds } }) return OrderResult.Refused(Rejection.ALREADY_EXISTS)
+        if (newMembers.any { m -> activeOthers.any { m in it.coreMemberIds } }) return OrderResult.Refused(Rejection.ALREADY_EXISTS)
+
+        val updated = tf.copy(
+            commanderId = newCmd,
+            deputyId = newDep,
+            homePortSystemId = newPort,
+            status = order.status ?: tf.status,
+            specialization = order.specialization ?: tf.specialization,
+            fleetIds = newFleets,
+            formationIds = newFormations,
+            coreMemberIds = newMembers,
+        )
+        val next = world.copy(
+            taskForces = world.taskForces.map { if (it.id == tf.id) updated else it },
+            clones = world.clones.map { c ->
+                when {
+                    c.id in newMembers -> c.copy(taskForceName = updated.name)
+                    c.id in tf.coreMemberIds && c.id !in newMembers -> c.copy(taskForceName = null)
+                    else -> c
+                }
+            },
+        ).recordEvent(
+            EventKind.READINESS, order.id, updated.name,
+            "Einsatzverband neu gegliedert (${newFleets.size} Flotten, ${newFormations.size} Verbände, ${newMembers.size} Kernpersonal)",
+            setOf(order.actor, newCmd), emptySet(), newPort,
+        )
+        return OrderResult.Applied(next)
+    }
+
+    private fun mergeTaskForces(world: WorldState, order: MilitaryCommandOrder.MergeTaskForces): OrderResult {
+        val actor = world.peopleById[order.actor] ?: return OrderResult.Refused(Rejection.INVALID)
+        if (!hasMilitaryMandate(world, order.actor)) return OrderResult.Refused(Rejection.AUTHORITY)
+        if (order.sourceTaskForceId == order.targetTaskForceId) return OrderResult.Refused(Rejection.INVALID)
+        val src = world.taskForces.singleOrNull { it.id == order.sourceTaskForceId } ?: return OrderResult.Refused(Rejection.INVALID)
+        val dst = world.taskForces.singleOrNull { it.id == order.targetTaskForceId } ?: return OrderResult.Refused(Rejection.INVALID)
+        if (src.factionId != actor.factionId || dst.factionId != actor.factionId) return OrderResult.Refused(Rejection.AUTHORITY)
+        if (src.status == TaskForceStatus.DISSOLVED || dst.status == TaskForceStatus.DISSOLVED) return OrderResult.Refused(Rejection.INVALID)
+        val mergedFleets = (dst.fleetIds + src.fleetIds).distinct()
+        val mergedFormations = (dst.formationIds + src.formationIds).distinct()
+        val mergedMembers = (dst.coreMemberIds + src.coreMemberIds).distinct()
+        val updatedList = world.taskForces.map { tf ->
+            when (tf.id) {
+                dst.id -> tf.copy(fleetIds = mergedFleets, formationIds = mergedFormations, coreMemberIds = mergedMembers)
+                src.id -> tf.copy(status = TaskForceStatus.DISSOLVED, fleetIds = emptyList(), formationIds = emptyList(), coreMemberIds = emptyList())
+                else -> tf
+            }
+        }
+        val next = world.copy(
+            taskForces = updatedList,
+            clones = world.clones.map { if (it.id in mergedMembers) it.copy(taskForceName = dst.name) else it },
+        ).recordEvent(
+            EventKind.READINESS, order.id, dst.name,
+            "Einsatzverband ${src.name} in ${dst.name} eingegliedert",
+            setOf(order.actor), emptySet(), dst.homePortSystemId,
+        )
+        return OrderResult.Applied(next)
+    }
+
+    private fun dissolveTaskForce(world: WorldState, order: MilitaryCommandOrder.DissolveTaskForce): OrderResult {
+        val actor = world.peopleById[order.actor] ?: return OrderResult.Refused(Rejection.INVALID)
+        if (!hasMilitaryMandate(world, order.actor)) return OrderResult.Refused(Rejection.AUTHORITY)
+        val tf = world.taskForces.singleOrNull { it.id == order.taskForceId } ?: return OrderResult.Refused(Rejection.INVALID)
+        if (tf.factionId != actor.factionId || tf.status == TaskForceStatus.DISSOLVED) return OrderResult.Refused(Rejection.AUTHORITY)
+        val next = world.copy(
+            taskForces = world.taskForces.map {
+                if (it.id == tf.id) it.copy(status = TaskForceStatus.DISSOLVED, fleetIds = emptyList(), formationIds = emptyList(), coreMemberIds = emptyList()) else it
+            },
+            clones = world.clones.map { if (it.id in tf.coreMemberIds) it.copy(taskForceName = null) else it },
+        ).recordEvent(
+            EventKind.READINESS, order.id, tf.name,
+            "Einsatzverband ${tf.name} aufgelöst — Einheiten und Personal freigegeben",
+            setOf(order.actor), emptySet(), tf.homePortSystemId,
+        )
+        return OrderResult.Applied(next)
+    }
+
+    /** Station construction progress (event-driven elapsed hours) + daily Quarters comfort recovery. */
+    fun tickStations(world: WorldState, elapsedHours: Long = 1L, previousHour: Long = (world.hour - elapsedHours).coerceAtLeast(0L)): WorldState {
+        var next = world
+        val dt = elapsedHours.coerceAtLeast(1L)
+        if (next.stations.any { it.underConstruction }) {
+            val completedNames = mutableListOf<Pair<String, EntityId>>()
+            val progressed = next.stations.map { st ->
+                if (!st.underConstruction) st
+                else {
+                    val rem = (st.constructionRemainingHours - dt).coerceAtLeast(0L)
+                    if (rem == 0L) {
+                        completedNames += st.name to st.systemId
+                        st.copy(constructionRemainingHours = 0L, hull = 100, shieldGenerator = 100)
+                    } else {
+                        val total = st.constructionTotalHours.coerceAtLeast(1L)
+                        val pct = ((total - rem) * 70L / total).toInt()
+                        st.copy(
+                            constructionRemainingHours = rem,
+                            hull = (30 + pct).coerceIn(30, 99),
+                            shieldGenerator = (30 + pct).coerceIn(30, 99),
+                        )
+                    }
+                }
+            }
+            next = next.copy(stations = progressed)
+            for ((stName, sysId) in completedNames) {
+                next = next.recordEvent(
+                    EventKind.PRODUCTION, EntityId("sys.station.${next.hour}"), stName,
+                    "$stName fertiggestellt und einsatzbereit",
+                    emptySet(), emptySet(), sysId,
+                )
+            }
+        }
+        // Daily Quarters comfort recovery (real ongoing gameplay effect)
+        val crossedDay = next.hour / GalacticCalendar.DAY > previousHour / GalacticCalendar.DAY
+        if (crossedDay && next.quarters.isNotEmpty()) {
+            val byPerson = next.quarters.associateBy { it.personId }
+            val restedPeople = next.people.map { p ->
+                val q = byPerson[p.id] ?: return@map p
+                if (p.locationId != q.systemId && q.shipId == null) return@map p
+                val relief = (q.comfort / 20).coerceAtLeast(1)
+                if (p.condition.stress <= 0) p else p.copy(condition = p.condition.copy(stress = (p.condition.stress - relief).coerceAtLeast(0)))
+            }
+            next = next.copy(people = restedPeople)
+        }
+        return next
     }
 }

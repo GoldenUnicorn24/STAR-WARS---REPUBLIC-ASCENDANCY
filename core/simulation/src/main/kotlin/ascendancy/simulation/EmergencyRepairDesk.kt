@@ -91,6 +91,13 @@ sealed interface EmergencyCommand : Order {
         val name: String? = null,
     ) : EmergencyCommand
 
+    data class ConfigureAutoRepair(
+        override val id: EntityId,
+        override val actor: EntityId,
+        val fleetId: EntityId,
+        val policy: AutoEmergencyRepairPolicy,
+    ) : EmergencyCommand
+
     data class CancelOrder(
         override val id: EntityId,
         override val actor: EntityId,
@@ -620,5 +627,82 @@ object EmergencyRepairDesk {
         EmergencyOrderKind.PELTA_EMERGENCY -> quotePeltaRepair(world, actor, shipId, helperShipId)
         EmergencyOrderKind.FIELD_REPAIR -> quoteFieldRepair(world, actor, shipId)
         else -> Quote.Blocked(Rejection.INVALID)
+    }
+
+    fun configureAutoRepair(world: WorldState, order: EmergencyCommand.ConfigureAutoRepair): OrderResult {
+        val fleet = world.fleetsById[order.fleetId] ?: return OrderResult.Refused(Rejection.INVALID)
+        if (!world.canCommand(order.actor, fleet)) return OrderResult.Refused(Rejection.AUTHORITY)
+        if (order.policy.maxCreditsPerIncident < 0L || order.policy.minCreditReserve < 0L) return OrderResult.Refused(Rejection.INVALID)
+        val sanitized = order.policy.copy(
+            maxCreditsPerIncident = order.policy.maxCreditsPerIncident.coerceAtMost(500_000L),
+            minCreditReserve = order.policy.minCreditReserve.coerceAtMost(500_000L),
+        )
+        val updated = world.copy(
+            autoRepairPolicies = world.autoRepairPolicies + (fleet.id to sanitized),
+        ).recordEvent(
+            EventKind.READINESS, order.id, fleet.name,
+            if (sanitized.enabled) "Auto-Notreparatur aktiviert (Budget ${sanitized.maxCreditsPerIncident} Cr, Reserve ${sanitized.minCreditReserve} Cr, ${sanitized.priority.label})"
+            else "Auto-Notreparatur deaktiviert",
+            setOf(order.actor), setOfNotNull(fleet.organizationId), fleet.systemId,
+        )
+        return OrderResult.Applied(updated)
+    }
+
+    /**
+     * Hourly optional auto emergency repair per fleet.
+     * Old saves have an empty policy map (enabled = false by default) and are NEVER charged unexpectedly.
+     */
+    fun tickAutoRepair(world: WorldState): WorldState {
+        if (world.autoRepairPolicies.isEmpty()) return world
+        var next = world
+        for ((fleetId, policy) in world.autoRepairPolicies) {
+            if (!policy.enabled) continue
+            val lastH = policy.lastTriggeredHour
+            if (lastH != null && next.hour - lastH < 24L) continue
+            val fleet = next.fleetsById[fleetId] ?: continue
+            if (fleet.voyage != null || next.inBattle(fleet)) continue
+            if (next.emergencyOrders.any { it.fleetId == fleet.id && it.status == EmergencyOrderStatus.ACTIVE }) continue
+            val actor = next.playerId.takeIf { next.canCommand(it, fleet) } ?: continue
+            val blockedShips = next.shipsByFleet[fleet.id].orEmpty().filter {
+                it.condition < JumpThresholds.MIN_HULL ||
+                    it.systems.engines < JumpThresholds.MIN_ENGINES ||
+                    it.systems.hyperdrive < JumpThresholds.MIN_HYPERDRIVE
+            }
+            if (blockedShips.isEmpty()) continue
+            val shipId = blockedShips.first().id
+
+            val candidates = buildList<Pair<EmergencyCommand, EmergencyPlan>> {
+                val pelta = quotePeltaRepair(next, actor, shipId)
+                val onboard = quoteOnboardRepair(next, actor, shipId)
+                val tow = if (policy.allowPaidTow) quoteTowSalvage(next, actor, shipId) else Quote.Blocked(Rejection.AUTHORITY)
+                val peltaPair = if (pelta is Quote.Available) EmergencyCommand.StartRepair(EntityId("cmd.autorep-${next.hour}-${next.nextId}"), actor, shipId, EmergencyOrderKind.PELTA_EMERGENCY, pelta.value.helperShipId) to pelta.value else null
+                val onboardPair = if (onboard is Quote.Available) EmergencyCommand.StartRepair(EntityId("cmd.autorep-${next.hour}-${next.nextId}"), actor, shipId, EmergencyOrderKind.ONBOARD_JURY_RIG) to onboard.value else null
+                val towPair = if (tow is Quote.Available) EmergencyCommand.StartTow(EntityId("cmd.autotow-${next.hour}-${next.nextId}"), actor, shipId, tow.value.helperShipId, tow.value.targetSystemId) to tow.value else null
+                when (policy.priority) {
+                    RepairPriority.MOBILITY_FIRST, RepairPriority.HULL_FIRST -> {
+                        peltaPair?.let(::add)
+                        onboardPair?.let(::add)
+                        towPair?.let(::add)
+                    }
+                    RepairPriority.CHEAPEST -> {
+                        addAll(listOfNotNull(onboardPair, peltaPair, towPair).sortedBy { it.second.cost.credits })
+                    }
+                }
+            }
+
+            val factionCredits = next.account.balance.credits
+            val chosen = candidates.firstOrNull { (_, plan) ->
+                plan.cost.credits <= policy.maxCreditsPerIncident &&
+                    (factionCredits - plan.cost.credits) >= policy.minCreditReserve
+            } ?: continue
+
+            val res = Simulation.dispatch(next, chosen.first)
+            if (res is OrderResult.Applied) {
+                next = res.world.copy(
+                    autoRepairPolicies = res.world.autoRepairPolicies + (fleet.id to policy.copy(lastTriggeredHour = next.hour)),
+                )
+            }
+        }
+        return next
     }
 }

@@ -268,6 +268,24 @@ data class Corridor(
 data class CommanderPortrait(val jpegBase64: String)
 
 @Serializable
+enum class RepairPriority(val label: String) {
+    MOBILITY_FIRST("Beweglichkeit zuerst"),
+    HULL_FIRST("Hülle zuerst"),
+    CHEAPEST("Günstigste Option"),
+}
+
+/** Optional per-fleet automatic emergency repair policy. Defaults to disabled so old saves are never charged unexpectedly. */
+@Serializable
+data class AutoEmergencyRepairPolicy(
+    val enabled: Boolean = false,
+    val maxCreditsPerIncident: Long = 1_500L,
+    val minCreditReserve: Long = 2_000L,
+    val priority: RepairPriority = RepairPriority.MOBILITY_FIRST,
+    val allowPaidTow: Boolean = false,
+    val lastTriggeredHour: Long? = null,
+)
+
+@Serializable
 data class WorldState(
     val contentVersion: Int,
     val seed: Long,
@@ -342,6 +360,8 @@ data class WorldState(
     val rendezvous: List<Rendezvous> = emptyList(),
     val holonet: HoloSettings = HoloSettings(),
     val emergencyOrders: List<EmergencyOrder> = emptyList(),
+    val autoRepairPolicies: Map<EntityId, AutoEmergencyRepairPolicy> = emptyMap(),
+    val taskForces: List<TaskForce> = emptyList(),
     val clones: List<CloneTrooper> = emptyList(),
     val stations: List<OrbitalStation> = emptyList(),
     val quarters: List<QuartersAssignment> = emptyList(),
