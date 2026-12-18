@@ -126,10 +126,16 @@ class DesignSystemQaDeviceTest {
         val tmp = File(extDir, "$name.png")
         tmp.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
         image.recycle()
-        // Copy via shell to /data/local/tmp/design-qa so files survive UTP's post-test app uninstall.
-        instrumentation.uiAutomation.executeShellCommand("mkdir -p /data/local/tmp/design-qa && cat ${tmp.absolutePath} > /data/local/tmp/design-qa/$name.png").use { pfd ->
-            android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).readBytes()
-        }
+        // executeShellCommand executes binaries directly without sh -c, so run mkdir and cp separately.
+        runShell("mkdir -p /data/local/tmp/design-qa")
+        runShell("cp ${tmp.absolutePath} /data/local/tmp/design-qa/$name.png")
+        val check = runShell("ls /data/local/tmp/design-qa/$name.png")
+        org.junit.Assert.assertTrue("Screenshot not persisted to /data/local/tmp/design-qa/$name.png: $check", check.contains("$name.png"))
         tmp.delete()
     }
+
+    private fun runShell(cmd: String): String =
+        instrumentation.uiAutomation.executeShellCommand(cmd).use { pfd ->
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().readText()
+        }
 }
