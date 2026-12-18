@@ -181,10 +181,14 @@ class DesignSystemQaDeviceTest {
             pause.onFirst().performClick()
             Thread.sleep(800)
         }
-        // The briefing covers the battlefield. "Erst ansehen" closes it without starting the fight.
+        // Close the briefing and select own ships so the 12 sp unit labels on the battlefield are actually drawn.
         if (compose.onAllNodesWithTag("briefing_close").fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithTag("briefing_close").performClick()
-            Thread.sleep(1_500)
+            compose.waitUntil(15_000) { compose.onAllNodesWithTag("battle_briefing").fetchSemanticsNodes().isEmpty() }
+        }
+        if (compose.onAllNodesWithTag("battle_all").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag("battle_all").performClick()
+            Thread.sleep(600)
         }
         capture("12-space-battle", idle = false)
     }
