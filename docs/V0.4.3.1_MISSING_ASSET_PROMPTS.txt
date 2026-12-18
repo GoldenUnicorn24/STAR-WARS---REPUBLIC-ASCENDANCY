@@ -2,7 +2,7 @@
 
 Die 9 im Asset-Lock (ASCENDANCY_V03_Asset_Lock.json) fehlenden Welten-/Mond-Hero-Grafiken wurden in V0.4.3.1 vollständig erstellt, visuell geprüft (docs/qa/v0.4.3.1/contact_sheet_9_hero_worlds.png) und im strikten Gate (203/203) abgenommen.
 
-Von den historisch 24 Lücken aus V0.4.0 verbleiben exakt 15 taktische Draufsichten (Top-Down-Sprites, 512x512 WebP mit Alpha-Transparenz):
+Von den historisch 24 Lücken aus V0.4.0 waren 15 taktische Draufsichten offen; sie wurden in V0.4.3.1 geliefert (Stand 2026-12-18, Kontaktbogen docs/qa/v0.4.3.1/tactical_top_views_contact_sheet.png). Ursprüngliche Beschreibung (Top-Down-Sprites, 512x512 WebP mit Alpha-Transparenz):
 
 ## 6 Raumgefecht-Draufsichten (512x512 WebP, transparent)
 - craft.v-19 -> app/src/main/assets/art/ships/v-19-tactical.webp

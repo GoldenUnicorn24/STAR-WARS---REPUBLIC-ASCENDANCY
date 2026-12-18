@@ -21,14 +21,16 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The eleven reviewed top views through the same loader and draw call as the battle, checked on pixels. */
+/** The reviewed top views through the same loader and draw call as the battle, checked on pixels. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
 class TacticalSpriteTest {
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val expected = listOf("hull.venator", "hull.acclamator", "hull.arquitens", "hull.pelta", "hull.consular", "hull.cr90", "hull.providence",
-        "hull.munificent", "hull.recusant", "hull.lucrehulk", "craft.arc-170").map(::EntityId)
+        "hull.munificent", "hull.recusant", "hull.lucrehulk", "craft.arc-170",
+        "craft.v-19", "craft.v-wing", "craft.laat-i", "craft.laat-c", "craft.vulture", "craft.hyena",
+        "unit.clone-p1", "unit.clone-p2", "unit.arc-trooper", "unit.at-rt", "unit.at-te", "unit.b1", "unit.b2", "unit.droideka", "unit.aat").map(::EntityId)
 
     private fun draw(sprite: TacticalSprite, rotation: Float): Bitmap {
         val image = ImageBitmap(400, 400)
@@ -42,13 +44,14 @@ class TacticalSpriteTest {
 
     @Test fun everyReviewedTopViewIsDrawnForItsOwnClass() = runBlocking {
         val catalog = ArtCatalog.load(context)
-        val classes = NavalCatalog.profiles.keys + SquadronCatalog.specs.keys
+        val classes = NavalCatalog.profiles.keys + SquadronCatalog.specs.keys + GroundUnitCatalog.specs.keys
         assertEquals(expected.toSet(), classes.filter { SpriteCatalog.path(catalog, it) != null }.toSet())
-        assertEquals(11, expected.map { SpriteCatalog.path(catalog, it) }.distinct().size)
+        assertEquals(26, expected.map { SpriteCatalog.path(catalog, it) }.distinct().size)
         for (id in expected) {
             val key = id.value.substringAfter('.')
             val path = SpriteCatalog.path(catalog, id)!!
-            assertEquals("art/ships/$key-tactical.webp", path)
+            val folder = if (id.value.startsWith("unit.")) "units" else "ships"
+            assertEquals("art/$folder/$key-tactical.webp", path)
             val sprite = checkNotNull(SpriteLoader.load(context, path)) { key }
             val up = draw(sprite, 0f)
             val (l, t, r, b) = up.box().toList()
@@ -90,12 +93,26 @@ class TacticalSpriteTest {
         }
     }
 
-    @Test fun craftWithoutATopViewNeverBorrowOne() = runBlocking {
+    @Test fun everyCraftAndGroundUnitHasItsOwnReviewedTopView() = runBlocking {
         val catalog = ArtCatalog.load(context)
-        val missing = SquadronCatalog.specs.keys - expected.toSet()
-        assertEquals(setOf("v-19", "v-wing", "laat-i", "laat-c", "vulture", "hyena"), missing.map { it.value.substringAfter('.') }.toSet())
-        assertTrue(missing.all { SpriteCatalog.path(catalog, it) == null })
-        assertTrue(missing.all { SpriteCatalog.asset(it) != null })
+        val added = (SquadronCatalog.specs.keys + GroundUnitCatalog.specs.keys) - expected.toSet()
+        assertEquals(emptySet<EntityId>(), added)
+        val paths = (SquadronCatalog.specs.keys + GroundUnitCatalog.specs.keys).map { SpriteCatalog.path(catalog, it) }
+        assertTrue(paths.all { it != null && it.endsWith("-tactical.webp") })
+        assertEquals(paths.size, paths.distinct().size)
+    }
+
+    @Test fun aClassWithoutATopViewNeverBorrowsAPerspectivePicture() = runBlocking {
+        val catalog = ArtCatalog.load(context)
+        // Every craft and unit asset that has no tactical variant must resolve to nothing, never to hero or cutout.
+        val assets = (SquadronCatalog.specs.values.map { it.artwork } + GroundUnitCatalog.specs.values.map { it.artwork }).distinct()
+        for (asset in assets) {
+            if (catalog.meta(asset, "tactical") == null) {
+                val classIds = (SquadronCatalog.specs.keys + GroundUnitCatalog.specs.keys).filter { SpriteCatalog.asset(it) == asset }
+                assertTrue(asset.value, classIds.all { SpriteCatalog.path(catalog, it) == null })
+            }
+        }
+        assertNull(SpriteCatalog.path(catalog, EntityId("craft.does-not-exist")))
     }
 
     @Test fun sizesFollowTheClasses() {

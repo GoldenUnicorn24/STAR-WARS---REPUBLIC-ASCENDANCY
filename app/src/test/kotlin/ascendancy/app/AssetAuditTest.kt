@@ -19,8 +19,9 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class AssetAuditTest {
     private val worlds = emptySet<String>()
-    private val topViews = setOf("craft.v-19", "craft.v-wing", "craft.laat-i", "craft.laat-c", "craft.vulture", "craft.hyena")
-    private val groundViews = setOf("unit.clone-p1", "unit.clone-p2", "unit.arc-trooper", "unit.at-rt", "unit.at-te", "unit.b1", "unit.b2", "unit.droideka", "unit.aat")
+    // V0.4.3.1: the six craft and nine ground top views were delivered and registered as tactical variants.
+    private val topViews = emptySet<String>()
+    private val groundViews = emptySet<String>()
 
     @Test fun theGapsAreExactlyTheKnownOnes() = runBlocking {
         val catalog = ArtCatalog.load(ApplicationProvider.getApplicationContext())

@@ -100,72 +100,8 @@ internal fun MilitaryCommandSection(world: WorldState, fleet: Fleet, model: Camp
             }
         }
 
-        // 3b. Persistent Task Forces (Einsatzverbände)
-        val factionTaskForces = world.taskForces.filter { it.factionId == fleet.factionId && it.status != TaskForceStatus.DISSOLVED }
-        RepublicHairline()
-        Eyebrow("EINSATZVERBÄNDE · TASKFORCES (${factionTaskForces.size})", Republic.Blue)
-        if (factionTaskForces.isEmpty()) {
-            Caption("Noch kein persistenter Einsatzverband aufgestellt.")
-        } else {
-            for (tf in factionTaskForces) {
-                val cmdName = world.peopleById[tf.commanderId]?.name ?: tf.commanderId.value
-                val depName = tf.deputyId?.let { world.peopleById[it]?.name } ?: "–"
-                val portName = world.systemsById[tf.homePortSystemId]?.name ?: tf.homePortSystemId.value
-                val memberNames = tf.coreMemberIds.mapNotNull { mid ->
-                    world.peopleById[mid]?.name ?: world.clones.find { it.id == mid }?.let { "${it.ctNumber} „${it.callsign}“" }
-                }
-                RepublicPanel(Modifier.fillMaxWidth().testTag("taskforce_card_${tf.id.value}"), color = Republic.Base) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = "${tf.name}${tf.designation?.let { " ($it)" } ?: ""} · ${tf.status.label}",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = Republic.Paper,
-                        )
-                        Caption("Wappen: ${tf.emblem.label} · ${tf.specialization.label}${tf.motto?.let { " · „$it“" } ?: ""}")
-                        KeyValueRow("Heimathafen", portName)
-                        KeyValueRow("Führung", "$cmdName · Stv.: $depName")
-                        KeyValueRow("Einheiten", "${tf.fleetIds.size} Flotten · ${tf.formationIds.size} Bodenverbände")
-                        KeyValueRow("Kernpersonal", memberNames.ifEmpty { listOf("Noch kein Kernpersonal zugeteilt") }.joinToString(", "))
-                        if (canCmd) {
-                            PremiumSecondaryButton(
-                                label = "Einsatzverband auflösen",
-                                onClick = {
-                                    model.submit { id, actor ->
-                                        MilitaryCommandOrder.DissolveTaskForce(id, actor, tf.id)
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth().testTag("dissolve_tf_${tf.id.value}"),
-                                enabled = !model.busy,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        if (canCmd && factionTaskForces.none { fleet.id in it.fleetIds }) {
-            PremiumSecondaryButton(
-                label = "Neuen Einsatzverband mit ${fleet.name} aufstellen",
-                onClick = {
-                    model.submit { id, actor ->
-                        MilitaryCommandOrder.CreateTaskForce(
-                            id = id,
-                            actor = actor,
-                            name = "Einsatzverband ${system.name}",
-                            designation = "TF-${factionTaskForces.size + 1}",
-                            homePortSystemId = system.id,
-                            commanderId = world.playerId,
-                            specialization = TaskForceSpecialization.ASSAULT,
-                            motto = "Bereit für die Republik",
-                            emblem = TaskForceEmblem.REPUBLIC_CREST,
-                            fleetIds = listOf(fleet.id),
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().testTag("create_taskforce"),
-                enabled = !model.busy && system.controllerId == fleet.factionId,
-                disabledReason = if (system.controllerId != fleet.factionId) "Heimathafen muss unter eigener Kontrolle stehen." else null,
-            )
-        }
+        // 3b. Persistent Task Forces (Einsatzverbände) with own file, see TaskForcePanel.kt
+        TaskForceBlock(world, fleet, model)
 
         // 4. Orbital Stations & Planetary Shields (BuildStation + RepairStationShields)
         RepublicHairline()

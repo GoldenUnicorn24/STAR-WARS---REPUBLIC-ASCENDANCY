@@ -441,13 +441,23 @@ object MilitaryCommandDesk {
         return OrderResult.Applied(next)
     }
 
-    private fun validCoreMember(world: WorldState, factionId: EntityId, memberId: EntityId): Boolean {
-        val person = world.peopleById[memberId]
-        if (person != null) return person.factionId == factionId
-        val clone = world.clones.singleOrNull { it.id == memberId }
-        if (clone != null) return clone.factionId == factionId && clone.status != CloneStatus.KIA
-        return false
+    /**
+     * Auftrag 5.2: a core member marks existing personnel from a GroundFormation or from legal training.
+     * Legal training is the clone cadre (InitializeCoreClones / RecruitCoreClone); a GroundFormation
+     * contributes its commander, the only individual person the formation model records.
+     * Any other person of the faction (civilians, officials) is not eligible.
+     */
+    fun eligibleCoreMembers(world: WorldState, factionId: EntityId): List<EntityId> {
+        val clones = world.clones.filter { it.factionId == factionId && it.status != CloneStatus.KIA }.map { it.id }
+        val commanders = world.groundFormations
+            .filter { it.factionId == factionId }
+            .mapNotNull { it.commanderId }
+            .filter { world.peopleById[it]?.factionId == factionId }
+        return (clones + commanders).distinct()
     }
+
+    private fun validCoreMember(world: WorldState, factionId: EntityId, memberId: EntityId): Boolean =
+        memberId in eligibleCoreMembers(world, factionId)
 
     private fun activeTaskForcesExcluding(world: WorldState, excludeId: EntityId? = null): List<TaskForce> =
         world.taskForces.filter { it.status != TaskForceStatus.DISSOLVED && it.id != excludeId }
