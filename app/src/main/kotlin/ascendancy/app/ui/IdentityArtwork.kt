@@ -28,7 +28,7 @@ import ascendancy.model.*
 /** Distinct authentic color identity for each major organization and faction. */
 internal fun organizationAccent(organization: Organization, world: WorldState): Color = when (organization.id.value) {
     "org.republic" -> Republic.Blue
-    "org.high-command" -> Color(0xFFE6C27A)
+    "org.high-command" -> Republic.HighCommandBrass
     "org.navy", "org.sector-command", "org.first", "org.patrol" -> Republic.Blue
     "org.gar", "org.kamino-training" -> Republic.Crimson
     "org.jedi" -> Republic.Mint
@@ -197,7 +197,7 @@ internal fun trackAccent(track: ServiceTrack?): Color = when (track) {
     ServiceTrack.ARMY -> Republic.Crimson
     ServiceTrack.CIVIL -> Republic.Mint
     ServiceTrack.CORPORATE -> Republic.Amber
-    ServiceTrack.JEDI -> Color(0xFF7AD7C6)
+    ServiceTrack.JEDI -> Republic.JediTeal
     ServiceTrack.COMMAND -> Republic.Metal
     ServiceTrack.ENLISTED -> Republic.Crimson
     ServiceTrack.WORK -> Republic.Mint

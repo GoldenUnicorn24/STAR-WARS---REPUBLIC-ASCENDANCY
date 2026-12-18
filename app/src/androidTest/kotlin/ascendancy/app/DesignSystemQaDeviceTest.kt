@@ -115,6 +115,15 @@ class DesignSystemQaDeviceTest {
         compose.onAllNodesWithText(fleet.name, substring = true).filter(hasClickAction()).onFirst().performScrollTo().performClick()
         settle()
         scrollUntilShown(hasTestTag("toggle_build_station"))
+        // Show an actual station row, not only the empty station section.
+        if (world.stations.isEmpty()) {
+            tapTag("toggle_build_station")
+            scrollUntilShown(hasTestTag("confirm_build_station"))
+            tapTag("confirm_build_station")
+            tapTag("military_confirm_ok")
+            settle { world.stations.isNotEmpty() }
+        }
+        scrollUntilShown(hasText("IM BAU", substring = true) or hasText("Schild aktiv") or hasText("Schild inaktiv"))
         capture("09-stations")
 
         if (activeTaskForces().isEmpty()) {
@@ -148,8 +157,8 @@ class DesignSystemQaDeviceTest {
         tapTag("new_campaign")
         tapTag("templates")
         tapTag("v1.JEDI_GENERAL")
-        tapTag("origins_name_input")
-        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("origins_name_input")), useUnmergedTree = true).performTextReplacement("Ari Sol")
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag("origins_name_input").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")
         Espresso.closeSoftKeyboard()
         tapTag("origins_begin")
         Thread.sleep(400)

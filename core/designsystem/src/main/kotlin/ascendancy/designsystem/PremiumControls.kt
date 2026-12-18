@@ -212,6 +212,8 @@ fun PremiumSecondaryButton(
     state: ButtonVisualState = ButtonVisualState.NORMAL,
     disabledReason: String? = null,
     cooldownMs: Long = 0L,
+    /** Side padding inside the plate. Only narrowed where a half-width button has to keep a long label on one line. */
+    horizontalPadding: Dp = 12.dp,
 ) {
     val active = enabled && state != ButtonVisualState.LOADING
     val interaction = remember { MutableInteractionSource() }
@@ -246,7 +248,7 @@ fun PremiumSecondaryButton(
                     indication = ripple(color = accent.copy(alpha = 0.16f)),
                     onClick = safeClick,
                 )
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = horizontalPadding, vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             Row(

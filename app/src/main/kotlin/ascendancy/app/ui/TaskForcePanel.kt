@@ -319,6 +319,7 @@ private fun TaskForceFile(
                     label = "Zusammenführen",
                     onClick = { editor = if (editor == FileEditor.MERGE) FileEditor.NONE else FileEditor.MERGE },
                     modifier = Modifier.weight(1f).testTag("tf_merge_open_$key"),
+                    horizontalPadding = 6.dp,
                     enabled = !busy && hasMandate && others.isNotEmpty(),
                     disabledReason = mandateReason ?: if (others.isEmpty()) "Kein zweiter Einsatzverband zum Zusammenführen." else null,
                 )

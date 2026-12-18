@@ -30,11 +30,11 @@ import kotlin.math.sin
 
 /** Distinct, high-contrast tactical palette per hardpoint category (no neon overload). */
 internal fun hardpointColor(category: HardpointCategory): Color = when (category) {
-    HardpointCategory.HEAVY_TURBOLASER -> Color(0xFFF2B857)
-    HardpointCategory.MEDIUM_TURBOLASER -> Color(0xFFE68A4A)
-    HardpointCategory.POINT_DEFENSE -> Color(0xFF5EE0A8)
-    HardpointCategory.ION -> Color(0xFFA99CFF)
-    HardpointCategory.TORPEDO -> Color(0xFFFF6E6E)
+    HardpointCategory.HEAVY_TURBOLASER -> Republic.HardpointHeavy
+    HardpointCategory.MEDIUM_TURBOLASER -> Republic.HardpointMedium
+    HardpointCategory.POINT_DEFENSE -> Republic.HardpointPointDefense
+    HardpointCategory.ION -> Republic.HardpointIon
+    HardpointCategory.TORPEDO -> Republic.HardpointTorpedo
 }
 
 /**
@@ -149,7 +149,7 @@ internal fun DrawScope.drawHardpointMarker(
         }
         HardpointCategory.ION -> {
             drawCircle(color, 2.35f * px * s, at, style = Stroke(1.15f * px * s))
-            drawCircle(Color(0xFFE0DCFF).copy(alpha = alpha), 0.95f * px * s, at, style = Fill)
+            drawCircle(Republic.HardpointIonCore.copy(alpha = alpha), 0.95f * px * s, at, style = Fill)
         }
         HardpointCategory.TORPEDO -> {
             val half = 2.05f * px * s

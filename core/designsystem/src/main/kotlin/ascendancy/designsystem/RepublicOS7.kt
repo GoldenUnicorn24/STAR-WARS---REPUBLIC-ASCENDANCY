@@ -168,7 +168,7 @@ fun Instruments(figures: List<Triple<String, String, Color>>, modifier: Modifier
         figures.forEach { (label, value, tint) ->
             Column(Modifier.weight(1f).drawBehind {
                 drawRoundRect(Brush.verticalGradient(listOf(Republic.Metal.copy(alpha = 0.7f), Republic.Metal.copy(alpha = 0.08f))), Offset(0f, 3.dp.toPx()), Size(1.5.dp.toPx(), size.height - 6.dp.toPx()), CornerRadius(1.dp.toPx()))
-            }.padding(start = 10.dp)) {
+            }.padding(start = 6.dp)) {
                 Text(value, style = MaterialTheme.typography.headlineSmall, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(label, style = Os.note, color = Os.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }

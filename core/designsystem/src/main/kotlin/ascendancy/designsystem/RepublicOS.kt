@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,6 +84,17 @@ object Republic {
     val Periwinkle = Color(0xFF93A8E8)
     /** Violet used for creative-mode marks and the Techno Union. Same value as before, now a token. */
     val Violet = Color(0xFFC5A3E8)
+    /** Brass used for the High Command organisation accent. Same value as before, now a token. */
+    val HighCommandBrass = Color(0xFFE6C27A)
+    /** Teal used for the Jedi service track. Same value as before, now a token. */
+    val JediTeal = Color(0xFF7AD7C6)
+    /** Tactical hardpoint category colours. Same values as before, now tokens. */
+    val HardpointHeavy = Color(0xFFF2B857)
+    val HardpointMedium = Color(0xFFE68A4A)
+    val HardpointPointDefense = Color(0xFF5EE0A8)
+    val HardpointIon = Color(0xFFA99CFF)
+    val HardpointTorpedo = Color(0xFFFF6E6E)
+    val HardpointIonCore = Color(0xFFE0DCFF)
 
     // Geometry & Rhythm (4/8dp grid)
     val Inset = 18.dp
@@ -505,6 +517,12 @@ fun ScrollableTabs(
 ) {
     val scroll = rememberScrollState()
     val fitted = fit && !largeType()
+    // Fitted tabs share the width in proportion to their label plus a small side padding, so long labels
+    // such as "Beziehungen" are not clipped while short ones keep room. Equal weights clipped long labels.
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelLarge
+    val fittedPad = 4.dp
+    val labelWidths = if (fitted) options.map { measurer.measure(it, labelStyle, softWrap = false, maxLines = 1).size.width } else emptyList()
     Row(
         modifier = if (fitted) modifier.fillMaxWidth() else modifier.fillMaxWidth().horizontalScroll(scroll),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -513,7 +531,7 @@ fun ScrollableTabs(
         options.forEach { option ->
             val active = option == selected
             Box(
-                modifier = (if (fitted) Modifier.weight(1f) else Modifier)
+                modifier = (if (fitted) Modifier.weight(labelWidths[options.indexOf(option)] + with(androidx.compose.ui.platform.LocalDensity.current) { (fittedPad * 2).toPx() }) else Modifier)
                     .heightIn(min = 48.dp)
                     .drawBehind {
                         if (active) {
@@ -522,7 +540,7 @@ fun ScrollableTabs(
                         }
                     }
                     .selectable(selected = active, role = Role.Tab) { onSelect(option) }
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .padding(horizontal = if (fitted) fittedPad else 8.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
