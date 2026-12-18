@@ -1,0 +1,7 @@
+# Sichtprüfung der vorhandenen taktischen Spielgrafiken
+
+Die Kontaktbögen zeigen die 26 taktischen WebP-Einträge aus dem Laufzeitmanifest in einheitlicher Vorschaugröße. Das Raster macht Alpha-Ränder sichtbar. 17 Motive gehören zum Raumgefecht und 9 zum Bodengefecht. Die Größen im Spiel werden durch die jeweilige Gefechtsansicht bestimmt. [Raumgefecht](tactical-ships.png) · [Bodengefecht](tactical-ground.png) · [Quellen- und Lizenzinventar](../../V0.4.3.1_ASSET_INVENTORY.csv)
+
+- **B2:** Die vorhandene Datei `unit.b2` zeigt breite humanoide Schultern und einen Armblaster. Die starke Verkürzung macht den Kopf bei kleiner Darstellung schwer lesbar. Das Inventar führt sie als individuelle taktische Grafik mit eigener Quelldokumentation. Eine Prüfung bei tatsächlicher Kampfgröße bleibt offen.
+- **Schiffe:** Die Vorschauen lassen die Orientierung erkennen. Alle 26 Dateien haben transparente Außenränder. Die schmalsten Mindestabstände im 512-Pixel-Original haben Providence (4 Pixel), CR90 und Acclamator (jeweils 5 Pixel) und Recusant (6 Pixel). Die Lucrehulk hat 17 Pixel. Ob enge Ränder beim Skalieren im Gefecht auffallen, gehört in den Gerätevergleich.
+- **NPC-Porträts:** Der Manifestbestand umfasst 16 Einzelbilder und 12 Poolbilder. Neue individuelle Motive wurden in diesem Schritt nicht erzeugt. Vorhandene Bilder und Rechteangaben bleiben den Manifest-IDs zugeordnet. [Art Bible](../../CHARACTER_ART_BIBLE.md)

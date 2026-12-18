@@ -50,4 +50,6 @@ Zehn Klassen verwenden die bestehenden Schiffs-IDs. Acclamator, Consular, CR90, 
 
 ## Bestand für v0.4.4
 
-Das strikte Quellgate hat 218 WebPs bestätigt. Darunter sind 28 Porträts (16 individuelle und 12 Poolbilder), 76 Weltbilder und Varianten sowie 22 Einheitengrafiken. Die 15 zuletzt hinzugefügten taktischen Ansichten sind im aktuellen Manifest vorhanden. Die ältere Liste aus dem ersten 0.4.3.1-Grafikschritt beschreibt einen Zwischenstand. Für bekannte NPCs ohne eigenes freigegebenes Motiv gilt der bestehende Portrait-Fallback. Der separate Prüfauftrag für B2 und Schiffskanten bleibt offen. [Laufzeitmanifest](../app/src/main/assets/art/manifest.json) · [Inventar](V0.4.3.1_ASSET_INVENTORY.csv) · [Kontaktbögen](qa/v0.4.3.1/)
+Das strikte Quellgate hat 218 WebPs bestätigt. Darunter sind 28 Porträts (16 individuelle und 12 Poolbilder), 76 Weltbilder und Varianten sowie 22 Einheitengrafiken. Die 15 zuletzt hinzugefügten taktischen Ansichten sind im aktuellen Manifest vorhanden. Die ältere Liste aus dem ersten 0.4.3.1-Grafikschritt beschreibt einen Zwischenstand. Für bekannte NPCs ohne eigenes freigegebenes Motiv gilt der bestehende Portrait-Fallback. Die Sichtprüfung am Kontaktbogen erfasst B2 und Schiffsränder. Die Sichtprüfung in Kampfgröße bleibt offen. [Laufzeitmanifest](../app/src/main/assets/art/manifest.json) · [Inventar](V0.4.3.1_ASSET_INVENTORY.csv) · [Kontaktbögen](qa/v0.4.3.1/)
+
+[Kontaktbögen und Befunde zu B2 und Schiffen](qa/v0.4.4/TACTICAL_ASSET_REVIEW.md)
