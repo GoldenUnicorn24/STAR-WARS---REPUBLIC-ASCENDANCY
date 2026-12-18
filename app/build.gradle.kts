@@ -68,3 +68,23 @@ dependencies {
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
+val pullEmulatorDesignScreenshots by tasks.registering {
+    doLast {
+        val outDir = rootProject.file("build/emulator-qa/design-qa")
+        outDir.mkdirs()
+        val sdkDir = android.sdkDirectory
+        val adb = file("$sdkDir/platform-tools/adb").takeIf { it.exists() }?.absolutePath ?: "adb"
+        val proc = ProcessBuilder(
+            adb, "pull",
+            "/sdcard/Android/data/com.goldenunicorn24.republicascendancy/files/design-qa/.",
+            outDir.absolutePath
+        ).redirectErrorStream(true).start()
+        val out = proc.inputStream.bufferedReader().readText()
+        val code = proc.waitFor()
+        logger.lifecycle("pullEmulatorDesignScreenshots exit=$code output=$out")
+    }
+}
+tasks.matching { it.name == "connectedDebugAndroidTest" }.configureEach {
+    finalizedBy(pullEmulatorDesignScreenshots)
+}
