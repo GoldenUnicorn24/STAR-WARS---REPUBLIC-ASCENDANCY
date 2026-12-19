@@ -45,7 +45,7 @@ class ImmersionV050DeviceTest {
     @get:Rule val chain: RuleChain = RuleChain.outerRule(cleanDb).around(compose)
 
     @Test fun assignedCompanionQuartersAndPublicHoloContact() {
-        tap("continue_campaign")
+        tap("continue_campaign", scroll = true)
         tap("nav_PROFILE")
         val vm = compose.runOnIdle { ViewModelProvider(compose.activity)[CampaignViewModel::class.java] }
         compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("official_assignment"))
@@ -72,9 +72,16 @@ class ImmersionV050DeviceTest {
         capture("03-holonet-dienstkontakt")
     }
 
-    private fun tap(tag: String) {
-        compose.waitUntil(60_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag(tag).performClick()
+    private fun tap(tag: String, scroll: Boolean = false) {
+        val enabled = hasTestTag(tag) and isEnabled()
+        try {
+            compose.waitUntil(60_000) { compose.onAllNodes(enabled).fetchSemanticsNodes().isNotEmpty() }
+        } catch (error: ComposeTimeoutException) {
+            throw AssertionError("Aktive Schaltfläche fehlt: $tag\n${compose.onRoot().printToString(5)}", error)
+        }
+        val button = compose.onNode(enabled)
+        if (scroll) button.performScrollTo()
+        button.assertIsDisplayed().performClick()
         compose.waitForIdle()
     }
 
