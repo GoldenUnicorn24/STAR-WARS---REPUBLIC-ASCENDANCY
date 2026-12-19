@@ -368,6 +368,8 @@ data class WorldState(
     val awards: List<MilitaryAward> = emptyList(),
     val mentoringLog: List<MentoringSession> = emptyList(),
     val mentorRelationships: List<MentorRelationship> = emptyList(),
+    /** Official Day-1 (and later) assignments of companions by institutions. */
+    val officialAssignments: List<ascendancy.model.assignment.OfficialAssignment> = emptyList(),
     val holoBroadcasts: List<HoloBroadcast> = emptyList(),
     /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
     @kotlinx.serialization.Transient val payer: EntityId? = null,
