@@ -64,7 +64,7 @@ Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termin
 
 ## Private Testbasis 0.4.4
 
-1. P0: Permanente Signatur und bestätigte Verteilungshistorie auflösen. Dann signieren und Upgrade einschließlich Saves, Negativfällen und Offline-Fortsetzung abnehmen.
-2. P0: Vollständige Sicherungen, bestehende Format-14/15-Migration sowie Debug, Release und Android-Instrumentation absichern. [QA-Matrix](QA_MATRIX.md)
+1. P0: Build 20 ist signiert. Auf Android 14 sind das Update auf QA-Build 21, beide Negativtests und der Datenerhalt abgenommen. Die Offline-Übergabe des Schlüssels, der erste Upgrade-Test mit einer tatsächlich an Tester verteilten Basis und weitere Geräteprüfungen stehen aus. [Upgrade-Abnahme](qa/v0.4.4/PRIVATE_UPGRADE.md)
+2. P0: Der Vollsicherungs- und Migrationspfad ist getestet. Debug, Release und Android-Instrumentation sind am APK-Quellcommit grün. [QA-Matrix](QA_MATRIX.md)
 3. P1: Vorher/Nachher-Audit von Heute, Akten, Kontakten und Kommando. Sichtbarkeit und Freigabe fehlender Einzelporträts sowie B2- und Schiffssprites prüfen.
 4. P1: Persönlichen Dienstplan als nächsten spielbaren Meilenstein für Jedi und militärischen Dienst ausbauen. Planung, Delegation, Rückkehr und speicherbaren Tagesabschluss an den Weltzustand binden. NPC-Katalog und Stationslogik danach erweitern.

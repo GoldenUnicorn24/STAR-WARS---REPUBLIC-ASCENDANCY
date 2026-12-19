@@ -2,13 +2,16 @@
 
 | Anforderung | Nachweis | Stand |
 | --- | --- | --- |
-| Grok-Basis und CI | Remote-HEAD `edeced4`, ausschließlich Dokumentänderung nach `95c07a0`. GitHub-API bestätigt Run `50392166290` mit `verify` und `emulator` erfolgreich. | Historischer Nachweis |
-| Identität und Buildcode | `verify_release_identity.py --expected-version-name 0.4.4 --previous-version-code 19` bestätigt die Gradle-Daten. | Konfiguration geprüft. Verteilungshistorie offen. |
-| Private signierte APK | `build_private_release.py --highest-distributed-code 19` in Cloud ohne Signing-Bindung. | Bricht mit `SIGNING BLOCKED` ab. |
-| Zwei APKs auf identischer Signatur | Authentische Basis oder zwei legitime QA-Builds, `adb install -r`, Datenvergleich und Neustart. | UPGRADE BLOCKED. |
-| Vollsicherung, Integrität, Rollback | `CampaignArchiveTest` prüft Slot-IDs, Einstellungen, Spieler- und NPC-Bilder, Neustart, Korruption und erneute Einspielung. | In Prüfung. |
-| Format 14 und Alt-Fix­tures | `ReleaseMigrationTest` prüft Wiederaufnahmepfad und Recovery-Backups. | In Prüfung. |
-| Debug, Release und Instrumentierung | Gradle mit vorhandenen Testaufgaben je Variante. | In Prüfung. |
-| Striktes Asset-Gate | `python3 scripts/verify_assets.py` und `python3 verify_v03_art.py --source .` auf der Basis | 218 geprüft, 0 ausstehend, 203 Pflichtbilder vollständig. APK-Prüfung folgt. |
-| Spieler-/NPC-Akte und Heute | Sichtbare Pronomen entfernt, Wiederholung des Ortsbilds für lokale Dienstangebote unterdrückt. | Emulator- und Accessibility-Abnahme offen. |
+| Grok-Basis und CI | Remote-HEAD `edeced4`, Dokumentänderung nach dem getesteten `95c07a0`. Run `50392166290` mit 430 Unit-Tests und 11 Instrumentation-Tests. | Historischer Nachweis aus den CI-Berichten. |
+| Identität und Buildcode | `aapt2` und `apksigner` bestätigen Paket, Build 19 und Debug-Zertifikat der historischen APK. Leon bestätigt Build 19 als höchsten verteilten Build. | Build 20 für die neue private Basis. |
+| Private signierte APK | `a65c903` gebaut, Launcher-Icon, API 26 bis Ziel-API 35, `apksigner` mit v2/v3, SHA-256 und striktes APK-Grafik-Gate. | Signiert und privat bereitgestellt. [Buildregister](PRIVATE_RELEASES.md) |
+| Zwei APKs auf identischer Signatur | Build 20 und privater QA-Build 21 (`34912cb`) mit identischem Zertifikat und streng steigender Nummer. | Android-14-Upgrade, beide Negativtests, identische gespeicherte Daten nach Neustart, erneutes Offline-Speichern und Laden bestanden. [Abnahmebericht](qa/v0.4.4/PRIVATE_UPGRADE.md) |
+| Vollsicherung, Integrität, Rollback | `CampaignArchiveTest` prüft Slot-IDs, Einstellungen, Spieler- und NPC-Bilder, Neustart, Korruption und erneute Einspielung. | 2/2 bestanden. |
+| Format 14 und Alt-Fixtures | `ReleaseMigrationTest` prüft Wiederaufnahmepfad und Recovery-Backups. | 3/3 bestanden. |
+| Release-Robolectric | Auf `edeced4` konnten beide beanstandeten Tests ihre Aktivität nicht starten. Test-Host ausschließlich im Robolectric-Quellteil registriert. | 11/11 fokussierte Release-Tests bestanden. |
+| Debug, Release und Instrumentierung | Run `50405200831` auf `a65c903`. 411 Debug-Unit-Tests, 411 Release-Unit-Tests, 22 JVM-Simulationstests und 11 Instrumentation-Tests. | Jeweils 0 fehlgeschlagen und 0 übersprungen. `verify` und `emulator` erfolgreich. Debug-Lint 0 Fehler und 21 Warnungen. |
+| Striktes Asset-Gate | `verify_assets.py` und `verify_v03_art.py` auf Quellbaum und in der signierten APK. | 218 WebPs geprüft, 0 ausstehend und sämtliche 203 Pflichtbilder vorhanden. |
+| Heute, Spieler-/NPC-Akte und Grafik | Gerätebilder von `95c07a0` und `a65c903` bei 720 × 1600 Pixeln. Heute zeigt Kuat einmal. Pronomen sind aus den Personalakten entfernt. | 13 Screens im Vorher/Nachher-Satz und separate taktische Sichtprüfung. |
 | Living Galaxy, Dienstplan, Kommando | Erweiterter NPC-Katalog, vollständige militärische und Jedi-Dienststrecken und neue Autorisierungsabnahme. | Weitere Meilensteine offen. |
+
+[CI-Run 50405200831](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/actions/runs/50405200831) · [Taktische Grafikprüfung](qa/v0.4.4/TACTICAL_ASSET_REVIEW.md)
