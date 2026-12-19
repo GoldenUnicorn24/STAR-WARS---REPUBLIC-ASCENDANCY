@@ -73,7 +73,15 @@ internal fun People(world: WorldState, open: (Detail) -> Unit) {
             } }
     }
     CampaignList {
+        if (world.officialAssignments.isNotEmpty() && query.isBlank()) item(key = "people_assignments") {
+            Column { AssignmentRows(world, world.playerId, open) }
+        }
         if (close != null) item(key = "close") { CloseContact(world, close, open) }
+        if (filter == "Alle" && query.isBlank()) item(key = "canon_archive") {
+            FileLink("Kanon-Archiv", "${CanonRegister.records.size} Quellenakten mit Hinweisen zur Epoche", Glyphs.Article) {
+                open(Detail(DetailKind.CANON_REGISTER))
+            }
+        }
         if (filter == "Alle" && query.isBlank()) item(key = "known") { Column { ContactList(world, open, except = close?.id) } }
         item(key = "tools") {
             Column {

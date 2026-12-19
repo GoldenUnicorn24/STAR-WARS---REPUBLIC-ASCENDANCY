@@ -35,93 +35,129 @@ internal fun PersonalCircleStep(
 
     val person = draft.companion
     fun edit(change: (CompanionDraft) -> CompanionDraft) = onUpdate { it.copy(companion = change(it.companion)) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    val portrait = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) model.loadCompanionPortrait(uri)
     }
-    CompanionNotes(draft)
+    val fullBody = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) model.loadCompanionPortrait(uri, fullBody = true)
+    }
+    val steps = listOf("Identität", "Aussehen", "Persönlichkeit")
+    var step by rememberSaveable(draft.id) { mutableStateOf(steps.first()) }
+    FilterLine(steps, step) { step = it }
     Column(Modifier.fillMaxWidth().testTag("companion_form"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        RepublicSectionHeader("Person")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Portrait(person.portrait, person.name.ifBlank { "?" }, 64, Republic.Mint)
-            TextButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                Text(if (person.portrait == null) "Bild der Person wählen" else "Bild der Person ersetzen")
-            }
-            if (person.portrait != null) TextButton(model::clearCompanionPortrait) { Text("Entfernen") }
-        }
-        OutlinedTextField(person.name, { value -> edit { it.copy(name = value.take(40)) } },
-            Modifier.fillMaxWidth(), label = { Text("Name der Person") }, singleLine = true)
-        Eyebrow("GESCHLECHT DER BEGLEITUNG")
-        val companionGender = CharacterGrammar.fromGender(person.gender)
-        FilterLine(CharacterGender.entries.map { it.label }, companionGender.label) { label ->
-            val chosen = CharacterGender.entries.first { it.label == label }
-            edit { it.copy(gender = chosen.label, pronouns = chosen.pronouns) }
-        }
-        AgeField("Alter der Person", "companion_age", person.age.takeIf { it > 0 }, null, listOf(16, 18, 20, 23, 27, 35, 45),
-            if (person.age in 16..80) null else "Die Person muss zum Kampagnenbeginn zwischen 16 und 80 Jahre alt sein.", null, "geboren ${22 + person.age} VSY") { value ->
-            edit { it.copy(age = value ?: 0) } }
-        FilterLine(listOf("Ab Tag 1 direkt zugeteilt", "Später begegnen"), if (person.directAssignDayOne) "Ab Tag 1 direkt zugeteilt" else "Später begegnen") { choice ->
-            edit { it.copy(directAssignDayOne = choice == "Ab Tag 1 direkt zugeteilt") }
-        }
-        Eyebrow("HEIMATWELT")
-        val worlds = remember(draft.homeworldId, draft.template) {
-            val own = draft.startFile().homeworldId.value
-            (listOf(own) + listOf("corellia", "naboo", "coruscant", "kuat", "chandrila", "alderaan", "ryloth", "vulpter").map { "system.$it" }).distinct()
-                .mapNotNull { id -> OpeningScenario.systems.find { it.id.value == id } }
-        }
-        FilterLine(worlds.map { it.name }, worlds.find { it.id.value == person.homeworldId }?.name.orEmpty()) { name ->
-            edit { it.copy(homeworldId = worlds.first { w -> w.name == name }.id.value) } }
-
-        RepublicSectionHeader("Dienst")
-        Eyebrow("WERDEGANG")
-        FilterLine(CompanionCareer.entries.map { it.label }, person.career.label) { label ->
-            edit { it.copy(career = CompanionCareer.entries.first { c -> c.label == label }, rank = null) } }
-        Eyebrow("RANG")
-        FilterLine(person.career.grades.map { it.label }, person.grade.label) { label ->
-            edit { it.copy(rank = it.career.grades.first { g -> g.label == label }.rank) } }
-        Eyebrow("ZUTEILUNG ZU BEGINN")
-        val options = remember(draft.template, draft.track, draft.homeworldId, draft.choices, person.career, person.rank) {
-            ServicePosting.entries.map { it to Encounters.posting(draft, it) } }
-        options.filter { (posting, answer) -> answer !is Encounters.Availability.No || posting == person.posting }.forEach { (posting, answer) ->
-            val active = posting == person.posting
-            Surface(onClick = { edit { it.copy(posting = posting) } }, modifier = Modifier.fillMaxWidth().testTag("posting_${posting.name}"),
-                shape = Republic.SmallCorner, color = if (active) Republic.BlueDim else Republic.Base) {
-                Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(posting.label, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
-                        Text(if (answer is Encounters.Availability.Later) "Vorgemerkt, bis du ein Kommando hast" else posting.description,
-                            style = MaterialTheme.typography.bodySmall, color = if (answer is Encounters.Availability.Later) Republic.Amber else Republic.Muted)
-                    }
-                    if (active) Icon(Glyphs.Check, "Gewählt", Modifier.size(18.dp), tint = Republic.Blue)
+        when (step) {
+            "Identität" -> {
+                var firstName by rememberSaveable(draft.id) { mutableStateOf(person.name.substringBefore(' ')) }
+                var lastName by rememberSaveable(draft.id) { mutableStateOf(person.name.substringAfter(' ', "")) }
+                fun updateName() = edit { it.copy(name = listOf(firstName.trim(), lastName.trim()).filter(String::isNotEmpty).joinToString(" ").take(40)) }
+                PremiumTextField(firstName, { firstName = it.take(40); updateName() }, "Vorname")
+                PremiumTextField(lastName, { lastName = it.take(40); updateName() }, "Nachname")
+                val gender = CharacterGrammar.fromGender(person.gender)
+                FilterLine(CharacterGender.entries.map { it.label }, gender.label) { label ->
+                    val choice = CharacterGender.entries.first { it.label == label }
+                    edit { it.copy(gender = choice.label, pronouns = choice.pronouns) }
                 }
+                AgeField("Alter", "companion_age", person.age.takeIf { it > 0 }, null, listOf(16, 18, 20, 23, 27, 35, 45),
+                    if (person.age in 16..80) null else "Wähle ein Alter zwischen 16 und 80 Jahren.", null, "Zum Kampagnenbeginn") { value ->
+                    edit { it.copy(age = value ?: 0) }
+                }
+                val worlds = remember(draft.homeworldId, draft.template, person.homeworldId) {
+                    val own = draft.startFile().homeworldId.value
+                    val defaults = listOf("corellia", "naboo", "coruscant", "kuat", "chandrila", "alderaan", "ryloth", "vulpter")
+                    (listOf(own, person.homeworldId) + defaults.map { "system.$it" }).distinct()
+                        .mapNotNull { id -> OpeningScenario.systems.find { it.id.value == id } }
+                }
+                Eyebrow("HEIMATWELT")
+                FilterLine(worlds.map { it.name }, worlds.find { it.id.value == person.homeworldId }?.name.orEmpty()) { name ->
+                    edit { it.copy(homeworldId = worlds.first { w -> w.name == name }.id.value) }
+                }
+
+                val factions = mapOf("faction.republic" to "Republik", "faction.neutral" to "Neutral", "faction.cis" to "Separatisten")
+                Eyebrow("FRAKTION")
+                FilterLine(factions.values.toList(), factions.getValue(person.career.faction)) { label ->
+                    val faction = factions.entries.first { it.value == label }.key
+                    if (faction != person.career.faction) {
+                        val career = CompanionCareer.entries.first { it.faction == faction }
+                        edit { it.copy(career = career, rank = null, posting = ServicePosting.INDEPENDENT, directAssignDayOne = false) }
+                    }
+                }
+                val careers = CompanionCareer.entries.filter { it.faction == person.career.faction }
+                Eyebrow("LAUFBAHN UND RANG")
+                FilterLine(careers.map { it.label }, person.career.label) { label ->
+                    val chosen = careers.first { it.label == label }
+                    if (chosen != person.career) edit { it.copy(career = chosen, rank = null, posting = ServicePosting.INDEPENDENT, directAssignDayOne = false) }
+                }
+                FilterLine(person.career.grades.map { it.label }, person.grade.label) { label ->
+                    edit { it.copy(rank = person.career.grades.first { g -> g.label == label }.rank) }
+                }
+                Eyebrow("DIENSTPOSTEN BEIM START")
+                val available = remember(draft) { ServicePosting.entries.associateWith { Encounters.posting(draft, it) } }
+                val choices = available.filter { (posting, result) -> result !is Encounters.Availability.No || posting == person.posting }.keys
+                FilterLine(choices.map { it.label }, person.posting.label) { label ->
+                    val posting = choices.first { it.label == label }
+                    val immediate = available.getValue(posting) is Encounters.Availability.Yes &&
+                        posting !in setOf(ServicePosting.INDEPENDENT, ServicePosting.OWN_FORCE)
+                    edit { it.copy(posting = posting, directAssignDayOne = immediate) }
+                }
+                Caption(when (val result = available.getValue(person.posting)) {
+                    is Encounters.Availability.No -> result.reason
+                    is Encounters.Availability.Later -> result.reason
+                    Encounters.Availability.Yes -> person.posting.description
+                })
+            }
+            "Aussehen" -> {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Portrait(person.portrait, person.name.ifBlank { "RA" }, 64, Republic.Blue)
+                    Column {
+                        TextButton({ portrait.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                            Text(if (person.portrait == null) "Porträt importieren" else "Porträt ersetzen")
+                        }
+                        if (person.portrait != null) TextButton(model::clearCompanionPortrait) { Text("Porträt entfernen") }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    person.fullBody?.let { FullBodyImage(it, person.name, Modifier.width(80.dp)) }
+                    Column {
+                        TextButton({ fullBody.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                            Text(if (person.fullBody == null) "Ganzkörperbild importieren" else "Ganzkörperbild ersetzen")
+                        }
+                        if (person.fullBody != null) TextButton(model::clearCompanionFullBody) { Text("Ganzkörperbild entfernen") }
+                    }
+                }
+                Caption("Beide Bilder sind optional. Der gewählte Ausschnitt bleibt auf diesem Gerät.")
+            }
+            else -> {
+                Eyebrow("WESEN")
+                FilterLine(CompanionNature.entries.map { it.label }, person.nature.label) { label ->
+                    edit { it.copy(nature = CompanionNature.entries.first { n -> n.label == label }) }
+                }
+                Eyebrow("STÄRKE")
+                FilterLine(Skill.entries.map { it.label }, person.strength.label) { label ->
+                    edit { it.copy(strength = Skill.entries.first { s -> s.label == label }) }
+                }
+                Eyebrow("ZIEL")
+                val goals = mapOf(GoalKind.CONNECTION to "Menschen nah sein", GoalKind.ADVANCE to "Aufsteigen", GoalKind.TRAIN to "Sich verbessern")
+                FilterLine(goals.values.toList(), goals.getValue(person.goal)) { label ->
+                    edit { it.copy(goal = goals.entries.first { g -> g.value == label }.key) }
+                }
+                Eyebrow("AUSGANGSBEZIEHUNG")
+                val readyForRomance = person.age >= 18 && draft.startFile().chronologicalAge >= 18 && !draft.startFile().isClone
+                val meetings = MeetingKind.entries.filter { it != MeetingKind.EXISTING || readyForRomance || it == person.meeting }
+                FilterLine(meetings.map { it.label }, person.meeting.label) { label ->
+                    edit { it.copy(meeting = meetings.first { m -> m.label == label }) }
+                }
+                Caption(person.meeting.description)
+                OutlinedTextField(person.note, { value -> edit { it.copy(note = value.take(400)) } },
+                    Modifier.fillMaxWidth(), label = { Text("Vorgeschichte (optional)") })
+                RepublicSectionHeader("Zusammenfassung")
+                Text(person.name.ifBlank { "Name fehlt" }, style = Os.title, color = Os.text)
+                Caption("${person.age} Jahre · ${person.career.label} · ${person.grade.label}")
+                Caption("${person.nature.label} · ${person.posting.label} · ${person.meeting.label}")
             }
         }
-        val missing = options.filter { (_, answer) -> answer is Encounters.Availability.No }
-        if (missing.isNotEmpty()) {
-            var explain by rememberSaveable { mutableStateOf(false) }
-            TextButton({ explain = !explain }, Modifier.testTag("posting_reasons")) { Text(if (explain) "Gründe ausblenden" else "${missing.size} weitere passen nicht · Warum?") }
-            if (explain) missing.forEach { (posting, answer) -> Caption("${posting.label}: ${(answer as Encounters.Availability.No).reason}") }
-        }
-
-        RepublicSectionHeader("Wie ihr euch kennt")
-        FilterLine(MeetingKind.entries.map { it.label }, person.meeting.label) { label ->
-            edit { it.copy(meeting = MeetingKind.entries.first { m -> m.label == label }) } }
-        Caption(person.meeting.description)
-
-        var character by rememberSaveable { mutableStateOf(false) }
-        SecondaryAction(if (character) "Wesen und Notiz schließen" else "Wesen, Stärke, Ziel und Notiz", { character = !character }, Modifier.fillMaxWidth().testTag("companion_character"))
-        if (character) {
-            Eyebrow("WESEN")
-            FilterLine(CompanionNature.entries.map { it.label }, person.nature.label) { label ->
-                edit { it.copy(nature = CompanionNature.entries.first { n -> n.label == label }) } }
-            Eyebrow("STÄRKE")
-            FilterLine(Skill.entries.map { it.label }, person.strength.label) { label ->
-                edit { it.copy(strength = Skill.entries.first { s -> s.label == label }) } }
-            Eyebrow("ZIEL")
-            val goals = mapOf(GoalKind.CONNECTION to "Menschen nah sein", GoalKind.ADVANCE to "Aufsteigen", GoalKind.TRAIN to "Sich verbessern")
-            FilterLine(goals.values.toList(), goals.getValue(person.goal)) { label -> edit { it.copy(goal = goals.entries.first { g -> g.value == label }.key) } }
-            OutlinedTextField(person.note, { value -> edit { it.copy(note = value.take(400)) } },
-                Modifier.fillMaxWidth(), label = { Text("Notiz zur Person · lokal") })
-        }
+        val next = steps.getOrNull(steps.indexOf(step) + 1)
+        if (next != null) SecondaryAction("Weiter zu $next", { step = next }, Modifier.fillMaxWidth())
+        if (step != "Aussehen") CompanionNotes(draft)
     }
 }
 

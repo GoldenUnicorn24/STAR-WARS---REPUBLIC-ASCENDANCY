@@ -205,6 +205,12 @@ internal fun validateLivingWorld(world: WorldState) {
         c.members.isNotEmpty() && c.members.all { it in people && it != world.playerId } && c.messages.size <= Chats.MESSAGES && c.pending.size <= 6 &&
             c.messages.zipWithNext().all { (a, b) -> a.id < b.id && a.hour <= b.hour } && c.messages.all { it.author in people && it.hour in 0..now && it.text.length <= 1_000 }
     }) { "Ungültige Unterhaltung." }
+    require(world.scheduledHoloMissions.size <= Chats.MAX_SCHEDULED &&
+        world.scheduledHoloMissions.map { it.fleetId }.distinct().size == world.scheduledHoloMissions.size &&
+        world.scheduledHoloMissions.all { mission ->
+            mission.hour > now && mission.authorId in people && mission.systemId in systems &&
+                world.chats.any { it.id == mission.chatId && mission.authorId in it.members }
+        }) { "Ungültiger geplanter Flotteneinsatz." }
     require(world.rendezvous.all { it.personId in people && it.systemId in systems && it.hour > now })
     require(world.holonet.archived.size <= 512 && world.holonet.read.size <= 512)
 

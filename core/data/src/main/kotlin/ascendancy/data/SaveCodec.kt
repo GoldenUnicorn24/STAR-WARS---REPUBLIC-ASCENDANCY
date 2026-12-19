@@ -1,6 +1,7 @@
 package ascendancy.data
 
 import ascendancy.model.*
+import ascendancy.model.assignment.DayOneAssignments
 import ascendancy.simulation.StoryDesk
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -9,8 +10,8 @@ import java.security.MessageDigest
 import java.util.Base64
 
 object SaveCodec {
-    /** 15: persistent emergency repair, tow, and evacuation/scrap orders. Neutral default emptyList(), so format 14 and older migrate cleanly with backup. */
-    const val VERSION = 15
+    /** 16 records existing opening appointments without retroactively assigning people or giving them rights. */
+    const val VERSION = 16
     const val MAX_BYTES = 16 * 1024 * 1024
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
@@ -36,6 +37,7 @@ object SaveCodec {
         // Only recover optional image data after authenticating the complete envelope.
         val world = original.copy(
             portrait = original.portrait?.takeIf(::validPortrait),
+            companionFullBody = original.companionFullBody?.takeIf { validPortrait(it) && Encounters.companion in original.peopleById },
             portraits = original.portraits.filterValues(::validPortrait),
         )
         val upgraded = if (envelope.version < 3) {
@@ -60,7 +62,8 @@ object SaveCodec {
         // The personal chronicle begins with what the chronicle of an older campaign still knows about the player.
         val told = if (envelope.version < 14) StoryDesk.day(hardpoints) else hardpoints
         val withCanon = CanonicalNpcCatalog.ensureInstalled(told)
-        return Decoded(withCanon, envelope.version, envelope.version != VERSION || withCanon != original)
+        val assigned = if (envelope.version < 16) DayOneAssignments.install(withCanon, announce = false) else withCanon
+        return Decoded(assigned, envelope.version, envelope.version != VERSION || assigned != original)
     }
 
     /**
@@ -156,6 +159,11 @@ object SaveCodec {
         require(world.contentVersion == OpeningScenario.CONTENT_VERSION) { "Unbekannte Szenarioversion." }
         validateCore(world)
         validateLivingWorld(world)
+        require(world.officialAssignments.all {
+            it.playerId == world.playerId && it.companionId in world.peopleById && it.companionId != it.playerId &&
+                it.assignedDay.toLong() in 0..(world.hour / GalacticCalendar.DAY) &&
+                it.role.isNotBlank() && it.assigningInstitution.isNotBlank()
+        }) { "Ungültige Zuteilung." }
         require(world.hulls.associateBy { it.id } == NavalCatalog.profiles.mapValues { it.value.hull })
         val activeEmerg = world.emergencyOrders.filter { it.status == EmergencyOrderStatus.ACTIVE }
         val emergShipRefs = activeEmerg.flatMap { listOfNotNull(it.shipId, it.helperShipId) }
@@ -207,6 +215,8 @@ object SaveCodec {
             addAll(world.awards.map { it.id })
             addAll(world.mentoringLog.map { it.id })
             addAll(world.holoBroadcasts.map { it.id })
+            addAll(world.officialAssignments.map { it.id })
+            addAll(world.scheduledHoloMissions.map { it.id })
             addAll(world.dispatches.map { it.id })
             add(world.corridor.id)
             addAll(world.acceptedCommands)
@@ -332,6 +342,7 @@ object SaveCodec {
         })
         require(world.commandOrders.size <= ascendancy.simulation.WarDesk.DAILY_LIMIT && world.commandOrders.all { it.value.startsWith("cmd.ai-${world.hour / GalacticCalendar.DAY}-") })
         world.portrait?.let { require(validPortrait(it)) }
+        world.companionFullBody?.let { require(Encounters.companion in people && validPortrait(it)) }
         require(world.portraits.all { (id, picture) -> id in people && validPortrait(picture) })
     }
 

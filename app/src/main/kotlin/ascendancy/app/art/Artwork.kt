@@ -54,7 +54,7 @@ internal object CharacterIdentityResolver {
         val person = world.peopleById[id] ?: return null
         if (id == world.playerId) return CharacterIdentity(person, world.portrait, null)
         world.portraits[id]?.let { return CharacterIdentity(person, it, null) }
-        return CharacterIdentity(person, null, person.portrait?.let { catalog.assignedPortrait(it, hero) })
+        return CharacterIdentity(person, null, person.portrait?.takeUnless { it.value.startsWith("portrait.pool.") && ascendancy.model.CanonRegister.forPerson(person.id) != null }?.let { catalog.assignedPortrait(it, hero) })
     }
 }
 

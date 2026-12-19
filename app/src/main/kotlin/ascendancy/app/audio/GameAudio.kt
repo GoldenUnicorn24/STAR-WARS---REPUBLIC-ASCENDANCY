@@ -9,6 +9,9 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.SoundPool
+import android.media.VolumeShaper
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -20,178 +23,292 @@ enum class Track(internal val file: String) { CAMPAIGN("music_campaign"), BATTLE
 /** What surrounds the player: the room of a ship, or open ground. In a battle in orbit the engines of the fleet take its place. */
 enum class Scene(internal val file: String) { BRIDGE("ambience_bridge"), FIELD("ambience_field") }
 
-/**
- * Sounds of the game. All files are synthesised by tools/audio/make_audio.py and are part of the app, nothing is loaded from elsewhere.
- * Four volumes from 0 to 100: music, atmosphere, battle and controls. At 0 nothing is opened at all. Trouble with the sound hardware never stops the game.
- */
+/** Music and ambience each have a single streaming player. Short cues share a bounded SoundPool. */
 class GameAudio(private val context: Context) {
+    var master = 100; private set
     var music = 35; private set
     var effects = 70; private set
     var ui = 40; private set
     var atmosphere = 30; private set
+    var voice = 45; private set
 
+    private val handler = Handler(Looper.getMainLooper())
+    private val reader = OfflineVoice(context, handler)
     private var pool: SoundPool? = null
     private val ids = HashMap<String, Int>()
     private val loaded = HashSet<Int>()
     private val last = LongArray(CueKind.entries.size)
-    private var player: MediaPlayer? = null
     private var track: Track? = null
-    private var engines = 0
     private var scene: Scene? = null
-    private var air = 0
-    /** Headphones were pulled out. What plays by itself stays off, so that the phone does not begin to sound in a quiet room. */
-    private val unplugged = object : BroadcastReceiver() { override fun onReceive(context: Context, intent: Intent) { given = true; silence(); still() } }
+    private var engines = false
+    private var musicLoop: Loop? = null
+    private var roomLoop: Loop? = null
     private var listening = false
     private var active = false
-    private val manager get() = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-    private var request: AudioFocusRequest? = null
-    /** 1 as set, less while something else speaks over the game, 0 while a call or another player has the sound. */
     private var share = 1f
-    /** Something else has taken over for good. The music only comes back with the next start of the app or a change of the volume. */
     private var given = false
-    /** Nothing may sound: the app is in the background, or somebody else has the sound. */
-    val silent get() = !active || share == 0f
-    val playing get() = player != null
+    private val manager get() = context.getSystemService(AudioManager::class.java)
+    private var request: AudioFocusRequest? = null
+    private val unplugged = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            given = true
+            hush()
+            give()
+        }
+    }
+
+    private val effectGain get() = gain(effects) * 0.30f
+    val playing get() = musicLoop?.closed == false
+    val silent get() = !active || given || share == 0f || master == 0
 
     private val focus = AudioManager.OnAudioFocusChangeListener { change ->
-        when (change) {
-            AudioManager.AUDIOFOCUS_GAIN -> { share = 1f; given = false; level(); if (active && music > 0) track?.let(::start); still(); breathe() }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> { share = 0.25f; level() }
+        if (request != null && active) when (change) {
+            AudioManager.AUDIOFOCUS_GAIN -> { share = 1f; syncLoops() }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> { share = 0.25f; reader.stop(); closePool(); syncLoops() }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> { share = 0f; hush() }
-            AudioManager.AUDIOFOCUS_LOSS -> { share = 1f; given = true; request = null; hush() }
+            AudioManager.AUDIOFOCUS_LOSS -> { given = true; hush(); give() }
         }
     }
 
-    private fun level() = player?.let { safely { it.setVolume(gain(music) * MUSIC * share, gain(music) * MUSIC * share) } } ?: Unit
-    private fun hush() { engines(false); still(); safely { pool?.autoPause() }; silence() }
+    private fun attributes(kind: Int) = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_GAME).setContentType(kind).build()
 
-    /** Asks the phone for the sound before the music begins. A refusal means silence, the game goes on. */
-    private fun ask(): Boolean {
+    private fun canPlay(): Boolean {
+        if (silent) return false
         if (request != null) return true
         val sound = manager ?: return true
-        val fresh = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setOnAudioFocusChangeListener(focus).setWillPauseWhenDucked(false)
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()).build()
+        // Respect audio that was already playing when the game opened.
+        if (sound.isMusicActive) return false
+        val fresh = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setOnAudioFocusChangeListener(focus, handler)
+            .setAudioAttributes(attributes(AudioAttributes.CONTENT_TYPE_MUSIC))
+            .build()
         if (sound.requestAudioFocus(fresh) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return false
-        request = fresh; share = 1f
+        request = fresh
         return true
     }
-    private fun give() { request?.let { old -> request = null; safely { manager?.abandonAudioFocusRequest(old) } }; share = 1f }
 
-    fun volumes(music: Int, effects: Int, ui: Int, atmosphere: Int = this.atmosphere) {
-        this.atmosphere = atmosphere.coerceIn(0, 100)
-        this.music = music.coerceIn(0, 100); this.effects = effects.coerceIn(0, 100); this.ui = ui.coerceIn(0, 100)
-        level()
-        if (this.music == 0) { silence(); give() } else if (active) { given = false; track?.let(::start) }
-        if (this.effects == 0) engines(false)
-        still(); breathe()
+    private fun give() {
+        val old = request
+        request = null
+        if (old != null) safely { manager?.abandonAudioFocusRequest(old) }
+        share = 1f
     }
 
-    /** Hearing is not linear: half the slider should sound like half. */
-    private fun gain(percent: Int) = (percent / 100f).let { it * it }
+    fun volumes(
+        music: Int,
+        effects: Int,
+        ui: Int,
+        atmosphere: Int = this.atmosphere,
+        master: Int = this.master,
+        voice: Int = this.voice,
+    ) {
+        val stopSpeech = this.master != master || this.voice != voice
+        this.master = master.coerceIn(0, 100)
+        this.voice = voice.coerceIn(0, 100)
+        if (stopSpeech) reader.stop()
+        this.music = music.coerceIn(0, 100)
+        this.effects = effects.coerceIn(0, 100)
+        this.ui = ui.coerceIn(0, 100)
+        this.atmosphere = atmosphere.coerceIn(0, 100)
+        closePool()
+        given = false
+        if (this.master == 0 || listOf(this.music, this.effects, this.ui, this.atmosphere, this.voice).all { it == 0 }) {
+            hush()
+            give()
+        } else {
+            syncLoops()
+            prepare()
+        }
+    }
 
-    private fun open(): SoundPool = pool ?: SoundPool.Builder().setMaxStreams(STREAMS)
-        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build().also { fresh ->
+    private fun gain(percent: Int): Float {
+        val channel = percent / 100f
+        val overall = master / 100f
+        return channel * channel * overall * overall
+    }
+
+    private fun open(): SoundPool = pool ?: SoundPool.Builder().setMaxStreams(5)
+        .setAudioAttributes(attributes(AudioAttributes.CONTENT_TYPE_SONIFICATION)).build().also { fresh ->
             pool = fresh
-            fresh.setOnLoadCompleteListener { _, id, status -> if (status == 0) { synchronized(loaded) { loaded += id }; if (id == scene?.let { ids[it.file] }) breathe() } }
-            for (name in CueKind.entries.map { file(it) } + UiSound.entries.map { it.file } + Scene.entries.map { it.file } + "engines")
+            fresh.setOnLoadCompleteListener { source, id, status ->
+                if (source === pool && status == 0) loaded += id
+            }
+            for (name in CueKind.entries.map(::file) + UiSound.entries.map { it.file }) {
                 safely { context.assets.openFd("audio/$name.ogg").use { ids[name] = fresh.load(it, 1) } }
+            }
         }
 
-    private fun file(kind: CueKind) = kind.name.lowercase()
-
-    private fun play(name: String, left: Float, right: Float, rate: Float = 1f, loop: Int = 0, priority: Int = 1): Int {
-        val pool = open()
-        val id = ids[name] ?: return 0
-        if (synchronized(loaded) { id !in loaded }) return 0
-        return pool.play(id, left.coerceIn(0f, 1f), right.coerceIn(0f, 1f), priority, loop, rate)
+    private fun closePool() {
+        val old = pool
+        pool = null
+        loaded.clear()
+        ids.clear()
+        safely { old?.release() }
     }
 
-    fun ui(sound: UiSound) { if (!silent && ui > 0) safely { play(sound.file, gain(ui), gain(ui), priority = 5) } }
+    private fun file(kind: CueKind) = kind.name.lowercase(java.util.Locale.ROOT)
 
-    /** Loads the effects before the first shot, so it is not the one that stays silent. */
-    fun prepare() { if (effects > 0 || ui > 0) safely { open() } }
+    private fun play(name: String, left: Float, right: Float, rate: Float = 1f, priority: Int) {
+        val current = open()
+        val id = ids[name] ?: return
+        if (id in loaded) current.play(id, left.coerceIn(0f, 0.075f), right.coerceIn(0f, 0.075f), priority, 0, rate)
+    }
+
+    fun ui(sound: UiSound) {
+        val level = gain(ui) * share * 0.35f
+        if (level > 0f && canPlay()) safely { play(sound.file, level, level, priority = 5) }
+    }
+
+    fun speak(text: String, report: (String) -> Unit) {
+        if (voice == 0 || master == 0) return report("Stimmen oder Gesamtlautstärke sind ausgeschaltet.")
+        if (!canPlay()) return report("Der Ton ist derzeit nicht verfügbar.")
+        reader.speak(text, { if (silent) 0f else (voice / 100f) * gain(100) * share * 0.20f }, report)
+    }
+
+    fun stopSpeech() = reader.stop()
+
+    fun prepare() {
+        if (!silent && (effects > 0 || ui > 0)) safely { open() }
+    }
 
     /**
      * One event of the battle. [side] runs from -1 at the left edge to 1 at the right, [near] from 0 far away to 1 in view.
      * The same kind sounds only so often, otherwise a fleet becomes one long noise.
      */
     fun battle(cue: Cue, side: Float, near: Float) {
-        if (silent || effects == 0 || near <= 0f) return
+        if (effectGain == 0f || near <= 0f || !canPlay()) return
         val now = SystemClock.uptimeMillis()
         val gap = when (cue.kind) { CueKind.HEAVY -> 65; CueKind.TURBOLASER -> 55; CueKind.LASER, CueKind.SHIELD -> 95; CueKind.FIGHTER, CueKind.HULL -> 120; CueKind.EXPLOSION -> 60; else -> 160 }
         if (now - last[cue.kind.ordinal] < gap) return
         last[cue.kind.ordinal] = now
-        val level = gain(effects) * share * near * (0.35f + 0.65f * cue.weight) * when (cue.kind) { CueKind.SHIELD -> 0.5f; CueKind.LASER, CueKind.FIGHTER, CueKind.LAUNCH -> 0.45f; CueKind.HULL -> 0.7f; CueKind.EXPLOSION, CueKind.OVERLOAD -> 1f; else -> 0.75f }
+        val level = effectGain * share * near * (0.35f + 0.65f * cue.weight) * when (cue.kind) { CueKind.SHIELD -> 0.5f; CueKind.LASER, CueKind.FIGHTER, CueKind.LAUNCH -> 0.45f; CueKind.HULL -> 0.7f; CueKind.EXPLOSION, CueKind.OVERLOAD -> 1f; else -> 0.75f }
         val pan = side.coerceIn(-1f, 1f) * 0.6f
         // Never twice exactly the same shot.
         val rate = 0.92f + ((cue.x.toInt() * 31 + cue.y.toInt() * 17 + now.toInt()) and 15) / 100f
         safely { play(file(cue.kind), level * minOf(1f, 1f - pan), level * minOf(1f, 1f + pan), rate, priority = if (cue.kind == CueKind.EXPLOSION || cue.kind == CueKind.OVERLOAD) 4 else 2) }
     }
 
-    /** The low hum of the fleet while a battle runs. */
     fun engines(on: Boolean) {
-        if (on && engines == 0 && !silent && effects > 0) safely { engines = play("engines", gain(effects) * 0.35f, gain(effects) * 0.35f, loop = -1, priority = 3) }
-        if (!on && engines != 0) { safely { pool?.stop(engines) }; engines = 0 }
+        if (engines == on) return
+        engines = on
+        syncLoops()
     }
 
-    /** The sound of the place. Quiet, endless and off as soon as anything else has the sound. */
     fun scene(next: Scene?) {
-        if (next == scene) { breathe(); return }
-        still(); scene = next; breathe()
+        if (scene == next) return
+        scene = next
+        syncLoops()
     }
-
-    private fun breathe() {
-        val place = scene ?: return
-        if (air != 0 || silent || given || atmosphere == 0 || request == null && manager?.isMusicActive == true) return
-        safely { air = gain(atmosphere).let { play(place.file, it * AIR * share, it * AIR * share, loop = -1, priority = 3) } }
-    }
-    private fun still() { if (air != 0) { safely { pool?.stop(air) }; air = 0 } }
 
     fun music(next: Track?) {
-        if (next == track && (player != null || music == 0 || !active)) return
-        if (next != track) silence()
+        if (track == next) return
         track = next
-        if (next != null && active && music > 0) start(next)
+        syncLoops()
     }
 
-    private fun start(next: Track) {
-        if (player != null || given || share == 0f) return
-        // Whoever already listens to something keeps listening to it.
-        if (request == null && manager?.isMusicActive == true) return
-        if (!ask()) return
-        safely {
-            val fresh = MediaPlayer()
-            try {
-                fresh.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                context.assets.openFd("audio/${next.file}.ogg").use { fresh.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
-                fresh.isLooping = true
-                fresh.setVolume(gain(music) * MUSIC * share, gain(music) * MUSIC * share)
-                fresh.setOnPreparedListener { if (player === it && active) it.start() }
-                fresh.setOnErrorListener { _, _, _ -> silence(); true }
-                player = fresh
-                fresh.prepareAsync()
-            } catch (error: Exception) { player = null; fresh.release(); throw error }
+    private fun syncLoops() {
+        musicLoop = updateLoop(musicLoop, track?.file, gain(music) * 0.46f * share)
+        val room = if (engines && effects > 0) "engines" else scene?.file
+        val level = if (room == "engines") gain(effects) * 0.16f else gain(atmosphere) * 0.35f
+        roomLoop = updateLoop(roomLoop, room, level * share)
+    }
+
+    private fun updateLoop(old: Loop?, file: String?, volume: Float): Loop? {
+        if (file == null || volume <= 0f || !canPlay()) {
+            old?.close()
+            return null
+        }
+        if (old?.file == file && !old.closed) {
+            safely { old.player.setVolume(volume, volume) }
+            return old
+        }
+        old?.close()
+        val loop = Loop(file, MediaPlayer())
+        return try {
+            val player = loop.player
+            player.setAudioAttributes(attributes(AudioAttributes.CONTENT_TYPE_MUSIC))
+            context.assets.openFd("audio/$file.ogg").use {
+                player.setDataSource(it.fileDescriptor, it.startOffset, it.length)
+            }
+            player.isLooping = true
+            player.setVolume(volume, volume)
+            player.setOnPreparedListener {
+                if (!loop.closed && !silent) safely {
+                    loop.fade = it.createVolumeShaper(FADE_IN)
+                    loop.fade?.apply(VolumeShaper.Operation.PLAY)
+                    it.start()
+                }
+            }
+            player.setOnErrorListener { _, _, _ -> loop.close(); true }
+            player.prepareAsync()
+            loop
+        } catch (error: Exception) {
+            loop.close()
+            Log.w("Ascendancy", "Tondatei nicht verfügbar: $file", error)
+            null
         }
     }
 
-    private fun silence() { player?.let { old -> player = null; safely { old.release() } } }
+    private fun hush() {
+        reader.stop()
+        musicLoop?.close()
+        musicLoop = null
+        roomLoop?.close()
+        roomLoop = null
+        closePool()
+    }
 
-    /** Follows the app: nothing sounds in the background. */
     fun foreground(on: Boolean) {
         if (active == on) return
         active = on
-        if (on) { given = false; safely { pool?.autoResume() }; if (music > 0) track?.let(::start); breathe(); listen(true) } else { listen(false); hush(); give() }
+        if (on) {
+            given = false
+            listen(true)
+            syncLoops()
+            prepare()
+        } else {
+            listen(false)
+            hush()
+            give()
+        }
     }
 
     private fun listen(on: Boolean) {
         if (on == listening) return
-        listening = on
-        safely { if (on) ContextCompat.registerReceiver(context, unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED) else context.unregisterReceiver(unplugged) }
+        safely {
+            if (on) ContextCompat.registerReceiver(context, unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED)
+            else context.unregisterReceiver(unplugged)
+            listening = on
+        }
     }
 
-    fun release() { listen(false); still(); silence(); give(); safely { pool?.release() }; pool = null; ids.clear(); synchronized(loaded) { loaded.clear() }; engines = 0 }
+    fun release() {
+        foreground(false)
+        reader.release()
+        hush()
+        give()
+    }
 
-    private inline fun safely(work: () -> Unit) = try { work() } catch (error: Exception) { Log.w("Ascendancy", "Ton nicht verfügbar", error); Unit }
+    private class Loop(val file: String, val player: MediaPlayer) {
+        var closed = false
+            private set
+        var fade: VolumeShaper? = null
 
-    private companion object { const val STREAMS = 14; const val MUSIC = 0.7f; const val AIR = 0.6f }
+        fun close() {
+            if (closed) return
+            closed = true
+            safely { fade?.close() }
+            safely { player.release() }
+        }
+    }
+
+    private companion object {
+        val FADE_IN: VolumeShaper.Configuration = VolumeShaper.Configuration.Builder()
+            .setDuration(240).setCurve(floatArrayOf(0f, 1f), floatArrayOf(0f, 1f)).build()
+
+        inline fun safely(work: () -> Unit) {
+            try { work() } catch (error: Exception) { Log.w("Ascendancy", "Ton nicht verfügbar", error) }
+        }
+    }
 }

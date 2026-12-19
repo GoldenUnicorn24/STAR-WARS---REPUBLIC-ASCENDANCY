@@ -85,7 +85,8 @@ internal fun DailyBrief(world: WorldState, model: CampaignViewModel, go: (Destin
                 note.repaired.takeIf { it > 0 }?.let { "$it Punkte Wartung" }).joinToString(", ")) }
     } }
     Column(Modifier.testTag("daily_brief")) {
-        RepublicSectionHeader("HoloNet", trailing = { TextButton({ go(Destination.HOLONET) }, Modifier.testTag("brief_all")) { Text(if (state.badge == 0) "Öffnen" else "${state.badge} neu") } })
+        RepublicSectionHeader("Tagesbriefing", trailing = { TextButton({ go(Destination.HOLONET) }, Modifier.testTag("brief_all")) { Text(if (state.badge == 0) "Öffnen" else "${state.badge} neu") } })
+        if (world.hour < GalacticCalendar.DAY) AssignmentRows(world, world.playerId, open)
         letters.take(2).forEach { chat ->
             val author = chat.last?.author?.let { world.peopleById[it] }
             OsRow(chat.name, chat.last?.text.orEmpty(), Modifier.testTag("brief_chat_${chat.id.value}"), state = if (chat.last?.proposal?.state == ProposalState.OPEN) "Antwort nötig" else "${chat.unread} neu", tint = Os.action,

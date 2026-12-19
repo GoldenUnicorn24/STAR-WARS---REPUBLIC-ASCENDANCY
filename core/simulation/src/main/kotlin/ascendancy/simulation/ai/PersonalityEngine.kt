@@ -1,21 +1,18 @@
 package ascendancy.simulation.ai
 
-import ascendancy.model.CharacterPersonality
+import ascendancy.model.Person
+import ascendancy.model.Skill
+import ascendancy.simulation.Tone
 
-/**
- * Personality Engine for Ascendancy AI Engine 1.0.
- * Uses existing CharacterPersonality fields (ambition, loyalty, empathy, courage, risk, assertiveness).
- * Speech register and decision weights influence phrasing and choices without altering facts.
- */
-object PersonalityEngine {
-    fun speechRegister(personality: CharacterPersonality): String = when {
-        personality.empathy > 70 && personality.assertiveness < 50 -> "diplomatisch, zurückhaltend"
-        personality.assertiveness > 70 && personality.courage > 60 -> "direkt, fordernd"
-        personality.integrity > 75 -> "formell, präzise"
-        else -> "sachlich"
+internal object PersonalityEngine {
+    fun tone(person: Person): Tone = when {
+        person.personality.empathy >= 60 -> Tone.WARM
+        person.personality.assertiveness >= 60 ||
+            person.skills[Skill.DISCIPLINE] >= 62 && person.personality.empathy < 45 -> Tone.BRISK
+        else -> Tone.CALM
     }
 
-    fun decisionWeight(personality: CharacterPersonality, riskLevel: Float): Float =
-        ((personality.ambition * 0.3f + personality.loyalty * 0.2f + personality.courage * 0.2f) / 100f
-            - riskLevel * (personality.risk / 100f)).coerceIn(0f, 1f)
+    /** Available time has the greatest weight. Discipline and training goals decide how it is used. */
+    fun restUtility(person: Person) =
+        person.condition.stress * 2 + person.personality.integrity / 5 - person.personality.ambition / 5
 }

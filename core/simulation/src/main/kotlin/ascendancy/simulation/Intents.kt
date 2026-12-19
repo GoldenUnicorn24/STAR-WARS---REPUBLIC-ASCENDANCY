@@ -14,14 +14,14 @@ enum class Intent(val official: Boolean = false) {
     WHY, WHEN, MORE, ACK, CLARIFY,
     SUPPLY(true), REPAIR(true), CREW(true), MISSION(true), REINFORCE(true),
     /** One of the many small subjects of [Talk], named in [Reading.theme]. */
-    TALK,
+    TALK, ECONOMY, DIPLOMACY,
 }
 
 /** The meaning of one message together with everything in the world it names. */
 data class Reading(val intent: Intent, val system: EntityId? = null, val fleet: EntityId? = null, val ship: EntityId? = null, val person: EntityId? = null, val mission: MissionKind? = null,
     val moment: Moment = Moment(), val what: String? = null,
     /** For [Intent.CLARIFY]: who or what may be meant, and what was asked about it. */
-    val options: List<EntityId> = emptyList(), val about: Intent? = null, val theme: String? = null)
+    val options: List<EntityId> = emptyList(), val about: Intent? = null, val theme: String? = null, val actionBlock: String? = null, val executeHour: Long? = null)
 
 /**
  * Reads German sentences with fixed rules: word stems with weights, and the names of systems, fleets, ships and people of this campaign.
@@ -59,6 +59,8 @@ object Intents {
         Intent.REPAIR to listOf(" reparier" to 7, " reparatur" to 6, " instand" to 6, " in die werft" to 7, " ins dock" to 7),
         Intent.CREW to listOf(" besatzung ergaenz" to 9, " besatzung auffuell" to 9, " mannschaft ergaenz" to 9, " mannschaft auffuell" to 9, " ersatz fuer die besatzung" to 9),
         Intent.MISSION to listOf(" verlege" to 7, " verlegung nach" to 8, " bereiten sie den angriff" to 9, " bereite den angriff" to 9, " verlegt" to 6, " flieg" to 6, " fliegt" to 6, " nimm kurs" to 8, " nehmen sie kurs" to 8, " kurs auf" to 7, " greif" to 6, " angriff auf" to 7, " verteidig" to 6, " sicher den orbit" to 8, " sichere " to 6, " sichert " to 6, " patrouill" to 7, " blockier" to 7, " rueckzug" to 7, " zieh dich zurueck" to 8, " ziehen sie sich zurueck" to 8),
+        Intent.ECONOMY to listOf(" handelslage" to 9, " wirtschaftslage" to 9, " handelsbericht" to 9, " versorgungslage" to 8, " warenbestand" to 8),
+        Intent.DIPLOMACY to listOf(" diplomatische lage" to 9, " diplomatie" to 8, " diplomatischer status" to 9, " gehort die welt" to 5),
         Intent.REINFORCE to listOf(" verstaerkung" to 8, " unterstuetz" to 6, " entsatz" to 8, " schick schiffe" to 8, " schicken sie schiffe" to 8, " hilf uns" to 6, " helfen sie uns" to 6),
     )
 

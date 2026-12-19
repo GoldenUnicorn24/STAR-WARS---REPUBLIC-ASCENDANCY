@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0] · Lokale Entwicklungsfassung (Build 23, Speicherformat 16)
+
+- Neuer Audiomix mit begrenzten Effektpegeln, separaten Reglern und lokalen deutschen Vorlesestimmen, sofern installiert.
+- Begleiteranlage mit drei Ansichten, optionalem Ganzkörperimport und Zuschnitt. Offizielle Startzuteilungen referenzieren tatsächliche Ausbildungs- und Dienstposten.
+- HoloNet-Dienstadressen, Kanon-Archiv, kontextbezogene deutsche Texteingaben und bestätigungsgebundene Flottenmissionen mit Spielzeitplanung.
+- Persönliche Quartiere mit Erholung, Trainingszugang, Nachrichten und Begleiterakten. Tagesbriefing und Einsatzregister zeigen die relevanten Zuteilungen und geplanten Befehle.
+- Optionale neue Save-Felder und Migration ohne rückwirkende Befehle oder Personaländerungen.
+
 ## [0.4.4] · Private Testbasis (Build 20)
 
 - Das Updatecenter zeigt die installierte Version und erklärt die Aktualisierung über Android. Die Kampagne bleibt offline spielbar.

@@ -1,6 +1,7 @@
 package ascendancy.simulation
 
 import ascendancy.model.*
+import ascendancy.simulation.ai.PersonalityEngine
 
 /** Deterministic milestones, with a bounded number of NPC plans per simulated day. */
 internal object WorldScheduler {
@@ -271,8 +272,16 @@ internal object WorldScheduler {
                 val utility = (goals[GoalKind.CONNECTION] ?: 0) + npc.personality.empathy / 2 - (relation?.rivalry ?: 0)
                 add(utility to SocietyOrder.Interact(commandId, npc.id, colleague, if (relation == null) Interaction.CONTACT else Interaction.TALK))
             }
+            if (npc.condition.stress >= 65 && PersonalQuarters.restBlock(world, npc.id) == null) {
+                add(PersonalityEngine.restUtility(npc) to SocietyOrder.Rest(commandId, npc.id))
+            }
             if (npc.lastTrainingHour?.let { world.hour - it < 24 } != true && npc.condition.health >= 40) {
-                val skill = listOf(Skill.LEADERSHIP, Skill.ADMINISTRATION, Skill.DIPLOMACY, Skill.DISCIPLINE)
+                val plan = world.mentorRelationships.firstOrNull {
+                    it.studentId == npc.id && it.status in setOf(MentorStatus.ACTIVE, MentorStatus.COMPLETED)
+                }
+                val needed = plan?.plan?.filter { npc.skills[it.focus.skill] < it.targetSkill }
+                    ?.maxByOrNull { it.targetSkill - npc.skills[it.focus.skill] }?.focus?.skill
+                val skill = needed ?: listOf(Skill.LEADERSHIP, Skill.ADMINISTRATION, Skill.DIPLOMACY, Skill.DISCIPLINE)
                     .minBy { npc.skills[it] }
                 val utility = (goals[GoalKind.TRAIN] ?: 0) + (100 - npc.skills[skill]) / 3 + npc.condition.stress / 3
                 // Give sustained training a chance to produce applicants among background officers.

@@ -20,6 +20,7 @@ val requireReleaseSigning = (System.getenv("REQUIRE_RELEASE_SIGNING")
     ?: (project.findProperty("requireReleaseSigning") as String?))
     .equals("true", ignoreCase = true)
 val allowUnsignedReleaseQa = providers.gradleProperty("unsignedReleaseQa").map { it == "true" }.orElse(false)
+val sideBySidePreview = providers.gradleProperty("sideBySidePreview").map { it.toBoolean() }.orElse(false)
 val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
     !releaseKeystorePassword.isNullOrBlank() &&
     !releaseKeyAlias.isNullOrBlank() &&
@@ -40,8 +41,9 @@ android {
         applicationId = "com.goldenunicorn24.republicascendancy"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "0.4.4"
+        versionCode = 23
+        versionName = "0.5.0"
+        manifestPlaceholders["appLabel"] = "@string/app_name"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -63,6 +65,12 @@ android {
         }
     }
     buildTypes {
+        getByName("debug") {
+            if (sideBySidePreview.get()) {
+                applicationIdSuffix = ".preview"
+                manifestPlaceholders["appLabel"] = "Republic Ascendancy 0.5"
+            }
+        }
         getByName("release") {
             isMinifyEnabled = false
             if (hasReleaseSigning) {

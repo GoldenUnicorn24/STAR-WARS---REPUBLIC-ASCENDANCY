@@ -350,7 +350,6 @@ private fun IdentityPage(model: CampaignViewModel, draft: OriginDraft, onUpdate:
         Text("Identität", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
         Caption(if (draft.template == null) "Eigene Vorgeschichte prägen" else "Die Vorgeschichte passt sich deinen Angaben an.")
     }
-    PortraitEditor(model, draft)
     OutlinedTextField(
         value = draft.name,
         onValueChange = { value -> onUpdate { it.copy(name = value.take(40)) } },
@@ -389,6 +388,8 @@ private fun IdentityPage(model: CampaignViewModel, draft: OriginDraft, onUpdate:
         problem = problem, remark = remember(draft) { StartAge.remark(draft) },
         detail = if (limits.clone) "$age Lebensjahre, körperlich etwa ${age * 2} · Kamino ${22 + age} VSY" else "geboren ${22 + age} VSY",
     ) { value -> onUpdate { it.copy(age = value) } }
+    RepublicSectionHeader("Aussehen")
+    PortraitEditor(model, draft)
     if (draft.template == null) OutlinedTextField(draft.note, { value -> onUpdate { it.copy(note = value.take(400)) } },
         Modifier.fillMaxWidth().testTag("origins_note_input"), label = { Text("Persönliche Notiz · lokal") })
     Caption("Geschlecht bestimmt die automatische deutsche Grammatik. Alter und Geschlecht bringen keine Spielwerte-Nachteile.", color = Republic.Subtle)

@@ -5,6 +5,7 @@ import ascendancy.model.*
 sealed interface SocietyOrder : Order {
     data class Review(override val id: EntityId, override val actor: EntityId, val position: EntityId) : SocietyOrder
     data class Service(override val id: EntityId, override val actor: EntityId, val serial: Long, val action: DutyAction, val kind: DutyKind? = null) : SocietyOrder
+    data class Rest(override val id: EntityId, override val actor: EntityId) : SocietyOrder
     data class Train(override val id: EntityId, override val actor: EntityId, val skill: Skill) : SocietyOrder
     data class Apply(override val id: EntityId, override val actor: EntityId, val position: EntityId) : SocietyOrder
     data class Recommend(override val id: EntityId, override val actor: EntityId, val candidate: EntityId, val position: EntityId) : SocietyOrder
@@ -138,6 +139,7 @@ internal class SocietyChange(private val initial: WorldState, private val order:
                 }
             }
             is SocietyOrder.Board -> board(actor, order.fleet)
+            is SocietyOrder.Rest -> rest(actor)
             is SocietyOrder.Train -> train(actor, order.skill)
             is SocietyOrder.Apply -> applyFor(actor, order.position)
             is SocietyOrder.Recommend -> recommend(actor, order.candidate, order.position)
@@ -174,6 +176,21 @@ internal class SocietyChange(private val initial: WorldState, private val order:
         world = world.copy(people = world.people.map { if (it.id == actor.id) it.copy(aboard = fleet) else it })
         val text = if (fleet == null) "Von Bord gegangen" else "An Bord: ${world.fleet(fleet).name}"
         event(EventKind.PERSONNEL_RECORD, "Dienstort", text, listOf(actor))
+        return null
+    }
+
+    private fun rest(actor: Person): Rejection? {
+        PersonalQuarters.restBlock(world, actor.id)?.let { return it }
+        val room = PersonalQuarters.current(world, actor.id) ?: return Rejection.NOT_PRESENT
+        val updated = actor.copy(
+            condition = actor.condition.copy(
+                stress = (actor.condition.stress - room.recovery).coerceAtLeast(0),
+                morale = (actor.condition.morale + 3).coerceAtMost(100),
+            ),
+            lastTrainingHour = now,
+        )
+        world = world.copy(people = world.people.map { if (it.id == actor.id) updated else it })
+        event(EventKind.PERSONNEL_RECORD, room.name, "${actor.name} nimmt sich Zeit zur Erholung", listOf(actor))
         return null
     }
 

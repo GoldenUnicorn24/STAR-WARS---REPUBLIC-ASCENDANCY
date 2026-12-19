@@ -46,6 +46,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
     val aside: LazyListScope.() -> Unit = {
         if (world.rendezvous.isNotEmpty()) item(key = "dates") { Appointments(world, model, open) }
         item { DailyBrief(world, model, go, open) }
+        if (world.scheduledHoloMissions.isNotEmpty()) item(key = "planned_missions") { Column { ScheduledMissionRows(world, open) } }
         item(key = "day") { DayPanel(world, open) }
         item { Requests(world, open) }
         item { Condition(world.player) }

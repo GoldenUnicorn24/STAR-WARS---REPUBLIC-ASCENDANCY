@@ -1,6 +1,7 @@
 package ascendancy.simulation
 
 import ascendancy.model.*
+import ascendancy.simulation.ai.PersonalityEngine
 import kotlin.random.Random
 
 /** How somebody speaks. It follows from their character and from the state they are in. */
@@ -14,15 +15,13 @@ object Voices {
     /** Keys that are only ever said between people who call each other by their first name. */
     val familiarOnly: Set<String> get() = TalkLines.familiar
 
-    fun tone(p: Person): Tone = when {
-        p.personality.empathy >= 60 -> Tone.WARM
-        p.personality.assertiveness >= 60 || p.skills[Skill.DISCIPLINE] >= 62 && p.personality.empathy < 45 -> Tone.BRISK
-        else -> Tone.CALM
-    }
+    fun tone(p: Person): Tone = PersonalityEngine.tone(p)
 
     internal class Lines(val warm: List<String> = emptyList(), val brisk: List<String> = emptyList(), val calm: List<String> = emptyList(), val all: List<String> = emptyList(), val ordered: Boolean = false)
 
     private val bank: Map<String, Lines> = TalkLines.bank + mapOf(
+        "own.mentor" to Lines(all = listOf("Ich würde gern über %what% sprechen. Wäre %when% ein guter Zeitpunkt?",
+            "Bei %what% habe ich noch Fragen. Ist %when% Zeit für eine kurze Besprechung?")),
         "greeting" to Lines(listOf("%name%! Schön, von {dir|Ihnen} zu hören.", "Hallo %name%. Gerade habe ich an {dich|Sie} gedacht."), listOf("%name%. Was liegt an?", "Ich höre, %name%."), listOf("Hallo %name%.", "Guten Tag, %name%. Worum geht es?")),
         "greeting.partner" to Lines(all = listOf("Da bist du ja. Ich habe auf deine Nachricht gewartet.", "Hallo du. Schön, dass du dich meldest.", "%name%. Deine Nachricht ist das Beste an diesem Tag.")),
         "farewell" to Lines(listOf("Pass auf {dich|sich} auf, %name%.", "Bis bald. Und {schlaf|schlafen Sie} zwischendurch auch mal."), listOf("Verstanden. Ende.", "Bis dann."), listOf("Bis bald, %name%.", "Auf bald. {Melde dich|Melden Sie sich}, wenn etwas ist.")),

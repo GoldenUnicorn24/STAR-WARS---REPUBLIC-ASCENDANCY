@@ -448,6 +448,12 @@ internal fun Profile(
                 KeyFigures(listOf(Triple("Erfahrung", number(person.condition.experience.toLong()), Os.text), Triple("Beurteilung", playerMembership?.assessment?.toString() ?: "–", Os.text), Triple("Ruf", "${person.condition.reputation}", Os.text)))
             }
         }
+        item(key = "quarters_link") {
+            FileLink("Persönliches Quartier", "Erholen, Nachrichten lesen und Aktivitäten planen", Glyphs.Badge, Modifier.testTag("open_quarters")) {
+                open(Detail(DetailKind.QUARTERS))
+            }
+        }
+        if (world.officialAssignments.isNotEmpty()) item(key = "opening_assignment") { Column { AssignmentRows(world, world.playerId, open) } }
         item(key = "offices") { Column { ResponsibilityPanel(world, open) } }
         if (reviews.isEmpty()) item(key = "career_none") {
             Column(Modifier.testTag("career_next")) {

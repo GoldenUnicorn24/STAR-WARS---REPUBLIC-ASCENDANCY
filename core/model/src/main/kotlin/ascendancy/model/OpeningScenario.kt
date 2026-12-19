@@ -1,5 +1,7 @@
 package ascendancy.model
 
+import ascendancy.model.assignment.DayOneAssignments
+
 /** Game assumptions for the opening scenario, set in 22 VSY. */
 object OpeningScenario {
     const val CONTENT_VERSION = 2
@@ -89,7 +91,7 @@ object OpeningScenario {
             .let { if (it.people.any { p -> p.portrait == null }) PortraitAssignments.initialize(it) else it }
             .let { LogisticsSetup.open(it, "Gebrauchszustand zu Beginn der Kampagne") }
             .let(CanonicalNpcCatalog::ensureInstalled)
-            .let { DayOneAssignments.install(it, null) } // path-aware install can be refined
+            .let { DayOneAssignments.install(it) }
             // The help is offered once per campaign and never starts by itself.
             .let { it.copy(service = it.service.copy(guide = GuideRecord(GuideMode.OFFERED))) }
     }

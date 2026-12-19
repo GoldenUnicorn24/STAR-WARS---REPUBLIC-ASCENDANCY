@@ -81,6 +81,7 @@ data class CompanionDraft(
     val rank: String? = null,
     val posting: ServicePosting = ServicePosting.INDEPENDENT,
     val directAssignDayOne: Boolean = false,
+    val fullBody: CommanderPortrait? = null,
 ) {
     val grade get() = career.grades.find { it.rank == rank } ?: career.grades.first { it.rank == career.rank }
 }
@@ -268,6 +269,9 @@ object Encounters {
         val organization = EntityId(career.organization)
         val home = EntityId(draft.homeworldId).also { require(it in world.systemsById) }
         val existing = draft.meeting == MeetingKind.EXISTING
+        require(!existing || (world.player.age >= 18 && draft.age >= 18)) {
+            "Eine bestehende romantische Partnerschaft setzt zwei volljährige Personen voraus."
+        }
         val directDayOne = draft.directAssignDayOne
         val friends = draft.meeting == MeetingKind.FRIENDS
         val colleagues = draft.meeting == MeetingKind.PROFESSIONAL
@@ -277,8 +281,8 @@ object Encounters {
         val shared = when {
             childhood -> BiographyEntry("${birth - 8} VSY", "8 Jahre", "Kindheit", "Gemeinsame Kindheit",
                 "Auf ${world.system(home).name} befreundet mit ${world.player.name}. Danach trennten sich die Wege.")
-            existing -> BiographyEntry("24 VSY", "${draft.age - 2} Jahre", "Persönlich", "Partnerschaft",
-                "Seit zwei Jahren mit ${world.player.name} zusammen.")
+            existing -> BiographyEntry("22 VSY", "${draft.age} Jahre", "Persönlich", "Partnerschaft",
+                "Mit ${world.player.name} zusammen.")
             friends -> BiographyEntry("25 VSY", "${draft.age - 3} Jahre", "Persönlich", "Freundschaft",
                 "Seit drei Jahren mit ${world.player.name} befreundet.")
             colleagues -> BiographyEntry("23 VSY", "${draft.age - 1} Jahre", "Beruf", "Gemeinsamer Lehrgang",
@@ -317,7 +321,7 @@ object Encounters {
         val commands = career == CompanionCareer.SEPARATIST && world.ships.any { it.id == separatistShip && it.commanderId == null }
         val mine = shared?.copy(ageLabel = "", title = when { existing -> "Partnerschaft mit ${person.name}"; colleagues -> "Lehrgang mit ${person.name}"; else -> "Freundschaft mit ${person.name}" },
             summary = when {
-                existing -> "Seit zwei Jahren ein Paar."
+                existing -> "Zum Kampagnenbeginn ein Paar."
                 friends -> "Seit drei Jahren befreundet."
                 colleagues -> "Dienstlich bekannt seit einem gemeinsamen Lehrgang."
                 else -> "Eine Freundschaft aus Kindertagen auf ${world.system(home).name}."
@@ -332,6 +336,7 @@ object Encounters {
             ships = if (commands) world.ships.map { if (it.id == separatistShip) it.copy(commanderId = companion) else it } else world.ships,
             encounters = listOf(encounter),
             portraits = draft.portrait?.let { mapOf(companion to it) }.orEmpty(),
+            companionFullBody = draft.fullBody,
         )
         val playerJediLevel = lived.membershipsByPerson[player].orEmpty()
             .mapNotNull { lived.ranksById[it.rankId] }
@@ -340,7 +345,8 @@ object Encounters {
         val isJediMentorPadawan = playerJediLevel >= 3 &&
             draft.career == CompanionCareer.JEDI &&
             draft.grade.level <= 2 &&
-            draft.posting in setOf(ServicePosting.SUBORDINATE, ServicePosting.SAME_UNIT, ServicePosting.DEPUTY)
+            (draft.posting in setOf(ServicePosting.SUBORDINATE, ServicePosting.SAME_UNIT, ServicePosting.DEPUTY) ||
+                draft.directAssignDayOne && draft.posting == ServicePosting.INDEPENDENT)
 
         fun attachPadawanMentorship(target: WorldState): WorldState {
             if (!isJediMentorPadawan) return target

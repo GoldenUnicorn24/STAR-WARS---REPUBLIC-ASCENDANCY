@@ -1,6 +1,8 @@
 package ascendancy.model.assignment
 
 import ascendancy.model.EntityId
+import ascendancy.model.MentorStatus
+import ascendancy.model.WorldState
 import kotlinx.serialization.Serializable
 
 /**
@@ -19,7 +21,8 @@ data class OfficialAssignment(
     val status: AssignmentStatus = AssignmentStatus.ACTIVE,
     val authorities: List<String> = emptyList(), // e.g. "Ausbildung", "Einheitenführung", "Beratung"
     val notes: String? = null,
-    val visibleIn: Set<String> = setOf("profile", "personnel", "command", "relationships", "missions", "chronicle", "briefing", "holocomm")
+    val appointmentId: EntityId? = null,
+    val mentorshipId: EntityId? = null,
 )
 
 @Serializable
@@ -30,32 +33,12 @@ enum class AssignmentStatus {
     TERMINATED
 }
 
-/**
- * Factory for Day-1 assignments depending on career path.
- * Prevents invalid assignments for unqualified paths.
- */
-object AssignmentFactory {
-    fun forJediGeneral(playerId: EntityId, padawanId: EntityId, day: Int = 0): OfficialAssignment =
-        OfficialAssignment(
-            id = EntityId("assign-jedi-${padawanId.value}"),
-            playerId = playerId,
-            companionId = padawanId,
-            role = "Padawan",
-            assigningInstitution = "Jedi-Rat",
-            assignedDay = day,
-            authorities = listOf("Ausbildung", "Gemeinsame Missionen", "Holokommunikation"),
-            notes = "Offizielle Zuteilung durch den Jedi-Rat an Tag 1."
-        )
-
-    fun forRepublicGeneral(playerId: EntityId, commanderId: EntityId, day: Int = 0): OfficialAssignment =
-        OfficialAssignment(
-            id = EntityId("assign-rep-${commanderId.value}"),
-            playerId = playerId,
-            companionId = commanderId,
-            role = "Commander",
-            assigningInstitution = "Oberkommando der Republik / GAR",
-            assignedDay = day,
-            authorities = listOf("Einheitenführung", "Flottenbefehle", "Versetzungen"),
-            notes = "Versetzungsbefehl und Vorstellung in der Befehlskette an Tag 1."
-        )
+fun OfficialAssignment.statusIn(world: WorldState): AssignmentStatus {
+    if (mentorshipId != null) return when (world.mentorRelationships.find { it.id == mentorshipId }?.status) {
+        MentorStatus.ACTIVE, MentorStatus.PAUSED -> AssignmentStatus.ACTIVE
+        MentorStatus.COMPLETED -> AssignmentStatus.COMPLETED
+        MentorStatus.ENDED, null -> AssignmentStatus.TERMINATED
+    }
+    return if (appointmentId == null || world.appointmentsByPerson[companionId].orEmpty().any { it.id == appointmentId && it.active(world.hour) }) status
+        else AssignmentStatus.TRANSFERRED
 }

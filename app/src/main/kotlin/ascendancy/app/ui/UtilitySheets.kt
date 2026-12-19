@@ -940,14 +940,15 @@ internal fun EntityQuickActionSheet(
     }
 }
 
-/** Four volumes, independent of each other. Zero switches a group off completely. */
 @Composable
 private fun SoundSettings(model: CampaignViewModel) {
     Text("Ton", style = Os.title, color = Os.text)
     Column(Modifier.fillMaxWidth().testTag("sound_settings")) {
+        VolumeRow("Gesamtlautstärke", "Regelt alle Tonspuren gemeinsam.", model.masterVolume, "volume_master") { model.volumes(master = it) }
         VolumeRow("Musik", "Ruhige Begleitung, im Gefecht treibend.", model.musicVolume, "volume_music") { model.volumes(music = it) }
         VolumeRow("Atmosphäre", "Raumklang an Bord, Wind am Boden.", model.airVolume, "volume_air") { model.volumes(air = it) }
-        VolumeRow("Gefecht", "Geschütze, Schilde, Explosionen und Triebwerke.", model.effectVolume, "volume_effects") { model.volumes(effects = it) }
+        VolumeRow("Gefechtsgeräusche", "Geschütze, Schilde, Explosionen und Triebwerke.", model.effectVolume, "volume_effects") { model.volumes(effects = it) }
+        VolumeRow("Stimmen", "Liest HoloNet-Nachrichten mit einer installierten deutschen Offline-Stimme vor.", model.voiceVolume, "volume_voice") { model.volumes(voice = it) }
         VolumeRow("Bedienung", "Leise Töne bei Befehlen, Warnungen und Nachrichten.", model.uiVolume, "volume_ui") { model.volumes(ui = it) }
     }
 }

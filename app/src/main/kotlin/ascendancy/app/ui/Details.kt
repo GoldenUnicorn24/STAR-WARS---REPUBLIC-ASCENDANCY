@@ -86,6 +86,9 @@ internal fun DetailContent(
                     DetailKind.CHRONICLE -> "Chronik"
                     DetailKind.FRONT -> "Lage an der Front"
                     DetailKind.STORY -> "Deine Geschichte"
+                    DetailKind.QUARTERS -> "Persönliches Quartier"
+                    DetailKind.QUARTERS_CHATS -> "Unterhaltungen"
+                    DetailKind.CANON_REGISTER -> "Archiv · Kanon"
                     DetailKind.EVENT -> "Ereignisakte"
                     DetailKind.FORMATION -> "Bodenverband"
                     DetailKind.TRAINING -> "Ausbildungsstätte"
@@ -116,6 +119,14 @@ internal fun DetailContent(
                 ClockPill(model.speed, clock)
             }
         } }
+        if (detail.kind == DetailKind.CANON_REGISTER) {
+            Box(Modifier.weight(1f)) { CanonArchive(world, subject?.value, open) }
+            return@Column
+        }
+        if (detail.kind == DetailKind.QUARTERS_CHATS) {
+            Box(Modifier.weight(1f)) { ChatList(world, model, open) }
+            return@Column
+        }
         if (detail.kind == DetailKind.CHAT) {
             Box(Modifier.weight(1f)) { world.chatFile(subject)?.let { ChatRoom(world, it, model) } ?: Missing() }
             return@Column
@@ -150,6 +161,8 @@ internal fun DetailContent(
                 DetailKind.CHRONICLE -> ChronicleFile(world, open)
                 DetailKind.FRONT -> FrontFile(world, open)
                 DetailKind.STORY -> StoryFile(world, open)
+                DetailKind.QUARTERS -> QuartersFile(world, model, open)
+                DetailKind.QUARTERS_CHATS, DetailKind.CANON_REGISTER -> Unit
                 DetailKind.EVENT -> world.chronicle.searchable().find { it.id == subject }?.let { EventFile(world, it, open) } ?: Missing()
                 DetailKind.FORMATION -> world.groundFormations.find { it.id == subject }?.let { GroundFormationFile(world, it, model, open) } ?: Missing()
                 DetailKind.TRAINING -> world.facilities.find { it.id == subject }?.let { TrainingFacilityFile(world, it, model, open, detail.target) } ?: Missing()

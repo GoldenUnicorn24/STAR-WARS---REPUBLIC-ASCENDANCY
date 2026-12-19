@@ -100,6 +100,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
                 Triple("Credits", number(world.account.balance.credits), Os.text)), Modifier.testTag("command_figures"))
         }
     }
+    if (world.officialAssignments.isNotEmpty()) item(key = "command_assignments") { Column { AssignmentRows(world, world.playerId, open) } }
     val alerts = if (military) world.alerts(fleets.filter { world.attended(it) }, ships) else emptyList()
     if (alerts.isNotEmpty()) item(key = "alerts") {
         Column { alerts.forEach { alert -> OsRow(alert.title, alert.note, state = alert.word, tint = alert.tint, lead = { Icon(alert.icon, null, Modifier.size(20.dp), tint = alert.tint) }) { open(alert.file) } } }

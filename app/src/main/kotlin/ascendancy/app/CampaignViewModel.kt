@@ -67,6 +67,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     var crisisPause by mutableStateOf(true)
         private set
     val audio = ascendancy.app.audio.GameAudio(application)
+    var voiceVolume by mutableIntStateOf(audio.voice); private set
+    var masterVolume by mutableIntStateOf(audio.master); private set
     var musicVolume by mutableIntStateOf(audio.music); private set
     var effectVolume by mutableIntStateOf(audio.effects); private set
     var uiVolume by mutableIntStateOf(audio.ui); private set
@@ -91,6 +93,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         private set
     private var pendingCropDraft: String? = null
     private var pendingCropCompanion = false
+    var pendingCropFullBody by mutableStateOf(false); private set
     private var pendingCropPerson: EntityId? = null
     var pendingCropForActiveCampaign by mutableStateOf(false)
         private set
@@ -503,7 +506,9 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         order(done) { actor -> GroundOrder.Conclude(commandId(), actor, operation) }
     }
 
-    fun loadCompanionPortrait(uri: Uri) = loadPortrait(uri, companion = true)
+    fun loadCompanionPortrait(uri: Uri, fullBody: Boolean = false) = loadPortrait(uri, companion = true, fullBody = fullBody)
+
+    fun clearCompanionFullBody() = updateOriginDraft { it.copy(companion = it.companion.copy(fullBody = null)) }
 
     fun loadPersonPortrait(uri: Uri, person: EntityId) = loadPortrait(uri, forActiveCampaign = true, person = person)
 
@@ -514,10 +519,11 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         notice = "Porträt entfernt"
     }
 
-    fun loadPortrait(uri: Uri, forActiveCampaign: Boolean = false, companion: Boolean = false, person: EntityId? = null) =
+    fun loadPortrait(uri: Uri, forActiveCampaign: Boolean = false, companion: Boolean = false, person: EntityId? = null, fullBody: Boolean = false) =
         perform("Das ausgewählte Porträt konnte nicht gelesen werden.") {
             val target = originDraft?.id
             val decoded = PortraitImporter.decodeForCrop(getApplication<Application>().contentResolver, uri)
+            pendingCropFullBody = fullBody
             pendingCropBitmap = decoded
             pendingCropForActiveCampaign = forActiveCampaign
             pendingCropDraft = target.takeUnless { forActiveCampaign }
@@ -528,14 +534,20 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun confirmPortraitCrop(centerX: Float, centerY: Float, zoom: Float) =
         perform("Porträtausschnitt konnte nicht gespeichert werden.") {
             val source = pendingCropBitmap ?: return@perform
-            val encoded = PortraitImporter.encodeCrop(source, centerX, centerY, zoom)
+            val encoded = PortraitImporter.encodeCrop(source, centerX, centerY, zoom, if (pendingCropFullBody) 2f / 3f else 1f)
             if (pendingCropForActiveCampaign && world.value != null) {
                 val person = pendingCropPerson
                 if (person == null) repository.updatePortrait(encoded) else repository.updatePortrait(person, encoded)
                 notice = "Porträt aktualisiert"
             } else if (pendingCropDraft != null && originDraft?.id == pendingCropDraft) {
                 val companion = pendingCropCompanion
-                updateOriginDraft { if (companion) it.copy(companion = it.companion.copy(portrait = encoded)) else it.copy(portrait = encoded) }
+                updateOriginDraft {
+                    when {
+                        pendingCropFullBody -> it.copy(companion = it.companion.copy(fullBody = encoded))
+                        companion -> it.copy(companion = it.companion.copy(portrait = encoded))
+                        else -> it.copy(portrait = encoded)
+                    }
+                }
             }
             discardPortraitCrop()
         }
@@ -555,6 +567,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         pendingCropForActiveCampaign = false
         pendingCropDraft = null
         pendingCropCompanion = false
+        pendingCropFullBody = false
         pendingCropPerson = null
     }
 
@@ -568,11 +581,13 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         preference("crisisPause", value.toString())
     }
 
-    fun volumes(music: Int = musicVolume, effects: Int = effectVolume, ui: Int = uiVolume, air: Int = airVolume, store: Boolean = true) {
-        musicVolume = music; effectVolume = effects; uiVolume = ui; airVolume = air
-        audio.volumes(music, effects, ui, air)
-        if (store) { preference("musicVolume", music.toString()); preference("effectVolume", effects.toString()); preference("uiVolume", ui.toString()); preference("airVolume", air.toString()) }
+    fun volumes(music: Int = musicVolume, effects: Int = effectVolume, ui: Int = uiVolume, air: Int = airVolume, master: Int = masterVolume, voice: Int = voiceVolume, store: Boolean = true) {
+        voiceVolume = voice; masterVolume = master; musicVolume = music; effectVolume = effects; uiVolume = ui; airVolume = air
+        audio.volumes(music, effects, ui, air, master, voice)
+        if (store) { preference("voiceVolume", voice.toString()); preference("masterVolume", master.toString()); preference("musicVolume", music.toString()); preference("effectVolume", effects.toString()); preference("uiVolume", ui.toString()); preference("airVolume", air.toString()) }
     }
+
+    fun readMessage(text: String, report: (String) -> Unit) = audio.speak(text, report)
 
     fun toggleAutoQuality(value: Boolean) { autoQuality = value; preference("autoQuality", value.toString()) }
 
@@ -665,7 +680,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         crisisPause = repository.preference("crisisPause") != "false"
         animationsEnabled = repository.preference("animationsEnabled") != "false"
         suspend fun volume(name: String, usual: Int) = repository.preference(name)?.toIntOrNull()?.coerceIn(0, 100) ?: usual
-        volumes(volume("musicVolume", musicVolume), volume("effectVolume", effectVolume), volume("uiVolume", uiVolume), volume("airVolume", airVolume), store = false)
+        volumes(volume("musicVolume", musicVolume), volume("effectVolume", effectVolume), volume("uiVolume", uiVolume), volume("airVolume", airVolume), master = volume("masterVolume", masterVolume), voice = volume("voiceVolume", voiceVolume), store = false)
         battleQuality = repository.preference("battleQuality")?.let { name -> ascendancy.app.battle.BattleQuality.entries.find { it.name == name } } ?: battleQuality
         autoQuality = repository.preference("autoQuality") != "false"
         galaxyLens = repository.preference("galaxyLens")?.let { name -> MapLens.entries.find { it.name == name } } ?: MapLens.ALL

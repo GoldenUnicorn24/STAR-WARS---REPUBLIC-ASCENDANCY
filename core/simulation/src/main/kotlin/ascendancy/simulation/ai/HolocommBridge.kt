@@ -1,35 +1,37 @@
 package ascendancy.simulation.ai
 
-import ascendancy.model.EntityId
-import ascendancy.model.WorldState
-import ascendancy.simulation.Intent
+import ascendancy.model.*
+import ascendancy.simulation.*
 
-/**
- * Action Bridge foundation for Holokommunikation and free-text commands.
- * Validates prerequisites centrally; dialogue layer never mutates WorldState.
- * Delays are based on game time, not network.
- */
-object HolocommBridge {
-    data class ActionRequest(
-        val actor: EntityId,
-        val target: EntityId?,
-        val intent: Intent,
-        val parameters: Map<String, String>,
-        val relativeTime: String? = null
-    )
-
-    data class ActionResult(
-        val accepted: Boolean,
-        val reason: String,
-        val taskCreated: Boolean = false,
-        val replyHint: String
-    )
-
-    fun validate(world: WorldState, request: ActionRequest): ActionResult {
-        if (request.intent == Intent.MISSION && request.target == null) {
-            return ActionResult(false, "Kein Zielsystem oder Flotte angegeben", replyHint = "Wohin soll die Flotte vorbereitet werden?")
+/** Converts a typed HoloNet proposal to the same order used by the fleet interface. */
+internal object HolocommBridge {
+    fun order(world: WorldState, proposal: ChatProposal, id: EntityId): Order? = when (proposal.kind) {
+        ProposalKind.SUPPLY, ProposalKind.REPAIR, ProposalKind.CREW -> {
+            val care = when (proposal.kind) {
+                ProposalKind.REPAIR -> Care.REPAIR
+                ProposalKind.CREW -> Care.CREW
+                else -> Care.SUPPLY
+            }
+            val ships = world.shipsByFleet[proposal.subject].orEmpty()
+                .ifEmpty { world.ships.filter { it.id == proposal.subject } }
+                .filter { needs(it, care) }
+            BulkRules.fitting(world, ships, care).map { it.id }.toSet().takeIf { it.isNotEmpty() }
+                ?.let { BulkOrder.Maintenance(id, world.playerId, it, care) }
         }
-        // Further checks (rank, resources, location, availability) belong in the simulation command layer.
-        return ActionResult(true, "Voraussetzungen grundsätzlich erfüllt", true, "Auftrag wird vorbereitet.")
+        ProposalKind.MISSION -> if (proposal.mission != null && proposal.target != null) {
+            MilitaryOrder.IssueMission(id, world.playerId, proposal.subject, proposal.mission!!, proposal.target!!)
+        } else null
+        ProposalKind.MEETING, ProposalKind.REINFORCE -> null
     }
+
+    fun needs(ship: Ship, care: Care) = when (care) {
+        Care.SUPPLY -> ship.stock < 98
+        Care.REPAIR -> ship.damage > 0
+        Care.CREW -> ship.missingCrew > 0
+    }
+
+    fun dispatch(world: WorldState, planned: ScheduledHoloMission): OrderResult =
+        Simulation.dispatch(world, MilitaryOrder.IssueMission(
+            planned.id, world.playerId, planned.fleetId, planned.mission, planned.systemId,
+        ))
 }

@@ -13,7 +13,7 @@ enum class ProposalKind(val label: String) {
 }
 
 @Serializable
-enum class ProposalState(val label: String) { OPEN("Offen"), ACCEPTED("Bestätigt"), DECLINED("Abgelehnt"), EXPIRED("Verfallen"), REFUSED("Nicht möglich") }
+enum class ProposalState(val label: String) { OPEN("Offen"), SCHEDULED("Eingeplant"), ACCEPTED("Bestätigt"), DECLINED("Abgelehnt"), EXPIRED("Verfallen"), REFUSED("Nicht möglich") }
 
 @Serializable
 data class ChatProposal(
@@ -28,6 +28,7 @@ data class ChatProposal(
     val state: ProposalState = ProposalState.OPEN,
     val untilHour: Long,
     val note: String? = null,
+    val executeHour: Long? = null,
 )
 
 @Serializable
@@ -45,7 +46,23 @@ data class ChatMessage(
 
 /** An answer on its way. The person writes it when they are able to, not at once. */
 @Serializable
-data class PendingReply(val author: EntityId, val dueHour: Long, val intent: String, val subject: String? = null, val messageId: Long)
+data class PendingReply(
+    val author: EntityId, val dueHour: Long, val intent: String, val subject: String? = null, val messageId: Long,
+    val executeHour: Long? = null, val actionBlock: String? = null,
+)
+
+/** A confirmed, time-bound mission, stored independently of the bounded chat history. */
+@Serializable
+data class ScheduledHoloMission(
+    val id: EntityId,
+    val chatId: EntityId,
+    val messageId: Long,
+    val fleetId: EntityId,
+    val systemId: EntityId,
+    val mission: MissionKind,
+    val authorId: EntityId,
+    val hour: Long,
+)
 
 @Serializable
 data class Chat(
@@ -119,6 +136,7 @@ data class HoloSettings(
 object Chats {
     const val MESSAGES = 120
     const val TEXT = 240
+    const val MAX_SCHEDULED = 12
     val CIRCLE = EntityId("chat.group.circle")
     val STAFF = EntityId("chat.group.staff")
     fun direct(person: EntityId) = EntityId("chat.direct.${person.value.removePrefix("person.")}")

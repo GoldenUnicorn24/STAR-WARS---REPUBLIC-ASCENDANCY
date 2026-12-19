@@ -2834,6 +2834,19 @@
       "source": "Orthografische Draufsicht, Nase nach oben, KI-generiert für V0.4.3.1 (1024x1024 nativ, keine fremde Vorlage), Hintergrund per Rand-Flutfüllung freigestellt, auf 512x512 mit Alpha skaliert und im Kontaktbogen visuell geprüft.",
       "license": "Privates, nicht-kommerzielles Entwicklungsasset (KI-generiert für V0.4.3.1). Vor öffentlicher oder kommerzieller Verbreitung ist eine eigenständige Rechte- und Star-Wars-IP-Klärung erforderlich.",
       "status": "reviewed"
+    },
+    {
+      "id": "scene.quarters-cabin",
+      "type": "scene",
+      "variant": "hero",
+      "path": "scenes/quarters-cabin-hero.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 100634,
+      "sha256": "eebcc25536091fd798bfa1f3e21ee144e399e8e8b135555c4d0396ee29b9b36f",
+      "source": "Für dieses Projekt per ImageGen erzeugte generische Schiffskajüte, ohne Franchise-Vorlage oder Markenmerkmale. Original 1672×941, als WebP exportiert, Motiv visuell geprüft.",
+      "license": "Erzeugt für die lokale private Entwicklungsfassung. Keine fremden Vorlagen verwendet.",
+      "status": "reviewed"
     }
   ]
 }

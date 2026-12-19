@@ -1,5 +1,7 @@
 # Republic Ascendancy · 0.4.0 Premium Galaxy
 
+**Parallel-APK 0.5.0, Build 23** · [APK herunterladen](downloads/Republic-Ascendancy-0.5.0-b23-Parallel.apk) · [Prüfsumme](downloads/Republic-Ascendancy-0.5.0-b23-Parallel.apk.sha256) · [Spielstand aus 0.4.4 übernehmen](docs/V0.5.0_PROGRESS.md#private-apk-und-ausstehende-abnahme)
+
 **Spielbare Alpha in Entwicklung, noch nicht abgenommen** · versionCode 17 · Save-Format 14 · vollständig offline
 
 **Zum Ausprobieren:** [Erste Schritte, bekannte Probleme und Rückmeldung](docs/ANLEITUNG_FRIENDS_PLAYTEST.md)

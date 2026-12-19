@@ -190,7 +190,7 @@ object LivingCompanionsDesk {
         if (!world.together(actor.id, partner.id)) return OrderResult.Refused(Rejection.NOT_PRESENT)
         // CircleMode.NONE means no starting companion, NOT an eternal ban on later voluntary adult relationships.
         // Youth protection remains absolute: romantic interactions strictly require both parties >= 18.
-        if (order.kind.romantic && (actor.age < 18 || partner.age < 18)) {
+        if (order.kind.romantic && (GalacticCalendar.age(actor, world.hour) < 18 || GalacticCalendar.age(partner, world.hour) < 18)) {
             return OrderResult.Refused(Rejection.NOT_ADULT)
         }
         val recentInteraction = world.chronicle.recent.lastOrNull { ev ->

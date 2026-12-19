@@ -293,6 +293,7 @@ private fun ChatPicture(world: WorldState, chat: Chat, size: Int) {
 internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var archive by rememberSaveable { mutableStateOf(false) }
+    var directory by rememberSaveable { mutableStateOf("Alle Kontakte") }
     var settings by rememberSaveable { mutableStateOf(false) }
     val groups = remember(world) { ChatDesk.groups(world) }
     val contacts = remember(world) { ChatDesk.contacts(world) }
@@ -300,7 +301,15 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
     // A group is shown as soon as it has members, a direct chat as soon as somebody has written.
     val all = world.chats.map { chat -> groups.find { it.id == chat.id }?.let { chat.copy(members = it.members) } ?: chat } + groups.filter { g -> world.chats.none { it.id == g.id } }
     val shown = all.filter { it.archived == archive && (text.isEmpty() || it.name.contains(text, true) || it.messages.any { m -> m.text.contains(text, true) }) }.sortedWith(compareByDescending<Chat> { it.pinned }.thenByDescending { it.last?.hour ?: -1L }.thenByDescending { it.last?.id ?: 0L })
-    val others = contacts.filter { p -> world.chats.none { it.id == Chats.direct(p.id) } && (text.isEmpty() || p.name.contains(text, true) || p.duty.contains(text, true)) }
+    val others = contacts.filter { person ->
+        world.chats.none { it.id == Chats.direct(person.id) } &&
+            (text.isEmpty() || person.name.contains(text, true) || person.duty.contains(text, true)) &&
+            when (directory) {
+                "Dienstadressen" -> ChatDesk.viaDirectory(world, person.id)
+                "Bekannte" -> !ChatDesk.viaDirectory(world, person.id)
+                else -> true
+            }
+    }
     CampaignList {
         item(key = "chat_search") {
             Column(verticalArrangement = Arrangement.spacedBy(Os.s)) {
@@ -313,6 +322,9 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
             }
         }
         if (world.rendezvous.isNotEmpty() && text.isEmpty() && !archive) item(key = "dates") { Appointments(world, model, open) }
+        if (!archive && contacts.isNotEmpty()) item(key = "directory_filter") {
+            FilterLine(listOf("Alle Kontakte", "Dienstadressen", "Bekannte"), directory) { directory = it }
+        }
         if (shown.isEmpty()) item(key = "chat_none") { Caption(if (archive) "Keine archivierten Unterhaltungen." else if (text.isEmpty()) "Noch keine Unterhaltungen. Schreib jemandem aus der Liste unten." else "Keine Unterhaltung passt zur Suche.") }
         items(shown, key = { it.id.value }) { chat ->
             val last = chat.last
@@ -347,7 +359,7 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
         if (!archive && others.isNotEmpty()) {
             item(key = "chat_new") { OsSection("Neue Unterhaltung", note = "${others.size}") }
             items(others, key = { "new_${it.id.value}" }) { person ->
-                OsRow(person.name, listOfNotNull(world.primaryRank(person.id)?.name, person.duty).distinct().joinToString(" · "), Modifier.testTag("chat_new_${person.id.value}"), state = ChatDesk.absence(world, person), lead = { PersonPortrait(world, person.id, 40) }) {
+                OsRow(person.name, listOfNotNull(world.primaryRank(person.id)?.name, person.duty).distinct().joinToString(" · "), Modifier.testTag("chat_new_${person.id.value}"), state = ChatDesk.absence(world, person) ?: "Dienstadresse".takeIf { ChatDesk.viaDirectory(world, person.id) }, lead = { PersonPortrait(world, person.id, 40) }) {
                     open(Detail(DetailKind.CHAT, Chats.direct(person.id))) }
             }
         }
@@ -455,6 +467,8 @@ internal fun ChatActions(world: WorldState, chat: Chat, model: CampaignViewModel
 @Composable
 internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel) {
     var draft by rememberSaveable(chat.id.value) { mutableStateOf("") }
+    var voiceNotice by remember(chat.id) { mutableStateOf<String?>(null) }
+    DisposableEffect(chat.id) { onDispose { model.audio.stopSpeech() } }
     val list = rememberLazyListState()
     val messages = chat.messages.asReversed()
     LaunchedEffect(chat.last?.id) {
@@ -467,16 +481,23 @@ internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel) {
         model.submit { id, actor -> SocietyOrder.Say(id, actor, chat.id, clean) }
         if (clean == draft.trim()) draft = ""
     }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         ChatHead(world, chat)
+        voiceNotice?.let { Caption(it, color = Os.warning, modifier = Modifier.padding(horizontal = Republic.Inset)) }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("chat_messages"), state = list, reverseLayout = true, contentPadding = PaddingValues(horizontal = Republic.Inset, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom)) {
             val waiting = chat.pending.mapNotNull { world.peopleById[it.author] }.distinct()
-            if (waiting.isNotEmpty()) item(key = "waiting") { Text(waiting.joinToString { p -> "${p.name.substringBefore(' ')} ist ${ChatDesk.absence(world, p) ?: "beschäftigt"}" } + ". Die Antwort folgt.", Modifier.testTag("chat_waiting"), style = Os.note, color = Os.faint) }
+            if (waiting.isNotEmpty()) item(key = "waiting") {
+                val names = waiting.joinToString { it.name.substringBefore(' ') }
+                Text("Antwort ausstehend · $names", Modifier.testTag("chat_waiting"), style = Os.note, color = Os.faint)
+            }
             itemsWithNext(messages) { message, older ->
                 val newDay = older == null || older.hour / 24 != message.hour / 24
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (newDay) Text(dayLabel(world, message.hour), Modifier.fillMaxWidth().padding(top = 8.dp), style = Os.note, color = Os.faint, textAlign = TextAlign.Center)
-                    Bubble(world, chat, message, chat.kind != ChatKind.DIRECT && (newDay || older?.author != message.author), model)
+                    Bubble(world, chat, message, chat.kind != ChatKind.DIRECT && (newDay || older?.author != message.author), model) {
+                        voiceNotice = null
+                        model.readMessage(message.text) { voiceNotice = it }
+                    }
                 }
             }
             if (chat.dropped > 0) item(key = "dropped") { Text("${chat.dropped} ältere Nachrichten sind nicht mehr gespeichert.", Modifier.fillMaxWidth(), style = Os.note, color = Os.faint, textAlign = TextAlign.Center) }
@@ -486,7 +507,7 @@ internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Republic.Inset, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             hints(world, chat).forEachIndexed { i, hint -> PremiumFilterChip(hint, false, { send(hint) }, Modifier.testTag("chat_hint_$i")) }
         }
-        Row(Modifier.fillMaxWidth().padding(start = Republic.Inset, end = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().noticesAbove().padding(start = Republic.Inset, end = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(Republic.Base).border(0.85.dp, Republic.Line, RoundedCornerShape(24.dp)).padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
                 if (draft.isEmpty()) Text("Nachricht", style = MaterialTheme.typography.bodyLarge, color = Republic.Subtle)
                 BasicTextField(draft, { draft = it.take(Chats.TEXT).replace('\n', ' ') }, Modifier.fillMaxWidth().testTag("chat_input").semantics { contentDescription = "Nachricht schreiben" }, textStyle = MaterialTheme.typography.bodyLarge.copy(color = Republic.Paper),
@@ -508,13 +529,19 @@ private fun ChatHead(world: WorldState, chat: Chat) {
         ChatPicture(world, chat, 38)
         Column(Modifier.weight(1f)) {
             Text(person?.let { listOfNotNull(world.primaryRank(it.id)?.name, it.duty).distinct().joinToString(" · ") } ?: world.chatMembers(chat).joinToString { it.name.substringBefore(' ') }, style = Os.note, color = Os.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(person?.let { p -> ChatDesk.absence(world, p)?.let { "Zurzeit $it. Antworten dauern länger." } ?: "Auf ${world.system(p.locationId).name} · antwortet gleich" } ?: if (chat.kind == ChatKind.STAFF) "Dienstlicher Kanal" else "Private Gruppe", style = Os.note, color = Os.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val status = person?.let { p ->
+                val location = "Auf ${world.system(p.locationId).name}"
+                val availability = ChatDesk.absence(world, p)?.let { "zurzeit $it" }
+                    ?: "Dienstadresse".takeIf { ChatDesk.viaDirectory(world, p.id) }
+                listOfNotNull(location, availability).joinToString(" · ")
+            } ?: if (chat.kind == ChatKind.STAFF) "Dienstlicher Kanal" else "Private Gruppe"
+            Text(status, style = Os.note, color = Os.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
-private fun Bubble(world: WorldState, chat: Chat, message: ChatMessage, named: Boolean, model: CampaignViewModel) {
+private fun Bubble(world: WorldState, chat: Chat, message: ChatMessage, named: Boolean, model: CampaignViewModel, read: () -> Unit) {
     val mine = message.author == world.playerId
     val author = world.peopleById[message.author]
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
@@ -532,7 +559,10 @@ private fun Bubble(world: WorldState, chat: Chat, message: ChatMessage, named: B
             message.proposal?.let { Proposal(world, chat, message, it, model) }
             // Delivery is a state of the campaign: delivered at once, read when the other side has answered or written again.
             val state = if (!mine || message.id != chat.messages.lastOrNull { it.author == world.playerId }?.id) null else if (chat.pending.any { it.messageId == message.id }) "zugestellt" else if (chat.messages.any { it.id > message.id }) "gelesen" else "zugestellt"
-            Text(listOfNotNull(clockTime(message.hour), state).joinToString(" · "), Modifier.align(Alignment.End), style = MaterialTheme.typography.labelSmall, color = Os.faint)
+            Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!mine) TextButton(read, Modifier.heightIn(min = 48.dp).testTag("chat_read_${message.id}")) { Text("Vorlesen") }
+                Text(listOfNotNull(clockTime(message.hour), state).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = Os.faint)
+            }
         }
     }
 }
@@ -551,9 +581,12 @@ private fun Proposal(world: WorldState, chat: Chat, message: ChatMessage, propos
             quote is ascendancy.simulation.Quote.Blocked -> Text(rejectionText(quote.reason), style = Os.note, color = Os.warning)
             !open -> Text(if (proposal.state == ProposalState.OPEN) ProposalState.EXPIRED.label else proposal.state.label, style = Os.note, color = if (proposal.state == ProposalState.ACCEPTED) Os.good else Os.quiet)
         }
+        if (proposal.state == ProposalState.SCHEDULED) TextButton({
+            model.submit { id, actor -> SocietyOrder.Decide(id, actor, chat.id, message.id, false) }
+        }, Modifier.heightIn(min = 48.dp), enabled = !model.busy) { Text("Planung streichen") }
         if (open) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             fun decide(yes: Boolean) = model.submit { id, actor -> SocietyOrder.Decide(id, actor, chat.id, message.id, yes) }
-            PrimaryAction(if (proposal.kind == ProposalKind.MEETING) "Zusagen" else if (proposal.kind == ProposalKind.REINFORCE) "Anfordern" else "Befehl geben", { decide(true) }, Modifier.weight(1.3f).testTag("proposal_yes"), enabled = !model.busy && quote !is ascendancy.simulation.Quote.Blocked)
+            PrimaryAction(if (proposal.kind == ProposalKind.MEETING) "Zusagen" else if (proposal.kind == ProposalKind.REINFORCE) "Anfordern" else if (proposal.executeHour != null) "Einplanen" else "Befehl geben", { decide(true) }, Modifier.weight(1.3f).testTag("proposal_yes"), enabled = !model.busy && quote !is ascendancy.simulation.Quote.Blocked)
             SecondaryAction(if (proposal.kind == ProposalKind.MEETING) "Absagen" else "Verwerfen", { decide(false) }, Modifier.weight(1f).testTag("proposal_no"), enabled = !model.busy)
         }
     }

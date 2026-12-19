@@ -43,41 +43,42 @@ object PortraitImporter {
         oriented
     }
 
-    fun cropBounds(source: Bitmap, centerX: Float, centerY: Float, zoom: Float): android.graphics.Rect {
+    fun cropBounds(source: Bitmap, centerX: Float, centerY: Float, zoom: Float, aspect: Float = 1f): android.graphics.Rect {
         val clampedZoom = zoom.coerceIn(1f, 4f)
-        val baseSide = minOf(source.width, source.height).toFloat()
-        val cropSide = (baseSide / clampedZoom).roundToInt().coerceIn(32, minOf(source.width, source.height))
-        val half = cropSide / 2f
-        val cx = (centerX.coerceIn(0f, 1f) * source.width).coerceIn(half, source.width - half)
-        val cy = (centerY.coerceIn(0f, 1f) * source.height).coerceIn(half, source.height - half)
-        val left = (cx - half).roundToInt().coerceIn(0, source.width - cropSide)
-        val top = (cy - half).roundToInt().coerceIn(0, source.height - cropSide)
-
-        return android.graphics.Rect(left, top, left + cropSide, top + cropSide)
+        val cropHeight = (minOf(source.height.toFloat(), source.width / aspect) / clampedZoom)
+            .roundToInt().coerceIn(minOf(32, source.height, (source.width / aspect).toInt()), source.height)
+        val cropWidth = (cropHeight * aspect).roundToInt().coerceIn(1, source.width)
+        val left = (centerX.coerceIn(0f, 1f) * source.width - cropWidth / 2f)
+            .roundToInt().coerceIn(0, source.width - cropWidth)
+        val top = (centerY.coerceIn(0f, 1f) * source.height - cropHeight / 2f)
+            .roundToInt().coerceIn(0, source.height - cropHeight)
+        return android.graphics.Rect(left, top, left + cropWidth, top + cropHeight)
     }
 
-    /**
-     * Extracts a square crop centered around normalized coordinates (centerX, centerY in 0..1)
-     * with zoom (1f..4f), scales to <= 512px, strips all EXIF metadata by JPEG re-encoding.
-     */
+    /** Re-encodes a crop at up to 512px per side, without metadata. */
     suspend fun encodeCrop(
         source: Bitmap,
         centerX: Float = 0.5f,
         centerY: Float = 0.5f,
         zoom: Float = 1f,
+        aspect: Float = 1f,
     ): CommanderPortrait = withContext(Dispatchers.IO) {
-        val bounds = cropBounds(source, centerX, centerY, zoom)
-        val cropSide = bounds.width()
-        val cropped = Bitmap.createBitmap(source, bounds.left, bounds.top, cropSide, cropSide)
-        val pixelSize = minOf(cropSide, 512)
-        val scaled = if (cropSide == pixelSize) cropped else Bitmap.createScaledBitmap(cropped, pixelSize, pixelSize, true)
-        val output = ByteArrayOutputStream()
-        // Fresh JPEG re-encoding guarantees EXIF removal and bounded save size.
-        check(scaled.compress(Bitmap.CompressFormat.JPEG, 86, output))
-        if (scaled !== cropped) scaled.recycle()
-        if (cropped !== source) cropped.recycle()
-        require(output.size() <= 288_000) { "Porträt überschreitet das Speicherlimit." }
-        CommanderPortrait(Base64.getEncoder().encodeToString(output.toByteArray()))
+        val bounds = cropBounds(source, centerX, centerY, zoom, aspect)
+        val cropped = Bitmap.createBitmap(source, bounds.left, bounds.top, bounds.width(), bounds.height())
+        val ratio = minOf(1f, 512f / maxOf(cropped.width, cropped.height))
+        val scaled = if (ratio == 1f) cropped else Bitmap.createScaledBitmap(
+            cropped, (cropped.width * ratio).roundToInt().coerceAtLeast(1),
+            (cropped.height * ratio).roundToInt().coerceAtLeast(1), true,
+        )
+        try {
+            val output = ByteArrayOutputStream()
+            check(scaled.compress(Bitmap.CompressFormat.JPEG, 86, output))
+            require(output.size() <= 288_000) { "Bild überschreitet das Speicherlimit." }
+            CommanderPortrait(Base64.getEncoder().encodeToString(output.toByteArray()))
+        } finally {
+            if (scaled !== cropped) scaled.recycle()
+            if (cropped !== source) cropped.recycle()
+        }
     }
 
     /** Convenience center-crop entry point preserved for direct callers. */

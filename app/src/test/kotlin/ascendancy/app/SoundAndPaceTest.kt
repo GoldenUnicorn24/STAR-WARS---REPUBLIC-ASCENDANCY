@@ -37,7 +37,7 @@ class SoundAndPaceTest {
         change(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK); assertFalse(audio.silent)
         change(AudioManager.AUDIOFOCUS_GAIN)
         // Another player takes over: the music stays off until the game is opened again.
-        change(AudioManager.AUDIOFOCUS_LOSS); assertFalse(audio.playing); assertFalse(audio.silent)
+        change(AudioManager.AUDIOFOCUS_LOSS); assertFalse(audio.playing); assertTrue(audio.silent)
         audio.foreground(false); assertTrue(audio.silent); assertFalse(audio.playing)
         audio.release()
     }
@@ -46,6 +46,18 @@ class SoundAndPaceTest {
         val audio = GameAudio(context); audio.volumes(0, 0, 0); audio.foreground(true)
         audio.music(Track.BATTLE)
         assertNull(shadowOf(manager).lastAudioFocusRequest); assertFalse(audio.playing)
+    }
+
+    @Test fun masterMuteAlsoStopsAnActiveAmbientOnlyScene() {
+        val audio = GameAudio(context)
+        audio.volumes(music = 0, effects = 0, ui = 0, atmosphere = 60)
+        audio.foreground(true)
+        audio.scene(ascendancy.app.audio.Scene.BRIDGE)
+        assertNotNull(shadowOf(manager).lastAudioFocusRequest)
+        audio.volumes(music = 0, effects = 0, ui = 0, master = 0)
+        assertTrue(audio.silent)
+        assertEquals(60, audio.atmosphere)
+        audio.release()
     }
 
     /** Every sound of the app is named with its origin, and all of them come from the script of this project. */

@@ -49,7 +49,7 @@ internal enum class Destination(val title: String, val icon: ImageVector) {
 internal enum class DetailKind {
     FLEET, SHIP, SYSTEM, PERSON, YARD, REPORT, COURSE, BUILD, LEDGER,
     BODY, ORGANIZATION, ORGANIZATIONS, POSITION, CHRONICLE, EVENT,
-    FORMATION, TRAINING, BATTLE, GROUND_OP, CHAT, CUSTODY, OPERATION, OPERATION_PLAN, MANDATES, MANDATE_PLAN, FRONT, STORY,
+    FORMATION, TRAINING, BATTLE, GROUND_OP, CHAT, CUSTODY, OPERATION, OPERATION_PLAN, MANDATES, MANDATE_PLAN, FRONT, STORY, QUARTERS, QUARTERS_CHATS, CANON_REGISTER,
 }
 
 private val recordKinds = setOf(
@@ -385,6 +385,7 @@ fun RepublicApp(model: CampaignViewModel) {
                 if (cropBitmap != null) {
                     PortraitCropSheet(
                         bitmap = cropBitmap,
+                        fullBody = model.pendingCropFullBody,
                         busy = model.busy,
                         onConfirm = model::confirmPortraitCrop,
                         onDismiss = model::discardPortraitCrop,

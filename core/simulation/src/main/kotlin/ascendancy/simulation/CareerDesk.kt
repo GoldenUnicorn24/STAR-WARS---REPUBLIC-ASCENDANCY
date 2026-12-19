@@ -95,14 +95,26 @@ object CareerDesk {
             val rank = w.ranksById[m.rankId] ?: return@mapNotNull null
             val next = w.ranks.firstOrNull { it.track == rank.track && it.level == rank.level + 1 } ?: return@mapNotNull null
             // The highest ranks belong to the great commands. They come with the post, not with time.
-            if (next.track == ServiceTrack.NAVY && next.level >= 4 || next.track == ServiceTrack.COMMAND || next.track == ServiceTrack.JEDI) return@mapNotNull null
+            if (next.track == ServiceTrack.NAVY && next.level >= 4 || next.track == ServiceTrack.COMMAND) return@mapNotNull null
+            if (next.track == ServiceTrack.JEDI) {
+                if (m.organizationId.value != "org.jedi") return@mapNotNull null
+                val mentor = w.mentorRelationships.firstOrNull { it.studentId == person.id && it.status == MentorStatus.COMPLETED }
+                if (rank.level != 2 || mentor == null || m.assessment < next.assessment || mentor.plan.isEmpty() ||
+                    mentor.plan.any { !it.completed || person.skills[it.focus.skill] < it.targetSkill }
+                ) return@mapNotNull null
+            }
             if (w.hour - m.joinedHour < next.serviceHours || person.condition.experience < next.experience) return@mapNotNull null
             Triple(m, person, next)
         }.sortedWith(compareByDescending<Triple<OrganizationMembership, Person, Rank>> { it.second.condition.experience }.thenBy { it.second.id.value })
         val chosen = due.take(2) + due.drop(2).filter { it.second.id == companion(w) }
         for ((membership, person, rank) in chosen) {
-            w = w.copy(memberships = w.memberships.map { if (it.id == membership.id) it.copy(rankId = rank.id, joinedHour = w.hour, assessment = (it.assessment + 4).coerceAtMost(100)) else it })
-                .person(person.copy(condition = person.condition.copy(morale = (person.condition.morale + 8).coerceAtMost(100), reputation = person.condition.reputation + 3)))
+            val jedi = rank.track == ServiceTrack.JEDI
+            w = w.copy(memberships = w.memberships.map {
+                if (it.id == membership.id || jedi && it.personId == person.id && it.rankId?.value == "rank.jedi.padawan")
+                    it.copy(rankId = rank.id, joinedHour = w.hour, assessment = (it.assessment + 4).coerceAtMost(100))
+                else it
+            })
+                .person(person.copy(duty = if (jedi) "Jedi-Ritter · Ordensdienst" else person.duty, condition = person.condition.copy(morale = (person.condition.morale + 8).coerceAtMost(100), reputation = person.condition.reputation + 3)))
                 .recordEvent(EventKind.PROMOTION, membership.id, "Beförderung", "${person.name} ist jetzt ${rank.name}", setOf(person.id), setOf(membership.organizationId), person.locationId)
         }
         return w

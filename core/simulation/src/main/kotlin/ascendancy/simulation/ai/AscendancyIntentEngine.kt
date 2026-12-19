@@ -1,90 +1,64 @@
 package ascendancy.simulation.ai
 
-import ascendancy.model.EntityId
-import ascendancy.simulation.Intent
-import ascendancy.simulation.Reading
-import ascendancy.simulation.WorldState
+import ascendancy.model.Chat
+import ascendancy.model.MissionKind
+import ascendancy.model.WorldState
+import ascendancy.simulation.*
 
-/**
- * Structured result of the local Intent Engine (Ascendancy AI Engine 1.0 foundation).
- * Parsing, context, decision, dialogue formulation and execution stay separated.
- * The dialogue layer never mutates WorldState directly.
- */
-data class IntentResult(
-    val intent: Intent,
-    val confidence: Float, // 0.0–1.0
-    val entities: Map<String, EntityId> = emptyMap(),
-    val missing: List<String> = emptyList(),
-    val negated: Boolean = false,
-    val relativeTime: String? = null, // e.g. "morgen", "heute"
-    val rawText: String
-) {
-    val isActionable get() = confidence >= 0.55f && !negated && missing.isEmpty()
-    val needsClarification get() = confidence < 0.4f || missing.isNotEmpty()
-}
-
-/**
- * Modular local Intent Engine – pure Kotlin, no external models, no network.
- * Builds on the existing rule-based Intents/Reading system.
- * Target memory footprint for dialogue data remains small (development budget 5–30 MB including assets).
- */
+/** Interprets an utterance using the established dialogue context and annotates world-changing requests. */
 object AscendancyIntentEngine {
+    private val negatives = Regex("\\b(nicht|kein(?:e|en|em|er|es)?|niemals|nie)\\b")
+    private val negatedFacts = Regex("\\b(?:noch )?nicht (?:einsatzbereit|repariert|versorgt)\\b")
+    private val departure = Regex("\\b(?:wir brechen|abflug|abreise)\\b")
+    private val prepare = Regex("\\bbereit(?:e|en)\\b.*\\bflotte\\b")
+    private val movement = Regex("^ (?:bitte )?(?:verleg(?:e|en|t)?|flieg(?:e|en|t)?|nimm kurs) ")
+    private val inheritedDestination = Regex("""\b(dort|dahin|dorthin)\b""")
+    private val systemMention = Regex("\\b(?:nach|bei|vor|auf)\\b")
 
-    /**
-     * Parse free German text into a structured IntentResult.
-     * Handles negations, relative time, and entity extraction via the existing Intents.read.
-     */
-    fun parse(world: WorldState, text: String, contextTopic: String? = null): IntentResult {
-        val reading: Reading = ascendancy.simulation.Intents.read(world, text, contextTopic)
-        val lower = text.lowercase()
-        val negated = listOf("nicht", "kein", "keine", "keines", "niemals", "nie").any { lower.contains(it) } &&
-            !lower.contains("nicht wahr") && !lower.contains("nicht so")
+    fun read(world: WorldState, chat: Chat, text: String): List<Reading> {
+        val readings = Dialogue.understand(world, chat, text)
+        val words = Intents.plain(text)
+        val fleetDeparture = prepare.containsMatchIn(words) && departure.containsMatchIn(words)
+        val leading = if (!readings.first().intent.official && (fleetDeparture ||
+                readings.first().intent == Intent.UNKNOWN && movement.containsMatchIn(words) && !text.trimEnd().endsWith('?'))) {
+            val entities = Intents.read(world, text, chat.topic)
+            val remembered = chat.context.system?.takeIf {
+                world.hour - chat.context.hour <= 96 && it in world.systemsById && inheritedDestination.containsMatchIn(words)
+            }
+            listOf(entities.copy(intent = Intent.MISSION, mission = MissionKind.DEFEND, system = entities.system ?: remembered))
+        } else readings
 
-        val relative = when {
-            lower.contains("morgen") -> "morgen"
-            lower.contains("heute") -> "heute"
-            lower.contains("uebermorgen") || lower.contains("übermorgen") -> "übermorgen"
-            else -> null
+        return leading.map { reading ->
+            if (reading.intent == Intent.MEET && (" jedi rat " in words || " jedirat " in words)) reading.copy(what = "Jedi-Rat")
+            else if (!reading.intent.official) reading
+            else annotate(world, text, words, reading)
         }
-
-        val entities = buildMap {
-            reading.system?.let { put("system", it) }
-            reading.fleet?.let { put("fleet", it) }
-            reading.ship?.let { put("ship", it) }
-            reading.person?.let { put("person", it) }
-        }
-
-        val confidence = when (reading.intent) {
-            Intent.UNKNOWN -> 0.15f
-            Intent.GREETING, Intent.FAREWELL, Intent.THANKS, Intent.YES, Intent.NO -> 0.9f
-            Intent.MISSION, Intent.SUPPLY, Intent.REPAIR, Intent.REINFORCE -> 0.75f
-            else -> 0.65f
-        }.let { if (negated) it * 0.7f else it }
-
-        val missing = mutableListOf<String>()
-        if (reading.intent in setOf(Intent.MISSION, Intent.REINFORCE) && reading.system == null && reading.fleet == null) {
-            missing += "ziel"
-        }
-        if (reading.intent == Intent.MISSION && reading.mission == null) {
-            missing += "missionsart"
-        }
-
-        return IntentResult(
-            intent = reading.intent,
-            confidence = confidence.coerceIn(0f, 1f),
-            entities = entities,
-            missing = missing,
-            negated = negated,
-            relativeTime = relative,
-            rawText = text
-        )
     }
 
-    /**
-     * Example supported action intents for World Awareness / Action Bridge.
-     * Validation of prerequisites (rank, resources, location, availability) happens in the simulation layer, not here.
-     */
-    fun supportedActionIntents(): Set<Intent> = setOf(
-        Intent.MISSION, Intent.SUPPLY, Intent.REPAIR, Intent.CREW, Intent.REINFORCE, Intent.MEET, Intent.CAREER
-    )
+    private fun annotate(world: WorldState, text: String, words: String, reading: Reading): Reading {
+        val whenRequested = Lexicon.moment(text, world.hour)
+        val asksAboutReadiness = negatedFacts.containsMatchIn(words) && text.trimEnd().endsWith('?')
+        val namedSystems = world.systems.filter { Intents.plain(it.name) in words }
+            .filter { it.name.length >= 3 }
+        val hasAmbiguousDestination = reading.intent in setOf(Intent.MISSION, Intent.REINFORCE) && namedSystems.size > 1
+        val target = reading.system ?: namedSystems.singleOrNull()?.id
+        val hour = when (val day = whenRequested.day) {
+            null -> whenRequested.clock?.let { world.hour / 24 * 24 + it }
+            else -> (world.hour / 24 + day) * 24 + (whenRequested.clock ?: 8)
+        }
+        val block = when {
+            asksAboutReadiness -> "Frag mich nach dem Zustand des Verbands, wenn du einen Bericht möchtest."
+            negatives.containsMatchIn(words) -> "Verstanden. Ich bereite keinen Befehl vor."
+            hasAmbiguousDestination -> "Welches Ziel meinst du: ${namedSystems.joinToString(" oder ") { it.name }}?"
+            hour != null && hour < world.hour -> "Dieser Zeitpunkt ist bereits vorbei. Wann soll der Auftrag beginnen?"
+            hour != null && hour > world.hour && reading.intent != Intent.MISSION ->
+                "Einen späteren Start kann ich nur für Flotteneinsätze vormerken."
+            reading.intent == Intent.MISSION && reading.mission != MissionKind.RETREAT && target == null ->
+                if (systemMention.containsMatchIn(words)) "Das Zielsystem ist mir nicht eindeutig. Bitte nenne seinen Namen."
+                else "Welches Zielsystem soll der Verband anlaufen?"
+            reading.intent == Intent.REINFORCE && target == null -> "Für welches System brauchst du Unterstützung?"
+            else -> null
+        }
+        return reading.copy(system = target, actionBlock = block, executeHour = hour?.takeIf { it > world.hour })
+    }
 }

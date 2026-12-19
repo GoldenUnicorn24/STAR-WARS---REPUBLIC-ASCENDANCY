@@ -62,7 +62,8 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
             activePositions.joinToString(" · ") { it.name }.ifBlank { person.duty }, height = 240.dp, tint = accent,
             marks = if (allegiance == Allegiance.NEUTRAL) null else ({ FactionBadge(allegiance) }),
             lead = { PersonPortrait(world, person.id, 104) }, media = { PlaceBackdrop(world.placeArt(location?.id), allegianceColor(allegiance)) })
-        val origin = world.systemsById[person.origin]?.name
+        val reference = CanonRegister.forPerson(person.id)
+        val origin = if (reference == null) world.systemsById[person.origin]?.name else reference.confirmedHome
         val faction = world.factions.find { it.id == person.factionId }?.name
         val bioBase = person.biologicalAge
         val ageDisplay = if (person.isClone && bioBase != null) {
@@ -74,7 +75,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
             Text(listOfNotNull(faction, person.originTrack, if (person.knownCharacter) "Kanon" else if (isPlayer) "Eigene Akte" else null)
                 .joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = Republic.Muted)
         }
-        Caption(listOfNotNull(ageDisplay, person.gender.takeIf { it.isNotBlank() },
+        Caption(listOfNotNull(ageDisplay.takeIf { reference == null }, person.gender.takeIf { it.isNotBlank() },
             origin?.let { "Aus $it" }, location?.name?.let { "Standort $it" }).joinToString(" · "))
         if (primaryOrg != null) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -84,6 +85,16 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                 Text(primaryOrg.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Republic.Blue)
                 RowArrow()
             }
+        }
+        if (reference != null) {
+            Caption(reference.opening)
+            FileLink("Quellenakte", "Kanon und Einordnung für 22 VSY", Glyphs.Article) {
+                open(Detail(DetailKind.CANON_REGISTER, EntityId(reference.key)))
+            }
+        }
+        AssignmentRows(world, person.id, open)
+        if (person.id == Encounters.companion) world.companionFullBody?.let {
+            FullBodyImage(it, person.name, Modifier.width(144.dp).align(Alignment.CenterHorizontally))
         }
         RepublicHairline()
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

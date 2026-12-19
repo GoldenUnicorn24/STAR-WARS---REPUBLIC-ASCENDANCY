@@ -345,6 +345,7 @@ internal fun LazyListScope.productionRegister(world: WorldState, open: (Detail) 
 // ------------------------------------------------------------------ Operationen
 
 internal fun LazyListScope.operationsRegister(world: WorldState, open: (Detail) -> Unit) {
+    if (world.scheduledHoloMissions.isNotEmpty()) item(key = "scheduled_holo") { Column { ScheduledMissionRows(world, open) } }
     val plans = world.visibleOperations()
     val (mine, allied) = plans.filter { it.open }.partition { it.commanderId == world.playerId }
     val command = world.fleets.any { world.canCommand(world.playerId, it) }

@@ -240,6 +240,7 @@ internal fun modeDescription(mode: GameMode): String = when (mode) {
 @Composable
 internal fun PortraitCropSheet(
     bitmap: Bitmap,
+    fullBody: Boolean = false,
     busy: Boolean,
     onConfirm: (centerX: Float, centerY: Float, zoom: Float) -> Unit,
     onDismiss: () -> Unit,
@@ -248,9 +249,10 @@ internal fun PortraitCropSheet(
     var offsetX by remember(bitmap) { mutableFloatStateOf(0f) }
     var offsetY by remember(bitmap) { mutableFloatStateOf(0f) }
     val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
-    val shortSide = minOf(bitmap.width, bitmap.height).toFloat()
-    val scaleXFactor = bitmap.width / shortSide
-    val scaleYFactor = bitmap.height / shortSide
+    val aspect = if (fullBody) 2f / 3f else 1f
+    val cropHeight = minOf(bitmap.height.toFloat(), bitmap.width / aspect)
+    val scaleXFactor = bitmap.width / (cropHeight * aspect)
+    val scaleYFactor = bitmap.height / cropHeight
     fun adjust(nextZoom: Float, dx: Float = 0f, dy: Float = 0f) {
         zoom = nextZoom.coerceIn(1f, 3.5f)
         fun shift(value: Float, delta: Float, factor: Float): Float {
@@ -270,7 +272,7 @@ internal fun PortraitCropSheet(
         SheetColumn {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
-                    Eyebrow("PORTRÄTZUSCHNITT", Republic.Blue)
+                    Eyebrow(if (fullBody) "GANZKÖRPERBILD" else "PORTRÄTZUSCHNITT", Republic.Blue)
                     Text("Ausschnitt festlegen", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
                 }
                 PremiumTertiaryButton(
@@ -282,7 +284,7 @@ internal fun PortraitCropSheet(
             Caption("Verschiebe und zoome das Bild. Es wird lokal komprimiert und ohne Metadaten gespeichert.")
 
             Box(
-                modifier = Modifier.widthIn(max = 300.dp).fillMaxWidth().aspectRatio(1f)
+                modifier = Modifier.widthIn(max = if (fullBody) 200.dp else 300.dp).fillMaxWidth().aspectRatio(aspect)
                     .clip(Republic.Corner)
                     .background(Republic.Oled)
                     .border(1.dp, Republic.Line, Republic.Corner)
@@ -294,8 +296,8 @@ internal fun PortraitCropSheet(
                 contentAlignment = Alignment.Center,
             ) {
                 // Draw the same source rectangle as the encoder, even at the edges of a panorama.
-                Canvas(Modifier.matchParentSize().semantics { contentDescription = "Porträtvorschau zum Zuschneiden" }) {
-                    val crop = ascendancy.data.PortraitImporter.cropBounds(bitmap, 0.5f + offsetX, 0.5f + offsetY, zoom)
+                Canvas(Modifier.matchParentSize().semantics { contentDescription = "Bildvorschau zum Zuschneiden" }) {
+                    val crop = ascendancy.data.PortraitImporter.cropBounds(bitmap, 0.5f + offsetX, 0.5f + offsetY, zoom, aspect)
                     drawImage(
                         imageBitmap,
                         srcOffset = IntOffset(crop.left, crop.top),
@@ -303,7 +305,7 @@ internal fun PortraitCropSheet(
                         dstSize = IntSize(size.width.toInt(), size.height.toInt()),
                     )
                 }
-                Canvas(Modifier.matchParentSize()) {
+                if (!fullBody) Canvas(Modifier.matchParentSize()) {
                     val radius = size.minDimension * 0.5f - 2.dp.toPx()
                     drawCircle(
                         color = Republic.Blue.copy(alpha = 0.85f),
@@ -419,6 +421,16 @@ internal fun Portrait(
             Text(initials, style = textStyle, color = accent)
         }
     }
+}
+
+@Composable
+internal fun FullBodyImage(image: CommanderPortrait, name: String, modifier: Modifier = Modifier) {
+    val key = remember(image) { UploadKey(null, image) }
+    var pixels by remember(key) { mutableStateOf(uploads.get(key)) }
+    LaunchedEffect(key) {
+        if (pixels == null) pixels = withContext(Dispatchers.IO) { decodeUpload(key) }
+    }
+    pixels?.let { Image(it, "Ganzkörperbild von $name", modifier.aspectRatio(2f / 3f).clip(Republic.Corner), contentScale = ContentScale.Fit) }
 }
 
 @Composable

@@ -1,5 +1,7 @@
 package ascendancy.app
 
+import ascendancy.model.CanonicalNpcCatalog
+import ascendancy.model.Chats
 import ascendancy.model.EntityId
 import ascendancy.model.damage
 import ascendancy.model.stock
@@ -310,6 +312,46 @@ class PremiumUiQaTest {
         nav("HOLONET")
         scrollListTo("Einsatzverband bereit")
         capture("32-s26-ultra-holonet")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+    fun immersionQuartersAndPublicContact() {
+        completeNewCampaignWizard("Ari Sol")
+        nav("PROFILE")
+        tag("campaign_list").performScrollToNode(hasTestTag("open_quarters"))
+        tag("open_quarters").performClick()
+        tag("quarters").assertExists()
+        capture("01-persoenliches-quartier", "v0.5.0-robolectric")
+        tag("quarters_rest").performScrollTo().performClick()
+        val vm = compose.runOnIdle { androidx.lifecycle.ViewModelProvider(compose.activity)[CampaignViewModel::class.java] }
+        compose.waitUntil(20_000) {
+            ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS)
+            vm.world.value?.player?.lastTrainingHour != null
+        }
+        pressBackButton()
+        nav("HOLONET")
+        tag("contacts_Chats").performClick()
+        tag("campaign_list").performScrollToNode(hasTestTag("chat_new_person.canon.obi-wan"))
+        tag("chat_new_person.canon.obi-wan").performClick()
+        val message = "Guten Tag, Obi-Wan."
+        tag("chat_input").performTextInput(message)
+        tag("chat_send").assertIsEnabled().performClick()
+        fun chat() = vm.world.value?.chats?.find { it.id == Chats.direct(CanonicalNpcCatalog.OBI_WAN) }
+        try {
+            compose.waitUntil(10_000) {
+                ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS)
+                chat()?.messages?.any { it.text == message } == true
+            }
+        } catch (error: ComposeTimeoutException) {
+            throw AssertionError("Nachricht fehlt. Hinweis: ${vm.notice}. Chat: ${chat()}\n${compose.onRoot().printToString(6)}", error)
+        }
+        assertTrue("Keine ausstehende Antwort, Spielstunde ${vm.world.value?.hour}: ${chat()}", chat()?.pending?.isNotEmpty() == true)
+        tag("chat_waiting").assertExists()
+        compose.onAllNodesWithContentDescription("Meldung schließen").fetchSemanticsNodes().firstOrNull()?.let {
+            compose.onNodeWithContentDescription("Meldung schließen").performClick()
+        }
+        capture("02-holonet-dienstkontakt", "v0.5.0-robolectric")
     }
 
     @Test
@@ -871,13 +913,13 @@ class PremiumUiQaTest {
         }
     }
 
-    private fun capture(name: String) {
+    private fun capture(name: String, directory: String = "v0.3.6") {
         repeat(4) {
             Thread.sleep(120)
             compose.waitForIdle()
         }
         if (System.getProperty("captureQa") != "true") return
-        val qaDir = File("../docs/qa/v0.3.6").canonicalFile.apply { mkdirs() }
+        val qaDir = File("../docs/qa/$directory").canonicalFile.apply { mkdirs() }
         val bitmap = compose.runOnIdle {
             val root = compose.activity.window.decorView.rootView
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }

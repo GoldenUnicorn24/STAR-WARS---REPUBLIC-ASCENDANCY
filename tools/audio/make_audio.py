@@ -42,7 +42,7 @@ def shot(a, b, sec, body, grit, curve=4.0):
 
 def effects():
     s = {}
-    s['heavy'] = level(shot(760, 92, 0.52, 1.5, 0.7, 3.4), 0.9)
+    s['heavy'] = level(shot(760, 92, 0.52, 1.5, 0.7, 3.4), 0.62)
     s['turbolaser'] = level(shot(1180, 190, 0.34, 0.9, 0.5, 4.2), 0.8)
     s['laser'] = level(shot(1750, 520, 0.15, 0.2, 0.4, 4.5), 0.6)
     s['fighter'] = level(mix(shot(2300, 780, 0.11, 0, 0.3), late(shot(2180, 720, 0.11, 0, 0.3) * 0.85, 0.075)), 0.55)
@@ -53,11 +53,11 @@ def effects():
     x = t(0.45)
     s['shield'] = level(sum(np.sin(2 * np.pi * f * x + i) * np.exp(-x * d) * g for i, (f, d, g) in enumerate([(612, 9, 1), (1043, 12, .7), (1667, 15, .5), (2481, 20, .35), (3390, 26, .25)])) * np.minimum(x / .003, 1) * (1 + .4 * np.sin(2 * np.pi * 27 * x)) + band(noise(0.45), 1800, 6500) * env(0.45, .001, 13) * .6, 0.55)
     x = t(0.5); crack = (rng.random(len(x)) > .9965) * rng.uniform(.3, 1, len(x))
-    s['hull'] = level(soft(lowpass(noise(0.5), 900 * np.exp(-7 * x) + 90) * env(0.5, .002, 7) * 6 + np.sin(sweep(130, 38, 0.5, 6)) * env(0.5, .002, 7) + lowpass(crack, 3500) * np.exp(-5 * x) * 2.5), 0.85)
+    s['hull'] = level(soft(lowpass(noise(0.5), 900 * np.exp(-7 * x) + 90) * env(0.5, .002, 7) * 6 + np.sin(sweep(130, 38, 0.5, 6)) * env(0.5, .002, 7) + lowpass(crack, 3500) * np.exp(-5 * x) * 2.5), 0.59)
     x = t(1.1); crackle = band(noise(1.1), 900, 7500) * (np.sin(2 * np.pi * (46 - 26 * x) * x) > .25) * np.exp(-2.6 * x)
     s['overload'] = level(soft(np.sin(sweep(980, 48, 1.1, 2.6)) * env(1.1, .004, 3.2) + crackle * .9), 0.8)
     x = t(2.4)
-    s['explosion'] = level(soft(lowpass(noise(2.4), 2600 * np.exp(-4.5 * x) + 60) * np.exp(-2.1 * x) * 5 * np.minimum(x / .006, 1) + np.sin(sweep(96, 26, 2.4, 5)) * np.exp(-2.4 * x) * 1.1 + band(noise(2.4), 60, 260) * np.exp(-1.3 * x) * 2.2) * np.minimum((2.4 - x) / .3, 1), 0.98)
+    s['explosion'] = level(soft(lowpass(noise(2.4), 2600 * np.exp(-4.5 * x) + 60) * np.exp(-2.1 * x) * 5 * np.minimum(x / .006, 1) + np.sin(sweep(96, 26, 2.4, 5)) * np.exp(-2.4 * x) * 1.1 + band(noise(2.4), 60, 260) * np.exp(-1.3 * x) * 2.2) * np.minimum((2.4 - x) / .3, 1), 0.48)
     x = t(1.3); k = x / 1.3
     s['jump'] = level(mix(band(noise(1.3), 120 + 900 * k ** 3, 500 + 6500 * k ** 3) * k ** 2 * (k < .62) * 2.4 + np.sin(sweep(70, 520, 1.3, -1.5)) * k ** 2 * (k < .62) * .8, late(shot(420, 40, 0.48, 1.6, .5), .8) * .8), 0.8)
     x = t(0.6) / 0.6
@@ -78,7 +78,7 @@ def looped(x, sec, fade=1.5):
 def engines():
     n = noise(7)
     x = t(7)
-    return level(looped(lowpass(n, 130) * 3 + band(n, 60, 95) * 2 + .10 * np.sin(2 * np.pi * 48 * x) * (1 + .3 * np.sin(2 * np.pi * .5 * x)), 5.0, 1.0), 0.5)
+    return level(looped(lowpass(n, 105) * .32 + band(n, 60, 95) * .18 + .24 * np.sin(2 * np.pi * 48 * x) * (1 + .3 * np.sin(2 * np.pi * .5 * x)), 5.0, 1.0), 0.29)
 
 def midi(n): return 440 * 2 ** ((n - 69) / 12)
 
@@ -103,7 +103,7 @@ def bell(n, start, total, gain):
 def hall(x, wet=.32):
     out = x.copy()
     for d, g in ((.083, .5), (.137, .42), (.211, .34), (.347, .27), (.521, .2)):
-        out[int(SR * d):] += x[:-int(SR * d)] * g * wet * 2
+        out += np.roll(x, int(SR * d)) * g * wet * 2
     return out
 
 def campaign():
@@ -139,20 +139,20 @@ def battle():
 def bridge():
     """Room tone of a ship: air, a deep steady note far below, and now and then a soft signal from a console. 14 seconds, meets itself."""
     sec = 14.0; total = sec + 1.5; x = t(total)
-    air = band(noise(total), 140, 700) * (1 + .25 * np.sin(2 * np.pi * x / 7)) * .55 + lowpass(noise(total), 90) * 2.6
+    air = band(noise(total), 120, 330) * (1 + .25 * np.sin(2 * np.pi * x / 7)) * .12 + lowpass(noise(total), 80) * .52
     note = .16 * np.sin(2 * np.pi * 55 * x) + .10 * np.sin(2 * np.pi * 82.5 * x + .6) * (1 + .4 * np.sin(2 * np.pi * x / 14))
     out = looped(air + note, sec, 1.5)
     for at, f, g in ((2.1, 1046, .10), (2.28, 1318, .08), (6.4, 880, .07), (10.2, 1174, .09), (10.38, 1174, .05)):
         v = np.sin(2 * np.pi * f * t(.16)) * env(.16, .01, 5) * g; i = int(SR * at); out[i:i + len(v)] += lowpass(v, 1800) * 1.6
-    return level(out, .42)
+    return level(out, .25)
 
 def field():
     """Open ground: wind in gusts and a far, low rumble. 14 seconds, meets itself."""
     sec = 14.0; total = sec + 2.0; x = t(total)
     gust = .55 + .3 * np.sin(2 * np.pi * x / 14) + .15 * np.sin(2 * np.pi * x * 3 / 14 + 1.1)
-    wind = band(noise(total), 180 + 160 * gust, 420 + 900 * gust) * gust ** 1.6 * 1.5
-    far = lowpass(noise(total), 70) * 3.2 * (.5 + .5 * np.sin(2 * np.pi * x * 2 / 14 + 2) ** 2)
-    return level(looped(wind + far, sec, 2.0), .45)
+    wind = band(noise(total), 90 + 55 * gust, 280 + 180 * gust) * gust ** 1.6 * .9
+    far = lowpass(noise(total), 65) * 1.6 * (.5 + .5 * np.sin(2 * np.pi * x * 2 / 14 + 2) ** 2)
+    return level(looped(wind + far, sec, 2.0), .25)
 
 def save(name, data, folder, rate):
     with tempfile.NamedTemporaryFile(suffix='.wav') as f:

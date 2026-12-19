@@ -9,6 +9,9 @@ import ascendancy.model.CommanderDraft
 import ascendancy.model.CommanderPortrait
 import ascendancy.model.EntityId
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,6 +21,52 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class CampaignArchiveTest {
+    @Test
+    fun format15ArchiveRestoresAndContinuesInAnEmptyInstallation() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val source = CampaignRepository(context, "archive-v15-fixture.db")
+        source.start(CommanderDraft("Vela Transfer", EntityId("system.kuat"), 29, "sie/ihr"))
+        val original = requireNotNull(source.world.value)
+        val envelope = Json.decodeFromString<SaveCodec.Envelope>(SaveCodec.encode(original).decodeToString())
+        val payload = JsonObject(Json.parseToJsonElement(envelope.payload).jsonObject - setOf("companionFullBody", "scheduledHoloMissions")).toString()
+        val legacy = envelope.copy(version = 15, sha256 = SaveCodec.digest(payload), payload = payload)
+        val bytes = Json.encodeToString(SaveCodec.Envelope.serializer(), legacy).encodeToByteArray()
+        source.close()
+
+        val archive = File(context.cacheDir, "v15-transfer.rasc")
+        val autosave = SaveSlot(42, "Autospeicher", SaveKind.AUTO, original.hour, 1_000, false)
+        val manual = SaveSlot(43, "Vor dem Wechsel", SaveKind.MANUAL, original.hour, 1_001, false)
+        val originalSlots = listOf(manual, autosave)
+        archive.outputStream().use { output ->
+            CampaignArchive.write(output, originalSlots, mapOf("musicVolume" to "23")) { id ->
+                StoredSave(originalSlots.single { it.id == id }, bytes)
+            }
+        }
+
+        val target = CampaignRepository(context, "archive-v16-fresh.db")
+        val uri = Uri.fromFile(archive)
+        val preview = target.previewArchive(uri)
+        assertEquals(2, preview.slots)
+        assertEquals(0, preview.damagedSlots)
+        target.restoreArchive(uri, preview)
+        assertEquals(originalSlots, target.slots())
+        assertEquals("23", target.preference("musicVolume"))
+        assertTrue(target.resumeLatest().loaded)
+        val restored = requireNotNull(target.world.value)
+        assertEquals(original.player, restored.player)
+        assertEquals(original.hour, restored.hour)
+        assertEquals(original.fleets, restored.fleets)
+        assertEquals(original.relationships, restored.relationships)
+        assertTrue(target.slots().any { it.kind == SaveKind.RECOVERY })
+        val continued = target.save("Nach der Übernahme")
+        target.close()
+
+        val reopened = CampaignRepository(context, "archive-v16-fresh.db")
+        reopened.restore(continued.id)
+        assertEquals(restored, reopened.world.value)
+        reopened.close()
+    }
+
     @Test
     fun allSlotsWithIdsSettingsAndEmbeddedPortraitsSurviveRestoreAndReopen() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
