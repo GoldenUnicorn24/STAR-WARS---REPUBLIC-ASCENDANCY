@@ -49,17 +49,17 @@ class IntegratedUiTest {
         }
         page("CIRCLE")
         click("Eigene Figur")
-        text("Name der Person", "Mira Vale")
+        fast("Vorname" to "Mira", "Nachname" to "Vale")
         click("Weiblich")
-        tag("companion_character").performScrollTo().performClick()
-        text("Notiz zur Person · lokal", "Mag alte Frachter")
+        click("Persönlichkeit")
+        text("Vorgeschichte (optional)", "Mag alte Frachter")
         page("IDENTITY")
         click("Männlich")
         fast("Name" to "Ari Ren", "Alter beim Dienstantritt" to "31")
         page("CIRCLE")
-        fast("Name der Person" to "Mira Voss", "Alter der Person" to "29")
+        fast("Nachname" to "Voss", "Alter" to "29")
         val mineExpected = mapOf("Name" to "Ari Ren", "Alter beim Dienstantritt" to "31")
-        val theirsExpected = mapOf("Name der Person" to "Mira Voss", "Alter der Person" to "29")
+        val theirsExpected = mapOf("Vorname" to "Mira", "Nachname" to "Voss", "Alter" to "29")
         fun check() {
             page("IDENTITY")
             mineExpected.forEach { (label, value) -> assertEquals(label, value, read(label)) }
@@ -244,16 +244,16 @@ class IntegratedUiTest {
         text("Name", "Ari Sol")
         tag("setup_CIRCLE").performClick()
         click("Eigene Figur")
-        text("Name der Person", "Mira Vale")
+        text("Vorname", "Mira")
+        text("Nachname", "Vale")
+        click("Republik")
         click("Grand Army")
         click("Commander")
-        tag("posting_FORMATION").performScrollTo().performClick()
+        click(ServicePosting.FORMATION.label)
         capture("20-partner-zuteilung")
-        tag("posting_reasons").performScrollTo().performClick()
-        capture("21-partner-gruende")
         // To the dossier and back again, right after other touches: no tap may get lost.
         repeat(12) {
-            tag("posting_reasons").performScrollTo().performClick()
+            click(ServicePosting.FORMATION.label)
             tag("origins_begin").performClick()
             tag("origins_launch_campaign").assertIsEnabled()
             tag("origins_back").performClick()
@@ -406,7 +406,7 @@ class IntegratedUiTest {
     private fun nav(destination: String) { tag("nav_$destination").performClick(); compose.waitForIdle() }
 
     private fun field(label: String): SemanticsNodeInteraction {
-        val match = hasSetTextAction() and hasText(label)
+        val match = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
         compose.waitUntil(15_000) { compose.onAllNodes(match).fetchSemanticsNodes().isNotEmpty() }
         return compose.onNode(match).performScrollTo()
     }

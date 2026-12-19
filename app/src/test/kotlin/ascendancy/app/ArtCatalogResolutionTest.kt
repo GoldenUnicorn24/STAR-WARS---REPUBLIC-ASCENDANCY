@@ -158,7 +158,7 @@ class ArtCatalogResolutionTest {
                 pronouns = "",
             ),
         )
-        // Every single NPC in the living galaxy resolves to a real portrait (named or deterministic pool)
+        // Confirm that the runtime renders the assigned portraits and keeps generic likenesses out of canon profiles.
         for (person in world.people) {
             val result = checkNotNull(CharacterIdentityResolver.resolve(world, person.id, catalog))
             if (person.id == world.playerId) {
@@ -167,6 +167,10 @@ class ArtCatalogResolutionTest {
                 continue
             }
             val resolved = result.art
+            if (CanonRegister.forPerson(person.id) != null && person.portrait?.value?.startsWith("portrait.pool.") == true) {
+                assertNull("Generic portrait on canon profile ${person.id.value}", resolved)
+                continue
+            }
             assertEquals(person.portrait, resolved?.id)
             assertNotNull("Expected reviewed portrait for ${person.id.value} (${person.name})", resolved)
         }

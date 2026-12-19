@@ -5,8 +5,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import ascendancy.app.update.ApkVerifier
@@ -30,7 +32,11 @@ class ReleaseUpgradeQaDeviceTest {
         val context: Context = rule.activity.applicationContext
         assertEquals("com.goldenunicorn24.republicascendancy", context.packageName)
         assertTrue("versionCode must be >= 20", BuildConfig.VERSION_CODE >= 20)
-        assertEquals("0.4.4", BuildConfig.VERSION_NAME)
+        @Suppress("DEPRECATION")
+        val installed = context.packageManager.getPackageInfo(context.packageName, 0)
+        assertEquals(BuildConfig.VERSION_NAME, installed.versionName)
+        assertEquals(BuildConfig.VERSION_CODE.toLong(), PackageInfoCompat.getLongVersionCode(installed))
+        assertTrue("Unexpected version format", BuildConfig.VERSION_NAME.matches(Regex("\\d+(\\.\\d+){2,3}(-[a-zA-Z0-9.]+)?")))
 
         val certs = ApkVerifier.extractInstalledCertSha256(context.packageManager, context.packageName)
         assertTrue("Installed APK must expose at least one signing certificate", certs.isNotEmpty())
@@ -57,6 +63,7 @@ class ReleaseUpgradeQaDeviceTest {
         rule.onNodeWithContentDescription("Einstellungen").performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("update_center_panel").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Installiert: Version ${BuildConfig.VERSION_NAME} · Build ${BuildConfig.VERSION_CODE}").performScrollTo().assertIsDisplayed()
         rule.waitForIdle()
         captureQaScreenshot(InstrumentationRegistry.getInstrumentation(), "14-update-center")
     }
