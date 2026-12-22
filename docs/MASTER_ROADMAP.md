@@ -2,14 +2,22 @@
 
 Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termine. V1.0 ist ein Ausgangspunkt, kein Ende.
 
+## Im Spiel (0.8.0)
+
+- Anliegen für Republik, Jedi, Separatisten und Zivile, dazu zwei persönliche
+- Fünf Stabsaufträge, darunter Versorgung und Unterstützung am Boden
+- 35 neue eigene Bilder und wählbare Gesichter
+- Getrennte Seiten für Befehle und Verwaltung eines Verbands
+- Flüssigeres Raumgefecht
+
+Als Nächstes: [Restplan in V0.8.0_PROGRESS.md](V0.8.0_PROGRESS.md#restplan). Eine 2.5D-Gefechtsansicht bleibt freiwillig und später.
+
 ## Im Spiel (0.7.0)
 
 - Stabsaufträge mit Führung durch Offiziere, Rückfragen, Bericht und Nachbesprechung
 - Aufträge auf Vorschlag eines Offiziers
 - Ausbildungs- und Führungsziel über mehrere Spieltage
 - Verantwortung für eine gefangene Person ab dem ersten Tag
-
-Als Nächstes: [Restplan in V0.7.0_PROGRESS.md](V0.7.0_PROGRESS.md#restplan). Eine 2.5D-Gefechtsansicht bleibt freiwillig und später.
 
 ## Im Spiel (0.4.0)
 

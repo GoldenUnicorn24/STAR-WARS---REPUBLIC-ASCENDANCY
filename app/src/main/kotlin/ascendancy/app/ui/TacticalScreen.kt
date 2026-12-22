@@ -126,8 +126,8 @@ internal fun TacticalScreen(
     val density = LocalDensity.current
     var header by remember { mutableIntStateOf(0) }
     var console by remember { mutableIntStateOf(0) }
-    // The round keys float above the console. Ships must not begin under them.
-    val keys = with(density) { if (over) 0f else 58.dp.toPx() }
+    // The round keys float above the console. Ships must not begin under them, and neither must their names.
+    val keys = with(density) { if (over) 0f else 82.dp.toPx() }
 
     val guard = remember(session.battleId, model.battleQuality) { ascendancy.app.battle.QualityGuard() }
     Box(Modifier.fillMaxSize().background(Republic.Oled).testTag("tactical_screen")) {

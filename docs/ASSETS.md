@@ -1,5 +1,7 @@
 # Art-Pipeline & Asset-Dokumentation · V0.2.2
 
+> **Stand 0.8.0:** 258 geprüfte WebP-Dateien. Neu sind 27 Symbolporträts (`tools/art/portraits.json`) und acht Szenen (`tools/art/render_scenes.py`), eingebaut mit `tools/art/install_art.py`. Vollständige Liste mit Quelle, Lizenz und Fundstelle: [ART_INVENTORY.csv](ART_INVENTORY.csv), erzeugt von `tools/art/inventory.py`.
+>
 > **Stand 0.6.0:** 223 geprüfte WebP-Dateien, 0 ausstehend. Neu sind `scene.quarters-jedi`, `-command`, `-barracks` und `-civil`, eigene 3D-Modelle aus `tools/art/render_quarters.py`, eingebaut mit `tools/art/install_quarters.py`. Der Text darunter beschreibt den Stand von 0.2.2.
 
 Stand: 2026-12-14 | Manifest-Schema: `1` | Aktive Laufzeit-WebPs: **88 geprüft** (`5,6 MB`) | Vorregistrierte externe Slots: **50 `pending`** (gesamt **138 Einträge**)

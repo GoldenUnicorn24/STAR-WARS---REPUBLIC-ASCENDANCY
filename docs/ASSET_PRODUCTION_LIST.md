@@ -2,6 +2,8 @@
 
 Stand: 2026-12-14 | Version 0.2.1 (`antigravity/v0.2.1-republic-identity`)
 
+> **Stand 0.8.0 · Porträts bekannter Figuren (BLOCKED, Freigabe fehlt).** Benötigt werden 24 Bilder, quadratisch, mindestens 512 × 512, Kopf und Schultern, dunkler Hintergrund, nur eigene oder ausdrücklich freigegebene Bilder. Dateiname `portrait.canon.<Kürzel>.png`, Einbau wie unten mit `scripts/import_art_pack.py`, danach das Kürzel in `PortraitAssignments.kt` freischalten. Kürzel: `obi-wan`, `anakin`, `ahsoka`, `yoda`, `mace-windu`, `plo-koon`, `kit-fisto`, `shaak-ti`, `luminara-unduli`, `barriss-offee`, `aayla-secura`, `jocasta-nu`, `rex`, `cody`, `wolffe`, `yularen`, `padme`, `bail-organa`, `palpatine`, `dooku`, `grievous`, `nute-gunray`, `poggle-the-lesser`, `wat-tambor`. Bis dahin zeigen diese Figuren Initialen.
+
 Diese Liste fasst **sämtliche extern zu produzierenden Grafiken** (Charakterporträts, Portrait-Pool, Organisationswappen & Banner, Prioritäts-Planeten sowie V0.3-Militäreinheiten) in einem einheitlichen Format für den **Zero-Code-Change-Import** zusammen.
 
 ## 1. Ein-Befehl-Import ohne Quellcodeänderungen

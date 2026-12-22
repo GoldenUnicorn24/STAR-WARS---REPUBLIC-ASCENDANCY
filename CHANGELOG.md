@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.8.0] · Galactic Immersion (Build 26, Speicherformat 16)
+
+- **Bilder.** 27 neue Porträts und acht neue Szenen, eigene 3D-Arbeit. Höchstens fünf Figuren teilen sich ein Gesicht, vorher bis zu 24. Eigene Gesichter lassen sich beim Anlegen und in der Personalakte wählen.
+- **Anliegen.** Personen kommen mit echten Problemen: Sicherheitslücke, Ausbildungsziel, stockende Lieferung, Bitte um Hilfe, Erschöpfung, Funkstille. Jede Entscheidung ändert etwas, und am Ende steht ein Ergebnis.
+- **Stab.** Versorgungsflug und Unterstützung der Bodentruppen als neue Aufträge.
+- **Gespräche.** Tippfehler, Uhrzeiten, Verneinung und Rückfragen werden besser verstanden. Eine Frage löst nie einen Befehl aus.
+- **Oberfläche.** Kommando mit einer Reiterzeile und dem Stab im ersten Blick, Verbandsakte getrennt in Befehle und Verwaltung, mehr Platz auf Karte und Kontakten.
+- **Gefecht.** Flüssiger im Raum, ruhigere Bodenkarte, Namen liegen nicht mehr unter Knöpfen oder Balken.
+- **Bekannte Figuren.** 25 Akten geprüft, falsche Ränge und Einheiten berichtigt.
+- **Behoben.** Ein vertriebenes Schiff in Reparatur konnte das Speichern verhindern. Alte Prüfungen gaben neue Empfehlungen frei. Ein niedrigerer Posten galt als Aufstieg.
+- Spielstände aus 0.7.0 und älter laden unverändert.
+
+[Stand, Nachweise und Restplan](docs/V0.8.0_PROGRESS.md) · [Erste Schritte](docs/ANLEITUNG_V0.8.0.md)
+
 ## [0.7.0] · Command & Living Galaxy (Build 25, Speicherformat 16)
 
 - **Stab.** Neuer Bereich unter Kommando. Patrouille, Geleitschutz oder Stellung decken: Einschätzung, Auftrag, Rückfragen unterwegs, Bericht und Nachbesprechung mit echten Folgen.

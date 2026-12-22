@@ -306,6 +306,10 @@ internal fun Battlefield(
                 }
             }
             val tags = ArrayList<Tag>()
+            // The place of every condition bar is taken before the first name is written.
+            if (!marks) poses.forEach { pose -> val unit = pose.unit; if (!unit.active || unit.squadron) return@forEach
+                val at = place(pose.x, pose.y); val length = shipLength(unit, camera.scale, px, grow); val bar = maxOf(length * 0.8f, 30 * px); val low = at.y + length * 0.62f + 5 * px
+                tags += Tag(at.x - bar / 2 - 10 * px, low - px, at.x + bar / 2, low + 7 * px) }
             poses.filter { it.unit.active }.sortedWith(compareBy({ it.unit.squadron }, { it.unit.id !in selected })).forEach { pose ->
                 val unit = pose.unit
                 val at = place(pose.x, pose.y)
@@ -383,8 +387,8 @@ internal fun Battlefield(
                     if (unit.id in selected || few || camera.scale * 1_450 > 70 * px) {
                         val name = text.measure(unit.name, NameStyle, maxLines = 1)
                         val left = (at.x - name.size.width / 2).coerceIn(4 * px, maxOf(4 * px, size.width - name.size.width - 4 * px))
-                        // Two ships side by side: the second name goes one line lower. A third one waits until there is room.
-                        for (line in 0..1) {
+                        // Two ships side by side: the second name goes lower. One that finds no room waits.
+                        for (line in 0..2) {
                             val y = low + 9 * px + line * name.size.height
                             val tag = Tag(left - 3 * px, y, left + name.size.width + 3 * px, y + name.size.height)
                             if (tags.none { it.meets(tag) }) { tags += tag; drawText(name, topLeft = Offset(left, y)); break }

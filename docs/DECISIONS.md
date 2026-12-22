@@ -10,4 +10,8 @@
 - **Stabsauftrag (0.7.0).** Der Auftrag beobachtet nur, was mit dem Verband geschieht. Alle Schritte laufen als gewöhnliche Befehle im Namen der führenden Person, die dafür ein eigenes Mandat braucht.
 - **Vorschläge der Offiziere (0.7.0).** Eine Nachricht bereitet den Befehl nur vor. Die Bestätigung prüft alle Regeln neu. Zurückhaltung gilt für den ganzen Stab, nicht je Person.
 - **Gewahrsam (0.7.0).** Eine gefangene Person ist Verantwortung und keine Begleitung. Dienst und private Annäherung sind ausgeschlossen.
+- **Anliegen (0.8.0).** Ein Anliegen rechnet nichts selbst. Es verweist auf einen Stabsauftrag, einen Termin oder eine Reise und liest deren Ergebnis. Nachrichten dazu halten dieselben Grenzen ein wie jede andere.
+- **Gesichter (0.8.0).** Ein Gesicht wird einmal vergeben und bleibt. Bekannte Figuren bekommen nie ein Symbolgesicht.
+- **Eigene Bilder (0.8.0).** Porträts und Szenen entstehen aus eigenen 3D-Szenen und dem CC0-Grundkörper von MakeHuman. Kein Bilddienst, keine fremden Vorlagen.
+- **Ahsoka Tano ist 16 (0.8.0).** Die Quelle nennt 14. Im Spiel tut niemand unter 16 Dienst.
 - **Tonvoreinstellungen (0.7.0).** Sie ändern nie die Gesamtlautstärke. Welche gerade gilt, liest das Spiel aus den Reglern.

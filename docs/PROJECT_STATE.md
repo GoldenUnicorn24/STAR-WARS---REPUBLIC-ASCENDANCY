@@ -1,4 +1,21 @@
-# Projektstand ASCENDANCY 0.7.0
+# Projektstand ASCENDANCY 0.8.0
+
+| Merkmal | Stand |
+| --- | --- |
+| Entwicklungsbranch | `claude/v0.8.0-galactic-immersion-premium` |
+| Ausgangscommit | `32d327e` (`claude/v0.7.0-command-living-galaxy`) |
+| App-ID, Gradle-Version | `com.goldenunicorn24.republicascendancy`, `0.8.0`, Build `26` |
+| Spielstand | Datenbankschema 1, Spielstandformat 16 mit neuem optionalen Feld `affairs`, Transportarchiv 1 |
+| Grafik | 258 geprüfte Laufzeitdateien, davon 35 neu. [Inventar](ART_INVENTORY.csv) |
+| Letzte signierte Basis | Build 20 / 0.4.4 aus `a65c903`. Für 0.8.0 gibt es keine signierte APK (**SIGNING BLOCKED**). |
+
+Wo der neue Code liegt: `Affairs.kt` im Modell, `AffairDesk.kt`, `ai/DutyTalk.kt` und `StaffDesk.kt` in der Simulation, `AffairViews.kt`, `GroundCanvas.kt` und `SpaceBackdrop.kt` in der App, `tools/art/` für die Bilder.
+
+[Nachweise und Restplan](V0.8.0_PROGRESS.md) · [Kanonprüfung](V0.8.0_LORE_AUDIT.md) · [Fahrplan](MASTER_ROADMAP.md) · [Entscheidungen](DECISIONS.md) · [QA](QA_MATRIX.md)
+
+---
+
+## Vorheriger Stand 0.7.0
 
 | Merkmal | Stand |
 | --- | --- |
