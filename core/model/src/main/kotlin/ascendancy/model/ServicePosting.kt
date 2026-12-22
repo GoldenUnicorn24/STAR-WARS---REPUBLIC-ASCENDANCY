@@ -36,6 +36,7 @@ sealed interface PostingResult {
  */
 object ServicePosts {
     const val PREFIX = "position.service."
+    private const val STAFF = "Stab · "
     private val deputyRole = Role(EntityId("role.deputy-command"), "Stellvertretendes Kommando", setOf(Permission.ISSUE_FLIGHT_ORDERS, Permission.COMMAND_GROUND))
     private val fieldRole = EntityId("role.field-command")
     private val staffRole = EntityId("role.staff")
@@ -120,7 +121,7 @@ object ServicePosts {
                 PostingResult.Placed(world.appoint(place).station(fleet.systemId, fleet.id, place.name))
             }
             ServicePosting.SUBORDINATE -> {
-                val place = post(command.post.organizationId, staffRole, "Stab · ${world.organizationsById.getValue(command.post.organizationId).name}")
+                val place = post(command.post.organizationId, staffRole, "$STAFF${world.organizationsById.getValue(command.post.organizationId).name}")
                 PostingResult.Placed(world.appoint(place).station(fleet.systemId, fleet.id, place.name))
             }
             ServicePosting.DEPUTY -> {
@@ -163,6 +164,13 @@ object ServicePosts {
     /** The post a person holds through [place], if any. */
     fun current(world: WorldState, person: EntityId): Position? = world.appointmentsByPerson[person].orEmpty().filter { it.active(world.hour) && it.id.value.startsWith("office.service.") }
         .firstNotNullOfOrNull { world.positionsById[it.positionId] }
+
+    /** The leader a post answers to, if it is a post inside a command. Colleagues of the same unit have none. */
+    fun superior(world: WorldState, post: Position, leader: EntityId): EntityId? {
+        val command = command(world, leader) ?: return null
+        val inside = post.organizationId == command.post.organizationId || command.post.coversChildren && world.withinOrganization(post.organizationId, command.post.organizationId)
+        return leader.takeIf { inside && post.id != command.post.id && (post.kind == PositionKind.DEPUTY || post.units.isNotEmpty() || post.name.startsWith(STAFF)) }
+    }
 
     /** Takes rights, ships and troops back. Rank, memberships and the person's own life stay. */
     fun release(world: WorldState, person: EntityId): WorldState {

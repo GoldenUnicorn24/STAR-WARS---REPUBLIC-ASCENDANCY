@@ -23,6 +23,8 @@ data class OfficialAssignment(
     val notes: String? = null,
     val appointmentId: EntityId? = null,
     val mentorshipId: EntityId? = null,
+    /** Whom the person answers to in the service. Null for colleagues without subordination and for records of older versions. */
+    val superiorId: EntityId? = null,
 )
 
 @Serializable

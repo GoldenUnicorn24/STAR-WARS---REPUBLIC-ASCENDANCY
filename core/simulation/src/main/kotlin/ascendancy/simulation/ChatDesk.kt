@@ -107,6 +107,9 @@ object ChatDesk {
         Voices.say(key, person, familiar(w, person.id), w.seed xor person.id.value.hashCode() * 31L xor w.nextId * 7_919L xor key.hashCode().toLong(), facts.mapValues { (k, v) -> if (k == "duty") v.replace(" · ", ", ") else v } + ("name" to address(w, person.id)),
             recent = chat(w, chat)?.messages.orEmpty().filter { it.author == person.id }.takeLast(24).map { it.text })
 
+    /** Somebody reports on a duty they have done alone. */
+    internal fun reported(w: WorldState, person: EntityId, text: String, cause: EntityId): WorldState = add(w, Chats.direct(person), person, text.take(Chats.TEXT * 2), cause = cause)
+
     // ---- the player writes -----------------------------------------------------------------------------------------
 
     internal fun say(start: WorldState, order: SocietyOrder.Say): OrderResult {

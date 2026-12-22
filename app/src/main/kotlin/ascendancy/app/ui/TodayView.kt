@@ -46,6 +46,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
     val aside: LazyListScope.() -> Unit = {
         if (world.rendezvous.isNotEmpty()) item(key = "dates") { Appointments(world, model, open) }
         item { DailyBrief(world, model, go, open) }
+        item(key = "plan") { PlanPreview(world, open) }
         if (world.scheduledHoloMissions.isNotEmpty()) item(key = "planned_missions") { Column { ScheduledMissionRows(world, open) } }
         item(key = "day") { DayPanel(world, open) }
         item { Requests(world, open) }
@@ -74,7 +75,7 @@ internal fun LeadAction(leads: Boolean, label: String, onClick: () -> Unit, modi
 
 /** One matter. The leading one gets the picture of its place behind the title and the only filled button, the others stand on a quiet plate. */
 @Composable
-private fun MatterPanel(leads: Boolean, place: EntityId?, eyebrow: String, title: String, tint: Color = Republic.Blue, modifier: Modifier = Modifier,
+internal fun MatterPanel(leads: Boolean, place: EntityId?, eyebrow: String, title: String, tint: Color = Republic.Blue, modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit) {
     val art = place?.let { AssetId(it.value) }?.takeIf { leads && hasArtwork(it) }
     Box(modifier.fillMaxWidth().plate(if (leads) Republic.Raised else Republic.Base, edge = if (leads) tint.copy(alpha = 0.55f) else Republic.Edge)) {
@@ -134,6 +135,7 @@ private fun MatterCard(world: WorldState, matter: Agenda.Matter, leads: Boolean,
                 Modifier.fillMaxWidth(), enabled = !model.busy)
         }
     } ?: Unit
+    Agenda.Matter.FIRST_DAY -> FirstDayCard(world, leads, model, open)
     Agenda.Matter.DUTY -> DutyDesk.current(world)?.let { DutyCard(world, it, leads, model, open) } ?: Unit
     Agenda.Matter.OFFER -> Offers(world, leads, model, open)
     Agenda.Matter.SITUATION -> Situation(world, leads, model, open)

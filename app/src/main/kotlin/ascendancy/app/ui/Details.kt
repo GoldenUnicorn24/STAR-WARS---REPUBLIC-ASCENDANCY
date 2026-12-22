@@ -88,6 +88,7 @@ internal fun DetailContent(
                     DetailKind.STORY -> "Deine Geschichte"
                     DetailKind.QUARTERS -> "Persönliches Quartier"
                     DetailKind.QUARTERS_CHATS -> "Unterhaltungen"
+                    DetailKind.PLAN -> "Dienstplan"
                     DetailKind.CANON_REGISTER -> "Archiv · Kanon"
                     DetailKind.EVENT -> "Ereignisakte"
                     DetailKind.FORMATION -> "Bodenverband"
@@ -162,6 +163,7 @@ internal fun DetailContent(
                 DetailKind.FRONT -> FrontFile(world, open)
                 DetailKind.STORY -> StoryFile(world, open)
                 DetailKind.QUARTERS -> QuartersFile(world, model, open)
+                DetailKind.PLAN -> PlanFile(world, subject, model, open)
                 DetailKind.QUARTERS_CHATS, DetailKind.CANON_REGISTER -> Unit
                 DetailKind.EVENT -> world.chronicle.searchable().find { it.id == subject }?.let { EventFile(world, it, open) } ?: Missing()
                 DetailKind.FORMATION -> world.groundFormations.find { it.id == subject }?.let { GroundFormationFile(world, it, model, open) } ?: Missing()

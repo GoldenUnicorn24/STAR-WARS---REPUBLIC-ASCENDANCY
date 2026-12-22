@@ -42,6 +42,7 @@ object Glyphs {
     val Shield = icon("Schilde", "M12 3L19.5 6.2V11.8C19.5 16.4 16.3 19.7 12 21C7.7 19.7 4.5 16.4 4.5 11.8V6.2Z")
     val Crosshair = icon("Ziel", "M20 12A8 8 0 1 1 4 12A8 8 0 1 1 20 12Z M12 2.5V6 M12 18V21.5 M2.5 12H6 M18 12H21.5 M13.5 12A1.5 1.5 0 1 1 10.5 12A1.5 1.5 0 1 1 13.5 12Z")
     val Layers = icon("Ebenen", "M12 4L21 8.5L12 13L3 8.5Z M3 13L12 17.5L21 13 M3 16.8L12 21L21 16.8")
+    val Calendar = icon("Kalender", "M4 6H20V20H4Z M4 10.5H20 M8.5 3.5V7.5 M15.5 3.5V7.5 M8 14H11 M13 14H16")
     val Check = icon("Bestätigt", "M5 12.5L9.5 17L19 7.5")
     val Close = icon("Schließen", "M6 6L18 18 M18 6L6 18")
     val ChevronRight = icon("Weiter", "M9.5 6L15.5 12L9.5 18")

@@ -82,7 +82,7 @@ object TravelRules {
         val day = w.hour / GalacticCalendar.DAY
         for (encounter in w.encounters.filter { it.authored }) {
             val person = w.peopleById[encounter.personId] ?: continue
-            if (person.id == w.playerId || w.travelling(person.id) || w.rendezvous.any { it.personId == person.id } || w.ships.any { it.commanderId == person.id } ||
+            if (person.id == w.playerId || w.travelling(person.id) || w.rendezvous.any { it.personId == person.id } || w.servicePlan.open.any { it.personId == person.id } || w.ships.any { it.commanderId == person.id } ||
                 ServicePosts.current(w, person.id) != null || w.wish?.let { it.personId == person.id && it.orderedBy != null } == true) continue
             val random = kotlin.random.Random(w.seed xor day * 31 xor person.id.value.hashCode().toLong())
             if (day % 12 != Math.floorMod(person.name.hashCode(), 12).toLong()) continue

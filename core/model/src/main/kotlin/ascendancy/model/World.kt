@@ -373,6 +373,8 @@ data class WorldState(
     val scheduledHoloMissions: List<ScheduledHoloMission> = emptyList(),
     val officialAssignments: List<ascendancy.model.assignment.OfficialAssignment> = emptyList(),
     val holoBroadcasts: List<HoloBroadcast> = emptyList(),
+    /** Agreed duty with other people and the opening day. Everything else of the day is read from the systems it belongs to. */
+    val servicePlan: ServicePlan = ServicePlan(),
     /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
     @kotlinx.serialization.Transient val payer: EntityId? = null,
 ) {

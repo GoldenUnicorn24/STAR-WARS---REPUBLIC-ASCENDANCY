@@ -52,6 +52,8 @@ internal fun OriginsPrologueScreen(
     val preset = draft.template != null
     val scenes = remember(draft) { if (preset) emptyList() else OriginsEngine.scenesFor(draft) }
     val scroll = rememberScrollState()
+    // What is unfolded on a page stays unfolded on the way to the dossier and back.
+    val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     // Holds the change, not a finished copy: identity edits made while the dialog is open survive.
     var replacement by remember { mutableStateOf<((OriginDraft) -> OriginDraft)?>(null) }
     // A reference to a local function (::updateDraft) must not be used here. Kotlin compares such references
@@ -196,7 +198,9 @@ internal fun OriginsPrologueScreen(
                         when (page) {
                             SetupPage.IDENTITY -> IdentityPage(model, draft, updateDraft) { replacement = { it.copy(choices = emptyMap()) } }
                             SetupPage.CAREER -> CareerPage(draft, allSystemsById, updateDraft)
-                            SetupPage.CIRCLE -> PersonalCircleStep(model, draft, updateDraft)
+                            SetupPage.CIRCLE -> pages.SaveableStateProvider("circle.${draft.id}") {
+                                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { PersonalCircleStep(model, draft, updateDraft) }
+                            }
                             SetupPage.RULES -> RulesPage(draft, updateDraft)
                             SetupPage.DOSSIER -> OriginsSummaryStep(draft = draft, outcome = draft.startFile(), allSystemsById = allSystemsById)
                         }
@@ -727,7 +731,9 @@ private fun OriginsSummaryStep(
         }
         val post = ServicePosts.current(preview, Encounters.companion)
         val mentorRel = preview.mentorRelationships.find { it.studentId == Encounters.companion && it.mentorId == preview.playerId }
+        val official = preview.officialAssignments.isNotEmpty()
         val statusText = when {
+            official -> "Am ersten Tag"
             post != null -> "Direkt zugeteilt (Tag 1) · " + post.name
             preview.wish != null -> "Versetzungswunsch (wartet auf Mandat): " + draft.companion.posting.label
             else -> "Unabhängiger Dienst · am eigenen Standort"
@@ -741,6 +747,10 @@ private fun OriginsSummaryStep(
         preview.groundFormations.find { it.commanderId == Encounters.companion }?.let { KeyValueRow("Verband", it.name) }
         preview.peopleById[Encounters.companion]?.let { comp ->
             KeyValueRow("Standort", allSystemsById[comp.locationId.value]?.name ?: comp.locationId.value)
+        }
+        preview.officialAssignments.firstOrNull()?.let {
+            RepublicHairline()
+            AssignmentFacts(preview, it, Modifier.testTag("dossier_assignment"), heading = "OFFIZIELLE ZUTEILUNG AM ERSTEN TAG")
         }
         KeyValueRow("Zu Beginn", if (Encounters.companion in preview.unmet) "noch unbekannt · " + draft.companion.meeting.label else draft.companion.meeting.label)
     } else Caption(draft.circle.description)

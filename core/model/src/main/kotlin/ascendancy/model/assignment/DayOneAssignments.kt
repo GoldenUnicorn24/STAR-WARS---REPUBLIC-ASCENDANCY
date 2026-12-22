@@ -26,10 +26,11 @@ object DayOneAssignments {
 
         val role = if (mentorship != null) "Padawan" else rank?.name ?: "Dienstposten"
         val duty = if (mentorship != null) mentorship.responsibility else checkNotNull(post).name
-        val text = if (mentorship != null) {
-            "$institution teilt ${companion.name} als Padawan zu. ${world.player.name} übernimmt die Ausbildung."
-        } else {
-            "$institution versetzt ${companion.name} auf den Posten „$duty“."
+        val superior = if (mentorship != null) world.playerId else post?.let { ServicePosts.superior(world, it, world.playerId) }
+        val text = when {
+            mentorship != null -> Arrival.council(companion, institution)
+            superior != null -> "$institution unterstellt ${Arrival.titled(world, companion)} ab heute ${Arrival.titled(world, world.player)}. Dienstposten: $duty."
+            else -> "$institution versetzt ${Arrival.titled(world, companion)} an deine Dienststelle. Dienstposten: $duty. Niemand ist dem anderen unterstellt."
         }
         val assignment = OfficialAssignment(
             id = EntityId("assignment.opening.${companion.id.value}"),
@@ -42,6 +43,7 @@ object DayOneAssignments {
             notes = text,
             appointmentId = posting?.id,
             mentorshipId = mentorship?.id,
+            superiorId = superior,
         )
         val withRecord = world.copy(officialAssignments = listOf(assignment))
         if (!announce || world.hour != 0L) return withRecord
@@ -58,6 +60,15 @@ object DayOneAssignments {
             effect = text,
             featured = true,
         )
-        return withRecord.copy(chronicle = world.chronicle.append(event))
+        val announced = withRecord.copy(chronicle = world.chronicle.append(event))
+        // Someone the player has yet to meet does not write first. That meeting keeps its own opening.
+        if (companion.id in world.unmet) return announced
+        val message = ChatMessage(announced.nextId, announced.hour, companion.id, Arrival.report(announced, companion, mentorship != null), causeId = assignment.id)
+        val chat = Chat(Chats.direct(companion.id), ChatKind.DIRECT, companion.name, setOf(companion.id), listOf(message))
+        return announced.copy(
+            nextId = announced.nextId + 1,
+            chats = if (announced.chats.any { it.id == chat.id }) announced.chats else announced.chats + chat,
+            servicePlan = announced.servicePlan.copy(firstDay = FirstDay(companion.id)),
+        )
     }
 }

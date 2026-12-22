@@ -30,6 +30,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ascendancy.app.CampaignViewModel
 import ascendancy.app.art.ArtCatalog
@@ -545,7 +547,8 @@ internal fun FilterLine(labels: List<String>, selected: String, choose: (String)
                 shape = chipShape,
                 color = if (active) Republic.BlueDim else Republic.Raised.copy(alpha = 0.65f),
                 border = BorderStroke(0.75.dp, if (active) Republic.Blue.copy(alpha = 0.85f) else Republic.Hairline),
-                modifier = Modifier.heightIn(min = 48.dp),
+                // The color is not the only sign: a screen reader hears which one is chosen.
+                modifier = Modifier.heightIn(min = 48.dp).semantics { this.selected = active },
             ) {
                 Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                     Text(

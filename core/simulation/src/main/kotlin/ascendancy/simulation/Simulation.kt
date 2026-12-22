@@ -69,9 +69,13 @@ object Simulation {
             is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
             else -> result
         }
+        if (order is ServiceOrder) return when (val result = ServiceDesk.handle(world, order)) {
+            is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
+            else -> result
+        }
         val change = Change(world)
         when (order) {
-            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand -> error("Handled before Change")
+            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder -> error("Handled before Change")
             is TacticalOrder.Begin -> change.beginBattle(order)?.let { return OrderResult.Refused(it) }
             is TacticalOrder.Conclude -> {
                 val hours = change.concludeBattle(order) ?: return OrderResult.Refused(Rejection.INVALID)
@@ -1098,6 +1102,7 @@ object Simulation {
             world.delegations.forEach { next = minOf(next, it.endsHour) }
             world.contracts.forEach { next = minOf(next, it.endsHour) }
             ChatDesk.next(world)?.let { next = minOf(next, it) }
+            ServiceDesk.next(world)?.let { next = minOf(next, it) }
             for (person in world.people) {
                 val born = person.birthHour ?: continue
                 if (!person.important) continue
@@ -1181,7 +1186,8 @@ object Simulation {
             if (hour % GalacticCalendar.DAY == 0L) {
                 world = WorldScheduler.day(world.copy(dailyNpcCommands = emptySet()))
             }
-            world = ChatDesk.tick(EncounterDesk.tick(PostingDesk.tick(TravelRules.arrive(world))))
+            val planBefore = world.servicePlan
+            world = ServiceDesk.tick(ChatDesk.tick(EncounterDesk.tick(PostingDesk.tick(TravelRules.arrive(world)))))
             val beforeDuty = world.service.active
             val openBefore = EncounterDesk.open(world)
             world = DutyDesk.tick(world)
@@ -1196,6 +1202,8 @@ object Simulation {
             // A finished stage or assignment needs the player. A changed timer does not.
             if (world.service.active?.done != beforeDuty?.done || world.service.active?.phase != beforeDuty?.phase) return true
             if (EncounterDesk.open(world) != openBefore) return true
+            // A shared duty is over: its report comes before the next thing.
+            if (world.servicePlan.open.size < planBefore.open.size) return true
             return (crisis && world.corridor.status == CorridorStatus.DISRUPTED) || battleStarted && world.battles.any { it.startHour == world.hour && WarDesk.concerns(world, it.attackerFleetIds + it.defenderFleetIds) }
         }
 

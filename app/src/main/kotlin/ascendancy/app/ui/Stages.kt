@@ -49,6 +49,7 @@ internal fun WorldState.situationLine(): String {
         Agenda.Matter.GROUND -> Agenda.ground(this)?.let { if (ground != null) "Bodengefecht auf ${system(it.systemId).name}, angehalten." else "Deine Truppen auf ${system(it.systemId).name} werden angegriffen." }.orEmpty()
         Agenda.Matter.CAPTIVITY -> "In Gefangenschaft."
         Agenda.Matter.JOURNEY -> journeys.find { it.personId == playerId }?.let { "Unterwegs nach ${system(it.legs.last()).name}, noch ${duration(it.arrivalHour - hour)}." }.orEmpty()
+        Agenda.Matter.FIRST_DAY -> servicePlan.firstDay?.let { peopleById[it.personId] }?.let { "Erster Diensttag mit ${it.name}." }.orEmpty()
         Agenda.Matter.DUTY -> DutyDesk.current(this)?.let { job -> "Auftrag läuft: ${job.title}" + (job.step?.let { ", Schritt ${job.done + 1} von ${job.steps.size}." } ?: ".") }.orEmpty()
         Agenda.Matter.ENCOUNTER -> "Jemand möchte dich sprechen."
         Agenda.Matter.COMMISSION -> "Dir liegt ein militärisches Mandat vor."

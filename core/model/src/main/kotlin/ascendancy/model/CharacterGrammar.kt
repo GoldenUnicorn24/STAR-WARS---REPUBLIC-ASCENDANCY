@@ -31,6 +31,11 @@ object CharacterGrammar {
     fun title(role: String, gender: CharacterGender): String = when {
         gender == CharacterGender.MALE -> role
         role.endsWith("in") -> role
+        role.equals("Padawan", true) -> "Padawanin"
+        role.equals("Jedi-Ritter", true) -> "Jedi-Ritterin"
+        role.equals("Jedi-Meister", true) -> "Jedi-Meisterin"
+        role.equals("Meister", true) -> "Meisterin"
+        role.equals("Admiral", true) -> "Admiralin"
         role.equals("Offizier", true) -> "Offizierin"
         role.equals("Kommandant", true) -> "Kommandantin"
         role.equals("Kamerad", true) -> "Kameradin"

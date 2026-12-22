@@ -212,6 +212,11 @@ internal fun validateLivingWorld(world: WorldState) {
                 world.chats.any { it.id == mission.chatId && mission.authorId in it.members }
         }) { "Ungültiger geplanter Flotteneinsatz." }
     require(world.rendezvous.all { it.personId in people && it.systemId in systems && it.hour > now })
+    require(world.servicePlan.let { plan ->
+        plan.open.size <= ServicePlan.OPEN && plan.dates.size <= ServicePlan.KEEP + ServicePlan.OPEN * 2 && plan.dates.all { d ->
+            d.personId in people && d.personId != world.playerId && d.systemId in systems && d.moves in 0..ServicePlan.MOVES && (d.report?.length ?: 0) <= 400 && (!d.state.open || d.end > now)
+        } && plan.firstDay.let { it == null || it.personId in people && (it.step == FirstDayStep.SERVICE) == (it.dateId != null && it.step != FirstDayStep.REVIEW && it.step != FirstDayStep.CLOSED) }
+    }) { "Ungültiger Dienstplan." }
     require(world.holonet.archived.size <= 512 && world.holonet.read.size <= 512)
 
     // V0.3.4: personal movement, first meetings, routine jobs and the battle being led

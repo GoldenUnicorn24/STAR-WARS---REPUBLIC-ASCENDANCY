@@ -48,10 +48,10 @@ class IntegratedUiTest {
             compose.runOnUiThread { sets.forEach { (set, value) -> set(AnnotatedString(value)) } }
         }
         page("CIRCLE")
-        click("Eigene Figur")
+        tag("role_INDEPENDENT").performScrollTo().performClick(); compose.waitForIdle()
         fast("Vorname" to "Mira", "Nachname" to "Vale")
         click("Weiblich")
-        click("Persönlichkeit")
+        tag("companion_advanced").performScrollTo().performClick(); compose.waitForIdle()
         text("Vorgeschichte (optional)", "Mag alte Frachter")
         page("IDENTITY")
         click("Männlich")
@@ -85,8 +85,11 @@ class IntegratedUiTest {
         val mine = model.originDraft!!.portrait
         val theirs = model.originDraft!!.companion.portrait
         assertNotNull(mine); assertNotNull(theirs); assertNotEquals(mine, theirs)
-        click("Dynamische Begegnungen")
-        click("Eigene Figur")
+        // Away from the own figure and back: nothing that was written is lost.
+        fun role(from: String, to: String) { tag("role_$from").performScrollTo().performClick(); compose.waitForIdle(); tag("role_$to").performScrollTo().performClick(); compose.waitForIdle() }
+        role("INDEPENDENT", "NONE")
+        compose.onAllNodesWithTag("companion_form").assertCountEquals(0)
+        role("NONE", "INDEPENDENT")
         check()
         tag("companion_form").performScrollTo()
         capture("01-umfeld")
@@ -243,17 +246,20 @@ class IntegratedUiTest {
         open("templates", "v1.JEDI_GENERAL")
         text("Name", "Ari Sol")
         tag("setup_CIRCLE").performClick()
-        click("Eigene Figur")
+        tag("role_COMMANDER").performScrollTo().performClick()
+        compose.waitForIdle()
         text("Vorname", "Mira")
         text("Nachname", "Vale")
-        click("Republik")
-        click("Grand Army")
-        click("Commander")
-        click(ServicePosting.FORMATION.label)
+        tag("companion_advanced").performScrollTo().performClick()
+        compose.waitForIdle()
+        // The role has already set all of this. Touching it again must not break it.
+        for (choice in listOf("Republik", "Grand Army", "Commander")) exact(choice)
+        assertEquals(ServicePosting.DEPUTY, vm.originDraft!!.companion.posting)
+        exact(ServicePosting.FORMATION.label)
         capture("20-partner-zuteilung")
         // To the dossier and back again, right after other touches: no tap may get lost.
         repeat(12) {
-            click(ServicePosting.FORMATION.label)
+            exact(ServicePosting.FORMATION.label)
             tag("origins_begin").performClick()
             tag("origins_launch_campaign").assertIsEnabled()
             tag("origins_back").performClick()
@@ -425,6 +431,13 @@ class IntegratedUiTest {
         val node = compose.onAllNodesWithText(text, substring = true).filter(hasClickAction()).onFirst()
         runCatching { node.performScrollTo() }
         node.performClick()
+        compose.waitForIdle()
+    }
+
+    /** A chip by its whole label. The same word can also be part of a card further up. */
+    private fun exact(text: String) {
+        val node = compose.onAllNodesWithText(text).filter(hasClickAction()).onFirst()
+        node.performScrollTo().performClick()
         compose.waitForIdle()
     }
 
