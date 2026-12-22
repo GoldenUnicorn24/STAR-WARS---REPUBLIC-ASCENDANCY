@@ -112,6 +112,33 @@ object StaffDesk {
         return if (p.aboard == fleet.id || fleet.voyage == null && p.locationId == fleet.systemId) null else Rejection.NOT_PRESENT
     }
 
+    // ---- an officer's own idea -----------------------------------------------------------------------------------
+
+    data class Suggestion(val order: StaffOrder.Assign, val outlook: Outlook, val security: Int)
+
+    /**
+     * What a free officer would do with the own fleet: a threatened system first, otherwise the least secure one that can be reached in a few days.
+     * Nothing is suggested without a reason in the world, and nothing the order itself would refuse.
+     */
+    fun suggest(w: WorldState, officer: Person): Suggestion? {
+        if (officers(w).none { it.id == officer.id } || !duty(w, officer.id).free || officer.condition.stress >= 55 || w.staffTasks.count { it.running } >= StaffTask.RUNNING - 1) return null
+        val fleet = fleets(w).filter { w.canCommand(officer.id, it) && it.voyage == null && !w.inBattle(it) && !bound(w, it.id) }
+            .maxWithOrNull(compareBy<Fleet> { f -> w.shipsByFleet[f.id].orEmpty().any { it.commanderId == officer.id } }.thenByDescending { it.id.value }) ?: return null
+        val ships = w.shipsByFleet[fleet.id].orEmpty()
+        if (hull(ships) < 60) return null
+        val approach = if (ships.any { it.stock < 60 }) StaffApproach.SUPPLIED else StaffApproach.SWIFT
+        val visited = w.staffTasks.filter { w.hour - it.startHour < 10 * 24 }.map { it.targetId }.toSet()
+        fun best(kind: StaffTaskKind, limit: Int) = targets(w, fleet, kind).filter { it.id !in visited && (it.economy?.security ?: 100) < limit }.sortedWith(compareBy({ it.economy?.security ?: 100 }, { it.id.value })).take(6).firstNotNullOfOrNull { s ->
+            val order = StaffOrder.Assign(EntityId("cmd.preview"), w.playerId, kind, fleet.id, s.id, officer.id, approach)
+            if (check(w, order) != null) return@firstNotNullOfOrNull null
+            val view = outlook(w, kind, fleet.id, s.id, officer.id, approach)?.takeIf { it.total <= 9 * 24 } ?: return@firstNotNullOfOrNull null
+            val funds = w.accountForFaction(fleet.factionId)?.balance
+            if (funds != null && !w.rules.unlimitedResources && !funds.covers(view.supply + Resources(0, 0, view.fuel))) null else Suggestion(order, view, s.economy?.security ?: 100)
+        }
+        // Careful people escort, bold ones stand where it may become serious.
+        return (if (officer.personality.risk >= 45) best(StaffTaskKind.GUARD, 60) else null) ?: best(if (officer.personality.empathy >= 65) StaffTaskKind.ESCORT else StaffTaskKind.PATROL, 70)
+    }
+
     // ---- orders --------------------------------------------------------------------------------------------------
 
     internal fun handle(w: WorldState, order: StaffOrder): OrderResult {

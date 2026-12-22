@@ -74,7 +74,7 @@ internal fun People(world: WorldState, open: (Detail) -> Unit) {
     }
     CampaignList {
         if (world.officialAssignments.isNotEmpty() && query.isBlank()) item(key = "people_assignments") {
-            Column { AssignmentRows(world, world.playerId, open) }
+            Column { AssignmentRows(world, world.playerId, open, document = false) }
         }
         if (close != null) item(key = "close") { CloseContact(world, close, open) }
         if (filter == "Alle" && query.isBlank()) item(key = "canon_archive") {

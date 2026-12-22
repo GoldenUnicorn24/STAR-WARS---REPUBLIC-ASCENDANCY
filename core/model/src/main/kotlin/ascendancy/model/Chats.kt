@@ -12,6 +12,8 @@ enum class ProposalKind(val label: String) {
     MEETING("Verabredung"), SUPPLY("Versorgung"), REPAIR("Reparatur"), CREW("Besatzung"), MISSION("Einsatzbefehl"), REINFORCE("Bitte um Verstärkung"),
     /** Shared duty. Confirmed, it becomes an entry of the service plan through the same check as in the plan itself. */
     SERVICE("Gemeinsamer Dienst"),
+    /** A task an officer wants to lead. Confirmed, it becomes the same order the staff page would give. */
+    TASK("Vorschlag für einen Auftrag"),
 }
 
 @Serializable
@@ -33,6 +35,9 @@ data class ChatProposal(
     val executeHour: Long? = null,
     val service: ServiceDateKind? = null,
     val focus: MentoringFocus? = null,
+    val task: StaffTaskKind? = null,
+    val approach: StaffApproach? = null,
+    val leader: EntityId? = null,
 )
 
 @Serializable

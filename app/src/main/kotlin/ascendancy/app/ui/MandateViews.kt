@@ -1,6 +1,7 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ascendancy.app.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
@@ -97,15 +98,15 @@ internal fun MandatePlanner(world: WorldState, model: CampaignViewModel, close: 
     if (RoutineKind.PATROL.name in kinds || RoutineKind.ESCORT.name in kinds || RoutineKind.REINFORCE.name in kinds) {
         Eyebrow("REGIONEN", Republic.Subtle)
         val known = remember(world.systems) { world.systems.filter { it.controllerId == world.player.factionId }.map { it.region }.distinct().sorted() }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PremiumFilterChip("Alle", regions.isEmpty(), { regions = emptyList() })
             known.forEach { r -> PremiumFilterChip(r, r in regions, { regions = if (r in regions) regions - r else regions + r }) }
         }
     }
     Eyebrow("BUDGETRAHMEN", Republic.Subtle)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { MandateDesk.limits.forEachIndexed { i, l -> PremiumFilterChip(l.label(), i == frame, { frame = i }) } }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { MandateDesk.limits.forEachIndexed { i, l -> PremiumFilterChip(l.label(), i == frame, { frame = i }) } }
     Eyebrow("DIESE RESERVE BLEIBT", Republic.Subtle)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { MandateDesk.reserves.forEachIndexed { i, l -> PremiumFilterChip(l.label().ifBlank { "Keine" }, i == keep, { keep = i }) } }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { MandateDesk.reserves.forEachIndexed { i, l -> PremiumFilterChip(l.label().ifBlank { "Keine" }, i == keep, { keep = i }) } }
     Eyebrow("DAUER", Republic.Subtle)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(14, 30, 60).forEach { d -> PremiumFilterChip("$d Tage", d == days, { days = d }) } }
     Eyebrow("RISIKO", Republic.Subtle)

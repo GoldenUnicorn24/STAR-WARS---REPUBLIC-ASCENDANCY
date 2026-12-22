@@ -177,4 +177,47 @@ class StaffTaskV070Test {
         assertTrue(w.staffTasks.filter { it.running }.all { w.hour - it.startHour < 24 * 20 })
         SaveCodec.validate(w)
     }
+
+    /** The officer asks, the player decides, and only then an order is given. The answer changes how soon they ask again. */
+    @Test fun anOfficerProposesATaskAndNothingHappensWithoutAYes() {
+        fun WorldState.offers() = chats.flatMap { c -> c.messages.map { c to it } }.filter { it.second.proposal?.kind == ProposalKind.TASK }
+        val asked = rested(start()).until(24 * 20) { it.offers().isNotEmpty() }
+        val (chat, message) = asked.offers().single(); val offer = message.proposal!!
+        println("MESSWERT | VORSCHLAG STAB | Tag ${asked.hour / 24} | ${message.text} | ${offer.label} | ${(ChatDesk.quote(asked, offer) as Quote.Available).value}")
+        assertEquals(message.author, offer.leader); assertTrue(asked.system(offer.target!!).economy!!.security < 70)
+        assertTrue("es wird nur gefragt", asked.staffTasks.isEmpty() && asked.missions.none { it.issuedBy == offer.leader })
+
+        val yes = asked.reload().run(SocietyOrder.Decide(id(), asked.playerId, chat.id, message.id, true))
+        yes.task.run { assertEquals(offer.leader, leaderId); assertEquals(offer.target, targetId); assertEquals(offer.subject, fleetId); assertEquals(offer.task, kind) }
+        assertEquals(ProposalState.ACCEPTED, yes.offers().single().second.proposal!!.state)
+        assertEquals("ein zweites Ja gibt keinen zweiten Auftrag", Rejection.INVALID, yes.refuses(SocietyOrder.Decide(id(), asked.playerId, chat.id, message.id, true)))
+
+        // In the meantime the fleet has got other orders: the yes is checked again, and the officer says why it does not work.
+        val busy = asked.run(StaffOrder.Assign(id(), asked.playerId, StaffTaskKind.PATROL, offer.subject, asked.goal().id, asked.playerId, StaffApproach.SWIFT))
+        val late = busy.run(SocietyOrder.Decide(id(), asked.playerId, chat.id, message.id, true))
+        assertEquals(1, late.staffTasks.size); assertEquals(ProposalState.REFUSED, late.offers().single().second.proposal!!.state)
+
+        val no = asked.run(SocietyOrder.Decide(id(), asked.playerId, chat.id, message.id, false))
+        assertTrue(no.staffTasks.isEmpty()); assertEquals(ProposalState.DECLINED, no.offers().single().second.proposal!!.state)
+        var quiet = no; repeat(13) { quiet = Simulation.advance(quiet, 24, false).world }
+        assertTrue("nach einem Nein ist zwei Wochen Ruhe", quiet.offers().none { it.second.author == message.author && it.second.hour > message.hour })
+    }
+
+    /** Whoever never answers is not flooded, and whoever always agrees gets a working staff. */
+    @Test fun ninetyDaysOfProposalsStayRare() {
+        for (agree in listOf(false, true)) {
+            var w = start(); val seen = mutableSetOf<Long>()
+            repeat(90) {
+                w = Simulation.advance(w, 24, false).world
+                // Somebody who opens the chats. Unread messages would keep everybody silent.
+                w = w.copy(chats = w.chats.map { it.copy(seen = it.messages.maxOfOrNull { m -> m.id } ?: it.seen) })
+                w.staffTasks.filter { it.question != null }.forEach { q -> w = w.run(StaffOrder.Answer(id(), w.playerId, q.id, q.question!!.answers.first())) }
+                w.chats.forEach { c -> c.messages.filter { it.proposal?.kind == ProposalKind.TASK }.forEach { m -> seen += m.id
+                    if (agree && m.proposal!!.state == ProposalState.OPEN && w.hour <= m.proposal!!.untilHour) w = w.run(SocietyOrder.Decide(id(), w.playerId, c.id, m.id, true)) } }
+            }
+            println("MESSWERT | VORSCHLÄGE STAB 90 TAGE | ${if (agree) "immer ja" else "nie beantwortet"} | ${seen.size} Vorschläge | ${w.staffTasks.size} Aufträge ${w.staffTasks.map { it.outcome?.label }}")
+            assertTrue("${seen.size}", seen.size in 1..(if (agree) 14 else 6)); assertTrue(w.staffTasks.count { it.running } <= StaffTask.RUNNING)
+            if (!agree) assertTrue(w.staffTasks.isEmpty())
+        }
+    }
 }

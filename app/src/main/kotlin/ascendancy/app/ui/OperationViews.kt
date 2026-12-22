@@ -1,7 +1,8 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ascendancy.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -162,6 +163,7 @@ internal fun OperationPlanner(world: WorldState, target: EntityId?, wanted: Oper
     var force by rememberSaveable { mutableStateOf(listOf(fleets.first().id.value)) }
     var troops by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var staff by rememberSaveable { mutableStateOf(true) }
+    var more by rememberSaveable { mutableStateOf(false) }
     val goal = EntityId(place)
     val chosen = fleets.filter { it.id.value in force }
     val candidates = world.groundFormations.filter { t -> world.canCommandGround(world.playerId, t) && t.totalElements > 0 && world.operationOf(t.id) == null &&
@@ -169,10 +171,11 @@ internal fun OperationPlanner(world: WorldState, target: EntityId?, wanted: Oper
     // Until the player chooses, the troops that fit are suggested.
     val picked = (troops ?: candidates.map { it.id.value }).filter { id -> candidates.any { it.id.value == id } }
     Eyebrow("AUFTRAG", Republic.Subtle)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { kinds.forEach { k -> PremiumFilterChip(k.label, k == kind, { kind = k; troops = null }, Modifier.testTag("plan_kind_${k.name}")) } }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { kinds.forEach { k -> PremiumFilterChip(k.label, k == kind, { kind = k; troops = null }, Modifier.testTag("plan_kind_${k.name}")) } }
     Caption(kind.brief)
     Eyebrow("ZIEL", Republic.Subtle)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { places.take(16).forEach { s -> PremiumFilterChip(s.name, s.id.value == place, { place = s.id.value; troops = null }, Modifier.testTag("plan_target_${s.id.value}")) } }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { places.take(if (more) 16 else 8).forEach { s -> PremiumFilterChip(s.name, s.id.value == place, { place = s.id.value; troops = null }, Modifier.testTag("plan_target_${s.id.value}")) } }
+    if (!more && places.size > 8) TextButton({ more = true }, Modifier.heightIn(min = 48.dp).testTag("more_targets")) { Text("Weitere Ziele (${minOf(16, places.size) - 8})") }
     Caption(control(world, world.system(goal)))
     Eyebrow("VERBÄNDE", Republic.Subtle)
     fleets.take(8).forEach { f -> PremiumSwitchRow(f.name, "${world.shipsByFleet[f.id].orEmpty().size} Schiffe · ${world.location(f)} · Truppenraum ${world.fleetTroopCapacity(f.id)}", f.id.value in force, { on -> force = if (on) force + f.id.value else force - f.id.value; troops = null }, Modifier.testTag("plan_fleet_${f.id.value}")) }

@@ -1,6 +1,7 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ascendancy.app.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
@@ -33,7 +34,7 @@ internal fun LandingChoice(world: WorldState, formation: GroundFormation, system
     val others = company.filter { it.id.value !in left }.map { it.id }.toSet()
     val obstacle = MilitaryRules.startGroundOp(world, world.playerId, formation.id, system.id, goal, others)
     RepublicSectionHeader("Einsatz auf ${system.name}")
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         offered.forEach { PremiumFilterChip(it.label, it == goal, { goal = it }, Modifier.testTag("goal_${it.name}")) }
     }
     Caption(goal.brief)

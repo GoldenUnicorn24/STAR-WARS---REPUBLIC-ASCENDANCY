@@ -589,7 +589,7 @@ private fun Proposal(world: WorldState, chat: Chat, message: ChatMessage, propos
         }, Modifier.heightIn(min = 48.dp), enabled = !model.busy) { Text("Planung streichen") }
         if (open) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             fun decide(yes: Boolean) = model.submit { id, actor -> SocietyOrder.Decide(id, actor, chat.id, message.id, yes) }
-            PrimaryAction(if (proposal.kind == ProposalKind.SERVICE) "Eintragen" else if (proposal.kind == ProposalKind.MEETING) "Zusagen" else if (proposal.kind == ProposalKind.REINFORCE) "Anfordern" else if (proposal.executeHour != null) "Einplanen" else "Befehl geben", { decide(true) }, Modifier.weight(1.3f).testTag("proposal_yes"), enabled = !model.busy && quote !is ascendancy.simulation.Quote.Blocked)
+            PrimaryAction(if (proposal.kind == ProposalKind.SERVICE) "Eintragen" else if (proposal.kind == ProposalKind.MEETING) "Zusagen" else if (proposal.kind == ProposalKind.REINFORCE) "Anfordern" else if (proposal.kind == ProposalKind.TASK) "Auftrag geben" else if (proposal.executeHour != null) "Einplanen" else "Befehl geben", { decide(true) }, Modifier.weight(1.3f).testTag("proposal_yes"), enabled = !model.busy && quote !is ascendancy.simulation.Quote.Blocked)
             SecondaryAction(if (proposal.kind == ProposalKind.MEETING || proposal.kind == ProposalKind.SERVICE) "Absagen" else "Verwerfen", { decide(false) }, Modifier.weight(1f).testTag("proposal_no"), enabled = !model.busy)
         }
     }

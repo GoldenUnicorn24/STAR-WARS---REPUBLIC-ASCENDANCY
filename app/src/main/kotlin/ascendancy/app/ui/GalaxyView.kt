@@ -103,8 +103,9 @@ internal fun Galaxy(
     val front: @Composable () -> Unit = { TextButton({ open(Detail(DetailKind.FRONT)) }, Modifier.heightIn(min = 48.dp).testTag("open_front")) { Text(when (threats) { 0 -> "Lage an der Front"; 1 -> "Lage · 1 bedrohte Welt"; else -> "Lage · $threats bedrohte Welten" }, color = if (threats > 0) Os.danger else Os.action) } }
     val lensRow: @Composable () -> Unit = {
         // The four questions asked most, and the one in use. All ten stand under Ebenen, none of them behind a side scroll.
-        val shown = (listOf(MapLens.ALL, MapLens.CONTESTED, MapLens.MINE, MapLens.ORDERS) + lens).distinct()
-        ScrollableTabs(shown.map { it.label }, lens.label, { label -> model.lookFor(MapLens.entries.first { it.label == label }) }, Modifier.testTag("map_lens"))
+        val usual = listOf(MapLens.ALL, MapLens.CONTESTED, MapLens.MINE, MapLens.ORDERS)
+        val shown = if (lens in usual) usual else usual.dropLast(1) + lens
+        if (!showFilters) ScrollableTabs(shown.map { it.label }, lens.label, { label -> model.lookFor(MapLens.entries.first { it.label == label }) }, Modifier.testTag("map_lens"))
         // One question at a time, and the answer in words as well.
         Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (lens == MapLens.ALL) "Zahlen fassen nahe Systeme zusammen. Antippen öffnet sie." else if (visible.isEmpty()) lens.none else "${visible.size} ${if (visible.size == 1) "System" else "Systeme"} · ${lens.about}", Modifier.weight(1f), style = Os.note, color = Os.quiet)
@@ -191,7 +192,7 @@ internal fun Galaxy(
                         MapToggleChip("Regionen", showSectors) { showSectors = !showSectors }
                         MapToggleChip("Einfluss", showInfluence) { showInfluence = !showInfluence }
                     }
-                    GalaxyLegend()
+                    Disclosure("Legende", null, "map_legend") { GalaxyLegend() }
                 }
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {

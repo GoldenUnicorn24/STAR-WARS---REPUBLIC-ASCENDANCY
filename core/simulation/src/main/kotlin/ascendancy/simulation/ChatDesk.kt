@@ -788,13 +788,15 @@ object ChatDesk {
     }
 
     private fun care(kind: ProposalKind) = when (kind) { ProposalKind.REPAIR -> Care.REPAIR; ProposalKind.CREW -> Care.CREW; else -> Care.SUPPLY }
+    private fun days(hours: Int) = if (hours < 48) "$hours Stunden" else "${hours / 24} Tagen" + if (hours % 24 == 0) "" else " ${hours % 24} Stunden"
     private fun cost(r: Resources) = listOfNotNull(r.credits.takeIf { it > 0 }?.let { "$it Credits" }, r.alloy.takeIf { it > 0 }?.let { "$it Legierung" }, r.fuel.takeIf { it > 0 }?.let { "$it Treibstoff" }).joinToString(", ").ifEmpty { "keine Kosten" }
 
     /** Looks a proposal through with the checks of the regular order. Either what it costs, or why it is not possible. */
     fun quote(w: WorldState, proposal: ChatProposal): Quote<String> {
         val order = HolocommBridge.order(w, proposal, EntityId("cmd.preview")) ?: return Quote.Blocked(Rejection.INVALID)
         return when (val result = Simulation.dispatch(w, order)) {
-            is OrderResult.Applied -> Quote.Available(cost(w.account.balance - result.world.account.balance) + if (proposal.kind == ProposalKind.MISSION) result.world.fleetsById[proposal.subject]?.voyage?.let { " · Flugzeit ${it.arrivalHour - w.hour} Stunden" }.orEmpty() else "")
+            is OrderResult.Applied -> Quote.Available(cost(w.account.balance - result.world.account.balance) + if (proposal.kind == ProposalKind.MISSION) result.world.fleetsById[proposal.subject]?.voyage?.let { " · Flugzeit ${it.arrivalHour - w.hour} Stunden" }.orEmpty() else "").let { if (proposal.kind != ProposalKind.TASK) it else StaffDesk.outlook(w, proposal.task!!, proposal.subject, proposal.target!!, proposal.leader!!, proposal.approach ?: StaffApproach.SWIFT)
+                    ?.let { o -> Quote.Available("${cost(o.supply + Resources(0, 0, o.fuel))} · zurück in etwa ${days(o.total)}") } ?: it }
             is OrderResult.Refused -> Quote.Blocked(result.reason)
             OrderResult.AlreadyApplied -> Quote.Blocked(Rejection.INVALID)
         }
@@ -862,7 +864,7 @@ object ChatDesk {
         if (start.hour > proposal.untilHour) return OrderResult.Refused(Rejection.INVALID)
         fun WorldState.mark(state: ProposalState) = store(chats.first { it.id == chat.id }.let { c -> c.copy(messages = c.messages.map { if (it.id == message.id) it.copy(proposal = proposal.copy(state = state)) else it }) })
         fun WorldState.tell(key: String, vararg facts: Pair<String, String>) = add(this, chat.id, person.id, speak(this, chat.id, person, key, facts.toMap()))
-        if (!order.accept) return OrderResult.Applied(start.mark(ProposalState.DECLINED).tell(if (proposal.kind in DATED) "meet.declined" else "order.dropped"))
+        if (!order.accept) return OrderResult.Applied(start.mark(ProposalState.DECLINED).tell(if (proposal.kind in DATED) "meet.declined" else if (proposal.kind == ProposalKind.TASK) "staff.task.no" else "order.dropped"))
         return when (proposal.kind) {
             ProposalKind.MEETING -> {
                 val place = checkNotNull(proposal.target)
@@ -880,7 +882,7 @@ object ChatDesk {
                 when (val result = Simulation.dispatch(start, regular)) {
                     is OrderResult.Applied -> {
                         val hour = proposal.executeHour
-                        if (hour == null) OrderResult.Applied(result.world.mark(ProposalState.ACCEPTED).let { if (proposal.kind == ProposalKind.SERVICE) it.tell("service.accepted", "when" to moment(it, checkNotNull(proposal.hour))) else it.tell("order.done") })
+                        if (hour == null) OrderResult.Applied(result.world.mark(ProposalState.ACCEPTED).let { if (proposal.kind == ProposalKind.SERVICE) it.tell("service.accepted", "when" to moment(it, checkNotNull(proposal.hour))) else it.tell(if (proposal.kind == ProposalKind.TASK) "staff.task.go" else "order.done") })
                         else {
                             if (hour <= start.hour || start.scheduledHoloMissions.size >= Chats.MAX_SCHEDULED ||
                                 start.scheduledHoloMissions.any { it.fleetId == proposal.subject }
@@ -1106,6 +1108,17 @@ object ChatDesk {
             }.takeIf { ServiceDesk.allowed(w, officer.id, it) == null } ?: continue
             val hour = ServiceDesk.slot(w, officer.id, kind, w.hour + 2) ?: continue
             add(Idea(61, Chats.direct(officer.id), officer, "own.service", mapOf("what" to kind.label, "when" to moment(w, hour)), service(w, officer, kind, null, hour), EntityId("service.invite.${officer.id.value}.${day / 4}")))
+        }
+        // An officer with a free fleet sees where it is needed and asks for the task. The whole staff remembers a refusal, not only the one who asked.
+        val asked = w.chats.flatMap { it.messages }.filter { it.proposal?.kind == ProposalKind.TASK }.sortedBy { it.hour }
+        val pause = when { asked.isEmpty() -> 0; asked.last().proposal!!.state == ProposalState.ACCEPTED -> 8; asked.takeLast(2).count { it.proposal!!.state != ProposalState.ACCEPTED } == 2 -> 28; else -> 14 } * 24
+        if (day > 2 && asked.lastOrNull()?.let { w.hour - it.hour < pause } != true) for (officer in StaffDesk.officers(w)) {
+            if (!reachable(w, officer.id)) continue
+            val plan = StaffDesk.suggest(w, officer) ?: continue
+            val o = plan.order; val place = w.system(o.target).name; val fleet = w.fleet(o.fleet).name
+            val offer = ChatProposal(ProposalKind.TASK, "${o.kind.label} $place · $fleet", o.fleet, o.target, untilHour = w.hour + VALID, task = o.kind, approach = o.approach, leader = officer.id)
+            add(Idea(63, Chats.direct(officer.id), officer, "staff.task", mapOf("place" to place, "security" to "${plan.security}", "what" to o.kind.label, "fleet" to fleet), offer, EntityId("task.idea.${officer.id.value}.$day")))
+            break
         }
         // The circle has a life of its own: friends congratulate and worry about each other, not only about the player.
         groups(w).find { it.id == Chats.CIRCLE }?.members.orEmpty().mapNotNull { w.peopleById[it] }.filter { it.id !in w.captivity }.let { circle ->

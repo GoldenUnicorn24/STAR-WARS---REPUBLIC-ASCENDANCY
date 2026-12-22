@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ascendancy.app.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -8,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -90,7 +91,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
                 seat?.name ?: world.player.duty, height = 168.dp, lead = seat?.let { world.organizationsById[it.organizationId] }?.let { org -> { OrganizationEmblem(org, world, size = 52) } },
                 media = { CommandBackdrop(world) })
             if (!military) Caption("Du hast keine Befehlsgewalt. Flotten, Truppen und Werften kannst du in den Registern einsehen.")
-            if (posts.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (posts.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 PremiumFilterChip("Alle Ämter", office == null, { choose(null) }, Modifier.testTag("office_all"))
                 posts.forEach { PremiumFilterChip(it.post.name, office == it, { choose(it.post.id.value) }, Modifier.testTag("office_pick_${it.post.id.value}")) }
             }
@@ -101,7 +102,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
                 Triple("Credits", number(world.account.balance.credits), Os.text)), Modifier.testTag("command_figures"))
         }
     }
-    if (world.officialAssignments.isNotEmpty()) item(key = "command_assignments") { Column { AssignmentRows(world, world.playerId, open) } }
+    if (world.officialAssignments.isNotEmpty()) item(key = "command_assignments") { Column { AssignmentRows(world, world.playerId, open, document = false) } }
     val alerts = if (military) world.alerts(fleets.filter { world.attended(it) }, ships) else emptyList()
     if (alerts.isNotEmpty()) item(key = "alerts") {
         Column { alerts.forEach { alert -> OsRow(alert.title, alert.note, state = alert.word, tint = alert.tint, lead = { Icon(alert.icon, null, Modifier.size(20.dp), tint = alert.tint) }) { open(alert.file) } } }

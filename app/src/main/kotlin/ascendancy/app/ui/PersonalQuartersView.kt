@@ -17,7 +17,7 @@ import ascendancy.simulation.PersonalQuarters
 import ascendancy.simulation.SocietyOrder
 
 @Composable
-internal fun AssignmentRows(world: WorldState, subject: EntityId, open: (Detail) -> Unit) {
+internal fun AssignmentRows(world: WorldState, subject: EntityId, open: (Detail) -> Unit, document: Boolean = true) {
     val assignments = world.officialAssignments.filter { subject == it.playerId || subject == it.companionId }
     if (assignments.isEmpty()) return
     OsSection("Offizielle Zuteilung")
@@ -35,7 +35,7 @@ internal fun AssignmentRows(world: WorldState, subject: EntityId, open: (Detail)
             Modifier.testTag("official_assignment"), state = state, lead = { PersonPortrait(world, other, 40) },
         ) { open(Detail(DetailKind.PERSON, other)) }
         // The document speaks to the player. In the file of the companion the bare facts are enough.
-        if (subject == assignment.playerId) assignment.notes?.let { Caption(it) }
+        if (document && subject == assignment.playerId) assignment.notes?.let { Caption(it) }
     }
 }
 
