@@ -122,10 +122,10 @@ class ExpandedTourTest {
 
     @Test fun theMapAnswersOneQuestionAtATime() {
         open()
-        tap("nav_GALAXY"); tap("map_filter_toggle"); wait("map_lens")
+        tap("nav_GALAXY"); tap("map_filter_toggle"); wait("map_lens_all")
         for ((lens, name) in listOf(MapLens.CONTESTED to "30-karte-umkaempft", MapLens.GROUND to "31-karte-bodentruppen")) {
-            compose.onNodeWithTag("map_lens").performScrollToNodeIfPossible(lens.label)
-            compose.onNode(hasText(lens.label) and hasAnyAncestor(hasTestTag("map_lens"))).performClick(); compose.waitForIdle()
+            compose.onNodeWithTag("map_lens_all").performScrollToNodeIfPossible(lens.label)
+            compose.onNode(hasText(lens.label) and hasAnyAncestor(hasTestTag("map_lens_all"))).performClick(); compose.waitForIdle()
             assertEquals(lens, vm.galaxyLens); capture(name)
         }
     }
@@ -147,5 +147,5 @@ class ExpandedTourTest {
             assertTrue("zu klein: ${node.config.getOrNull(SemanticsProperties.TestTag)} ${node.config.getOrNull(SemanticsProperties.Text)} $r", r.height >= least)
         }
     }
-    private fun SemanticsNodeInteraction.performScrollToNodeIfPossible(text: String) { runCatching { compose.onNode(hasText(text) and hasAnyAncestor(hasTestTag("map_lens"))).performScrollTo() } }
+    private fun SemanticsNodeInteraction.performScrollToNodeIfPossible(text: String) { runCatching { compose.onNode(hasText(text) and hasAnyAncestor(hasTestTag("map_lens_all"))).performScrollTo() } }
 }

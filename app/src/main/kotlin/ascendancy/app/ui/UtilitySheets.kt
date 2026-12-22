@@ -946,6 +946,9 @@ private fun SoundSettings(model: CampaignViewModel) {
     var told by remember { mutableStateOf<String?>(null) }
     fun trial(channel: SoundChannel) { told = null; model.tryOut(channel) { told = it } }
     Text("Ton", style = Os.title, color = Os.text)
+    val preset = model.soundPreset
+    FilterLine(ascendancy.app.audio.SoundPreset.entries.map { it.label }, preset?.label.orEmpty()) { label -> told = null; model.choose(ascendancy.app.audio.SoundPreset.entries.first { it.label == label }) }
+    Caption(preset?.text ?: "Eigene Einstellung.", Modifier.testTag("sound_preset"))
     Column(Modifier.fillMaxWidth().testTag("sound_settings")) {
         VolumeRow("Gesamtlautstärke", "Regelt alle Tonspuren gemeinsam. Aus heißt still, auch für Stimmen.", model.masterVolume, "volume_master") { model.volumes(master = it) }
         VolumeRow("Musik", "Ruhige Begleitung, im Gefecht treibend.", model.musicVolume, "volume_music", { trial(SoundChannel.MUSIC) }) { model.volumes(music = it) }
@@ -954,6 +957,12 @@ private fun SoundSettings(model: CampaignViewModel) {
         VolumeRow("Stimmen", "Liest HoloNet-Nachrichten mit einer installierten deutschen Offline-Stimme vor.", model.voiceVolume, "volume_voice", { trial(SoundChannel.VOICE) }) { model.volumes(voice = it) }
         VolumeRow("Bedienung", "Leise Töne bei Befehlen, Warnungen und Nachrichten.", model.uiVolume, "volume_ui", { trial(SoundChannel.UI) }) { model.volumes(ui = it) }
         told?.let { Caption(it, Modifier.testTag("sound_trial")) }
+        // Only in test builds: what really plays, for the search after unwanted noise.
+        if (ascendancy.app.BuildConfig.DEBUG) {
+            var state by remember { mutableStateOf("") }
+            LaunchedEffect(Unit) { while (true) { state = model.audio.status(); kotlinx.coroutines.delay(1_000) } }
+            Text("Testanzeige: $state", Modifier.testTag("sound_status"), style = Os.note, color = Os.quiet)
+        }
         PremiumTertiaryButton("Ton zurücksetzen", { model.resetSound(); told = "Alle Regler stehen wieder auf den empfohlenen Werten." }, Modifier.testTag("sound_reset"))
     }
 }

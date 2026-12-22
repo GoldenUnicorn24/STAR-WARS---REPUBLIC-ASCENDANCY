@@ -61,7 +61,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
         Stage(listOfNotNull(primaryRank?.name, if (location == null) "Aufenthalt unbekannt" else if (world.travelling(person.id)) "auf Reisen" else location.name).joinToString(" · "), person.name, Modifier.bleed(top = 16.dp),
             activePositions.joinToString(" · ") { it.name }.ifBlank { person.duty }, height = 240.dp, tint = accent,
             marks = if (allegiance == Allegiance.NEUTRAL) null else ({ FactionBadge(allegiance) }),
-            lead = { PersonPortrait(world, person.id, 104) }, media = { PlaceBackdrop(world.placeArt(location?.id), allegianceColor(allegiance)) })
+            lead = { PersonPortrait(world, person.id, 104) }, media = { PersonBackdrop(world, person, location?.id) })
         val reference = CanonRegister.forPerson(person.id)
         val origin = if (reference == null) world.systemsById[person.origin]?.name else reference.confirmedHome
         val faction = world.factions.find { it.id == person.factionId }?.name

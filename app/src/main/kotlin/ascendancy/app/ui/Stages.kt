@@ -96,6 +96,14 @@ internal fun BoxScope.OwnBackdrop(world: WorldState) {
     PlaceBackdrop(home ?: PersonalQuarters.current(world, world.playerId)?.let { roomArt(it.kind) }, allegianceColor(world.allegianceOf(world.player)))
 }
 
+/** Behind another person: the ship they lead, the world they come from, or the one where they are. The own whereabouts are not shown a second time. */
+@Composable
+internal fun BoxScope.PersonBackdrop(world: WorldState, person: Person, place: EntityId?) {
+    val ship = world.ships.firstOrNull { it.commanderId == person.id }?.let { world.hull(it.hullId).artwork }?.takeIf { hasArtwork(it) }
+    val art = ship ?: world.placeArt(person.origin.takeIf { it != world.player.locationId })?.takeIf { hasArtwork(it) } ?: world.placeArt(place.takeIf { it != world.player.locationId || person.id == world.playerId })
+    PlaceBackdrop(art, allegianceColor(world.allegianceOf(person)))
+}
+
 /** The command shows its situation room, a separatist one its flagship. The world of the fleet belongs to the page Today. */
 @Composable
 internal fun BoxScope.CommandBackdrop(world: WorldState) {

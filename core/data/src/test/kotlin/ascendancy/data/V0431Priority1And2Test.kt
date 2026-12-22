@@ -14,7 +14,7 @@ class V0431Priority1And2Test {
             SetupPage.entries,
         )
         assertEquals(
-            listOf("Identität", "Laufbahn", "Begleitung", "Startbedingungen", "Startakte"),
+            listOf("Identität", "Laufbahn", "Begleitung", "Regeln", "Startakte"),
             SetupPage.entries.map { it.label },
         )
         val customDraft = OriginDraft(name = "Aelin Vos")

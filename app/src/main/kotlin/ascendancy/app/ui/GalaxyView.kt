@@ -102,10 +102,12 @@ internal fun Galaxy(
     val threats = remember(world) { ascendancy.simulation.FrontDesk.of(world).count { it.kind == ascendancy.simulation.FrontDesk.Kind.THREAT } }
     val front: @Composable () -> Unit = { TextButton({ open(Detail(DetailKind.FRONT)) }, Modifier.heightIn(min = 48.dp).testTag("open_front")) { Text(when (threats) { 0 -> "Lage an der Front"; 1 -> "Lage · 1 bedrohte Welt"; else -> "Lage · $threats bedrohte Welten" }, color = if (threats > 0) Os.danger else Os.action) } }
     val lensRow: @Composable () -> Unit = {
-        ScrollableTabs(MapLens.entries.map { it.label }, lens.label, { label -> model.lookFor(MapLens.entries.first { it.label == label }) }, Modifier.testTag("map_lens"))
+        // The four questions asked most, and the one in use. All ten stand under Ebenen, none of them behind a side scroll.
+        val shown = (listOf(MapLens.ALL, MapLens.CONTESTED, MapLens.MINE, MapLens.ORDERS) + lens).distinct()
+        ScrollableTabs(shown.map { it.label }, lens.label, { label -> model.lookFor(MapLens.entries.first { it.label == label }) }, Modifier.testTag("map_lens"))
         // One question at a time, and the answer in words as well.
         Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (lens == MapLens.ALL) "" else if (visible.isEmpty()) lens.none else "${visible.size} ${if (visible.size == 1) "System" else "Systeme"} · ${lens.about}", Modifier.weight(1f), style = Os.note, color = Os.quiet)
+            Text(if (lens == MapLens.ALL) "Zahlen fassen nahe Systeme zusammen. Antippen öffnet sie." else if (visible.isEmpty()) lens.none else "${visible.size} ${if (visible.size == 1) "System" else "Systeme"} · ${lens.about}", Modifier.weight(1f), style = Os.note, color = Os.quiet)
             front()
         }
     }
@@ -183,6 +185,7 @@ internal fun Galaxy(
             AnimatedVisibility(showFilters) {
                 Column(Modifier.fillMaxWidth().background(Republic.Base).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ScrollableTabs(listOf("Alle", "Republik", "Separatisten", "Neutral"), filter, model::filterGalaxy)
+                    Box(Modifier.testTag("map_lens_all")) { FilterLine(MapLens.entries.map { it.label }, lens.label) { label -> model.lookFor(MapLens.entries.first { it.label == label }) } }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         MapToggleChip("Routen", showRoutes) { showRoutes = !showRoutes }
                         MapToggleChip("Regionen", showSectors) { showSectors = !showSectors }
@@ -336,6 +339,7 @@ private fun GalaxyLegend() = FlowRow(horizontalArrangement = Arrangement.spacedB
     LegendFaction(Allegiance.REPUBLIC, "Republik (rund)")
     LegendFaction(Allegiance.NEUTRAL, "Neutral (Ring)")
     LegendFaction(Allegiance.SEPARATIST, "Separatisten (Raute)")
+    Text("Kreis mit Zahl: mehrere Systeme dicht beieinander", style = Os.note, color = Os.quiet)
     LegendMark(Republic.Mint, "eigener Verband")
     LegendMark(Republic.Red, "fremder Verband")
     LegendMark(Republic.Amber, "Werft, ab mittlerem Zoom")

@@ -7,6 +7,9 @@ import org.junit.Assert.assertTrue
 import java.io.File
 
 internal fun captureQaScreenshot(instrumentation: Instrumentation, name: String) {
+    // The picture shows the page after its last transition, not the one before.
+    instrumentation.waitForIdleSync()
+    android.os.SystemClock.sleep(450)
     val image = checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "takeScreenshot returned null for $name" }
     val extDir = checkNotNull(instrumentation.targetContext.getExternalFilesDir("design-qa")).apply { mkdirs() }
     val tmp = File(extDir, "$name.png")

@@ -30,6 +30,18 @@ enum class SoundChannel { MUSIC, ATMOSPHERE, EFFECTS, UI, VOICE }
 /** Volumes in percent. The atmosphere is off until the player wants it: menus stay calm. */
 data class SoundLevels(val master: Int = 100, val music: Int = 35, val atmosphere: Int = 0, val effects: Int = 70, val ui: Int = 40, val voice: Int = 45)
 
+/** Three complete mixes for one touch. The master volume belongs to the player and is never part of a preset. */
+enum class SoundPreset(val label: String, val text: String, val levels: SoundLevels) {
+    QUIET("Ruhig", "Leise Musik, keine Atmosphäre, gedämpftes Gefecht.", SoundLevels(music = 20, atmosphere = 0, effects = 45, ui = 25, voice = 45)),
+    STANDARD("Standard", "Empfohlen. Ohne Atmosphäre.", SoundLevels()),
+    CINEMA("Kino", "Kräftige Musik, Klänge des Ortes und volles Gefecht.", SoundLevels(music = 60, atmosphere = 45, effects = 90, ui = 40, voice = 60));
+
+    companion object {
+        /** The mix the sliders form at the moment, null for an own one. */
+        fun of(music: Int, atmosphere: Int, effects: Int, ui: Int, voice: Int) = entries.find { it.levels.copy(master = 100) == SoundLevels(100, music, atmosphere, effects, ui, voice) }
+    }
+}
+
 /** Music and ambience each have a single streaming player. Short cues share a bounded SoundPool. */
 class GameAudio(private val context: Context) {
     var master = USUAL.master; private set
@@ -73,6 +85,13 @@ class GameAudio(private val context: Context) {
     }
 
     private val effectGain get() = gain(effects) * 0.30f
+
+    /** Players that are open right now. Two at most, and a third only for the moment in which one fades out. */
+    val openPlayers get() = listOf(musicLoop, roomLoop, leaving).count { it != null && !it.closed }
+
+    /** What the test build shows and what tests read: the real state, not the settings. */
+    fun status() = "Musik ${musicLoop?.takeIf { !it.closed }?.let { "${it.file} ${(it.volume * 100).let { v -> "%.1f".format(java.util.Locale.GERMAN, v) }} %${if (it.started) "" else ", lädt"}" } ?: "aus"} · " +
+        "Raum ${roomLoop?.takeIf { !it.closed }?.let { "${it.file} ${(it.volume * 100).let { v -> "%.1f".format(java.util.Locale.GERMAN, v) }} %" } ?: "aus"} · Spieler $openPlayers · ${if (silent) "still" else "aktiv"}"
     val playing get() = musicLoop?.closed == false
     /** The file of the room that sounds at the moment, null for none. */
     val room get() = roomLoop?.takeIf { !it.closed }?.file

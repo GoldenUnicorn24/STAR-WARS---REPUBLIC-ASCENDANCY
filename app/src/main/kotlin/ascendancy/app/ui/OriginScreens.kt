@@ -689,7 +689,7 @@ private fun OriginsSummaryStep(
         val led = preview.fleets.filter { preview.attended(it) }.map { it.name } + preview.groundFormations.filter { preview.canCommandGround(preview.playerId, it) && !it.garrison && preview.autonomous(it.organizationId) == null }.map { it.name }
         if (led.isNotEmpty()) KeyValueRow("Du führst", if (led.size <= 3) led.joinToString() else "${led.take(2).joinToString()} und ${led.size - 2} weitere")
         ascendancy.simulation.DutyDesk.current(preview)?.let { KeyValueRow("Erster Auftrag", it.title) }
-        if (preview.responsibilities(preview.playerId).any { it.military }) KeyValueRow("Dienstkonto", "${number(preview.account.balance.credits)} Credits")
+        if (preview.responsibilities(preview.playerId).any { it.military }) KeyValueRow("Dienstkonto", "${preview.rules.funding.label} · ${number(preview.account.balance.credits)} Credits")
         KeyValueRow("Privat", "${number(outcome.personalCredits)} Credits")
     }
 

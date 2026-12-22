@@ -68,6 +68,21 @@ class SoundAndPaceTest {
         audio.release()
     }
 
+    /** Three complete mixes. Quiet stays below the standard in every channel, and only cinema opens the sound of a place. */
+    @Test fun aPresetIsACompleteMixAndAnOwnMixHasNoName() {
+        for (preset in ascendancy.app.audio.SoundPreset.entries) preset.levels.run { assertEquals(preset, ascendancy.app.audio.SoundPreset.of(music, atmosphere, effects, ui, voice)) }
+        assertNull(ascendancy.app.audio.SoundPreset.of(1, 2, 3, 4, 5))
+        assertEquals(GameAudio.USUAL, ascendancy.app.audio.SoundPreset.STANDARD.levels)
+        val quiet = ascendancy.app.audio.SoundPreset.QUIET.levels; val usual = GameAudio.USUAL
+        assertTrue(quiet.music < usual.music && quiet.effects < usual.effects && quiet.ui < usual.ui && quiet.atmosphere == 0)
+        val audio = GameAudio(context); audio.foreground(true); audio.music(Track.CAMPAIGN); audio.scene(Scene.BRIDGE)
+        quiet.run { audio.volumes(music, effects, ui, atmosphere, 100, voice) }
+        assertNull(audio.room); assertTrue(audio.status(), "Raum aus" in audio.status()); assertTrue(audio.playing)
+        ascendancy.app.audio.SoundPreset.CINEMA.levels.run { audio.volumes(music, effects, ui, atmosphere, 100, voice) }
+        assertNotNull(audio.room); assertEquals(audio.status(), 2, audio.openPlayers)
+        audio.foreground(false); assertEquals(0, audio.openPlayers); audio.release()
+    }
+
     /** Off until somebody wants it, and off means that no player is opened for it. */
     @Test fun aNewInstallationHasNoRoomToneAndZeroKeepsItSilent() {
         assertEquals(0, GameAudio.USUAL.atmosphere)

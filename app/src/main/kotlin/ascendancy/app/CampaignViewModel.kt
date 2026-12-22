@@ -599,6 +599,9 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         volumes(usual.music, usual.effects, usual.ui, usual.atmosphere, usual.master, usual.voice)
     }
 
+    val soundPreset get() = ascendancy.app.audio.SoundPreset.of(musicVolume, airVolume, effectVolume, uiVolume, voiceVolume)
+    fun choose(preset: ascendancy.app.audio.SoundPreset) = preset.levels.let { volumes(it.music, it.effects, it.ui, it.atmosphere, masterVolume, it.voice) }
+
     fun tryOut(channel: ascendancy.app.audio.SoundChannel, report: (String) -> Unit) = audio.tryOut(channel, report)
 
     fun readMessage(text: String, report: (String) -> Unit) = audio.speak(text, report)
