@@ -1,0 +1,3 @@
+# What the render workflow computes. A change of this file starts it. "portraits <count>" splits all recipes over that many machines.
+run 1
+portraits 9
