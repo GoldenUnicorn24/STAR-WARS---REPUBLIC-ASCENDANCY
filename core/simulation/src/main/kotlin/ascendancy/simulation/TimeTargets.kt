@@ -34,7 +34,8 @@ object TimeTargets {
         val held = w.jointOperations.filter { it.open && it.commanderId == w.playerId && it.goalHour != null && it.phase != OperationPhase.RETURN }
             .map { Target(Kind.EVENT, "Bis zum Abschluss der Operation", it.name, it.goalHour!! + JointOperation.HOLD) }.filter { it.hour > w.hour }.minByOrNull { it.hour }
         val staff = w.staffTasks.filter { it.running && it.question == null }.mapNotNull { t -> t.untilHour?.takeIf { it > w.hour }?.let { Target(Kind.EVENT, if (t.phase == StaffPhase.PREPARING) "Bis zum Aufbruch" else "Bis zum Abschluss", "${t.kind.label} · ${w.system(t.targetId).name}", it) } }.minByOrNull { it.hour }
-        val known = listOfNotNull(arrival, completion, duty, offer, landing, date, service, held, staff).sortedBy { it.hour }
+        val vote = w.council.motions.filter { it.open && (it.petition || it.sponsorId == w.playerId) }.mapNotNull { m -> (if (m.step == MotionStep.PREPARING) m.voteHour else m.dueHour?.takeIf { m.step == MotionStep.RUNNING })?.takeIf { it > w.hour }?.let { Target(Kind.EVENT, if (m.step == MotionStep.PREPARING) "Bis zur Abstimmung" else "Bis zur Umsetzung", "${m.kind.label} · ${w.system(m.placeId).name}", it) } }.minByOrNull { it.hour }
+        val known = listOfNotNull(arrival, completion, duty, offer, landing, date, service, held, staff, vote).sortedBy { it.hour }
         if (known.isEmpty()) return listOf(Target(Kind.DAY, "Einen Tag weiter", if (w.responsibilities(w.playerId).any { it.military }) "Bis zur nächsten Zuteilung" else "Bis morgen", Finance.nextAllocation(w)))
         return known.filter { it.hour - w.hour <= FARTHEST }
     }

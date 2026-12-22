@@ -8,7 +8,7 @@ import ascendancy.model.*
  */
 object DayPlanner {
     enum class Source(val label: String) {
-        SERVICE("Dienst"), PRIVATE("Privat"), DUTY("Auftrag"), TRAVEL("Reise"), FLEET("Flotte"), YARD("Werft"), SCHOOL("Ausbildung"), GROUND("Bodentruppen"), OPERATION("Operation"), MISSION("Einsatz"), STAFF("Stab"),
+        SERVICE("Dienst"), PRIVATE("Privat"), DUTY("Auftrag"), TRAVEL("Reise"), FLEET("Flotte"), YARD("Werft"), SCHOOL("Ausbildung"), GROUND("Bodentruppen"), COUNCIL("Politik"), TALE("Geschichte"), OPERATION("Operation"), MISSION("Einsatz"), STAFF("Stab"),
     }
 
     /** [subject] is the file behind the entry: person, chat, fleet, yard, facility or operation, as [source] says. */
@@ -36,6 +36,8 @@ object DayPlanner {
             for (m in w.scheduledHoloMissions) add(Entry(m.hour, null, "${m.mission.label} · ${place(m.systemId)}", "Vorgemerkter Einsatz · ${w.fleetsById[m.fleetId]?.name.orEmpty()}", Source.MISSION, m.fleetId))
             for (t in w.staffTasks) if (t.running && t.outcome == null) t.untilHour?.let { add(Entry(it, null, "${t.kind.label} · ${place(t.targetId)}", "${if (t.phase == StaffPhase.PREPARING) "Aufbruch" else "Abschluss"} · ${w.peopleById[t.leaderId]?.name.orEmpty()}", Source.STAFF, t.id)) }
             for (o in w.groundOperations) if (GroundEngine.concerns(w, o)) add(Entry(o.nextPhaseHour, null, "${o.goal.label} · ${place(o.systemId)}", "Nächste Phase am Boden", Source.GROUND, o.id))
+            for (m in w.council.motions) if (m.step == MotionStep.PREPARING && (m.petition || m.sponsorId == w.playerId || CouncilDesk.voice(w))) add(Entry(m.voteHour, null, "Abstimmung: ${m.kind.label}", "Ausschuss · ${place(m.placeId)}", Source.COUNCIL, m.id, state = if (CouncilDesk.voice(w) && m.ballot == null) "Stimme fehlt" else null))
+            for (t in w.tales) if (t.open && t.asks) add(Entry(t.untilHour, null, TaleDesk.page(w, t).title, "Deine Antwort fehlt noch · ${t.kind.label}", Source.TALE, t.id, state = "Frist"))
             for (o in w.jointOperations) if (o.open && o.commanderId == w.playerId) o.goalHour?.let { add(Entry(it + JointOperation.HOLD, null, o.name, "Abschluss der Operation", Source.OPERATION, o.id)) }
         }.filter { (it.end ?: it.hour) > w.hour && it.hour <= until }.sortedWith(compareBy<Entry> { it.hour }.thenBy { it.source.ordinal }.thenBy { it.title })
     }

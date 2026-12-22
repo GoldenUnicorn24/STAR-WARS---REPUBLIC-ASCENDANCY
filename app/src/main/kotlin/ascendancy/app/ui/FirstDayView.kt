@@ -156,6 +156,8 @@ private fun link(entry: DayPlanner.Entry): Detail = when (entry.source) {
     DayPlanner.Source.OPERATION -> Detail(DetailKind.OPERATION, entry.subject)
     DayPlanner.Source.STAFF -> Detail(DetailKind.STAFF_TASK, entry.subject)
     DayPlanner.Source.DUTY -> Detail(DetailKind.ORGANIZATION, entry.subject)
+    DayPlanner.Source.COUNCIL -> Detail(DetailKind.MOTION, entry.subject)
+    DayPlanner.Source.TALE -> Detail(DetailKind.TALE, entry.subject)
 }
 
 @Composable
