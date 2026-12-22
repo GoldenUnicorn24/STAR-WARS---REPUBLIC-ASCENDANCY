@@ -13,7 +13,7 @@ class StrandedRepairV080Test {
         val fleet = start.fleets.first { it.systemId == yard.systemId && start.attended(it) }
         val ships = start.shipsByFleet.getValue(fleet.id).take(2)
         var w = start.copy(ships = start.ships.map { if (it in ships) it.copy(condition = 50) else it })
-        for ((i, ship) in ships.withIndex()) w = (Simulation.dispatch(w, Order.Repair(EntityId("cmd.repair-$i"), w.playerId, yard.id, ship.id)) as? OrderResult.Applied)?.world ?: w
+        w = (Simulation.dispatch(w, BulkOrder.Maintenance(EntityId("cmd.repair"), w.playerId, ships.map { it.id }.toSet(), Care.REPAIR)) as OrderResult.Applied).world
         val running = w.orders.filter { it.repairOf != null }; assertTrue("mindestens eine Reparatur läuft", running.isNotEmpty())
         val before = w.account.balance.credits
         // The fleet is somewhere else, as after a lost battle or when an orbit has to be given up.

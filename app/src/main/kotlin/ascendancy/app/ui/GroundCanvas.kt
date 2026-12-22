@@ -125,7 +125,8 @@ internal fun GroundField(
         session.points.joinToString { "${it.name}: ${holder(it, session.playerAttacks)}" }
 
     Box(modifier) {
-    GroundLand(view, flip, top, bottom, map, around, session.takeIf { layers.terrain })
+    val areas = session.points.map { ZoneArea(it.x, it.y, zoneColor(it, session.playerAttacks)) }
+    GroundLand(view, flip, top, bottom, map, around, session.takeIf { layers.terrain }, remember(areas) { areas })
     Canvas(
         Modifier.fillMaxSize().testTag("ground_field").onSizeChanged { view.area = Size(it.width.toFloat(), it.height.toFloat()) }.semantics { contentDescription = label }
             .pointerInput(session.operationId) {
@@ -220,7 +221,7 @@ internal fun GroundField(
  * have it painted again for every step of the fight.
  */
 @Composable
-private fun GroundLand(view: GroundView, flip: Boolean, top: Float, bottom: Float, map: ImageBitmap?, around: ImageBitmap?, cover: GroundSession?) {
+private fun GroundLand(view: GroundView, flip: Boolean, top: Float, bottom: Float, map: ImageBitmap?, around: ImageBitmap?, cover: GroundSession?, areas: List<ZoneArea>) {
     val ground = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; clip = true }
     Canvas(ground) {
         if (view.area == Size.Zero) return@Canvas
@@ -244,6 +245,10 @@ private fun GroundLand(view: GroundView, flip: Boolean, top: Float, bottom: Floa
             if (value > 0) { val a = place(x * 100f, y * 100f); val b = place(x * 100f + 100f, y * 100f + 100f)
                 drawRect(Republic.Mint.copy(alpha = value / 180f), Offset(minOf(a.x, b.x), minOf(a.y, b.y)), Size(100 * s, 100 * s)) }
         }
+        for (area in areas) { val at = place(area.x.toFloat(), area.y.toFloat()); val reach = GroundSession.REACH * s; val color = area.color
+            drawCircle(color.copy(alpha = 0.07f), reach, at)
+            drawCircle(color.copy(alpha = 0.10f), reach * 0.96f, at, style = Stroke(reach * 0.08f))
+            drawCircle(color.copy(alpha = 0.30f), reach, at, style = Stroke(px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(7 * px, 5 * px)))) }
     }
 }
 
@@ -258,15 +263,15 @@ internal fun holder(point: GroundPoint, playerAttacks: Boolean) = when {
     else -> "wird eingenommen"
 }
 
+/** Reach of a position on the ground. It only changes when the position changes hands. */
+private data class ZoneArea(val x: Int, val y: Int, val color: Color)
+private fun zoneColor(point: GroundPoint, playerAttacks: Boolean): Color { val mine = if (playerAttacks) point.hold else -point.hold
+    return if (point.kind == GroundPointKind.ZONE) Republic.Mint else if (point.contested) Republic.Amber else if (mine > 0) Republic.Navy else Republic.Red }
+
 /** A position: ring for its reach, arc for how far it has been taken, flag in the middle. */
 private fun DrawScope.marker(point: GroundPoint, at: Offset, reach: Float, playerAttacks: Boolean, px: Float) {
     val zone = point.kind == GroundPointKind.ZONE
-    val mine = if (playerAttacks) point.hold else -point.hold
-    val color = if (zone) Republic.Mint else if (point.contested) Republic.Amber else if (mine > 0) Republic.Navy else Republic.Red
-    // Plain areas instead of a gradient: the circle is large, and it is painted for every picture of the fight.
-    drawCircle(color.copy(alpha = 0.07f), reach, at)
-    drawCircle(color.copy(alpha = 0.10f), reach * 0.96f, at, style = Stroke(reach * 0.08f))
-    drawCircle(color.copy(alpha = 0.30f), reach, at, style = Stroke(px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(7 * px, 5 * px))))
+    val color = zoneColor(point, playerAttacks)
     if (!zone) drawArc(color, -90f, 360f * kotlin.math.abs(point.hold) / 1_000f, false, at - Offset(reach, reach), Size(reach * 2, reach * 2), style = Stroke(2.5f * px, cap = StrokeCap.Round))
     val pole = at - Offset(0f, 20 * px)
     drawLine(Republic.Paper, at + Offset(0f, 2 * px), pole, 1.75f * px, StrokeCap.Round)
