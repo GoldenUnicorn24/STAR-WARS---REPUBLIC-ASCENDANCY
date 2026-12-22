@@ -10,6 +10,8 @@ enum class ChatKind(val label: String) { DIRECT("Direkt"), CIRCLE("Freundeskreis
 @Serializable
 enum class ProposalKind(val label: String) {
     MEETING("Verabredung"), SUPPLY("Versorgung"), REPAIR("Reparatur"), CREW("Besatzung"), MISSION("Einsatzbefehl"), REINFORCE("Bitte um Verstärkung"),
+    /** Shared duty. Confirmed, it becomes an entry of the service plan through the same check as in the plan itself. */
+    SERVICE("Gemeinsamer Dienst"),
 }
 
 @Serializable
@@ -29,6 +31,8 @@ data class ChatProposal(
     val untilHour: Long,
     val note: String? = null,
     val executeHour: Long? = null,
+    val service: ServiceDateKind? = null,
+    val focus: MentoringFocus? = null,
 )
 
 @Serializable

@@ -318,7 +318,8 @@ object Encounters {
             if (known) EncounterPhase.MET else EncounterPhase.PLANNED,
             opensHour = if (directDayOne || draft.meeting in setOf(MeetingKind.ENEMY, MeetingKind.BRIEFING)) 0 else 24,
             closesHour = 3 * GalacticCalendar.YEAR, systemId = home.takeIf { known }, metHour = 0L.takeIf { known }, authored = true)
-        val commands = career == CompanionCareer.SEPARATIST && world.ships.any { it.id == separatistShip && it.commanderId == null }
+        // Only someone who lives independently leads the raider. A colleague at the player's own office cannot be aboard a ship elsewhere.
+        val commands = career == CompanionCareer.SEPARATIST && draft.posting == ServicePosting.INDEPENDENT && world.ships.any { it.id == separatistShip && it.commanderId == null }
         val mine = shared?.copy(ageLabel = "", title = when { existing -> "Partnerschaft mit ${person.name}"; colleagues -> "Lehrgang mit ${person.name}"; else -> "Freundschaft mit ${person.name}" },
             summary = when {
                 existing -> "Zum Kampagnenbeginn ein Paar."

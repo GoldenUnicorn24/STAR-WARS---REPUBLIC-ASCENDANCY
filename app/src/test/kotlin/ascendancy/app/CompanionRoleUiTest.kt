@@ -77,6 +77,33 @@ class CompanionRoleUiTest {
         compose.onAllNodesWithTag("first_day").assertCountEquals(0)
     }
 
+    /** Twice the usual type on a narrow phone: nothing is cut off, and the way through the first day can still be reached. */
+    @Test @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi", fontScale = 2f)
+    fun largeTypeStillShowsTheWholeAssignment() {
+        open("v1.JEDI_GENERAL")
+        tap("role_PADAWAN")
+        field("Vorname").performTextInput("Lina"); field("Nachname").performTextInput("Vale")
+        whole()
+        tap("setup_DOSSIER"); tag("dossier_assignment").performScrollTo(); whole()
+        compose.breath(); tap("origins_launch_campaign"); settle { vm.world.value != null }
+        for (step in listOf("first_day_next", "welcome_CLEAR", "first_duty_0")) {
+            tag("campaign_list").performScrollToNode(hasTestTag(step)); whole(); tap(step); settle { true }
+        }
+        assertEquals(FirstDayStep.SERVICE, vm.world.value!!.servicePlan.firstDay?.step)
+    }
+
+    /** No text on the page was cut in its height or shortened with dots. */
+    private fun whole() {
+        val cut = compose.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().filter { node ->
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            layouts.any { it.didOverflowHeight }
+        }.mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString() }
+        // The bars and the picture of the header keep a fixed number of lines on purpose.
+        println("BEDIENUNG | Schrift 200 % | gekürzt: $cut")
+        assertTrue("$cut", cut.none { text -> listOf("Padawan", "Ausbildung", "Jedi-Rat", "Dienst", "empfangen").any { it in text } })
+    }
+
     private fun open(story: String) {
         compose.waitUntil(20_000) { idle(); compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         for (step in listOf("new_campaign", "templates", story)) tap(step)

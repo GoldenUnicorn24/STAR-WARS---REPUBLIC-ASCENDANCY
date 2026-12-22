@@ -16,6 +16,10 @@ object AscendancyIntentEngine {
     private val systemMention = Regex("\\b(?:nach|bei|vor|auf)\\b")
 
     fun read(world: WorldState, chat: Chat, text: String): List<Reading> {
+        ServiceIntent.find(world, chat, text)?.let { wish ->
+            return listOf(Reading(Intent.MEET, moment = Lexicon.moment(text, world.hour), service = wish.kind, focus = wish.focus,
+                actionBlock = "Verstanden. Ich trage nichts ein.".takeIf { wish.refused }))
+        }
         val readings = Dialogue.understand(world, chat, text)
         val words = Intents.plain(text)
         val fleetDeparture = prepare.containsMatchIn(words) && departure.containsMatchIn(words)

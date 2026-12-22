@@ -423,7 +423,10 @@ private fun hints(world: WorldState, chat: Chat): List<String> {
     val leader = person != null && ChatDesk.leaders(world).any { it.id == person.id }
     val shut = world.blockades.keys.map(world::system).firstOrNull { it.controllerId == world.player.factionId }
     val own = world.fleets.filter { world.attended(it) }.flatMap { world.shipsByFleet[it.id].orEmpty() }
+    val duties = person?.takeIf { p -> ascendancy.simulation.ServiceDesk.partners(world).any { it.id == p.id } }?.let { ascendancy.simulation.ServiceDesk.kinds(world, it.id) }.orEmpty()
     return listOfNotNull(
+        if (ServiceDateKind.LESSON in duties) (if (familiar) "Lass uns morgen um 9 Uhr trainieren" else "Lassen Sie uns morgen um 9 Uhr trainieren") else null,
+        if (ServiceDateKind.LESSON !in duties && ServiceDateKind.INSPECTION in duties) (if (familiar) "Lass uns morgen den Verband inspizieren" else "Lassen Sie uns morgen den Verband inspizieren") else null,
         if (leader && shut != null) (if (familiar) "Schick Verstärkung nach ${shut.name}" else "Schicken Sie Verstärkung nach ${shut.name}") else null,
         if (staff || leader) "Statusbericht bitte" else null,
         if (staff && own.any { it.stock < 90 }) "Bitte die Flotte versorgen" else null,
@@ -572,7 +575,7 @@ private fun Bubble(world: WorldState, chat: Chat, message: ChatMessage, named: B
 private fun Proposal(world: WorldState, chat: Chat, message: ChatMessage, proposal: ChatProposal, model: CampaignViewModel) {
     val open = proposal.state == ProposalState.OPEN && world.hour <= proposal.untilHour
     // The price is looked up again, because the world goes on while the message waits.
-    val quote = if (!open || proposal.kind in setOf(ProposalKind.MEETING, ProposalKind.REINFORCE)) null else remember(world, proposal) { ChatDesk.quote(world, proposal) }
+    val quote = if (!open || proposal.kind in setOf(ProposalKind.MEETING, ProposalKind.REINFORCE, ProposalKind.SERVICE)) null else remember(world, proposal) { ChatDesk.quote(world, proposal) }
     Column(Modifier.fillMaxWidth().clip(Republic.SmallCorner).border(0.85.dp, if (open) Republic.Amber.copy(alpha = 0.6f) else Republic.Line, Republic.SmallCorner).padding(10.dp).testTag("proposal_${message.id}"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Eyebrow(proposal.kind.label.uppercase(), if (open) Republic.Amber else Republic.Muted)
         Text(proposal.label, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
@@ -586,8 +589,8 @@ private fun Proposal(world: WorldState, chat: Chat, message: ChatMessage, propos
         }, Modifier.heightIn(min = 48.dp), enabled = !model.busy) { Text("Planung streichen") }
         if (open) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             fun decide(yes: Boolean) = model.submit { id, actor -> SocietyOrder.Decide(id, actor, chat.id, message.id, yes) }
-            PrimaryAction(if (proposal.kind == ProposalKind.MEETING) "Zusagen" else if (proposal.kind == ProposalKind.REINFORCE) "Anfordern" else if (proposal.executeHour != null) "Einplanen" else "Befehl geben", { decide(true) }, Modifier.weight(1.3f).testTag("proposal_yes"), enabled = !model.busy && quote !is ascendancy.simulation.Quote.Blocked)
-            SecondaryAction(if (proposal.kind == ProposalKind.MEETING) "Absagen" else "Verwerfen", { decide(false) }, Modifier.weight(1f).testTag("proposal_no"), enabled = !model.busy)
+            PrimaryAction(if (proposal.kind == ProposalKind.SERVICE) "Eintragen" else if (proposal.kind == ProposalKind.MEETING) "Zusagen" else if (proposal.kind == ProposalKind.REINFORCE) "Anfordern" else if (proposal.executeHour != null) "Einplanen" else "Befehl geben", { decide(true) }, Modifier.weight(1.3f).testTag("proposal_yes"), enabled = !model.busy && quote !is ascendancy.simulation.Quote.Blocked)
+            SecondaryAction(if (proposal.kind == ProposalKind.MEETING || proposal.kind == ProposalKind.SERVICE) "Absagen" else "Verwerfen", { decide(false) }, Modifier.weight(1f).testTag("proposal_no"), enabled = !model.busy)
         }
     }
 }

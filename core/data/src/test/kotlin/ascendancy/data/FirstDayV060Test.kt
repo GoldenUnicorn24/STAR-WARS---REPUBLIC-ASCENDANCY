@@ -201,3 +201,60 @@ class FirstDayV060Test {
         assertEquals(play(), play())
     }
 }
+
+/** Free text that asks for shared duty: a preview first, the plan only after a yes, and never from a no or from talk about it. */
+class ServiceChatV060Test {
+    private var sequence = 0
+    private fun id() = EntityId("cmd.talk-${++sequence}")
+    private val lina = Encounters.companion
+    private fun start(role: CompanionRole) = OpeningScenario.create(CompanionRoles.choose(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol"), role)
+        .let { it.copy(companion = it.companion.copy(name = "Lina Vale", gender = "Weiblich")) }.commander())
+        .let { (Simulation.dispatch(it, ServiceOrder.CloseDay(id(), it.playerId)) as OrderResult.Applied).world }
+    private fun WorldState.run(order: Order) = (Simulation.dispatch(this, order) as? OrderResult.Applied ?: error("$order")).world.also(SaveCodec::validate)
+    private fun WorldState.say(text: String) = run(SocietyOrder.Say(id(), playerId, Chats.direct(lina), text))
+    private fun WorldState.last() = chats.single { it.id == Chats.direct(lina) }.last!!
+    private fun WorldState.answer(yes: Boolean) = run(SocietyOrder.Decide(id(), playerId, Chats.direct(lina), last().id, yes))
+
+    @Test fun aLessonIsAgreedInWordsAndEntersThePlanOnlyAfterAYes() {
+        val world = start(CompanionRole.PADAWAN)
+        val asked = world.say("Lass uns morgen um 9 Uhr Taktik trainieren")
+        val offer = asked.last().proposal!!
+        assertEquals(ProposalKind.SERVICE, offer.kind); assertEquals(ServiceDateKind.LESSON, offer.service); assertEquals(MentoringFocus.TACTICS, offer.focus); assertEquals(33L, offer.hour)
+        assertTrue("Ohne Ja geschieht nichts", asked.servicePlan.dates.isEmpty())
+        val agreed = asked.answer(true)
+        val date = agreed.servicePlan.open.single()
+        assertEquals(33L, date.hour); assertEquals(MentoringFocus.TACTICS, date.focus)
+        assertEquals(agreed, SaveCodec.decode(SaveCodec.encode(agreed)).world)
+        assertTrue(asked.answer(false).servicePlan.dates.isEmpty())
+        // The hour is taken now. The next wish gets another one and says so.
+        val second = agreed.say("Können wir morgen um 9 Uhr eine Lagebesprechung machen?").last().proposal!!
+        assertEquals(ServiceDateKind.BRIEFING, second.service); assertEquals(35L, second.hour)
+    }
+
+    @Test fun aNoAndTalkAboutTrainingPlanNothing() {
+        val world = start(CompanionRole.PADAWAN)
+        for (text in listOf("Lass uns morgen nicht trainieren", "Wie läuft deine Ausbildung?", "Heute bitte kein Training")) {
+            val after = world.say(text)
+            assertNotEquals(text, ProposalKind.SERVICE, after.last().proposal?.kind); assertTrue(text, after.servicePlan.dates.isEmpty())
+        }
+    }
+
+    @Test fun theDeputyUnderstandsInspectionsAndRefusesLessonsOfTheOrder() {
+        val world = start(CompanionRole.COMMANDER)
+        assertEquals(ServiceDateKind.INSPECTION, world.say("Lassen Sie uns morgen den Verband inspizieren").last().proposal?.service)
+        assertNull(world.say("Wollen wir zusammen meditieren?").last().proposal)
+        // An unknown public figure gets no duty from the player.
+        val obi = CanonicalNpcCatalog.OBI_WAN
+        val far = world.run(SocietyOrder.Say(id(), world.playerId, Chats.direct(obi), "Lass uns morgen trainieren"))
+        assertTrue(Simulation.advance(far, 10, false).world.chats.single { it.id == Chats.direct(obi) }.messages.none { it.proposal?.kind == ProposalKind.SERVICE })
+    }
+
+    @Test fun peopleOfTheServiceBringTheirOwnProposals() {
+        for (role in listOf(CompanionRole.PADAWAN, CompanionRole.COMMANDER)) {
+            var world = start(role)
+            repeat(8) { if (world.chats.single { it.id == Chats.direct(lina) }.messages.none { it.proposal?.kind == ProposalKind.SERVICE }) world = Simulation.advance(world, 24, false).world }
+            val message = world.chats.single { it.id == Chats.direct(lina) }.messages.first { it.proposal?.kind == ProposalKind.SERVICE }
+            assertEquals(lina, message.author); assertTrue(role.name, world.servicePlan.dates.isEmpty())
+        }
+    }
+}

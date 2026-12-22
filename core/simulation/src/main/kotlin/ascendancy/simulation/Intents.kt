@@ -21,7 +21,9 @@ enum class Intent(val official: Boolean = false) {
 data class Reading(val intent: Intent, val system: EntityId? = null, val fleet: EntityId? = null, val ship: EntityId? = null, val person: EntityId? = null, val mission: MissionKind? = null,
     val moment: Moment = Moment(), val what: String? = null,
     /** For [Intent.CLARIFY]: who or what may be meant, and what was asked about it. */
-    val options: List<EntityId> = emptyList(), val about: Intent? = null, val theme: String? = null, val actionBlock: String? = null, val executeHour: Long? = null)
+    val options: List<EntityId> = emptyList(), val about: Intent? = null, val theme: String? = null, val actionBlock: String? = null, val executeHour: Long? = null,
+    /** Shared duty that was asked for, together with [moment]. */
+    val service: ServiceDateKind? = null, val focus: MentoringFocus? = null)
 
 /**
  * Reads German sentences with fixed rules: word stems with weights, and the names of systems, fleets, ships and people of this campaign.

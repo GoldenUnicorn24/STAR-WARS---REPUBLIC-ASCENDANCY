@@ -90,10 +90,12 @@ object ChatDesk {
 
     private fun WorldState.store(chat: Chat): WorldState = copy(chats = if (chats.any { it.id == chat.id }) chats.map { if (it.id == chat.id) chat else it } else chats + chat)
 
+    private val DATED = setOf(ProposalKind.MEETING, ProposalKind.SERVICE)
+
     private fun add(w: WorldState, id: EntityId, author: EntityId, text: String, proposal: ChatProposal? = null, cause: EntityId? = null, answers: Long? = null, change: (Chat) -> Chat = { it }): WorldState {
         val chat = change(chat(w, id) ?: return w)
         // A new suggestion for a meeting takes the place of the one before. Two open ones at once would only confuse.
-        val before = if (proposal?.kind != ProposalKind.MEETING) chat.messages else chat.messages.map { if (it.author == author && it.proposal?.kind == ProposalKind.MEETING && it.proposal!!.state == ProposalState.OPEN) it.copy(proposal = it.proposal!!.copy(state = ProposalState.EXPIRED)) else it }
+        val before = if (proposal == null || proposal.kind !in DATED) chat.messages else chat.messages.map { if (it.author == author && it.proposal?.kind == proposal.kind && it.proposal!!.state == ProposalState.OPEN) it.copy(proposal = it.proposal!!.copy(state = ProposalState.EXPIRED)) else it }
         val all = before + ChatMessage(w.nextId, w.hour, author, text, proposal, cause, answers)
         val over = (all.size - Chats.MESSAGES).coerceAtLeast(0)
         val discard = all.asSequence().filter { it.proposal?.state != ProposalState.SCHEDULED }
@@ -235,6 +237,7 @@ object ChatDesk {
         if (chat.kind == ChatKind.DIRECT && viaDirectory(w, p.id)) {
             publicAnswer(w, p, r)?.let { return it }
         }
+        r.service?.let { return duty(w, p, it, r, ::say) }
         val c = p.condition
         val open = chat.messages.lastOrNull { it.proposal?.state == ProposalState.OPEN }
         return when (r.intent) {
@@ -518,6 +521,25 @@ object ChatDesk {
         }
         return say("meet.offer", arrayOf("what" to offer.note!!, "with" to offer.note!!.replace(Regex("^ein "), "einem ").replace(Regex("^eine "), "einer ").replace(Regex("^einem (ruhiges|gemeinsamer) "), "einem \$1 ").replace("ruhiges", "ruhigen").replace("gemeinsamer", "gemeinsamen"), "when" to moment(w, offer.hour!!), "place" to w.system(p.locationId).name)).copy(proposal = offer)
     }
+
+    /** Prepares shared duty for the wanted time, or names the next hour that works. The plan itself decides what is possible. */
+    private fun duty(w: WorldState, p: Person, kind: ServiceDateKind, r: Reading, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        if (ServiceDesk.allowed(w, p.id, kind) != null) return say("service.not", arrayOf("what" to kind.label))
+        if (p.condition.stress >= 75) return say("service.tired", emptyArray())
+        val today = w.hour / 24 * 24
+        val clock = r.moment.clock
+        val wanted = if (r.moment == Moment()) w.hour + 1 else today + (r.moment.day ?: 0) * 24 + (clock ?: if (r.moment.day == 0) (w.hour % 24).toInt() + 1 else 9)
+        // An hour that has already passed today means the next day, as in ordinary speech.
+        val asked = if (wanted > w.hour) wanted else wanted + 24
+        val hour = ServiceDesk.slot(w, p.id, kind, asked) ?: return if (!w.together(w.playerId, p.id)) say("service.away", arrayOf("place" to w.system(p.locationId).name)) else say("service.full", emptyArray())
+        val focus = r.focus ?: w.mentorRelationships.firstOrNull { it.mentorId == w.playerId && it.studentId == p.id }?.plan?.firstOrNull { !it.completed }?.focus
+        val lesson = focus.takeIf { kind == ServiceDateKind.LESSON }
+        val what = listOfNotNull(kind.label, lesson?.label).joinToString(", ")
+        return say(if (hour == asked) "service.offer" else "service.other", arrayOf("what" to what, "when" to moment(w, hour))).copy(proposal = service(w, p, kind, lesson, hour))
+    }
+
+    private fun service(w: WorldState, p: Person, kind: ServiceDateKind, focus: MentoringFocus?, hour: Long) = ChatProposal(ProposalKind.SERVICE,
+        listOfNotNull(kind.label, focus?.label, moment(w, hour), "${kind.hours} Std.").joinToString(" · "), p.id, hour = hour, untilHour = hour - 1, service = kind, focus = focus)
 
     private fun postpone(w: WorldState, p: Person, r: Reading, cold: Answer, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
         val date = w.rendezvous.find { it.personId == p.id } ?: return if (r.moment == Moment()) say("meet.none", emptyArray()) else meeting(w, p, r, cold, say)
@@ -840,7 +862,7 @@ object ChatDesk {
         if (start.hour > proposal.untilHour) return OrderResult.Refused(Rejection.INVALID)
         fun WorldState.mark(state: ProposalState) = store(chats.first { it.id == chat.id }.let { c -> c.copy(messages = c.messages.map { if (it.id == message.id) it.copy(proposal = proposal.copy(state = state)) else it }) })
         fun WorldState.tell(key: String, vararg facts: Pair<String, String>) = add(this, chat.id, person.id, speak(this, chat.id, person, key, facts.toMap()))
-        if (!order.accept) return OrderResult.Applied(start.mark(ProposalState.DECLINED).tell(if (proposal.kind == ProposalKind.MEETING) "meet.declined" else "order.dropped"))
+        if (!order.accept) return OrderResult.Applied(start.mark(ProposalState.DECLINED).tell(if (proposal.kind in DATED) "meet.declined" else "order.dropped"))
         return when (proposal.kind) {
             ProposalKind.MEETING -> {
                 val place = checkNotNull(proposal.target)
@@ -858,7 +880,7 @@ object ChatDesk {
                 when (val result = Simulation.dispatch(start, regular)) {
                     is OrderResult.Applied -> {
                         val hour = proposal.executeHour
-                        if (hour == null) OrderResult.Applied(result.world.mark(ProposalState.ACCEPTED).tell("order.done"))
+                        if (hour == null) OrderResult.Applied(result.world.mark(ProposalState.ACCEPTED).let { if (proposal.kind == ProposalKind.SERVICE) it.tell("service.accepted", "when" to moment(it, checkNotNull(proposal.hour))) else it.tell("order.done") })
                         else {
                             if (hour <= start.hour || start.scheduledHoloMissions.size >= Chats.MAX_SCHEDULED ||
                                 start.scheduledHoloMissions.any { it.fleetId == proposal.subject }
@@ -1064,9 +1086,26 @@ object ChatDesk {
                     offer.state == ProposalState.OPEN && offer.untilHour >= w.hour
                 } == true
             } == true) continue
-            val proposal = offer(w, student, Moment(), "Ausbildungsbesprechung") ?: continue
+            if (w.servicePlan.open.any { it.personId == student.id }) continue
+            val lesson = ServiceDesk.slot(w, student.id, ServiceDateKind.LESSON, w.hour + 2)
+            val proposal = (if (lesson != null) service(w, student, ServiceDateKind.LESSON, step.focus, lesson) else null) ?: offer(w, student, Moment(), "Ausbildungsbesprechung") ?: continue
             add(Idea(62, chat, student, "own.mentor", mapOf("what" to step.focus.label, "when" to moment(w, proposal.hour!!)),
                 proposal, EntityId("mentor.invite.${student.id.value}.${day / 3}")))
+        }
+        // Whoever was posted to the player's staff brings work along when it has been quiet for some days.
+        if (day > 1) for (assignment in w.officialAssignments) {
+            val officer = w.peopleById[assignment.companionId] ?: continue
+            if (assignment.mentorshipId != null || officer.condition.stress >= 65 || w.servicePlan.open.isNotEmpty() || ServiceDesk.partners(w).none { it.id == officer.id }) continue
+            if (w.servicePlan.dates.any { it.personId == officer.id && w.hour - it.end < 4 * 24 }) continue
+            // What the unit needs decides, then what the person likes to do.
+            val troops = w.formationsById[ServiceDesk.unit(w, officer.id)]
+            val kind = when {
+                troops != null && troops.morale < 70 -> ServiceDateKind.PERSONNEL
+                troops != null && troops.readiness < 95 || officer.personality.ambition >= 70 -> ServiceDateKind.INSPECTION
+                else -> ServiceDateKind.BRIEFING
+            }.takeIf { ServiceDesk.allowed(w, officer.id, it) == null } ?: continue
+            val hour = ServiceDesk.slot(w, officer.id, kind, w.hour + 2) ?: continue
+            add(Idea(61, Chats.direct(officer.id), officer, "own.service", mapOf("what" to kind.label, "when" to moment(w, hour)), service(w, officer, kind, null, hour), EntityId("service.invite.${officer.id.value}.${day / 4}")))
         }
         // The circle has a life of its own: friends congratulate and worry about each other, not only about the player.
         groups(w).find { it.id == Chats.CIRCLE }?.members.orEmpty().mapNotNull { w.peopleById[it] }.filter { it.id !in w.captivity }.let { circle ->

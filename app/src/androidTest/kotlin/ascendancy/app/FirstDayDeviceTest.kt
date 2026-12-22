@@ -78,6 +78,7 @@ class FirstDayDeviceTest {
         compose.onNodeWithText("Weiblich").performScrollTo().performClick()
         if (age != null) { node("companion_age").performScrollTo().performTextReplacement(age); Espresso.closeSoftKeyboard() }
         captureQaScreenshot(instrumentation, "v060-$shots-03-person")
+        fingers()
         val draft = checkNotNull(vm.originDraft)
         assertEquals("$first $last", draft.companion.name); assertEquals("Weiblich", draft.companion.gender)
         age?.let { assertEquals(it.toInt(), draft.companion.age) }
@@ -94,6 +95,7 @@ class FirstDayDeviceTest {
 
     private fun playTheDay(shots: String) {
         inList("first_day")
+        fingers()
         captureQaScreenshot(instrumentation, "v060-$shots-05-zuteilung")
         tap("first_day_next")
         tap("welcome_WARM")
@@ -146,6 +148,13 @@ class FirstDayDeviceTest {
         compose.waitForIdle()
         compose.waitUntil(60_000) { !vm.busy }
         compose.waitForIdle()
+    }
+
+    /** Everything that can be pressed on this page is large enough for a finger. */
+    private fun fingers() {
+        val small = compose.onAllNodes(hasClickAction() and !hasSetTextAction()).fetchSemanticsNodes().filter { it.touchBoundsInRoot.height > 0 }
+            .filter { with(compose.density) { it.touchBoundsInRoot.height.toDp().value } < 47.5f && it.boundsInRoot.height == it.size.height.toFloat() }
+        assertTrue("Zu kleine Ziele: ${small.map { it.config }}", small.isEmpty())
     }
 
     private fun inList(tag: String) {

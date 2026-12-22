@@ -21,6 +21,7 @@ internal object HolocommBridge {
         ProposalKind.MISSION -> if (proposal.mission != null && proposal.target != null) {
             MilitaryOrder.IssueMission(id, world.playerId, proposal.subject, proposal.mission!!, proposal.target!!)
         } else null
+        ProposalKind.SERVICE -> proposal.service?.let { kind -> proposal.hour?.let { hour -> ServiceOrder.Plan(id, world.playerId, proposal.subject, kind, hour, proposal.focus) } }
         ProposalKind.MEETING, ProposalKind.REINFORCE -> null
     }
 

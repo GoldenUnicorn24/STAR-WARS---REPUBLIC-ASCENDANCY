@@ -20,6 +20,14 @@ object Voices {
     internal class Lines(val warm: List<String> = emptyList(), val brisk: List<String> = emptyList(), val calm: List<String> = emptyList(), val all: List<String> = emptyList(), val ordered: Boolean = false)
 
     private val bank: Map<String, Lines> = TalkLines.bank + mapOf(
+        "service.offer" to Lines(all = listOf("%what%, %when%. Das passt. {Bestätigst du|Bestätigen Sie}, dann steht es im Dienstplan.", "Gern. %what% %when%. Ich brauche nur {dein|Ihr} Ja.")),
+        "service.other" to Lines(all = listOf("Zu dieser Zeit geht es nicht. %what% ginge %when%. Ist das recht?", "Da steht schon etwas an. Mein Vorschlag: %what%, %when%.")),
+        "service.accepted" to Lines(all = listOf("Eingetragen. Wir sehen uns %when%.", "Steht im Dienstplan: %when%.")),
+        "service.not" to Lines(all = listOf("%what%? Dafür gibt es zwischen uns keinen Auftrag.", "Dafür bin ich nicht zuständig. %what% müsste jemand anders übernehmen.")),
+        "service.tired" to Lines(all = listOf("Ehrlich gesagt brauche ich erst Ruhe. Danach gern.", "Heute nicht. Ich bin am Ende meiner Kräfte und wäre keine Hilfe.")),
+        "service.away" to Lines(all = listOf("Dafür müssten wir am selben Ort sein. Ich bin auf %place%.", "Ich bin auf %place%. Sobald wir uns sehen, sofort.")),
+        "service.full" to Lines(all = listOf("In den nächsten Tagen ist alles belegt. Räumen wir zuerst den Dienstplan auf.")),
+        "own.service" to Lines(all = listOf("Ich hätte einen Vorschlag für den Dienst: %what%, %when%. Einverstanden?", "Es war ruhig zuletzt. %what% würde uns guttun, etwa %when%.")),
         "own.mentor" to Lines(all = listOf("Ich würde gern über %what% sprechen. Wäre %when% ein guter Zeitpunkt?",
             "Bei %what% habe ich noch Fragen. Ist %when% Zeit für eine kurze Besprechung?")),
         "greeting" to Lines(listOf("%name%! Schön, von {dir|Ihnen} zu hören.", "Hallo %name%. Gerade habe ich an {dich|Sie} gedacht."), listOf("%name%. Was liegt an?", "Ich höre, %name%."), listOf("Hallo %name%.", "Guten Tag, %name%. Worum geht es?")),
