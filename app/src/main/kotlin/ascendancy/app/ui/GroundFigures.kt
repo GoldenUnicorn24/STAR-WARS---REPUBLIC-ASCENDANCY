@@ -79,7 +79,7 @@ internal fun DrawScope.troops(pose: GroundPose, at: Offset, heading: Float, aim:
 private fun DrawScope.ground(at: Offset, unit: Float, tint: Color, mine: Boolean, chosen: Boolean, px: Float) {
     val r = unit * 0.60f
     // A soft plate. Only the chosen squads carry a ring, otherwise a dozen of them become a net of circles.
-    if (mine) drawCircle(Brush.radialGradient(0f to tint.copy(alpha = 0.34f), 0.7f to tint.copy(alpha = 0.22f), 1f to tint.copy(alpha = 0f), center = at, radius = r * 1.12f), r * 1.12f, at)
+    if (mine) { drawCircle(tint.copy(alpha = 0.13f), r * 1.04f, at); drawCircle(tint.copy(alpha = 0.17f), r * 0.84f, at) }
     else { val d = r * 1.16f; val path = Path().apply { moveTo(at.x, at.y - d); lineTo(at.x + d, at.y); lineTo(at.x, at.y + d); lineTo(at.x - d, at.y); close() }
         drawPath(path, tint.copy(alpha = 0.20f)); drawPath(path, tint.copy(alpha = 0.42f), style = Stroke(px)) }
     if (chosen) repeat(4) { i -> drawArc(Republic.Paper, i * 90f + 20f, 50f, false, at - Offset(r * 1.16f, r * 1.16f), Size(r * 2.32f, r * 2.32f), style = Stroke(1.9f * px, cap = StrokeCap.Round)) }

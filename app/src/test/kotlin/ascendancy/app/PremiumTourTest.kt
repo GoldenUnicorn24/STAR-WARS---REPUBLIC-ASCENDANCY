@@ -64,6 +64,8 @@ class PremiumTourTest {
     private fun wait(tag: String) = wait(hasTestTag(tag), tag)
     private fun settle(done: () -> Boolean = { true }) { val model = vm; compose.waitUntil(30_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); !model.busy && done() }; compose.waitForIdle() }
     private fun tap(m: SemanticsMatcher, what: String) {
+        // The results of a search arrive a moment after the letters. Only a page with a list has something to scroll to.
+        if (!seen(m) && !seen(hasTestTag("campaign_list"))) wait(m, what)
         if (!seen(m)) { wait("campaign_list"); compose.onAllNodesWithTag("campaign_list").onFirst().performScrollToNode(m) }
         wait(m, what)
         val node = compose.onAllNodes(m).onFirst()

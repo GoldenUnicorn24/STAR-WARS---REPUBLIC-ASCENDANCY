@@ -816,14 +816,20 @@ internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrig
     // This page stays touchable while the next one fades in. A second tap must not ask to replace the new draft.
     var leaving by remember { mutableStateOf(false) }
     val previous = model.originDraft
+    // A tap while something is still being loaded is kept and carried out right after. It used to be dropped without a word.
+    var wanted by remember { mutableStateOf<OriginDraft?>(null) }
     fun choose(draft: OriginDraft) {
-        if (model.busy || leaving) return
+        if (leaving) return
+        if (model.busy) { wanted = draft; return }
         val previous = model.originDraft
         if (previous != null) pending = draft.copy(id = previous.id, name = previous.name, portrait = previous.portrait,
             pronouns = previous.pronouns, gender = previous.gender, rules = previous.rules, mode = previous.mode,
             note = previous.note, circle = previous.circle, companion = previous.companion, age = previous.age)
         else { leaving = true; model.replaceOriginDraft(draft); onStartOrigins() }
     }
+    LaunchedEffect(model.busy, wanted) { val draft = wanted; if (draft != null && !model.busy) { wanted = null; choose(draft) } }
+    // Whoever comes back before the next page has faded in finds this one working again.
+    LaunchedEffect(leaving) { if (leaving) { kotlinx.coroutines.delay(800); leaving = false } }
     pending?.let { next ->
         ConfirmReset({ pending = null }) { leaving = true; model.replaceOriginDraft(next); pending = null; onStartOrigins() }
     }

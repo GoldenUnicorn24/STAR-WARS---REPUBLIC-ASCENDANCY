@@ -124,32 +124,8 @@ internal fun GroundField(
     val label = "Gefechtskarte Boden. ${own.size} eigene Trupps auf dem Feld, ${session.visible.size} Gegner in Sicht. " +
         session.points.joinToString { "${it.name}: ${holder(it, session.playerAttacks)}" }
 
-    // Land and surroundings lie in a layer of their own. It is painted when the view moves, not for every bolt that flies over it.
-    val ground = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; clip = true }
     Box(modifier) {
-    Canvas(ground) {
-        if (view.area == Size.Zero) return@Canvas
-        val camera = view.current(flip, top, bottom); val s = camera.scale; val px = 1.dp.toPx()
-        fun place(x: Float, y: Float) = Offset(camera.screenX(x), camera.screenY(y))
-        around?.let { picture ->
-            val wide = GroundCamera.WIDTH * s * GroundMapImage.BEYOND; val high = GroundCamera.HEIGHT * s * GroundMapImage.BEYOND
-            val middle = place(GroundCamera.WIDTH / 2, GroundCamera.HEIGHT / 2)
-            rotate(if (flip) 180f else 0f, middle) { drawImage(picture, IntOffset.Zero, IntSize(picture.width, picture.height), IntOffset((middle.x - wide / 2).toInt(), (middle.y - high / 2).toInt()), IntSize(wide.toInt(), high.toInt()), filterQuality = FilterQuality.Low) }
-        }
-        map?.let { picture ->
-            val size = Size(GroundCamera.WIDTH * s, GroundCamera.HEIGHT * s)
-            val corner = Offset(minOf(camera.screenX(0f), camera.screenX(GroundCamera.WIDTH)), minOf(camera.screenY(0f), camera.screenY(GroundCamera.HEIGHT)))
-            rotate(if (flip) 180f else 0f, corner + Offset(size.width / 2, size.height / 2)) {
-                drawImage(picture, IntOffset.Zero, IntSize(picture.width, picture.height), IntOffset(corner.x.toInt(), corner.y.toInt()), IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Medium)
-            }
-            drawRect(Republic.Paper.copy(alpha = 0.22f), corner, size, style = Stroke(px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(9 * px, 7 * px))))
-        }
-        if (layers.terrain) for (y in 0 until GroundSession.HEIGHT) for (x in 0 until GroundSession.WIDTH) {
-            val cover = session.terrain(x, y).cover
-            if (cover > 0) { val a = place(x * 100f, y * 100f); val b = place(x * 100f + 100f, y * 100f + 100f)
-                drawRect(Republic.Mint.copy(alpha = cover / 180f), Offset(minOf(a.x, b.x), minOf(a.y, b.y)), Size(100 * s, 100 * s)) }
-        }
-    }
+    GroundLand(view, flip, top, bottom, map, around, session.takeIf { layers.terrain })
     Canvas(
         Modifier.fillMaxSize().testTag("ground_field").onSizeChanged { view.area = Size(it.width.toFloat(), it.height.toFloat()) }.semantics { contentDescription = label }
             .pointerInput(session.operationId) {
@@ -239,6 +215,38 @@ internal fun GroundField(
     }
 }
 
+/**
+ * Land and surroundings in a layer of their own. It takes only what changes when the view moves: anything that changes with the battle would
+ * have it painted again for every step of the fight.
+ */
+@Composable
+private fun GroundLand(view: GroundView, flip: Boolean, top: Float, bottom: Float, map: ImageBitmap?, around: ImageBitmap?, cover: GroundSession?) {
+    val ground = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; clip = true }
+    Canvas(ground) {
+        if (view.area == Size.Zero) return@Canvas
+        val camera = view.current(flip, top, bottom); val s = camera.scale; val px = 1.dp.toPx()
+        fun place(x: Float, y: Float) = Offset(camera.screenX(x), camera.screenY(y))
+        around?.let { picture ->
+            val wide = GroundCamera.WIDTH * s * GroundMapImage.BEYOND; val high = GroundCamera.HEIGHT * s * GroundMapImage.BEYOND
+            val middle = place(GroundCamera.WIDTH / 2, GroundCamera.HEIGHT / 2)
+            rotate(if (flip) 180f else 0f, middle) { drawImage(picture, IntOffset.Zero, IntSize(picture.width, picture.height), IntOffset((middle.x - wide / 2).toInt(), (middle.y - high / 2).toInt()), IntSize(wide.toInt(), high.toInt()), filterQuality = FilterQuality.Low) }
+        }
+        map?.let { picture ->
+            val size = Size(GroundCamera.WIDTH * s, GroundCamera.HEIGHT * s)
+            val corner = Offset(minOf(camera.screenX(0f), camera.screenX(GroundCamera.WIDTH)), minOf(camera.screenY(0f), camera.screenY(GroundCamera.HEIGHT)))
+            rotate(if (flip) 180f else 0f, corner + Offset(size.width / 2, size.height / 2)) {
+                drawImage(picture, IntOffset.Zero, IntSize(picture.width, picture.height), IntOffset(corner.x.toInt(), corner.y.toInt()), IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Medium)
+            }
+            drawRect(Republic.Paper.copy(alpha = 0.22f), corner, size, style = Stroke(px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(9 * px, 7 * px))))
+        }
+        if (cover != null) for (y in 0 until GroundSession.HEIGHT) for (x in 0 until GroundSession.WIDTH) {
+            val value = cover.terrain(x, y).cover
+            if (value > 0) { val a = place(x * 100f, y * 100f); val b = place(x * 100f + 100f, y * 100f + 100f)
+                drawRect(Republic.Mint.copy(alpha = value / 180f), Offset(minOf(a.x, b.x), minOf(a.y, b.y)), Size(100 * s, 100 * s)) }
+        }
+    }
+}
+
 /** Orders given during a pause show at once, the rest of the picture stays at its step. */
 private fun withOrders(shown: GroundSession, latest: GroundSession) = shown.squads.map { s -> latest.squadsById[s.id]?.let { s.copy(order = it.order, goalX = it.goalX, goalY = it.goalY, target = it.target) } ?: s }
 
@@ -255,7 +263,9 @@ private fun DrawScope.marker(point: GroundPoint, at: Offset, reach: Float, playe
     val zone = point.kind == GroundPointKind.ZONE
     val mine = if (playerAttacks) point.hold else -point.hold
     val color = if (zone) Republic.Mint else if (point.contested) Republic.Amber else if (mine > 0) Republic.Navy else Republic.Red
-    drawCircle(Brush.radialGradient(0f to color.copy(alpha = 0.03f), 0.75f to color.copy(alpha = 0.07f), 1f to color.copy(alpha = 0.20f), center = at, radius = reach.coerceAtLeast(1f)), reach, at)
+    // Plain areas instead of a gradient: the circle is large, and it is painted for every picture of the fight.
+    drawCircle(color.copy(alpha = 0.07f), reach, at)
+    drawCircle(color.copy(alpha = 0.10f), reach * 0.96f, at, style = Stroke(reach * 0.08f))
     drawCircle(color.copy(alpha = 0.30f), reach, at, style = Stroke(px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(7 * px, 5 * px))))
     if (!zone) drawArc(color, -90f, 360f * kotlin.math.abs(point.hold) / 1_000f, false, at - Offset(reach, reach), Size(reach * 2, reach * 2), style = Stroke(2.5f * px, cap = StrokeCap.Round))
     val pole = at - Offset(0f, 20 * px)
