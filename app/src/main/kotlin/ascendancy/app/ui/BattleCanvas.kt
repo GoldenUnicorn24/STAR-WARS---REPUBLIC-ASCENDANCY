@@ -34,6 +34,10 @@ internal class BattleView {
     var camera by mutableStateOf<BattleCamera?>(null)
     var busy by mutableStateOf(false)
     var area by mutableStateOf(Size.Zero)
+    /** The view follows the battle by itself, until a finger moves it. Fitting the whole battle hands it back. */
+    var follow by mutableStateOf(false)
+    var hands by mutableStateOf(false); private set
+    private val guide = CameraGuide()
     /** How much larger than usual the ships are drawn, see [grown]. */
     var grow = 1f
     private var base: BattleCamera? = null
@@ -67,14 +71,30 @@ internal class BattleView {
     /** True once the player moved the view. Then the small map helps to find the way back. */
     val moved get() = camera != null
 
-    fun center(x: Float, y: Float) { camera = (camera ?: base)?.copy(centerX = x, centerY = y) }
+    fun center(x: Float, y: Float) { hands = true; camera = (camera ?: base)?.copy(centerX = x, centerY = y) }
 
-    fun reset() { camera = null; base = null }
+    fun reset() { camera = null; base = null; hands = false; guide.clear() }
+
+    fun moveBy(next: BattleCamera) { hands = true; camera = next }
+
+    /** One picture of the guided view: the chosen units and what they aim at, otherwise whoever is in the fight. */
+    fun guide(session: TacticalSession, timeline: BattleTimeline, chosen: Set<EntityId>, top: Float, bottom: Float, seconds: Float) {
+        if (!follow || hands || area == Size.Zero || session.finished) return
+        val poses = timeline.poses().filter { it.unit.active && it.x.toInt() in -2_000..session.width + 2_000 }; val at = poses.associateBy { it.unit.id }
+        val core = poses.filter { it.unit.id in chosen }.ifEmpty { poses.filter { !it.unit.squadron && it.unit.target != null } }.ifEmpty { poses.filter { !it.unit.squadron } }.ifEmpty { return }
+        val points = (core + core.mapNotNull { at[it.unit.target] }).distinctBy { it.unit.id }
+        val now = current(session, top, bottom)
+        val best = BattleCamera.fit(area.width, area.height, top, bottom, session.playerAttacks, points.map { it.x to it.y }, 1_900f, area.width / 6_500f)
+        val edge = 24f; val out = points.any { val x = now.screenX(it.x, it.y); val y = now.screenY(it.x, it.y); x < edge || x > area.width - edge || y < top + edge || y > area.height - bottom - edge }
+        val next = guide.step(Sight(now.scale, now.centerX, now.centerY), Sight(best.scale, best.centerX, best.centerY), out, seconds)
+        if (next.scale != now.scale || next.x != now.centerX || next.y != now.centerY) camera = now.copy(scale = next.scale, centerX = next.x, centerY = next.y)
+    }
 
     fun focus(timeline: BattleTimeline, chosen: Set<EntityId>, room: Float) {
         val view = camera ?: base ?: return
         val poses = timeline.poses().filter { it.unit.id in chosen && it.unit.active }
         if (poses.isEmpty()) return
+        hands = true
         camera = BattleCamera.fit(view.width, view.height, view.top, view.bottom, view.playerAttacks, poses.map { it.x to it.y }, 1_700f, minOf(view.width, room * 12) / 4_200f)
     }
 
@@ -144,6 +164,7 @@ internal fun Battlefield(
             if (measure) view.frame(now - last, state, timeline.flights.size)
             pace?.let { it.frame(now - last, level.ordinal + it.steps) }
             timeline.advance(((now - last) / 1e9f).coerceAtMost(0.1f) * TacticalSession.TICKS_PER_SECOND * speed.coerceAtLeast(1))
+            view.guide(state, timeline, currentSelected, bars.first, bars.second, ((now - last) / 1e9f).coerceAtMost(0.1f))
             last = now
             if (timeline.cues.isNotEmpty()) {
                 if (view.area != Size.Zero) {
@@ -179,8 +200,8 @@ internal fun Battlefield(
                 detectTransformGestures { centroid, drag, change, _ ->
                     if (view.area == Size.Zero) return@detectTransformGestures
                     val limits = view.range(state)
-                    view.camera = view.current(state, bars.first, bars.second).dragged(drag.x, drag.y, state.width, state.height)
-                        .let { if (change == 1f) it else it.zoomed(change, centroid.x, centroid.y, limits.start, limits.endInclusive) }
+                    view.moveBy(view.current(state, bars.first, bars.second).dragged(drag.x, drag.y, state.width, state.height)
+                        .let { if (change == 1f) it else it.zoomed(change, centroid.x, centroid.y, limits.start, limits.endInclusive) })
                 }
             }
             .pointerInput(session.battleId) {

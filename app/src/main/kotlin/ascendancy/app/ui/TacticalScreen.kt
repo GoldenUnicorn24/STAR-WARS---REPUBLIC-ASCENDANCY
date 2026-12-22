@@ -74,6 +74,7 @@ internal fun TacticalScreen(
     val timeline = remember(session.battleId) { BattleTimeline(session) }
     var shown by remember(session.battleId) { mutableStateOf(session) }
     val view = remember(session.battleId) { BattleView() }
+    LaunchedEffect(model.followBattle, model.animationsEnabled) { view.follow = model.followBattle && model.animationsEnabled }
     val own = shown.units.filter { it.commanded && !it.squadron }
     val chosen = selected.map(::EntityId).filter { id -> session.unitsById[id]?.active == true }.toSet()
     val group = session.units.filter { it.id in chosen }
@@ -214,7 +215,9 @@ internal fun TacticalScreen(
                     }
                 }
                 if (chosen.isNotEmpty()) RoundKey(Glyphs.Crosshair, "Auf Auswahl zentrieren", "battle_focus") { view.focus(timeline, chosen, with(density) { 120.dp.toPx() }) }
-                RoundKey(Glyphs.Fullscreen, "Gesamtübersicht", "battle_overview") { view.reset() }
+                if (model.animationsEnabled) RoundKey(Glyphs.AltRoute, if (view.follow && !view.hands) "Kamera folgt. Ausschalten" else if (view.follow) "Kamera wieder folgen lassen" else "Kamera folgen lassen", "battle_follow", view.follow && !view.hands) {
+                    if (view.follow && !view.hands) model.follow(false) else { view.reset(); model.follow(true) } }
+                RoundKey(Glyphs.Fullscreen, "Gesamtübersicht", "battle_overview") { if (view.follow) model.follow(false); view.reset() }
                 RoundKey(Glyphs.Layers, "Anzeige", "battle_layers", drawer == Drawer.LAYERS) { drawer = if (drawer == Drawer.LAYERS) Drawer.NONE else Drawer.LAYERS }
                 RoundKey(Glyphs.AccountTree, "Schiffsliste", "battle_expand", drawer == Drawer.SHIPS) { drawer = if (drawer == Drawer.SHIPS) Drawer.NONE else Drawer.SHIPS }
             }
@@ -227,6 +230,7 @@ internal fun TacticalScreen(
                                 { kind -> order(kind, units = when (kind) { TacticalOrderKind.RECALL -> chosen - ships; else -> chosen }); drawer = Drawer.NONE },
                                 { order(null, stance = it) }, { order(null, point = it) },
                                 { ward -> order(TacticalOrderKind.ESCORT, target = ward, units = chosen - ships); drawer = Drawer.NONE },
+                                { list -> selected = list.map { it.id.value }; inspectedHardpoint = null },
                                 { model.playBattle(0); confirm = "delegate" })
                             Drawer.WEAPONS -> singleShip?.let { unit ->
                                 HardpointDrawerList(
@@ -341,11 +345,17 @@ private fun Roster(session: TacticalSession, shown: TacticalSession, chosen: Set
 @Composable
 private fun Orders(
     session: TacticalSession, group: List<TacticalUnit>, modern: Boolean, formation: Formation, form: (Formation) -> Unit,
-    order: (TacticalOrderKind) -> Unit, behave: (Stance) -> Unit, aim: (AimPoint) -> Unit, escort: (EntityId) -> Unit, delegate: () -> Unit,
+    order: (TacticalOrderKind) -> Unit, behave: (Stance) -> Unit, aim: (AimPoint) -> Unit, escort: (EntityId) -> Unit, pick: (List<TacticalUnit>) -> Unit, delegate: () -> Unit,
 ) {
     val ships = group.filter { !it.squadron }
     val wings = group.filter { it.squadron }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val ready = session.units.filter { it.commanded && it.active }
+        Eyebrow("SCHNELLE AUSWAHL", Republic.Subtle)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((word, tag, list) in listOf(Triple("Alle Schiffe", "ships", ready.filter { !it.squadron }), Triple("Schwere Schiffe", "heavy", ready.filter { !it.squadron }.let { all -> all.filter { it.hullMax * 2 >= all.maxOf { s -> s.hullMax } } }), Triple("Geleitschiffe", "escorts", ready.filter { !it.squadron }.let { all -> all.filter { it.hullMax * 2 < all.maxOf { s -> s.hullMax } } }),
+                Triple("Beschädigte", "hurt", ready.filter { !it.squadron && it.hullPct < 60 }), Triple("Staffeln", "wings", ready.filter { it.squadron })))
+                if (list.isNotEmpty()) PremiumFilterChip("$word · ${list.size}", group.map { it.id }.toSet() == list.map { it.id }.toSet(), { pick(list) }, Modifier.testTag("pick_$tag")) }
         if (group.isEmpty()) Caption("Wähle zuerst Schiffe oder Staffeln aus. Gedrückt halten fügt eine Einheit zur Gruppe hinzu.")
         if (modern && group.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

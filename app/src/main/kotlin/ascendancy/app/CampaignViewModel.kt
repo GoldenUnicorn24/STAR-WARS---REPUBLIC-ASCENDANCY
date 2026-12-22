@@ -76,6 +76,9 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     var battleQuality by mutableStateOf(ascendancy.app.battle.BattleQuality.HIGH); private set
     /** Takes light out of a battle that this phone cannot draw smoothly. */
     var autoQuality by mutableStateOf(true); private set
+    /** The view of a battle follows by itself. Off until the player wants it. */
+    var followBattle by mutableStateOf(false); private set
+    fun follow(value: Boolean) { followBattle = value; preference("followBattle", value.toString()) }
     var animationsEnabled by mutableStateOf(true)
         private set
     var favorites by mutableStateOf(emptySet<String>())
@@ -715,6 +718,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         volumes(volume("musicVolume", musicVolume), volume("effectVolume", effectVolume), volume("uiVolume", uiVolume), volume("airVolume", airVolume), master = volume("masterVolume", masterVolume), voice = volume("voiceVolume", voiceVolume), store = false)
         battleQuality = repository.preference("battleQuality")?.let { name -> ascendancy.app.battle.BattleQuality.entries.find { it.name == name } } ?: battleQuality
         autoQuality = repository.preference("autoQuality") != "false"
+        followBattle = repository.preference("followBattle") == "true"
         galaxyLens = repository.preference("galaxyLens")?.let { name -> MapLens.entries.find { it.name == name } } ?: MapLens.ALL
         favorites = readKeys("favorites").toSet()
         recent = readKeys("recent")

@@ -320,7 +320,21 @@ internal fun YardRow(world: WorldState, yard: Shipyard, open: (Detail) -> Unit) 
         lead = { if (next != null) ClassThumb(shipyardOrderDisplay(world, next).artwork, craft = next.squadronClassId != null) else Box(Modifier.size(64.dp, 42.dp), contentAlignment = Alignment.Center) { Icon(Glyphs.Construction, null, Modifier.size(22.dp), tint = Os.quiet) } }) { open(Detail(DetailKind.YARD, yard.id)) }
 }
 
-internal fun LazyListScope.productionRegister(world: WorldState, open: (Detail) -> Unit) {
+/** The classes ordered last, and what the account can pay for. One tap for the preview, one to confirm. Everything else stands in the file of the yard. */
+@Composable
+private fun QuickBuild(world: WorldState, yard: Shipyard, model: ascendancy.app.CampaignViewModel) {
+    var chosen by remember { mutableStateOf<Hull?>(null) }
+    val hulls = remember(world, yard.id) { val open = NavalCatalog.filter(world, yard, query = "", onlyPermitted = true); val last = world.orders.filter { it.squadronClassId == null && it.repairOf == null && it.shipyardId == yard.id }.sortedByDescending { it.startHour }.mapNotNull { o -> open.find { it.id == o.hullId } }
+        (last + open.filter { Rules.commission(world, world.playerId, yard.id, it.id) is Quote.Available }.sortedByDescending { it.cost.credits } + open).distinctBy { it.id }.take(3) }
+    if (hulls.isEmpty()) return
+    Column { OsSection("Schnell beauftragen", note = yard.name)
+        hulls.forEach { hull -> val quote = Rules.commission(world, world.playerId, yard.id, hull.id)
+            OsRow(hull.name, "${duration(hull.buildHours.toLong())} · ${number(hull.cost.credits)} Credits", Modifier.testTag("fast_${hull.id.value}"), state = when (quote) { is Quote.Available -> if (quote.value.queued) "Warteschlange" else "sofort"; is Quote.Blocked -> rejectionText(quote.reason) },
+                tint = if (quote is Quote.Available) Os.good else Os.warning, lead = { ClassThumb(hull.artwork) }) { chosen = hull } } }
+    chosen?.let { hull -> SeriesSheet(world, model, "BAUAUFTRAG · ${yard.name.uppercase()}", "${hull.name}-Klasse", "Bauauftrag verbindlich erteilen", hull.cost, { chosen = null }, { id, actor, count -> ascendancy.simulation.BulkOrder.Ships(id, actor, yard.id, hull.id, count) }) }
+}
+
+internal fun LazyListScope.productionRegister(world: WorldState, model: ascendancy.app.CampaignViewModel, open: (Detail) -> Unit) {
     val all = world.rules.mode == GameMode.CREATIVE
     val yards = world.shipyards.filter { all || it.factionId == world.player.factionId }.sortedByDescending { world.canCommission(world.playerId, it) }
     val active = yards.flatMap { world.activeOrdersAt(it.id) }
@@ -331,6 +345,7 @@ internal fun LazyListScope.productionRegister(world: WorldState, open: (Detail) 
             Triple("in Arbeit", "${active.size}", Os.text), Triple("wartend", "${queued.size}", Os.text)))
     }
     if (yards.none { world.canCommission(world.playerId, it) }) item(key = "yard_no") { Caption("Bauaufträge darf nur ein Amt mit Werftfreigabe erteilen. Die Akten kannst du einsehen.") }
+    yards.filter { world.canCommission(world.playerId, it) }.minWithOrNull(compareBy({ world.activeOrdersAt(it.id).size >= it.slots }, { world.queuedOrdersAt(it.id).size }))?.let { yard -> item(key = "yard_quick") { QuickBuild(world, yard, model) } }
     item(key = "yard_head") { OsSection("Werften") }
     if (yards.isEmpty()) item(key = "yard_none") { Caption("Es sind keine Werften registriert.") }
     items(yards, key = { it.id.value }) { yard -> YardRow(world, yard, open) }

@@ -43,6 +43,7 @@ private enum class GroundAim(val hint: String) { NONE("Trupp antippen zum Auswä
 private enum class GroundDrawer { NONE, TROOPS, ORDERS, LAYERS }
 
 /** Draws the session and sends commands, nothing else. Upright, with the own side always at the lower edge. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GroundScreen(world: WorldState, session: GroundSession, model: CampaignViewModel, leave: () -> Unit, concluded: (EntityId) -> Unit) {
     val key = session.operationId.value
@@ -57,6 +58,7 @@ internal fun GroundScreen(world: WorldState, session: GroundSession, model: Camp
     val timeline = remember(key) { GroundTimeline(session) }
     var shown by remember(key) { mutableStateOf(session) }
     val view = remember(key) { GroundView() }
+    LaunchedEffect(model.followBattle, model.animationsEnabled) { view.follow = model.followBattle && model.animationsEnabled }
     val chosen = selected.filter { session.squadsById[it]?.let { s -> s.active && s.commanded } == true }.toSet()
     val own = shown.squads.filter { it.attacker == session.playerAttacks }
     val over = session.finished && shown.finished && !view.busy
@@ -115,10 +117,12 @@ internal fun GroundScreen(world: WorldState, session: GroundSession, model: Camp
                 style = MaterialTheme.typography.labelMedium, color = Republic.Paper, textAlign = TextAlign.End)
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (!over) Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            if (!over) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (wave != null) { BattleKey("Welle landen", "ground_wave", enabled = wave.isEmpty() && !session.finished, tint = Republic.Mint, active = wave.isEmpty(), modifier = Modifier.width(118.dp)) { model.landWave() }; Spacer(Modifier.weight(1f)) }
                 if (chosen.isNotEmpty()) BattleRoundKey(Glyphs.Crosshair, "Auf Auswahl zentrieren", "ground_focus") { view.focus(!session.playerAttacks, header.toFloat(), console + keys, timeline.poses().filter { it.squad.id in chosen }) }
-                BattleRoundKey(Glyphs.Fullscreen, "Ganze Karte", "ground_overview") { view.reset() }
+                if (model.animationsEnabled) BattleRoundKey(Glyphs.AltRoute, if (view.follow && !view.hands) "Kamera folgt. Ausschalten" else if (view.follow) "Kamera wieder folgen lassen" else "Kamera folgen lassen", "ground_follow", view.follow && !view.hands) {
+                    if (view.follow && !view.hands) model.follow(false) else { view.reset(); model.follow(true) } }
+                BattleRoundKey(Glyphs.Fullscreen, "Ganze Karte", "ground_overview") { if (view.follow) model.follow(false); view.reset() }
                 BattleRoundKey(Glyphs.Layers, "Anzeige", "ground_layers", drawer == GroundDrawer.LAYERS) { drawer = if (drawer == GroundDrawer.LAYERS) GroundDrawer.NONE else GroundDrawer.LAYERS }
                 BattleRoundKey(Glyphs.AccountTree, "Truppenliste", "ground_troops", drawer == GroundDrawer.TROOPS) { drawer = if (drawer == GroundDrawer.TROOPS) GroundDrawer.NONE else GroundDrawer.TROOPS }
             }

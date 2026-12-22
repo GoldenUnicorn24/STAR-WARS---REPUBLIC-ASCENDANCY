@@ -37,6 +37,10 @@ internal class GroundView {
     var camera by mutableStateOf<GroundCamera?>(null)
     var busy by mutableStateOf(false)
     var area by mutableStateOf(Size.Zero)
+    /** As in space: it follows by itself, until a finger moves it. */
+    var follow by mutableStateOf(false)
+    var hands by mutableStateOf(false); private set
+    private val guide = CameraGuide()
     private val frames = FrameMeter()
     var meter by mutableStateOf<String?>(null)
         private set
@@ -45,10 +49,25 @@ internal class GroundView {
     fun stopMeter() { meter = null; frames.clear() }
     fun current(flip: Boolean, top: Float, bottom: Float): GroundCamera =
         camera?.copy(width = area.width, height = area.height, top = top, bottom = bottom, flip = flip) ?: GroundCamera.fit(area.width, area.height, top, bottom, flip)
-    fun reset() { camera = null }
+    fun reset() { camera = null; hands = false; guide.clear() }
+    fun moveBy(next: GroundCamera) { hands = true; camera = next }
+    /** The chosen squads, otherwise whoever fires or is under fire, otherwise all of one's own. Only what the own side can see. */
+    fun guide(session: GroundSession, timeline: GroundTimeline, chosen: Set<String>, flip: Boolean, top: Float, bottom: Float, seconds: Float) {
+        if (!follow || hands || area == Size.Zero || session.finished) return
+        val poses = timeline.poses().filter { it.squad.active && (it.squad.attacker == session.playerAttacks || it.squad.id in session.visible) }; val at = poses.associateBy { it.squad.id }
+        val core = poses.filter { it.squad.id in chosen }.ifEmpty { poses.filter { it.squad.attacker == session.playerAttacks && it.squad.target in at } }.ifEmpty { poses.filter { it.squad.attacker == session.playerAttacks } }.ifEmpty { return }
+        val points = (core + core.mapNotNull { at[it.squad.target] }).distinctBy { it.squad.id }
+        val fit = GroundCamera.fit(area.width, area.height, top, bottom, flip); val now = current(flip, top, bottom); val margin = 260f
+        val wide = points.maxOf { it.x } - points.minOf { it.x } + margin * 2; val high = points.maxOf { it.y } - points.minOf { it.y } + margin * 2
+        val scale = minOf(area.width / wide, (area.height - top - bottom).coerceAtLeast(1f) / high).coerceIn(fit.scale, fit.scale * 2.4f)
+        val best = Sight(scale, (points.maxOf { it.x } + points.minOf { it.x }) / 2, (points.maxOf { it.y } + points.minOf { it.y }) / 2)
+        val edge = 24f; val out = points.any { val x = now.screenX(it.x); val y = now.screenY(it.y); x < edge || x > area.width - edge || y < top + edge || y > area.height - bottom - edge }
+        val next = guide.step(Sight(now.scale, now.centerX, now.centerY), best, out, seconds)
+        if (next.scale != now.scale || next.x != now.centerX || next.y != now.centerY) camera = now.copy(scale = next.scale, centerX = next.x, centerY = next.y)
+    }
     fun focus(flip: Boolean, top: Float, bottom: Float, poses: List<GroundPose>) {
         if (poses.isEmpty() || area == Size.Zero) return
-        val fit = GroundCamera.fit(area.width, area.height, top, bottom, flip)
+        val fit = GroundCamera.fit(area.width, area.height, top, bottom, flip); hands = true
         camera = fit.copy(scale = maxOf(fit.scale * 1.8f, current(flip, top, bottom).scale), centerX = poses.map { it.x }.average().toFloat(), centerY = poses.map { it.y }.average().toFloat())
     }
 }
@@ -66,6 +85,7 @@ internal fun GroundField(
     val show by rememberUpdatedState(shown)
     val state by rememberUpdatedState(session)
     val bars by rememberUpdatedState(top to bottom)
+    val marked by rememberUpdatedState(selected)
     val measure by rememberUpdatedState(layers.meter)
     val hear by rememberUpdatedState(sound)
     val pace by rememberUpdatedState(guard)
@@ -87,6 +107,7 @@ internal fun GroundField(
             if (measure) view.frame(now - last, state.squads.count { it.active }, timeline.shots.size)
             pace?.let { it.frame(now - last, level.ordinal + it.steps) }
             timeline.advance(((now - last) / 1e9f).coerceAtMost(0.1f) * GroundSession.TICKS_PER_SECOND * speed.coerceAtLeast(1))
+            view.guide(state, timeline, marked, flip, bars.first, bars.second, ((now - last) / 1e9f).coerceAtMost(0.1f))
             last = now
             if (timeline.cues.isNotEmpty()) {
                 if (view.area != Size.Zero) {
@@ -134,7 +155,7 @@ internal fun GroundField(
                     if (view.area == Size.Zero) return@detectTransformGestures
                     val fit = GroundCamera.fit(view.area.width, view.area.height, bars.first, bars.second, flip).scale
                     val moved = view.current(flip, bars.first, bars.second).dragged(drag.x, drag.y)
-                    view.camera = if (change == 1f) moved else moved.zoomed(change, centroid.x, centroid.y, fit * 0.8f, fit * 5f)
+                    view.moveBy(if (change == 1f) moved else moved.zoomed(change, centroid.x, centroid.y, fit * 0.8f, fit * 5f))
                 }
             }
             .pointerInput(session.operationId) {

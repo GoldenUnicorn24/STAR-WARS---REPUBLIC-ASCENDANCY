@@ -72,7 +72,7 @@ internal fun Manage(world: WorldState, model: CampaignViewModel, open: (Detail) 
                 "Stab" -> staffRegister(world, open)
                 "Flotten" -> fleetRegister(world, fleetState, model, military, open)
                 "Truppen" -> troopRegister(world, troopState, model, open)
-                "Produktion" -> productionRegister(world, open)
+                "Produktion" -> productionRegister(world, model, open)
                 "Einsätze" -> operationsRegister(world, open)
                 else -> overview(world, duties, military, duties.find { it.post.id.value == office && it.military }, { office = it }, open) { tab, what -> if (what != null) fleetState.what = what; manageTab = tab }
             }
