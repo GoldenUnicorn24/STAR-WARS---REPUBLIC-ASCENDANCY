@@ -221,6 +221,7 @@ object SaveCodec {
             addAll(world.staffTasks.map { it.id })
             addAll(world.affairs.map { it.id })
             addAll(world.council.motions.map { it.id })
+            addAll(world.tales.map { it.id })
             addAll(world.council.treaties.map { it.id })
             addAll(world.dispatches.map { it.id })
             add(world.corridor.id)

@@ -381,6 +381,10 @@ data class WorldState(
     val affairs: List<Affair> = emptyList(),
     /** The committee of the player's side: members, motions, agreements and what the player is there. */
     val council: Council = Council(),
+    /** Stories with several chapters, running ones and the last finished ones. */
+    val tales: List<Tale> = emptyList(),
+    /** When the player was last in a system in person. What is known about it is as old as that. */
+    val visited: Map<EntityId, Long> = emptyMap(),
     /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
     @kotlinx.serialization.Transient val payer: EntityId? = null,
 ) {

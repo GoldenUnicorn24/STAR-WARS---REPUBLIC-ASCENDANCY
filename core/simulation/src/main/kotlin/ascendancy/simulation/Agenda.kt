@@ -4,7 +4,7 @@ import ascendancy.model.*
 
 /** What asks for the player's attention, most pressing first. The first entry is the one task Today puts forward. */
 object Agenda {
-    enum class Matter { BATTLE, GROUND, CAPTIVITY, JOURNEY, FIRST_DAY, DUTY, ENCOUNTER, AFFAIR, COUNCIL, COMMISSION, OFFER, SITUATION }
+    enum class Matter { BATTLE, GROUND, CAPTIVITY, JOURNEY, FIRST_DAY, DUTY, ENCOUNTER, AFFAIR, TALE, COUNCIL, COMMISSION, OFFER, SITUATION }
 
     fun of(world: WorldState): List<Matter> {
         val duty = DutyDesk.current(world)
@@ -17,6 +17,7 @@ object Agenda {
             Matter.DUTY.takeIf { duty != null && duty.phase != DutyPhase.OFFER },
             Matter.ENCOUNTER.takeIf { EncounterDesk.open(world) != null },
             Matter.AFFAIR.takeIf { AffairDesk.waiting(world) != null },
+            Matter.TALE.takeIf { TaleDesk.waiting(world) != null },
             Matter.COUNCIL.takeIf { CouncilDesk.waiting(world) != null },
             Matter.COMMISSION.takeIf { CommissionBoard.offer(world)?.reason == null && CommissionBoard.offer(world) != null },
             Matter.OFFER.takeIf { duty?.phase == DutyPhase.OFFER },

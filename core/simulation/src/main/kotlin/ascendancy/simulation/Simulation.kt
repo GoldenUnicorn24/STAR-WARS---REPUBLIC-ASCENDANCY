@@ -104,13 +104,17 @@ object Simulation {
             is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
             else -> result
         }
+        if (order is TaleOrder) return when (val result = TaleDesk.handle(world, order)) {
+            is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
+            else -> result
+        }
         if (order is CouncilOrder) return when (val result = CouncilDesk.handle(world, order)) {
             is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
             else -> result
         }
         val change = Change(world)
         when (order) {
-            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder, is StaffOrder, is AffairOrder, is CouncilOrder -> error("Handled before Change")
+            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder, is StaffOrder, is AffairOrder, is CouncilOrder, is TaleOrder -> error("Handled before Change")
             is TacticalOrder.Begin -> change.beginBattle(order)?.let { return OrderResult.Refused(it) }
             is TacticalOrder.Conclude -> {
                 val hours = change.concludeBattle(order) ?: return OrderResult.Refused(Rejection.INVALID)
@@ -1141,6 +1145,7 @@ object Simulation {
             StaffDesk.next(world)?.let { next = minOf(next, it) }
             AffairDesk.next(world)?.let { next = minOf(next, it) }
             CouncilDesk.next(world)?.let { next = minOf(next, it) }
+            TaleDesk.next(world)?.let { next = minOf(next, it) }
             for (person in world.people) {
                 val born = person.birthHour ?: continue
                 if (!person.important) continue
@@ -1226,7 +1231,7 @@ object Simulation {
                 world = WorldScheduler.day(world.copy(dailyNpcCommands = emptySet()))
             }
             val planBefore = world.servicePlan
-            val brought = AffairDesk.open(world); if (brought != null) world = brought
+            val brought = AffairDesk.open(world) ?: TaleDesk.open(world); if (brought != null) world = brought
             world = PathDesk.tick(ServiceDesk.tick(ChatDesk.tick(EncounterDesk.tick(PostingDesk.tick(TravelRules.arrive(world))))))
             val beforeDuty = world.service.active
             val openBefore = EncounterDesk.open(world)
@@ -1243,7 +1248,9 @@ object Simulation {
             world = settled
             val (governed, called) = CouncilDesk.tick(world)
             world = governed
-            if (report || asked || called || brought != null) return true
+            val (told, turned) = TaleDesk.tick(world)
+            world = told
+            if (report || asked || called || turned || brought != null) return true
             if (world.playerId in world.captivity && world.captivity.getValue(world.playerId).hour == world.hour) return true
             // Somebody lands where the player answers for the troops.
             if (world.groundOperations.any { it.startHour == world.hour && it.attackerFactionId != world.player.factionId && GroundEngine.concerns(world, it) }) return true

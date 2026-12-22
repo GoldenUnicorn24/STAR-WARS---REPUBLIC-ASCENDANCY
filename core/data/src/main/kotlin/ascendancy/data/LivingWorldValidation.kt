@@ -227,6 +227,11 @@ internal fun validateLivingWorld(world: WorldState) {
         a.personId in people && a.personId != world.playerId && a.placeId in systems && a.startHour in 0..now && a.log.size <= Affair.LOG && a.reason.length <= 400 && a.result.length <= 400 &&
             (a.step == AffairStep.ASKED) == (a.choice == null && a.open) && a.open == (a.endHour == null) && (a.step != AffairStep.REVIEW || a.outcome != null)
     }) { "Ungültiges Anliegen." }
+    require(world.tales.size <= Tale.KEPT + 3 && TaleGroup.entries.all { g -> world.tales.count { it.open && it.kind.group == g } <= 1 } && world.tales.all { t ->
+        t.personId in people && t.placeId in systems && (t.otherId == null || t.otherId in people) && t.startHour in 0..now && t.sinceHour in t.startHour..now && t.untilHour >= t.sinceHour && t.log.size <= Tale.LOG && t.reason.length <= 400 && t.result.length <= 400 &&
+            t.open == (t.endHour == null) && (!t.asks || t.open) && t.path.size <= 8
+    }) { "Ungültige Geschichte." }
+    require(world.visited.all { (system, hour) -> system in systems && hour in 0..now })
     require(world.council.let { c ->
         c.members.size <= Council.SEATS && c.members.map { it.personId }.distinct().size == c.members.size && c.members.all { it.personId in people && it.personId != world.playerId } &&
             c.fund in 0..Council.CAP && c.influence in 0..100 && c.passed >= 0 && (c.offer == null) == (c.offerHour == null) && c.motions.size <= Council.KEPT + Council.OPEN * 2 && c.treaties.size <= Council.KEPT + Council.TREATIES

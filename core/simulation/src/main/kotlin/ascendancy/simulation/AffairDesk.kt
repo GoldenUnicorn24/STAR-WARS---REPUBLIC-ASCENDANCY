@@ -263,9 +263,9 @@ object AffairDesk {
     private fun find(w: WorldState): Pair<WorldState, Affair>? {
         if (w.hour < FIRST_DAY * 24 || w.playerId in w.captivity || w.tactical != null || w.ground != null || w.servicePlan.firstDay?.let { it.step != FirstDayStep.CLOSED } == true) return null
         val slow = if (w.holonet.pace == ChatPace.RARE) 2 else 1
-        if (w.affairs.any { w.hour - it.startHour < Affair.PAUSE * 24L * slow } || w.affairs.count { it.open } >= Affair.OPEN) return null
+        if (w.affairs.any { w.hour - it.startHour < Affair.PAUSE * 24L * slow } || w.affairs.count { it.open } >= Affair.OPEN || w.tales.any { w.hour - it.startHour < Affair.PAUSE * 24L * slow && it.kind.group != TaleGroup.JOURNEY }) return null
         fun rested(kind: AffairKind) = w.affairs.none { it.kind == kind && w.hour - (it.endHour ?: w.hour) < kind.pause * 24L * slow }
-        val draft = AffairKind.entries.asSequence().filter { k -> w.affairs.none { it.open && it.kind.personal == k.personal } && rested(k) }.firstNotNullOfOrNull { k -> when (k) {
+        val draft = AffairKind.entries.asSequence().filter { k -> w.affairs.none { it.open && it.kind.personal == k.personal } && w.tales.none { it.open && it.kind.group == (if (k.personal) TaleGroup.PERSONAL else TaleGroup.ARC) } && rested(k) }.firstNotNullOfOrNull { k -> when (k) {
             AffairKind.GAP -> gap(w); AffairKind.GOAL -> goal(w); AffairKind.DEAL -> deal(w); AffairKind.AID -> aid(w); AffairKind.WORRY -> worry(w); AffairKind.DISTANCE -> distance(w) } } ?: return null
         val (made, said) = draft
         val a = made.noted(w, made.reason)
