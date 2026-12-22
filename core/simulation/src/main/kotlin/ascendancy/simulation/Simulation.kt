@@ -104,9 +104,13 @@ object Simulation {
             is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
             else -> result
         }
+        if (order is CouncilOrder) return when (val result = CouncilDesk.handle(world, order)) {
+            is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
+            else -> result
+        }
         val change = Change(world)
         when (order) {
-            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder, is StaffOrder, is AffairOrder -> error("Handled before Change")
+            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder, is StaffOrder, is AffairOrder, is CouncilOrder -> error("Handled before Change")
             is TacticalOrder.Begin -> change.beginBattle(order)?.let { return OrderResult.Refused(it) }
             is TacticalOrder.Conclude -> {
                 val hours = change.concludeBattle(order) ?: return OrderResult.Refused(Rejection.INVALID)
@@ -1136,6 +1140,7 @@ object Simulation {
             ServiceDesk.next(world)?.let { next = minOf(next, it) }
             StaffDesk.next(world)?.let { next = minOf(next, it) }
             AffairDesk.next(world)?.let { next = minOf(next, it) }
+            CouncilDesk.next(world)?.let { next = minOf(next, it) }
             for (person in world.people) {
                 val born = person.birthHour ?: continue
                 if (!person.important) continue
@@ -1236,7 +1241,9 @@ object Simulation {
             // Read after the staff has reported, so that a matter and its task end in the same hour.
             val (settled, asked) = AffairDesk.tick(world)
             world = settled
-            if (report || asked || brought != null) return true
+            val (governed, called) = CouncilDesk.tick(world)
+            world = governed
+            if (report || asked || called || brought != null) return true
             if (world.playerId in world.captivity && world.captivity.getValue(world.playerId).hour == world.hour) return true
             // Somebody lands where the player answers for the troops.
             if (world.groundOperations.any { it.startHour == world.hour && it.attackerFactionId != world.player.factionId && GroundEngine.concerns(world, it) }) return true

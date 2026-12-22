@@ -93,7 +93,7 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
 
     suspend fun start(draft: CommanderDraft) = serial {
         // A new career is the only place where a fresh seed is chosen; saved worlds retain theirs.
-        val world = OpeningScenario.create(draft, kotlin.random.Random.Default.nextLong())
+        val world = ascendancy.simulation.CouncilDesk.convene(OpeningScenario.create(draft, kotlin.random.Random.Default.nextLong()))
         SaveCodec.validate(world)
         flushDirty()
         val previous = database.slots(SaveKind.AUTO).firstOrNull { !it.damaged }?.let { database.read(it.id) }

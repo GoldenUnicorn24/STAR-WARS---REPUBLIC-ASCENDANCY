@@ -227,6 +227,19 @@ internal fun validateLivingWorld(world: WorldState) {
         a.personId in people && a.personId != world.playerId && a.placeId in systems && a.startHour in 0..now && a.log.size <= Affair.LOG && a.reason.length <= 400 && a.result.length <= 400 &&
             (a.step == AffairStep.ASKED) == (a.choice == null && a.open) && a.open == (a.endHour == null) && (a.step != AffairStep.REVIEW || a.outcome != null)
     }) { "Ungültiges Anliegen." }
+    require(world.council.let { c ->
+        c.members.size <= Council.SEATS && c.members.map { it.personId }.distinct().size == c.members.size && c.members.all { it.personId in people && it.personId != world.playerId } &&
+            c.fund in 0..Council.CAP && c.influence in 0..100 && c.passed >= 0 && (c.offer == null) == (c.offerHour == null) && c.motions.size <= Council.KEPT + Council.OPEN * 2 && c.treaties.size <= Council.KEPT + Council.TREATIES
+    }) { "Ungültiger Ausschuss." }
+    require(world.council.motions.all { m ->
+        m.sponsorId in people && m.placeId in systems && m.credits >= 0 && m.startHour in 0..now && m.log.size <= Council.LOG && m.reason.length <= 400 && m.result.length <= 400 &&
+            m.open == (m.endHour == null) && (m.open || m.end != null) && m.talks.map { it.personId }.distinct().size == m.talks.size && m.votes.map { it.personId }.distinct().size == m.votes.size &&
+            (m.kind == MotionKind.TREATY) == (m.treatyId != null)
+    }) { "Ungültiger Antrag." }
+    require(world.council.treaties.all { t ->
+        t.envoyId in people && t.placeId in systems && t.otherId in systems && t.days in 1..180 && t.gift >= 0 && t.startHour in 0..now && t.log.size <= Council.LOG && t.result.length <= 400 &&
+            t.open == (t.endHour == null) && (t.open || t.end != null) && (t.step != TreatyStep.ACTIVE || t.untilHour != null && t.nextHour != null) && world.factions.any { it.id == t.partnerId }
+    }) { "Ungültiges Abkommen." }
     require(world.holonet.archived.size <= 512 && world.holonet.read.size <= 512)
 
     // V0.3.4: personal movement, first meetings, routine jobs and the battle being led

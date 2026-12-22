@@ -333,7 +333,7 @@ object WarDesk {
 
     /** Somebody else is already there, be it the player on an assignment, or the last attempt is not long ago and failed. */
     private fun avoided(w: WorldState, c: SectorCommand, side: EntityId, target: EntityId) =
-        w.service.active?.takeUnless { it.phase.terminal }?.system == target || w.commands.any { it.id != c.id && it.campaign?.target == target && faction(w, it) == side } ||
+        CouncilDesk.truce(w, target) != null || w.service.active?.takeUnless { it.phase.terminal }?.system == target || w.commands.any { it.id != c.id && it.campaign?.target == target && faction(w, it) == side } ||
             w.operations.any { it.commandId == c.id && it.target == target && it.result == CampaignResult.FAILED && w.hour - it.endHour < 45 * 24 }
 
     private fun lane(w: WorldState, c: SectorCommand, leader: Person, main: Fleet, side: EntityId): StarSystem? {

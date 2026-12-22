@@ -379,6 +379,8 @@ data class WorldState(
     val staffTasks: List<StaffTask> = emptyList(),
     /** Matters that came up and wait for the player, and the last ones that are settled. */
     val affairs: List<Affair> = emptyList(),
+    /** The committee of the player's side: members, motions, agreements and what the player is there. */
+    val council: Council = Council(),
     /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
     @kotlinx.serialization.Transient val payer: EntityId? = null,
 ) {
