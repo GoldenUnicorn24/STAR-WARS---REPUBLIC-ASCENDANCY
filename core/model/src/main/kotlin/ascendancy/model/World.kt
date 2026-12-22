@@ -385,6 +385,8 @@ data class WorldState(
     val tales: List<Tale> = emptyList(),
     /** When the player was last in a system in person. What is known about it is as old as that. */
     val visited: Map<EntityId, Long> = emptyMap(),
+    /** The last or running application for the lead of the own organization. */
+    val succession: Succession? = null,
     /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
     @kotlinx.serialization.Transient val payer: EntityId? = null,
 ) {

@@ -103,9 +103,10 @@ object TaleDesk {
     /** Keeps the date of the last stay in every system. The first look at a new one is worth a story. */
     private fun arrival(w: WorldState): Pair<WorldState, Boolean> {
         if (trip(w) != null) return w to false
-        val here = w.player.locationId; val last = w.visited[here]
-        if (last != null && w.hour - last < 24) return w to false
-        return w.copy(visited = w.visited + (here to w.hour)) to (last == null && w.visited.isNotEmpty())
+        // Whole days, so that it does not matter in which steps the time has passed.
+        val here = w.player.locationId; val last = w.visited[here]; val day = w.hour / 24 * 24
+        if (last == day) return w to false
+        return w.copy(visited = w.visited + (here to day)) to (last == null && w.visited.isNotEmpty())
     }
 
     private fun rested(w: WorldState, kind: TaleKind) = w.tales.none { it.kind == kind && (it.open || w.hour - (it.endHour ?: 0) < kind.pause * 24L) }

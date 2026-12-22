@@ -106,10 +106,14 @@ object JointCommand {
         val label = when (story) {
             LifePath.TROOPER.key -> "Klonsoldat"
             LifePath.CITIZEN.key -> "Zivilleben"
+            LifePath.DELEGATE.key -> "Politischer Dienst"
             LifePath.JEDI_GENERAL.key -> "Jedi-Orden · Republik"
             else -> return world
         }
         val named = world.copy(people = world.people.map { if (it.id == world.playerId) it.copy(originTrack = label) else it })
+        // A place among the advisers comes with the job. Everything beyond it has to be earned.
+        if (story == LifePath.DELEGATE.key) return named.copy(council = Council(seat = CouncilSeat.ADVISER, influence = 8),
+            positions = named.positions + Position(EntityId("position.council-clerk"), EntityId("org.republic"), EntityId("role.staff"), "Referat · Versorgungsausschuss", requiredRankId = EntityId("rank.civil.officer"), exclusive = false))
         if (story != LifePath.CITIZEN.key) return named
         return named.copy(relationships = named.relationships + listOf(
             Relationship(EntityId("rel.origin.player-mentor"), named.playerId, harborMaster, 38, 34, 40,

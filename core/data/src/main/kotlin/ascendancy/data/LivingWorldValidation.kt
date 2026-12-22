@@ -231,6 +231,7 @@ internal fun validateLivingWorld(world: WorldState) {
         t.personId in people && t.placeId in systems && (t.otherId == null || t.otherId in people) && t.startHour in 0..now && t.sinceHour in t.startHour..now && t.untilHour >= t.sinceHour && t.log.size <= Tale.LOG && t.reason.length <= 400 && t.result.length <= 400 &&
             t.open == (t.endHour == null) && (!t.asks || t.open) && t.path.size <= 8
     }) { "Ungültige Geschichte." }
+    require(world.succession?.let { s -> s.postId in world.positionsById && s.startHour in 0..now && s.decideHour >= s.startHour && s.result.length <= 400 && (s.rivalId == null || s.rivalId in people) } != false) { "Ungültige Nachfolge." }
     require(world.visited.all { (system, hour) -> system in systems && hour in 0..now })
     require(world.council.let { c ->
         c.members.size <= Council.SEATS && c.members.map { it.personId }.distinct().size == c.members.size && c.members.all { it.personId in people && it.personId != world.playerId } &&

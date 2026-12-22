@@ -16,7 +16,8 @@ enum class LifePath(
     SUPREME("Oberbefehl · Republik", OriginTrack.NAVY, "system.coruscant", StartingRole.SUPREME),
     JEDI_GENERAL("Jedi-General · Gemeinsames Einsatzkommando", OriginTrack.JEDI, "system.coruscant"),
     TROOPER("Klonsoldat · Einfacher Dienst", OriginTrack.CLONE),
-    CITIZEN("Corellia · Hafenarbeit", OriginTrack.MILITIA);
+    CITIZEN("Corellia · Hafenarbeit", OriginTrack.MILITIA),
+    DELEGATE("Coruscant · Ausschussdienst", OriginTrack.MILITIA, "system.coruscant");
 
     val key get() = "v1.$name"
 
@@ -116,6 +117,20 @@ private fun personalFile(path: LifePath, result: OriginOutcome, chosen: Int?, re
                 Station(10, "Dienstantritt", "Zuweisung als Soldat zur 1. Republikanischen Einsatzlegion. Kein eigenes Kommando."),
             )),
         )
+        LifePath.DELEGATE -> {
+            val age = chosen ?: 29
+            result.copy(
+                chronologicalAge = age, dutyLabel = "Referat · Versorgungsausschuss", positionId = EntityId("position.council-clerk"),
+                organizationId = EntityId("org.republic"), rankId = EntityId("rank.civil.officer"), startSystemId = EntityId("system.coruscant"), mentorId = null,
+                skills = result.skills.copy(scores = result.skills.scores + mapOf(Skill.POLITICS to 52, Skill.DIPLOMACY to 50, Skill.ADMINISTRATION to 54, Skill.COMBAT to 24)),
+                biography = life(29, age, "Verwaltung", listOf(
+                    Station(8, "Untere Ebenen von Coruscant", "Licht gibt es dort nur aus Röhren. Die Akten der Eltern liegen nie dort, wo sie liegen sollen."),
+                    Station(18, "Ausbildung in der Verwaltung", "Der erste eigene Vermerk rettet eine Lieferung, die niemand vermisst hatte.", training = true),
+                    Station(24, "Wahlkreisbüro", "Hunderte Briefe von Menschen, die auf Antwort warten. Einige bekommen sie."),
+                    Station(29, "Referat im Versorgungsausschuss", "Du bereitest vor, was andere beschließen. Noch."),
+                )),
+            )
+        }
         LifePath.CITIZEN -> {
             val age = chosen ?: 24
             result.copy(

@@ -104,6 +104,10 @@ object Simulation {
             is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
             else -> result
         }
+        if (order is SuccessionOrder) return when (val result = SuccessionDesk.handle(world, order)) {
+            is OrderResult.Applied -> OrderResult.Applied(result.world.copy(acceptedCommands = world.acceptedCommands + order.id))
+            else -> result
+        }
         if (order is TaleOrder) return when (val result = TaleDesk.handle(world, order)) {
             is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
             else -> result
@@ -114,7 +118,7 @@ object Simulation {
         }
         val change = Change(world)
         when (order) {
-            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder, is StaffOrder, is AffairOrder, is CouncilOrder, is TaleOrder -> error("Handled before Change")
+            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder, is StaffOrder, is AffairOrder, is CouncilOrder, is TaleOrder, is SuccessionOrder -> error("Handled before Change")
             is TacticalOrder.Begin -> change.beginBattle(order)?.let { return OrderResult.Refused(it) }
             is TacticalOrder.Conclude -> {
                 val hours = change.concludeBattle(order) ?: return OrderResult.Refused(Rejection.INVALID)
@@ -1146,6 +1150,7 @@ object Simulation {
             AffairDesk.next(world)?.let { next = minOf(next, it) }
             CouncilDesk.next(world)?.let { next = minOf(next, it) }
             TaleDesk.next(world)?.let { next = minOf(next, it) }
+            SuccessionDesk.next(world)?.let { next = minOf(next, it) }
             for (person in world.people) {
                 val born = person.birthHour ?: continue
                 if (!person.important) continue
@@ -1250,7 +1255,9 @@ object Simulation {
             world = governed
             val (told, turned) = TaleDesk.tick(world)
             world = told
-            if (report || asked || called || turned || brought != null) return true
+            val (settledPost, decided) = SuccessionDesk.tick(world)
+            world = settledPost
+            if (report || asked || called || turned || decided || brought != null) return true
             if (world.playerId in world.captivity && world.captivity.getValue(world.playerId).hour == world.hour) return true
             // Somebody lands where the player answers for the troops.
             if (world.groundOperations.any { it.startHour == world.hour && it.attackerFactionId != world.player.factionId && GroundEngine.concerns(world, it) }) return true

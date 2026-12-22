@@ -122,7 +122,7 @@ internal object SocietyScenario {
         val primary = if (originOutcome != null) {
             postings.firstOrNull { it.position().id == originOutcome.positionId }
                 ?: Posting(originOutcome.positionId.value.removePrefix("position."), originOutcome.dutyLabel, originOutcome.organizationId,
-                    staffRole, PositionKind.STAFF, null, JointCommand.ranks.first { it.id == originOutcome.rankId })
+                    staffRole, PositionKind.STAFF, null, (ranks + JointCommand.ranks).first { it.id == originOutcome.rankId })
         } else {
             postings.first { it.key == startKeys.getValue(role) }
         }

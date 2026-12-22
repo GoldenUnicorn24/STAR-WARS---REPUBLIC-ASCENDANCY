@@ -497,6 +497,8 @@ internal fun Profile(
                 }
             }
         }
+        item(key = "succession") { SuccessionPanel(world, model) }
+        item(key = "politics") { Column { OsSection("Politik"); CouncilRow(world, open) } }
         item(key = "story") { StoryPanel(world, open) }
         item(key = "files") {
             Column {

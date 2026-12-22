@@ -16,7 +16,7 @@ object ServiceReview {
         val next = review.rank
         fun number(label: String, have: Long, need: Long, unit: String = "") = Need(label, "$have$unit", "$need$unit", have >= need)
         return buildList {
-            add(Need("Freie Stelle", if (review.position.id in w.appointmentsByPosition) "besetzt" else "frei", "frei", review.position.id !in w.appointmentsByPosition))
+            add(Need("Freie Stelle", if (taken(w, review.position)) "besetzt" else "frei", "frei", !taken(w, review.position)))
             if (review.supervisor == null) add(Need("Vorgesetzte Person", "keine", "mit Ernennungsrecht", false))
             if (next.track in setOf(ServiceTrack.ENLISTED, ServiceTrack.WORK)) add(number("Erfolgreiche Dienste", w.service.successes.toLong(), 8))
             else add(Need("Ausbilderqualifikation", if (w.service.instructor) "vorhanden" else "fehlt", "nötig", w.service.instructor))
@@ -29,6 +29,11 @@ object ServiceReview {
         }
     }
 
+    /** A leading post has room for one. For the staff another post of the same kind is set up, so that a career never waits for a colleague to leave. */
+    private fun taken(w: WorldState, post: Position) = post.exclusive && post.id in w.appointmentsByPosition
+    internal fun room(w: WorldState, post: Position): Pair<WorldState, Position> = if (post.exclusive || post.id !in w.appointmentsByPosition) w to post else
+        post.copy(id = EntityId("position.run.${w.nextId}")).let { w.copy(nextId = w.nextId + 1, positions = w.positions + it) to it }
+
     /** One review per office. A second office never hides or replaces the career of the first. */
     fun all(w: WorldState): List<Review> = w.appointmentsByPerson[w.playerId].orEmpty().filter { it.active(w.hour) }.mapNotNull { next(w, it) }
 
@@ -40,12 +45,12 @@ object ServiceReview {
         val held = w.ranksById[membership.rankId] ?: return null
         val next = w.ranks.find { it.track == held.track && it.level == held.level + 1 } ?: return null
         val post = w.positions.filter { it.organizationId == org && it.kind != PositionKind.LEAD && it.requiredRankId == next.id }
-            .minByOrNull { if (it.id in w.appointmentsByPosition) 1 else 0 } ?: return null
+            .minByOrNull { if (taken(w, it)) 2 else if (it.id in w.appointmentsByPosition) 1 else 0 } ?: return null
         val boss = w.people.firstOrNull { it.id != w.playerId && it.factionId == w.player.factionId &&
             w.hasAuthority(it.id, org, Permission.APPOINT) && w.hasAuthority(it.id, org, Permission.RECOMMEND) }?.id
         val trust = w.relationships.firstOrNull { it.to == w.playerId && it.id.value == "rel.origin.mentor-player" }?.trust
         val reason = when {
-            post.id in w.appointmentsByPosition -> "Stelle besetzt"
+            taken(w, post) -> "Stelle besetzt"
             boss == null -> "Keine Ernennungsbefugnis verfügbar"
             next.track in setOf(ServiceTrack.ENLISTED, ServiceTrack.WORK) && w.service.successes < 8 -> "Erfolgreiche Dienste: ${w.service.successes}/8"
             next.track !in setOf(ServiceTrack.ENLISTED, ServiceTrack.WORK) && !w.service.instructor -> "Ausbilderqualifikation fehlt"
@@ -63,10 +68,10 @@ object ServiceReview {
     internal fun apply(w: WorldState, command: SocietyOrder.Review): OrderResult {
         val denied = OrderResult.Refused(Rejection.QUALIFICATIONS)
         val review = all(w).find { it.position.id == command.position } ?: return denied
-        val post = review.position
         val boss = review.supervisor ?: return denied
-        if (review.reason != null || command.actor != w.playerId || command.position != post.id) return denied
-        var state = w
+        if (review.reason != null || command.actor != w.playerId || command.position != review.position.id) return denied
+        val (roomy, post) = room(w, review.position)
+        var state = roomy
         fun execute(order: SocietyOrder): Boolean {
             val result = SocietyChange(state, order).apply() as? OrderResult.Applied ?: return false
             state = result.world
