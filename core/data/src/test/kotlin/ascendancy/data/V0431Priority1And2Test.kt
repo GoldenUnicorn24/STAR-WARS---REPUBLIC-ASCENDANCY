@@ -26,7 +26,8 @@ class V0431Priority1And2Test {
             listOf(SetupPage.IDENTITY, SetupPage.CIRCLE, SetupPage.RULES, SetupPage.DOSSIER),
             templateDraft.pages,
         )
-        assertEquals(13, LifePath.entries.size)
+        // The thirteen from before and the political one of 1.0.0.
+        assertEquals(14, LifePath.entries.size)
         assertEquals(5, OriginTrack.entries.size)
     }
 

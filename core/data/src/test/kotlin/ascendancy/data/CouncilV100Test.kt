@@ -29,7 +29,7 @@ class CouncilV100Test {
             assertEquals("$path", Council.SEATS, c.members.size); assertEquals(5, c.members.map { it.focus }.distinct().size)
             c.members.forEach { m -> val p = w.peopleById.getValue(m.personId); assertEquals(w.player.factionId, p.factionId); assertNotEquals(w.playerId, p.id); assertNull("keine bekannte Figur stimmt ab", CanonRegister.forPerson(p.id))
                 assertTrue(p.age >= 21 && !p.isClone) }
-            assertEquals(c, start(path).council); assertEquals(CouncilSeat.NONE, c.seat)
+            assertEquals(c, start(path).council); assertEquals("nur der politische Beginn hat schon einen Platz", if (path == LifePath.DELEGATE) CouncilSeat.ADVISER else CouncilSeat.NONE, c.seat)
         }
     }
 

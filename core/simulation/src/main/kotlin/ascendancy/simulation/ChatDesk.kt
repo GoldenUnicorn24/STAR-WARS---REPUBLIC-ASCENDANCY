@@ -299,6 +299,7 @@ object ChatDesk {
             // A no to something that waits takes it off the table. Until now it only sounded like that.
             Intent.NO -> if (open == null) say("no.none") else say(if (open.proposal!!.kind in DATED) "meet.declined" else if (open.proposal!!.kind == ProposalKind.TASK) "staff.task.no" else "order.dropped").copy(change = { x -> drop(x, chat.id, open.id) })
             Intent.TRAINING, Intent.WHO_CAN, Intent.PRIORITY, Intent.HOLD, Intent.REPAIR_STATE, Intent.TASKS, Intent.JUDGE, Intent.EXPECT -> checkNotNull(DutyTalk.answer(w, chat, p, r, ::say))
+            Intent.COUNCIL -> ascendancy.simulation.ai.CouncilTalk.answer(w, p)
             Intent.SUPPLY, Intent.REPAIR, Intent.CREW, Intent.MISSION -> order(w, p, r, ::say)
             Intent.REINFORCE -> reinforce(w, p, r, ::say)
             Intent.ECONOMY -> {
@@ -1070,8 +1071,8 @@ object ChatDesk {
         if (w.tactical != null || w.ground != null || w.playerId in w.captivity) return w
         val pace = w.holonet.pace
         val rest = when (pace) { ChatPace.RARE -> QUIET * 2; ChatPace.NORMAL -> QUIET; ChatPace.OFTEN -> QUIET / 2 }
-        // A matter that was brought up in this hour counts.
-        var left = allowed(w) - w.chats.sumOf { c -> c.messages.count { m -> m.hour == w.hour && w.affairs.any { it.id == m.causeId } } }
+        // Matters, stories and reports of this day count as well.
+        var left = allowed(w) - today(w)
         val wrote = mutableSetOf<EntityId>()
         for (idea in ideas(w).sortedWith(compareByDescending<Idea> { it.weight }.thenBy { it.chat.value }.thenBy { it.person.id.value })) {
             if (left <= 0) break

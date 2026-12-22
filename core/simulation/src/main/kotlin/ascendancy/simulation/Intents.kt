@@ -17,6 +17,8 @@ enum class Intent(val official: Boolean = false) {
     TALK, ECONOMY, DIPLOMACY,
     /** Questions about the service itself, see [ascendancy.simulation.ai.DutyTalk]. */
     TRAINING, WHO_CAN, PRIORITY, HOLD, REPAIR_STATE, TASKS, JUDGE, EXPECT,
+    /** The committee, its votes and agreements, see [CouncilDesk]. */
+    COUNCIL,
 }
 
 /** The meaning of one message together with everything in the world it names. */

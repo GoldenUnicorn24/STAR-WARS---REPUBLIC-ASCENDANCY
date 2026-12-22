@@ -12,6 +12,8 @@ object AscendancyIntentEngine {
     private val departure = Regex("\\b(?:wir brechen|abflug|abreise)\\b")
     private val prepare = Regex("\\bbereit(?:e|en)\\b.*\\bflotte\\b")
     private val movement = Regex("^ (?:bitte )?(?:verleg(?:e|en|t)?|flieg(?:e|en|t)?|nimm kurs) ")
+    /** Verbs that only mean a movement when a system is named. */
+    private val sending = Regex("^ (?:bitte )?(?:bring(?:e|en|t)?|setz(?:e|en|t)?|schick(?:e|en|t)?|entsend(?:e|en|et)?|steuer[ent]*|fuehr(?:e|en|t)?) .*\\b(?:nach|kurs auf|gen) ")
     private val inheritedDestination = Regex("""\b(dort|dahin|dorthin)\b""")
     private val systemMention = Regex("\\b(?:nach|bei|vor|auf)\\b")
 
@@ -31,7 +33,9 @@ object AscendancyIntentEngine {
                 world.hour - chat.context.hour <= 96 && it in world.systemsById && inheritedDestination.containsMatchIn(words)
             }
             listOf(entities.copy(intent = Intent.MISSION, mission = MissionKind.DEFEND, system = entities.system ?: remembered))
-        } else readings
+        } else if (readings.size == 1 && readings.first().intent == Intent.UNKNOWN && sending.containsMatchIn(words) && !text.trimEnd().endsWith('?') && readings.first().system != null)
+            listOf(readings.first().copy(intent = Intent.MISSION, mission = MissionKind.DEFEND))
+        else listOf(remembered(text, words, readings.first(), readings.size)) + readings.drop(1)
 
         return leading.map { reading ->
             if (reading.intent == Intent.MEET && (" jedi rat " in words || " jedirat " in words)) reading.copy(what = "Jedi-Rat")
@@ -39,6 +43,29 @@ object AscendancyIntentEngine {
             else annotate(world, text, words, reading)
         }
     }
+
+    /** Short agreements and the like that a longer sentence often only seems to be. */
+    private val weak = setOf(Intent.ACK, Intent.WHEN, Intent.MORE, Intent.YES, Intent.FAREWELL, Intent.SMALLTALK, Intent.WHY)
+
+    /** Where the fixed rules find nothing, [Phrasebook] compares with what people usually say. It never leads to an order for ships or troops. */
+    private fun remembered(text: String, words: String, reading: Reading, parts: Int): Reading {
+        val question = text.trimEnd().endsWith('?'); val count = words.trim().split(' ').size
+        // "So ist es" is no answer to a question or to a whole sentence.
+        val lost = reading.intent == Intent.UNKNOWN || reading.intent == Intent.ACK && (question || count >= 5)
+        val doubtful = parts == 1 && count >= 3 && reading.intent in weak
+        // Almost word for word the same as an example: then the example is right, whatever single word a rule has found.
+        val certain = parts == 1 && count >= 3 && !reading.intent.official && reading.service == null
+        if (!lost && !doubtful && !certain) return reading
+        val hit = Phrasebook.find(text) ?: return reading
+        if (when { lost -> hit.score < LOST || hit.lead < 0.02; doubtful -> hit.score < (if (count >= 5) LONG else DOUBTFUL) || hit.lead < 0.08; else -> hit.score < CERTAIN || hit.lead < 0.2 }) return reading
+        if (hit.label.startsWith("TALK:")) return hit.label.removePrefix("TALK:").let { theme -> if (theme in Talk.ids) reading.copy(intent = Intent.TALK, theme = theme) else reading.copy(intent = Intent.OUTCOME, theme = null) }
+        val intent = Intent.entries.first { it.name == hit.label }
+        return if (intent.official) reading else reading.copy(intent = intent, theme = null, mission = null, about = if (intent == Intent.PRIORITY && !question && !negatives.containsMatchIn(words)) DutyTalk.matter(words) else null)
+    }
+    private const val LOST = 0.30
+    private const val DOUBTFUL = 0.55
+    private const val LONG = 0.40
+    private const val CERTAIN = 0.70
 
     private fun annotate(world: WorldState, text: String, words: String, reading: Reading): Reading {
         val whenRequested = Lexicon.moment(text, world.hour)

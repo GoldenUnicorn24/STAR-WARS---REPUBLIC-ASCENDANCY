@@ -58,7 +58,7 @@ class StartAgeTest {
 
     @Test fun suggestionStaysWhatItWas() {
         val ages = LifePath.entries.associateWith { StartAge.of(it.draft()) }
-        assertEquals(listOf(36, 22, 10, 22, 20, 24, 23, 23, 46, 53, 34, 10, 24), LifePath.entries.map { ages.getValue(it) })
+        assertEquals(listOf(36, 22, 10, 22, 20, 24, 23, 23, 46, 53, 34, 10, 24, 29), LifePath.entries.map { ages.getValue(it) })
         assertEquals(24, StartAge.of(own(OriginTrack.NAVY, null).copy(practice = 2)))
         assertEquals(30, StartAge.of(own(OriginTrack.NAVY, 30).copy(practice = 2)))
     }

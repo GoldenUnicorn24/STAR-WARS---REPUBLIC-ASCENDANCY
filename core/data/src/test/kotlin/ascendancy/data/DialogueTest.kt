@@ -158,6 +158,7 @@ class DialogueTest {
         val rare = written(base.copy(holonet = base.holonet.copy(pace = ChatPace.RARE)), 60); val often = written(base.copy(holonet = base.holonet.copy(pace = ChatPace.OFTEN)), 60)
         println("MESSWERT | 60 TAGE CHAT | selten ${rare.size}, öfter ${often.size}")
         assertTrue("${rare.size} ${often.size}", rare.size < often.size)
+        (rare.groupBy { it.hour / 24 }.values.filter { it.size > 1 } + often.groupBy { it.hour / 24 }.values.filter { it.size > 3 }).let { assertTrue("zu viele an einem Tag: $it", it.isEmpty()) }
         assertTrue(rare.groupBy { it.hour / 24 }.values.all { it.size <= 1 } && often.groupBy { it.hour / 24 }.values.all { it.size <= 3 })
     }
 

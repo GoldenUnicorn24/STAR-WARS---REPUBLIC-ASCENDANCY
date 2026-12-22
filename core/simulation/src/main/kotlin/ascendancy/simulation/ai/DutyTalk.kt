@@ -10,7 +10,7 @@ import ascendancy.simulation.*
  */
 internal object DutyTalk {
     private val question = Regex("^ (?:und |aber |also |sag mal |sagen sie |weisst du |wissen sie |mal )*(?:wie|wann|wo|was|wer|wen|wem|warum|wieso|weshalb|welche[rsnm]?|bis wann|seit wann|woran|womit) ")
-    private val yesNo = Regex("^ (?:und |aber |also )*(?:fuehlst|fuehlen|ist|sind|bist|hast|haben|hat|machst|machen|kommst|kommen|lernst|laeuft|geht|gibt|kann|kannst|koennen|darf|soll|sollen|sollten|koennten|koennte|wuerden|wuerdest) ")
+    private val yesNo = Regex("^ (?:und |aber |also )*(?:fuehlst|fuehlen|ist|sind|bist|hast|haben|hat|machst|machen|kommst|kommen|lernst|glaubst|denkst|meinst|laeuft|geht|gibt|kann|kannst|koennen|darf|soll|sollen|sollten|koennten|koennte|wuerden|wuerdest) ")
     private val request = Regex("^ (?:und |bitte |gut |ok |okay )*(?:kannst|koennen|koenntest|koennten|wuerdest|wuerden|[a-z]+(?:en|t|st)) (?:du|sie) ")
     private val training = Regex("\\b(?:ausbildung|training|trainings|lektion|lektionen|fortschritt|fortschritte|gelernt|lernst|pruefung|pruefungen|lehrzeit|uebungen)\\b")
     private val whoCan = Regex("\\b(?:wer|wen|wem)\\b.*\\b(?:zeit fuer|kapazitaet|hat luft|uebernehmen|uebernimmt|uebernaehme|fuehren|leiten|schicken|schickst|einsetzen|frei|verfuegbar|geeignet|einteilen|vorschlagen|schlagen|schlaegst|empfehlen|empfiehlst|eingeteilt|betrauen)\\b")
@@ -37,6 +37,8 @@ internal object DutyTalk {
         // Whoever says "not" to an order that waits takes it back. It is never carried out by such a sentence.
         if (has(deny) && !asks) return Reading(Intent.NO)
         if (!asks && (has(command) || has(wait))) return entities.copy(intent = Intent.HOLD, theme = null, mission = null)
+        if (Regex("\\bmelde mich (?:hiermit )?(?:zum dienst|zum rapport|wie befohlen)\\b").containsMatchIn(plain)) return Reading(Intent.EXPECT)
+        if (asks && Regex("\\bwann (?:treffen|kommen|landen|erreichen|sind) wir\\b.*\\b(?:ein|an|da|dort|ziel)\\b").containsMatchIn(plain)) return entities.copy(intent = Intent.WHEN, theme = null, mission = null)
         if (has(judged)) return Reading(Intent.JUDGE)
         if (has(expected)) return Reading(Intent.EXPECT)
         if (has(training) && direct != null && asks && (question.containsMatchIn(s) || yesNo.containsMatchIn(s)) && !Regex("\\b(?:wir|uns)\\b").containsMatchIn(s)) return Reading(Intent.TRAINING)
@@ -48,7 +50,7 @@ internal object DutyTalk {
         return null
     }
 
-    private fun matter(s: String): Intent? = when {
+    fun matter(s: String): Intent? = when {
         Regex("vorrat|vorraet|versorg|munition|torpedo|geschoss|treibstoff|nachschub|proviant").containsMatchIn(s) -> Intent.SUPPLY
         Regex("repar|huelle|schaeden|werft|instand").containsMatchIn(s) -> Intent.REPAIR
         Regex("besatzung|mannschaft|crew|personal").containsMatchIn(s) -> Intent.CREW
