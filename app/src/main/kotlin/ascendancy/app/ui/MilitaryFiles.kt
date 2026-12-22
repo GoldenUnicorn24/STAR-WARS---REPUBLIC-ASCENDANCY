@@ -303,9 +303,9 @@ internal fun BattleFile(
 
         CompactMetricStrip(
             listOf(
-                Triple("ANGREIFER", "$atkShips Schiffe", allegianceColor(atkFaction.allegiance)),
+                Triple("ANGREIFER", "$atkShips ${if (atkShips == 1) "Schiff" else "Schiffe"}", allegianceColor(atkFaction.allegiance)),
                 Triple("PROGNOSE", "${forecast.minWinPct}–${forecast.maxWinPct} %", Republic.Amber),
-                Triple("VERTEIDIGER", "$defShips Schiffe", allegianceColor(defFaction.allegiance)),
+                Triple("VERTEIDIGER", "$defShips ${if (defShips == 1) "Schiff" else "Schiffe"}", allegianceColor(defFaction.allegiance)),
             ),
         )
 

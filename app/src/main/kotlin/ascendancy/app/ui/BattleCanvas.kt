@@ -386,12 +386,14 @@ internal fun Battlefield(
                     side(Offset(at.x - bar / 2 - 6 * px, low + 3.5f * px), foe, tint, px)
                     if (unit.id in selected || few || camera.scale * 1_450 > 70 * px) {
                         val name = text.measure(unit.name, NameStyle, maxLines = 1)
-                        val left = (at.x - name.size.width / 2).coerceIn(4 * px, maxOf(4 * px, size.width - name.size.width - 4 * px))
-                        // Two ships side by side: the second name goes lower. One that finds no room waits.
-                        for (line in 0..2) {
+                        // Two ships side by side: the name moves a little to the free side, or one line lower. One that finds no room waits.
+                        search@ for (line in 0..1) for (shift in SIDES) {
+                            val left = (at.x + (shift - 0.5f) * name.size.width).coerceIn(4 * px, maxOf(4 * px, size.width - name.size.width - 4 * px))
                             val y = low + 9 * px + line * name.size.height
+                            // Under the round keys nobody could read it.
+                            if (y + name.size.height > size.height - bottom + 22 * px) continue
                             val tag = Tag(left - 3 * px, y, left + name.size.width + 3 * px, y + name.size.height)
-                            if (tags.none { it.meets(tag) }) { tags += tag; drawText(name, topLeft = Offset(left, y)); break }
+                            if (tags.none { it.meets(tag) }) { tags += tag; drawText(name, topLeft = Offset(left, y)); break@search }
                         }
                     }
                 }
@@ -460,6 +462,7 @@ private fun shipLength(unit: TacticalUnit, scale: Float, px: Float, grow: Float 
 /** A few ships are the whole battle and may be large. Many have to stay apart. */
 private fun grown(session: TacticalSession) = when (session.units.count { it.active && !it.squadron }) { in 0..4 -> 1.5f; in 5..8 -> 1.25f; else -> 1f }
 
+private val SIDES = floatArrayOf(0f, 0.3f, -0.3f)
 private class Tag(val left: Float, val top: Float, val right: Float, val bottom: Float) { fun meets(o: Tag) = left < o.right && o.left < right && top < o.bottom && o.top < bottom }
 
 private val NameStyle = TextStyle(color = Republic.Paper.copy(alpha = 0.85f), fontSize = 12.sp)

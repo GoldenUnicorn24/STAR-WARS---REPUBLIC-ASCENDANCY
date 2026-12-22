@@ -114,7 +114,7 @@ class CompanionRoleUiTest {
     private fun idle() = ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS)
     private fun settle(done: () -> Boolean) { compose.waitUntil(30_000) { idle(); !vm.busy && done() }; compose.waitForIdle() }
     private fun tag(value: String): SemanticsNodeInteraction { compose.waitUntil(20_000) { idle(); compose.onAllNodesWithTag(value).fetchSemanticsNodes().isNotEmpty() }; return compose.onNodeWithTag(value) }
-    private fun tap(value: String) { val node = tag(value); runCatching { node.performScrollTo() }; node.performClick(); compose.waitForIdle() }
+    private fun tap(value: String) { val node = tag(value); runCatching { node.performScrollTo() }; compose.breath(); node.performClick(); compose.waitForIdle() }
     private fun field(label: String): SemanticsNodeInteraction {
         val match = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
         compose.waitUntil(15_000) { idle(); compose.onAllNodes(match).fetchSemanticsNodes().isNotEmpty() }
