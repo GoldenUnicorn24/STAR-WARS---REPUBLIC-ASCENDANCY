@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import ascendancy.app.art.hasArtwork
 import ascendancy.app.battle.Pixels
 import ascendancy.app.battle.VfxPixels
@@ -35,8 +36,8 @@ private val globes = mapOf(
 private fun image(p: Pixels) = Bitmap.createBitmap(p.argb, p.width, p.height, Bitmap.Config.ARGB_8888).asImageBitmap()
 
 /**
- * Three layers behind a battle in orbit: a computed sky with a faint band of light, the world they fight over, and the near stars that the
- * battlefield itself draws. Each moves a different way when the view is dragged. Everything stays dark enough for ships and bolts.
+ * Three layers behind a battle in orbit: a computed sky with a faint band of light, the world they fight over, and the near stars.
+ * Each moves a different way when the view is dragged. Everything stays dark enough for ships and bolts.
  */
 @Composable
 internal fun BoxScope.SpaceBackdrop(system: EntityId, view: BattleView) {
@@ -55,6 +56,8 @@ internal fun BoxScope.SpaceBackdrop(system: EntityId, view: BattleView) {
     }
     // Read while drawing only: dragging the view composes nothing.
     fun shift(width: Float, height: Float, depth: Float) = view.drift().let { Offset((it.x * depth).coerceIn(-width * 0.1f, width * 0.1f), (it.y * depth).coerceIn(-height * 0.06f, height * 0.06f)) }
+    // One picture for all of it. It is painted when the view moves, not for every bolt in front of it.
+    Box(Modifier.matchParentSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; clip = true }) {
     Canvas(Modifier.matchParentSize().clipToBounds()) {
         val s = shift(size.width, size.height, 0.02f)
         sky?.let { drawImage(it, IntOffset.Zero, IntSize(it.width, it.height), IntOffset((-size.width * 0.1f + s.x).toInt(), (-size.height * 0.06f + s.y).toInt()),
@@ -73,7 +76,26 @@ internal fun BoxScope.SpaceBackdrop(system: EntityId, view: BattleView) {
     } }
     // The player's own half stays calm: their ships are there and the orders are given there.
     Canvas(Modifier.matchParentSize()) { drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Republic.Oled.copy(alpha = 0.25f), 1f to Republic.Oled.copy(alpha = 0.75f))) }
+    Canvas(Modifier.matchParentSize()) {
+        val moved = view.drift(); val px = 1.dp.toPx()
+        // Three calls for all of them. One circle for each star was a large part of the time a slow device needed.
+        for ((k, group) in nearStars.withIndex()) {
+            val points = ArrayList<Offset>(group.size)
+            for (star in group) {
+                val x = (((star.x * size.width + moved.x * star.depth) % size.width) + size.width) % size.width
+                val y = (((star.y * size.height + moved.y * star.depth) % size.height) + size.height) % size.height
+                // In front of the planet there are hardly any.
+                if (y > size.height * (0.22f + 0.24f * star.light)) points += Offset(x, y)
+            }
+            drawPoints(points, PointMode.Points, StarTints[k], (0.9f + k * 0.55f) * px, StrokeCap.Round)
+        }
+    }
+    }
 }
+
+private class Star(val x: Float, val y: Float, val light: Float, val depth: Float)
+private val StarTints = listOf(Color(0xFFCFE0FF).copy(alpha = 0.26f), Color.White.copy(alpha = 0.42f), Color(0xFFFFE7CF).copy(alpha = 0.6f))
+private val nearStars by lazy { kotlin.random.Random(22).let { r -> List(190) { Star(r.nextFloat(), r.nextFloat(), r.nextFloat(), 0.04f + r.nextFloat() * 0.16f) } }.let { all -> listOf(all.filter { it.light < 0.45f }, all.filter { it.light in 0.45f..0.8f }, all.filter { it.light > 0.8f }) } }
 
 /** The picture of the world with its fading edges, half the size of the original. The sky is computed, so it goes on without a seam. */
 private fun thinned(context: android.content.Context, path: String): ImageBitmap? = runCatching {

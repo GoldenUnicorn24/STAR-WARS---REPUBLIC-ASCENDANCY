@@ -89,9 +89,6 @@ internal data class Layers(
     val hardpoints: Boolean = true,
 )
 
-private class Star(val x: Float, val y: Float, val light: Float, val depth: Float)
-
-private val StarTints = listOf(Color(0xFFCFE0FF).copy(alpha = 0.26f), Color.White.copy(alpha = 0.42f), Color(0xFFFFE7CF).copy(alpha = 0.6f))
 private val Fire = Color(0xFFFFA24A)
 
 @Composable
@@ -173,8 +170,6 @@ internal fun Battlefield(
     val currentSprites by rememberUpdatedState(sprites)
     val sides = remember(session.battleId) { session.units.associate { it.fleetId to world.fleetsById[it.fleetId]?.factionId?.value } }
     val text = rememberTextMeasurer(cacheSize = 32)
-    val stars = remember { kotlin.random.Random(22).let { r -> List(190) { Star(r.nextFloat(), r.nextFloat(), r.nextFloat(), 0.04f + r.nextFloat() * 0.16f) } } }
-    val starGroups = remember { listOf(stars.filter { it.light < 0.45f }, stars.filter { it.light in 0.45f..0.8f }, stars.filter { it.light > 0.8f }) }
     val grow = remember(session.tick / 20, session.battleId) { grown(session) }.also { view.grow = it }
     val label = "Gefechtskarte. " + session.units.filter { it.active && !it.squadron }.joinToString { "${it.name}: Hülle ${it.hullPct} Prozent" }
 
@@ -232,18 +227,6 @@ internal fun Battlefield(
         val camera = view.current(session, top, bottom)
         val px = 1.dp.toPx()
         val clock = timeline.clock
-        // Three calls for all of them. One circle for each star was a large part of the time a slow device needed.
-        for ((k, group) in starGroups.withIndex()) {
-            if (quality == BattleQuality.LOW && k == 0) continue
-            val points = ArrayList<Offset>(group.size)
-            for (star in group) {
-                val x = (((star.x * size.width - camera.centerX * camera.scale * star.depth) % size.width) + size.width) % size.width
-                val y = (((star.y * size.height + camera.centerX * camera.scale * star.depth) % size.height) + size.height) % size.height
-                // In front of the planet there are hardly any.
-                if (y > size.height * (0.22f + 0.24f * star.light)) points += Offset(x, y)
-            }
-            drawPoints(points, PointMode.Points, StarTints[k], (0.9f + k * 0.55f) * px, StrokeCap.Round)
-        }
         val poses = timeline.poses()
         val places = poses.associateBy { it.unit.id }
         // A large ship that goes up shakes the view for a moment. Only with full effects, and never for long.
@@ -348,7 +331,7 @@ internal fun Battlefield(
                         return@forEach
                     }
                     // A breath of light around the hull lifts it off the dark sky.
-                    if (vfx != null && quality != BattleQuality.LOW) stamp(vfx.glow(tone(unit.fleetId, unit.attacker)), at, length * 1.7f, length * (broad * 1.2f + 0.7f), turn - 90f, 0.13f)
+                    if (vfx != null && quality != BattleQuality.LOW) stamp(vfx.glow(tone(unit.fleetId, unit.attacker)), at, length * 1.7f / grow, length * (broad * 1.2f + 0.7f) / grow, turn - 90f, 0.13f)
                     if (vfx != null) {
                         val thrust = (pose.speed / unit.speed.coerceAtLeast(1)).coerceAtMost(1f)
                         val health = if (unit.disrupted > 0) 0f else (100 - unit.engineLoss) / 100f * (0.4f + 0.6f * unit.hullPct / 100f)

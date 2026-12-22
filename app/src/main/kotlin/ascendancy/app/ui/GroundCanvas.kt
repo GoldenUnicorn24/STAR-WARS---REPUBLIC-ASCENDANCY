@@ -3,6 +3,8 @@ package ascendancy.app.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -122,8 +124,34 @@ internal fun GroundField(
     val label = "Gefechtskarte Boden. ${own.size} eigene Trupps auf dem Feld, ${session.visible.size} Gegner in Sicht. " +
         session.points.joinToString { "${it.name}: ${holder(it, session.playerAttacks)}" }
 
+    // Land and surroundings lie in a layer of their own. It is painted when the view moves, not for every bolt that flies over it.
+    val ground = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; clip = true }
+    Box(modifier) {
+    Canvas(ground) {
+        if (view.area == Size.Zero) return@Canvas
+        val camera = view.current(flip, top, bottom); val s = camera.scale; val px = 1.dp.toPx()
+        fun place(x: Float, y: Float) = Offset(camera.screenX(x), camera.screenY(y))
+        around?.let { picture ->
+            val wide = GroundCamera.WIDTH * s * GroundMapImage.BEYOND; val high = GroundCamera.HEIGHT * s * GroundMapImage.BEYOND
+            val middle = place(GroundCamera.WIDTH / 2, GroundCamera.HEIGHT / 2)
+            rotate(if (flip) 180f else 0f, middle) { drawImage(picture, IntOffset.Zero, IntSize(picture.width, picture.height), IntOffset((middle.x - wide / 2).toInt(), (middle.y - high / 2).toInt()), IntSize(wide.toInt(), high.toInt()), filterQuality = FilterQuality.Low) }
+        }
+        map?.let { picture ->
+            val size = Size(GroundCamera.WIDTH * s, GroundCamera.HEIGHT * s)
+            val corner = Offset(minOf(camera.screenX(0f), camera.screenX(GroundCamera.WIDTH)), minOf(camera.screenY(0f), camera.screenY(GroundCamera.HEIGHT)))
+            rotate(if (flip) 180f else 0f, corner + Offset(size.width / 2, size.height / 2)) {
+                drawImage(picture, IntOffset.Zero, IntSize(picture.width, picture.height), IntOffset(corner.x.toInt(), corner.y.toInt()), IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Medium)
+            }
+            drawRect(Republic.Paper.copy(alpha = 0.22f), corner, size, style = Stroke(px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(9 * px, 7 * px))))
+        }
+        if (layers.terrain) for (y in 0 until GroundSession.HEIGHT) for (x in 0 until GroundSession.WIDTH) {
+            val cover = session.terrain(x, y).cover
+            if (cover > 0) { val a = place(x * 100f, y * 100f); val b = place(x * 100f + 100f, y * 100f + 100f)
+                drawRect(Republic.Mint.copy(alpha = cover / 180f), Offset(minOf(a.x, b.x), minOf(a.y, b.y)), Size(100 * s, 100 * s)) }
+        }
+    }
     Canvas(
-        modifier.testTag("ground_field").onSizeChanged { view.area = Size(it.width.toFloat(), it.height.toFloat()) }.semantics { contentDescription = label }
+        Modifier.fillMaxSize().testTag("ground_field").onSizeChanged { view.area = Size(it.width.toFloat(), it.height.toFloat()) }.semantics { contentDescription = label }
             .pointerInput(session.operationId) {
                 detectTransformGestures { centroid, drag, change, _ ->
                     if (view.area == Size.Zero) return@detectTransformGestures
@@ -159,24 +187,6 @@ internal fun GroundField(
         // Fewer marks when the whole field is in view, all of them close up.
         val near = s * 125f > 25 * px
         clipRect {
-            around?.let { picture ->
-                val wide = GroundCamera.WIDTH * s * GroundMapImage.BEYOND; val high = GroundCamera.HEIGHT * s * GroundMapImage.BEYOND
-                val middle = place(GroundCamera.WIDTH / 2, GroundCamera.HEIGHT / 2)
-                rotate(if (flip) 180f else 0f, middle) { drawImage(picture, IntOffset.Zero, IntSize(picture.width, picture.height), IntOffset((middle.x - wide / 2).toInt(), (middle.y - high / 2).toInt()), IntSize(wide.toInt(), high.toInt()), filterQuality = FilterQuality.Low) }
-            }
-            map?.let { picture ->
-                val size = Size(GroundCamera.WIDTH * s, GroundCamera.HEIGHT * s)
-                val corner = Offset(minOf(camera.screenX(0f), camera.screenX(GroundCamera.WIDTH)), minOf(camera.screenY(0f), camera.screenY(GroundCamera.HEIGHT)))
-                rotate(if (flip) 180f else 0f, corner + Offset(size.width / 2, size.height / 2)) {
-                    drawImage(picture, IntOffset.Zero, IntSize(picture.width, picture.height), IntOffset(corner.x.toInt(), corner.y.toInt()), IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Medium)
-                }
-                drawRect(Republic.Paper.copy(alpha = 0.22f), corner, size, style = Stroke(px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(9 * px, 7 * px))))
-            }
-            if (layers.terrain) for (y in 0 until GroundSession.HEIGHT) for (x in 0 until GroundSession.WIDTH) {
-                val cover = session.terrain(x, y).cover
-                if (cover > 0) { val a = place(x * 100f, y * 100f); val b = place(x * 100f + 100f, y * 100f + 100f)
-                    drawRect(Republic.Mint.copy(alpha = cover / 180f), Offset(minOf(a.x, b.x), minOf(a.y, b.y)), Size(100 * s, 100 * s)) }
-            }
             for (scar in timeline.scars) crater(vfx, scar, place(scar.x, scar.y), s, clock, px, quality)
             for (point in now.points) marker(point, place(point.x, point.y), GroundSession.REACH * s, session.playerAttacks, px)
 
@@ -225,6 +235,7 @@ internal fun GroundField(
                 drawText(size, topLeft = corner)
             }
         }
+    }
     }
 }
 
