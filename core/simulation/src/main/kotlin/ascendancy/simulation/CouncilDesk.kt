@@ -63,7 +63,9 @@ object CouncilDesk {
         for (focus in left) {
             val free = able.filter { p -> members.none { it.personId == p.id } }
             val limited = free.filter { p -> members.count { house(it.personId) == house(p.id) } < 3 }.ifEmpty { free }
-            val next = limited.maxWithOrNull(compareBy({ it.skills[focus.skill] }, { it.id.value })) ?: break
+            // Two members with the same picture in one list would look like a mistake.
+            val faces = members.mapNotNull { m -> able.first { it.id == m.personId }.portrait }.toSet()
+            val next = limited.filter { it.portrait == null || it.portrait !in faces }.ifEmpty { limited }.maxWithOrNull(compareBy({ it.skills[focus.skill] }, { it.id.value })) ?: break
             members += CouncilMember(next.id, focus, start.hour)
         }
         // Three people are the least that can form a majority.
@@ -483,7 +485,7 @@ object CouncilDesk {
         return w.copy(nextId = w.nextId + 1).put(t.copy(step = TreatyStep.RATIFYING, answerHour = null, motionId = id).noted(w, "Zur Abstimmung im Ausschuss.")).file(m.noted(w, "Das Abkommen liegt dem Ausschuss vor."))
     }
 
-    private fun start(w: WorldState, t: Treaty): WorldState = w.put(t.copy(step = TreatyStep.ACTIVE, fromHour = w.hour, untilHour = w.hour + t.days * 24L, nextHour = w.hour + Council.PERIOD).noted(w, "In Kraft bis ${ChatDesk.moment(w, w.hour + t.days * 24L)}."))
+    private fun start(w: WorldState, t: Treaty): WorldState = w.put(t.copy(step = TreatyStep.ACTIVE, fromHour = w.hour, untilHour = w.hour + t.days * 24L, nextHour = w.hour + Council.PERIOD).noted(w, "In Kraft bis ${ChatDesk.moment(w, w.hour + t.days * 24L).removePrefix("am ")}."))
         .recordEvent(EventKind.TREATY, t.id, t.kind.label, "${t.kind.label} zwischen ${w.playerFaction.name} und ${w.factions.first { it.id == t.partnerId }.name} für ${t.days} Tage", setOf(w.playerId, t.envoyId), systemId = t.placeId)
 
     private fun keep(w: WorldState, t: Treaty): WorldState {

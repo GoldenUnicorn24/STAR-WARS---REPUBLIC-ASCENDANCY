@@ -135,6 +135,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
         items(yards, key = { it.id.value }) { yard -> YardRow(world, yard, open) }
     }
     item(key = "offices") { Column { OsSection(if (duties.size > 1) "Deine Ämter" else "Dein Amt"); Offices(world, duties, open) } }
+    item(key = "council") { CouncilRow(world, open) }
     item(key = "organizations") {
         OsRow("Organisationen", "${world.organizations.size} Organisationen · ${world.positions.count { it.id !in world.appointmentsByPosition }} offene Dienstposten",
             Modifier.testTag("manage_organizations"), lead = { Icon(Glyphs.AccountTree, null, Modifier.size(22.dp), tint = Os.action) }) { open(Detail(DetailKind.ORGANIZATIONS)) }

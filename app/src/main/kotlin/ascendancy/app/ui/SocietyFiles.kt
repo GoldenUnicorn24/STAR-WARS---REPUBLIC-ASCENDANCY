@@ -1618,6 +1618,7 @@ internal fun ChronicleFile(world: WorldState, open: (Detail) -> Unit) {
             "Organisation" to 0L,
             "Beziehung" to 0L,
             "Militär" to 0L,
+            "Politik" to 0L,
             "System" to 0L,
         )
         world.chronicle.recent.forEach { ev ->
@@ -1640,9 +1641,8 @@ internal fun ChronicleFile(world: WorldState, open: (Detail) -> Unit) {
         ),
     )
 
-    // Honest visual distribution bar strictly from actual WorldState chronicle counts
     RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-        Eyebrow("EREIGNISVERTEILUNG (ECHTDATEN)", Republic.Muted)
+        Eyebrow("VERTEILUNG DER EINTRÄGE", Republic.Muted)
         Row(
             Modifier
                 .fillMaxWidth()
@@ -1655,6 +1655,7 @@ internal fun ChronicleFile(world: WorldState, open: (Detail) -> Unit) {
                 "Organisation" to Republic.Mint,
                 "Beziehung" to Republic.Rose,
                 "Militär" to Republic.Crimson,
+                "Politik" to Republic.Metal,
                 "System" to Republic.Amber,
             ).forEach { (bucket, color) ->
                 val count = bucketCounts[bucket] ?: 0L
@@ -1668,6 +1669,7 @@ internal fun ChronicleFile(world: WorldState, open: (Detail) -> Unit) {
             Text("Org ${bucketCounts["Organisation"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Mint)
             Text("Beziehung ${bucketCounts["Beziehung"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Rose)
             Text("Militär ${bucketCounts["Militär"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Crimson)
+            Text("Politik ${bucketCounts["Politik"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Metal)
         }
     }
 
@@ -1685,7 +1687,7 @@ internal fun ChronicleFile(world: WorldState, open: (Detail) -> Unit) {
     )
 
     ScrollableTabs(
-        options = listOf("Alle", "Karriere", "Organisation", "Beziehung", "Militär", "System"),
+        options = listOf("Alle", "Karriere", "Organisation", "Beziehung", "Militär", "Politik", "System"),
         selected = category,
         onSelect = { category = it },
     )
@@ -1709,7 +1711,8 @@ internal fun ChronicleFile(world: WorldState, open: (Detail) -> Unit) {
             ev.cause.contains(q, true) ||
             ev.kind.label.contains(q, true) ||
             ev.people.any { world.peopleById[it]?.name?.contains(q, true) == true } ||
-            ev.organizations.any { world.organizationsById[it]?.name?.contains(q, true) == true }
+            ev.organizations.any { world.organizationsById[it]?.name?.contains(q, true) == true } ||
+            ev.systemId?.let { world.systemsById[it]?.name?.contains(q, true) } == true
         matchesCategory && matchesScope && matchesQuery
     }
 
@@ -2031,6 +2034,7 @@ private fun chronicleBucket(kind: EventKind): String = when (kind) {
     EventKind.FLEET_MOVEMENT, EventKind.PRODUCTION, EventKind.READINESS, EventKind.CONFLICT,
     EventKind.OFFENSIVE, EventKind.BLOCKADE, EventKind.TERRITORY, EventKind.CASUALTY, EventKind.CAPTIVITY -> "Militär"
     EventKind.SHORTAGE, EventKind.CRISIS, EventKind.REBUILT -> "System"
+    EventKind.COUNCIL, EventKind.TREATY -> "Politik"
 }
 
 /** The two strongest traits and the weakest one as words. They follow from the same values that decide how somebody acts and writes. */

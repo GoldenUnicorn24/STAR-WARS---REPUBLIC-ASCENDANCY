@@ -130,6 +130,7 @@ private fun MatterCard(world: WorldState, matter: Agenda.Matter, leads: Boolean,
         }
     } ?: Unit
     Agenda.Matter.AFFAIR -> AffairCard(world, leads, open)
+    Agenda.Matter.COUNCIL -> CouncilCard(world, leads, open)
     Agenda.Matter.COMMISSION -> CommissionBoard.offer(world)?.let { offer ->
         MatterPanel(leads, null, "ANGEBOT · MILITÄRISCHES MANDAT", offer.post.name, Republic.Amber, Modifier.testTag("commission")) {
             Caption("${world.peopleById[offer.issuer]?.name.orEmpty()} bietet dir den Dienst als ${offer.rank.name} an. Dein Rang im Orden bleibt bestehen. Du kannst ablehnen oder das Amt später niederlegen.")

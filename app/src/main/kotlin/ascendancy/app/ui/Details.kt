@@ -34,6 +34,7 @@ import ascendancy.app.art.Artwork
 import ascendancy.app.art.hasArtwork
 import ascendancy.designsystem.*
 import ascendancy.model.*
+import ascendancy.simulation.CouncilDesk
 import ascendancy.simulation.BuildupRules
 import ascendancy.simulation.OperationDesk
 import ascendancy.simulation.Order
@@ -92,6 +93,11 @@ internal fun DetailContent(
                     DetailKind.STAFF_TASK -> "Stabsauftrag"
                     DetailKind.STAFF_PLAN -> "Stab"
                     DetailKind.AFFAIR -> "Anliegen"
+                    DetailKind.COUNCIL -> "Politik"
+                    DetailKind.MOTION -> "Antrag"
+                    DetailKind.MOTION_PLAN -> "Neuer Antrag"
+                    DetailKind.TREATY -> "Abkommen"
+                    DetailKind.TREATY_PLAN -> "Verhandlung"
                     DetailKind.CANON_REGISTER -> "Archiv · Kanon"
                     DetailKind.EVENT -> "Ereignisakte"
                     DetailKind.FORMATION -> "Bodenverband"
@@ -170,6 +176,11 @@ internal fun DetailContent(
                 DetailKind.STAFF_TASK -> world.staffTasks.find { it.id == subject }?.let { StaffTaskFile(world, it, model, open) } ?: Missing()
                 DetailKind.STAFF_PLAN -> StaffPlanner(world, subject, model, close)
                 DetailKind.AFFAIR -> world.affairs.find { it.id == subject }?.let { AffairFile(world, it, model, open) } ?: Missing()
+                DetailKind.COUNCIL -> CouncilFile(world, model, open)
+                DetailKind.MOTION -> world.council.motions.find { it.id == subject }?.let { MotionFile(world, it, model, open) } ?: Missing()
+                DetailKind.MOTION_PLAN -> MotionPlanner(world, subject, model, close)
+                DetailKind.TREATY -> world.council.treaties.find { it.id == subject }?.let { TreatyFile(world, it, model, open) } ?: Missing()
+                DetailKind.TREATY_PLAN -> TreatyPlanner(world, model, close)
                 DetailKind.QUARTERS_CHATS, DetailKind.CANON_REGISTER -> Unit
                 DetailKind.EVENT -> world.chronicle.searchable().find { it.id == subject }?.let { EventFile(world, it, open) } ?: Missing()
                 DetailKind.FORMATION -> world.groundFormations.find { it.id == subject }?.let { GroundFormationFile(world, it, model, open) } ?: Missing()
@@ -572,6 +583,9 @@ private fun SystemFile(world: WorldState, system: StarSystem, model: CampaignVie
             )
         }
     }
+
+    CouncilDesk.truce(world, system.id)?.let { t -> OsRow("Waffenruhe mit ${world.factions.first { it.id == t.partnerId }.name}", "Ein Angriff würde sie beenden", Modifier.testTag("system_truce"), state = "noch ${duration((t.untilHour ?: world.hour) - world.hour)}", tint = Os.good, lead = { Icon(Glyphs.Handshake, null, Modifier.size(22.dp), tint = Os.good) }) { open(Detail(DetailKind.TREATY, t.id)) } }
+    if (system.controllerId == world.player.factionId && system.economy != null) SecondaryAction("Hilfe beim Ausschuss beantragen", { open(Detail(DetailKind.MOTION_PLAN, system.id)) }, Modifier.fillMaxWidth().testTag("system_motion"), Glyphs.Article)
 
     val commanded = world.fleets.filter { world.canCommand(world.playerId, it) }
     if (commanded.isEmpty()) {
