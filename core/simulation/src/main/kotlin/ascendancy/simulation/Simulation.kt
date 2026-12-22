@@ -104,6 +104,10 @@ object Simulation {
             is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
             else -> result
         }
+        if (order is RouteOrder) return when (val result = RouteDesk.handle(world, order as RouteOrder.TurnBack)) {
+            is OrderResult.Applied -> OrderResult.Applied(result.world.copy(acceptedCommands = world.acceptedCommands + order.id))
+            else -> result
+        }
         if (order is SuccessionOrder) return when (val result = SuccessionDesk.handle(world, order)) {
             is OrderResult.Applied -> OrderResult.Applied(result.world.copy(acceptedCommands = world.acceptedCommands + order.id))
             else -> result
@@ -118,7 +122,7 @@ object Simulation {
         }
         val change = Change(world)
         when (order) {
-            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder, is StaffOrder, is AffairOrder, is CouncilOrder, is TaleOrder, is SuccessionOrder -> error("Handled before Change")
+            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder, is StaffOrder, is AffairOrder, is CouncilOrder, is TaleOrder, is SuccessionOrder, is RouteOrder -> error("Handled before Change")
             is TacticalOrder.Begin -> change.beginBattle(order)?.let { return OrderResult.Refused(it) }
             is TacticalOrder.Conclude -> {
                 val hours = change.concludeBattle(order) ?: return OrderResult.Refused(Rejection.INVALID)

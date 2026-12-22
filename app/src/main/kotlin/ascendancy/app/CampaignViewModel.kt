@@ -87,6 +87,9 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     var galaxyLens by mutableStateOf(MapLens.ALL); private set
     var galaxyFilter by mutableStateOf("Alle")
         private set
+    /** Which layers of the map are switched off. Kept like the filter, so that the map looks the same tomorrow. */
+    var hiddenLayers by mutableStateOf(emptySet<String>()); private set
+    fun toggleLayer(name: String) { hiddenLayers = if (name in hiddenLayers) hiddenLayers - name else hiddenLayers + name; preference("galaxyHidden", hiddenLayers.joinToString(",")) }
     var reportFilter by mutableStateOf("Alle")
         private set
     var pendingCropBitmap by mutableStateOf<Bitmap?>(null)
@@ -184,6 +187,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun desk(change: (WorldState) -> WorldState) {
         viewModelScope.launch { try { repository.desk(change) } catch (error: Exception) { showError(error, "Die Einstellung konnte nicht gespeichert werden.") } }
     }
+
+    fun note(system: ascendancy.model.EntityId, text: String) = perform("Notiz konnte nicht gespeichert werden.") { repository.note(system, text) }
 
     fun guide(mode: ascendancy.model.GuideMode) = perform("Starthilfe konnte nicht geändert werden.") { repository.guide(mode) }
 
@@ -715,6 +720,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         recent = readKeys("recent")
         readDispatches = world.value?.service?.readReports.orEmpty()
         galaxyFilter = repository.preference("galaxyFilter") ?: "Alle"
+        hiddenLayers = repository.preference("galaxyHidden")?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
         reportFilter = repository.preference("reportFilter") ?: "Alle"
         originDraft = repository.loadOriginDraft()?.identified()
         otherDraft = repository.loadOriginDraft(other = true)?.identified()

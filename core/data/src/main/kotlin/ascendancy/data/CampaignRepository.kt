@@ -194,6 +194,9 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
         commit(change(merged(current.value ?: return@serial)))
     }
 
+    /** A remark of the player about a system. An empty one takes it away. */
+    suspend fun note(system: ascendancy.model.EntityId, text: String) = desk { w -> val kept = text.trim().filter { !it.isISOControl() || it == '\n' }.take(300); w.copy(systemNotes = if (kept.isEmpty()) w.systemNotes - system else w.systemNotes + (system to kept)) }
+
     suspend fun guide(mode: ascendancy.model.GuideMode) = serial {
         commit(GuideDesk.choose(merged(current.value ?: return@serial), mode))
     }

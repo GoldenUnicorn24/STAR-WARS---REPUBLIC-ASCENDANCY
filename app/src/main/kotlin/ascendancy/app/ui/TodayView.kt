@@ -117,6 +117,7 @@ private fun MatterCard(world: WorldState, matter: Agenda.Matter, leads: Boolean,
         MatterPanel(leads, journey.legs.last(), "UNTERWEGS", "Nach ${world.system(journey.legs.last()).name}", Republic.Mint) {
             RepublicProgressBar((world.hour - journey.departureHour).toFloat() / (journey.arrivalHour - journey.departureHour).coerceAtLeast(1), color = Republic.Mint)
             val left = (journey.arrivalHour - world.hour).coerceIn(1, 100).toInt()
+            QuietAction("Umkehren", RouteDesk.check(world, null) == null && !model.busy, Modifier.testTag("journey_turn")) { model.submit { id, actor -> RouteOrder.TurnBack(id, actor) } }
             key(world.hour) { LeadAction(leads, "Weiterreisen · $left h", { model.nextDuty(left) }, Modifier.fillMaxWidth().testTag("journey_time"), enabled = !model.busy) }
         }
     } ?: Unit

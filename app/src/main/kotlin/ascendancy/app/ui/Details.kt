@@ -203,6 +203,16 @@ internal fun DetailContent(
     }
 }
 
+/** A line of one's own about a place. It stays in the campaign and stands only here. */
+@Composable
+private fun SystemNote(world: WorldState, system: StarSystem, model: CampaignViewModel) {
+    val saved = world.systemNotes[system.id].orEmpty(); var writing by rememberSaveable(system.id.value) { mutableStateOf(false) }; var text by rememberSaveable(system.id.value, saved) { mutableStateOf(saved) }
+    if (!writing) { if (saved.isNotEmpty()) Column(Modifier.fillMaxWidth().plate().padding(Os.l)) { Eyebrow("DEINE NOTIZ"); Text(saved, Modifier.testTag("system_note"), style = Os.body, color = Os.text) }
+        QuietAction(if (saved.isEmpty()) "Notiz zu ${system.name} schreiben" else "Notiz ändern", !model.busy, Modifier.testTag("note_edit")) { writing = true }; return }
+    PremiumTextField(text, { text = it.take(300) }, "Notiz zu ${system.name}", Modifier.fillMaxWidth().testTag("note_text"), Glyphs.Article, singleLine = false)
+    SecondaryAction("Notiz speichern", { model.note(system.id, text); writing = false }, Modifier.fillMaxWidth().testTag("note_save"), Glyphs.Check, !model.busy)
+}
+
 @Composable
 private fun Missing() {
     EmptyStatePanel(
@@ -261,6 +271,8 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
             )
             RepublicProgressBar(progress, color = Republic.Mint)
             Caption("Ankunft ${timestamp(transit.arrivalHour)} (${duration(transit.arrivalHour - world.hour)} verbleibend)")
+            if (canMove) ascendancy.simulation.RouteDesk.check(world, fleet.id).let { block -> QuietAction("Umkehren", block == null && !model.busy, Modifier.testTag("fleet_turn")) { model.submit { id, actor -> ascendancy.simulation.RouteOrder.TurnBack(id, actor, fleet.id) } }
+                Caption(block ?: "Der Rückweg dauert so lange wie der bisherige Flug. Der Treibstoff ist verbraucht.") }
             if (world.canCommand(world.playerId, fleet)) TimeTargets.of(world).takeIf { it.none { t -> t.kind == TimeTargets.Kind.BATTLE } && world.tactical == null }?.let {
                 key(world.hour) { TimeButton(world, model, TimeTargets.Target(TimeTargets.Kind.ARRIVAL, "Bis zur Ankunft", world.system(transit.legs.last()).name, transit.arrivalHour), Modifier.fillMaxWidth().testTag("time_arrival")) } }
         }
@@ -549,9 +561,10 @@ private fun SystemFile(world: WorldState, system: StarSystem, model: CampaignVie
     system.economy?.let { econ ->
         KeyFigures(listOf(
             Triple("Einwohner*", GalaxyDemographics.formatCompact(econ.population), Os.text),
-            Triple("Sicherheit", "${econ.security} %", conditionColor(econ.security)),
-            Triple("Infrastruktur", "${econ.infrastructure} %", conditionColor(econ.infrastructure)),
+            Triple("Sicherheit", ascendancy.simulation.Intel.percent(world, system.id, econ.security), conditionColor(econ.security)),
+            Triple("Infrastruktur", ascendancy.simulation.Intel.percent(world, system.id, econ.infrastructure), conditionColor(econ.infrastructure)),
             Triple("Bedeutung", "${system.strategicValue}", Os.text)))
+        ascendancy.simulation.Intel.of(world, system.id).let { known -> Text("${known.source.label}, Stand ${timestamp(known.hour)}." + if (known.exact) "" else " Die Werte sind geschätzt.", Modifier.testTag("system_intel"), style = Os.note, color = Os.quiet) }
         Text("* Werte dieses Spiels, keine Kanonangaben.", style = Os.note, color = Os.faint)
         if (econ.shortage) {
             StatusBadge("Aktiver Materialengpass im System", Republic.Amber)
@@ -605,6 +618,9 @@ private fun SystemFile(world: WorldState, system: StarSystem, model: CampaignVie
             }
         }
     }
+
+    SystemNote(world, system, model)
+    world.tales.filter { it.placeId == system.id && it.open }.forEach { TaleRow(world, it, open) }
 
     ScrollableTabs(listOf("Übersicht", "Wirtschaft & Orbit", "Verlauf"), tab, onSelect = { tab = it })
 
