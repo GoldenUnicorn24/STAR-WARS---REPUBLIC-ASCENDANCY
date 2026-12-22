@@ -5,10 +5,11 @@ import android.media.AudioAttributes
 import android.os.Bundle
 import android.os.Handler
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 
 /** Optional on-device reading of a HoloNet message. Uses only installed German voices. */
-internal class OfflineVoice(private val context: Context, private val handler: Handler) {
+internal class OfflineVoice(private val context: Context, private val handler: Handler, private val speaking: (Boolean) -> Unit) {
     private var engine: TextToSpeech? = null
     private var ready = false
     private var pending: (() -> Unit)? = null
@@ -37,6 +38,7 @@ internal class OfflineVoice(private val context: Context, private val handler: H
                             ready = result == TextToSpeech.SUCCESS
                             if (ready) engine?.setAudioAttributes(AudioAttributes.Builder()
                                 .setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                            if (ready) engine?.setOnUtteranceProgressListener(progress)
                             playPending()
                             if (!ready) release()
                         }
@@ -47,6 +49,17 @@ internal class OfflineVoice(private val context: Context, private val handler: H
             release()
             report("Die lokale Sprachausgabe ist nicht verfügbar.")
         }
+    }
+
+    /** Called on a thread of the speech engine. */
+    private val progress = object : UtteranceProgressListener() {
+        private fun tell(on: Boolean) { handler.post { if (engine != null) speaking(on) } }
+        override fun onStart(id: String?) = tell(true)
+        override fun onDone(id: String?) = tell(false)
+        override fun onStop(id: String?, interrupted: Boolean) = tell(false)
+        override fun onError(id: String?, code: Int) = tell(false)
+        @Deprecated("Deprecated in Java")
+        override fun onError(id: String?) = tell(false)
     }
 
     private fun playPending() {

@@ -1,0 +1,344 @@
+{
+ "regler": {
+  "musik": 35,
+  "atmosphaere": 30,
+  "gefecht": 70
+ },
+ "dateien": {
+  "alert": {
+   "sekunden": 0.38,
+   "peak": 0.4023,
+   "rms_db": -20.8,
+   "ueber_voll": 0,
+   "dc": 1e-05,
+   "rauschanteil": 0.133,
+   "boden_db": -29.6,
+   "zischen_db": -83.2,
+   "staerkste_hz": 523.9
+  },
+  "ambience_bridge": {
+   "sekunden": 14.0,
+   "peak": 0.2464,
+   "rms_db": -22.6,
+   "ueber_voll": 0,
+   "dc": -4e-05,
+   "rauschanteil": 0.093,
+   "boden_db": -33.0,
+   "zischen_db": -47.5,
+   "staerkste_hz": 55.7,
+   "schleife": {
+    "sprung": 0.00238,
+    "pegel_ende": 0.14785,
+    "pegel_anfang": 0.11821
+   }
+  },
+  "ambience_field": {
+   "sekunden": 14.0,
+   "peak": 0.2666,
+   "rms_db": -25.6,
+   "ueber_voll": 0,
+   "dc": -0.00034,
+   "rauschanteil": 0.999,
+   "boden_db": -26.2,
+   "zischen_db": -38.1,
+   "staerkste_hz": 39.6,
+   "schleife": {
+    "sprung": 0.00154,
+    "pegel_ende": 0.17178,
+    "pegel_anfang": 0.22566
+   }
+  },
+  "confirm": {
+   "sekunden": 0.29,
+   "peak": 0.3533,
+   "rms_db": -21.3,
+   "ueber_voll": 0,
+   "dc": -0.0,
+   "rauschanteil": 0.04,
+   "boden_db": -35.9,
+   "zischen_db": -82.8,
+   "staerkste_hz": 989.7
+  },
+  "engines": {
+   "sekunden": 5.0,
+   "peak": 0.2825,
+   "rms_db": -18.0,
+   "ueber_voll": 0,
+   "dc": 0.00028,
+   "rauschanteil": 0.034,
+   "boden_db": -32.8,
+   "zischen_db": -46.7,
+   "staerkste_hz": 48.3,
+   "schleife": {
+    "sprung": 0.00395,
+    "pegel_ende": 0.22071,
+    "pegel_anfang": 0.21801
+   }
+  },
+  "explosion": {
+   "sekunden": 2.4,
+   "peak": 0.9391,
+   "rms_db": -15.0,
+   "ueber_voll": 0,
+   "dc": -0.00157,
+   "rauschanteil": 0.628,
+   "boden_db": -18.4,
+   "zischen_db": -24.5,
+   "staerkste_hz": 63.0
+  },
+  "fighter": {
+   "sekunden": 0.18,
+   "peak": 0.6249,
+   "rms_db": -16.4,
+   "ueber_voll": 0,
+   "dc": -1e-05,
+   "rauschanteil": 0.896,
+   "boden_db": -16.7,
+   "zischen_db": -21.7,
+   "staerkste_hz": 966.9
+  },
+  "heavy": {
+   "sekunden": 0.52,
+   "peak": 0.7823,
+   "rms_db": -14.1,
+   "ueber_voll": 0,
+   "dc": 0.00153,
+   "rauschanteil": 0.809,
+   "boden_db": -21.9,
+   "zischen_db": -48.6,
+   "staerkste_hz": 58.1
+  },
+  "hull": {
+   "sekunden": 0.5,
+   "peak": 0.9616,
+   "rms_db": -13.8,
+   "ueber_voll": 0,
+   "dc": -0.01303,
+   "rauschanteil": 0.596,
+   "boden_db": -23.4,
+   "zischen_db": -30.5,
+   "staerkste_hz": 50.4
+  },
+  "ion": {
+   "sekunden": 0.63,
+   "peak": 0.735,
+   "rms_db": -15.4,
+   "ueber_voll": 0,
+   "dc": -0.00035,
+   "rauschanteil": 0.652,
+   "boden_db": -21.9,
+   "zischen_db": -47.8,
+   "staerkste_hz": 336.5
+  },
+  "jump": {
+   "sekunden": 1.3,
+   "peak": 0.8361,
+   "rms_db": -21.3,
+   "ueber_voll": 0,
+   "dc": 0.00063,
+   "rauschanteil": 0.775,
+   "boden_db": -21.8,
+   "zischen_db": -28.2,
+   "staerkste_hz": 117.2
+  },
+  "laser": {
+   "sekunden": 0.15,
+   "peak": 0.7082,
+   "rms_db": -15.8,
+   "ueber_voll": 0,
+   "dc": 0.00127,
+   "rauschanteil": 0.957,
+   "boden_db": -22.2,
+   "zischen_db": -35.1,
+   "staerkste_hz": 767.1
+  },
+  "launch": {
+   "sekunden": 0.6,
+   "peak": 0.4463,
+   "rms_db": -21.6,
+   "ueber_voll": 0,
+   "dc": -0.00167,
+   "rauschanteil": 0.65,
+   "boden_db": -21.1,
+   "zischen_db": -22.5,
+   "staerkste_hz": 21.8
+  },
+  "message": {
+   "sekunden": 0.48,
+   "peak": 0.3421,
+   "rms_db": -21.5,
+   "ueber_voll": 0,
+   "dc": 0.0,
+   "rauschanteil": 0.091,
+   "boden_db": -31.9,
+   "zischen_db": -73.2,
+   "staerkste_hz": 1567.2
+  },
+  "music_battle": {
+   "sekunden": 40.0,
+   "peak": 0.6693,
+   "rms_db": -14.8,
+   "ueber_voll": 0,
+   "dc": 0.00464,
+   "rauschanteil": 0.313,
+   "boden_db": -19.8,
+   "zischen_db": -41.3,
+   "staerkste_hz": 146.5,
+   "schleife": {
+    "sprung": 0.00792,
+    "pegel_ende": 0.1962,
+    "pegel_anfang": 0.19218
+   }
+  },
+  "music_campaign": {
+   "sekunden": 80.0,
+   "peak": 0.5841,
+   "rms_db": -17.8,
+   "ueber_voll": 0,
+   "dc": 0.0,
+   "rauschanteil": 0.007,
+   "boden_db": -39.7,
+   "zischen_db": -56.1,
+   "staerkste_hz": 146.5,
+   "schleife": {
+    "sprung": 0.01469,
+    "pegel_ende": 0.33806,
+    "pegel_anfang": 0.29676
+   }
+  },
+  "overload": {
+   "sekunden": 1.1,
+   "peak": 1.2256,
+   "rms_db": -10.5,
+   "ueber_voll": 16,
+   "dc": -0.0,
+   "rauschanteil": 0.953,
+   "boden_db": -11.7,
+   "zischen_db": -18.9,
+   "staerkste_hz": 512.7
+  },
+  "shield": {
+   "sekunden": 0.45,
+   "peak": 0.539,
+   "rms_db": -24.8,
+   "ueber_voll": 0,
+   "dc": -1e-05,
+   "rauschanteil": 0.002,
+   "boden_db": -59.9,
+   "zischen_db": -52.6,
+   "staerkste_hz": 612.1
+  },
+  "tap": {
+   "sekunden": 0.04,
+   "peak": 0.3252,
+   "rms_db": -24.5,
+   "ueber_voll": 0,
+   "dc": 9e-05,
+   "rauschanteil": 0.002,
+   "boden_db": -60.6,
+   "zischen_db": -60.5,
+   "staerkste_hz": 1317.1
+  },
+  "torpedo": {
+   "sekunden": 0.85,
+   "peak": 0.66,
+   "rms_db": -19.0,
+   "ueber_voll": 0,
+   "dc": 0.0003,
+   "rauschanteil": 0.618,
+   "boden_db": -17.8,
+   "zischen_db": -17.7,
+   "staerkste_hz": 63.0
+  },
+  "turbolaser": {
+   "sekunden": 0.34,
+   "peak": 0.981,
+   "rms_db": -12.7,
+   "ueber_voll": 0,
+   "dc": 0.00262,
+   "rauschanteil": 0.892,
+   "boden_db": -19.7,
+   "zischen_db": -43.0,
+   "staerkste_hz": 398.8
+  }
+ },
+ "mischungen": {
+  "Kampagne": {
+   "sekunden": 60.0,
+   "peak": 0.0329,
+   "rms_db": -42.8,
+   "ueber_voll": 0,
+   "dc": 0.0,
+   "rauschanteil": 0.006,
+   "boden_db": -64.8,
+   "zischen_db": -81.4,
+   "staerkste_hz": 146.5
+  },
+  "Kampagne + ambience_bridge": {
+   "sekunden": 60.0,
+   "peak": 0.0335,
+   "rms_db": -42.4,
+   "ueber_voll": 0,
+   "dc": -0.0,
+   "rauschanteil": 0.02,
+   "boden_db": -59.4,
+   "zischen_db": -76.0,
+   "staerkste_hz": 146.5
+  },
+  "nur ambience_bridge": {
+   "sekunden": 60.0,
+   "peak": 0.0078,
+   "rms_db": -52.6,
+   "ueber_voll": 0,
+   "dc": -0.0,
+   "rauschanteil": 0.091,
+   "boden_db": -63.0,
+   "zischen_db": -77.5,
+   "staerkste_hz": 55.7
+  },
+  "Kampagne + ambience_field": {
+   "sekunden": 60.0,
+   "peak": 0.0339,
+   "rms_db": -42.6,
+   "ueber_voll": 0,
+   "dc": -1e-05,
+   "rauschanteil": 0.06,
+   "boden_db": -54.8,
+   "zischen_db": -67.8,
+   "staerkste_hz": 146.5
+  },
+  "nur ambience_field": {
+   "sekunden": 60.0,
+   "peak": 0.0084,
+   "rms_db": -55.5,
+   "ueber_voll": 0,
+   "dc": -1e-05,
+   "rauschanteil": 0.999,
+   "boden_db": -56.2,
+   "zischen_db": -68.0,
+   "staerkste_hz": 29.3
+  },
+  "Raumkampf (Musik + Triebwerke)": {
+   "sekunden": 60.0,
+   "peak": 0.0522,
+   "rms_db": -36.9,
+   "ueber_voll": 0,
+   "dc": 0.00028,
+   "rauschanteil": 0.189,
+   "boden_db": -44.1,
+   "zischen_db": -64.4,
+   "staerkste_hz": 48.3
+  },
+  "Raumkampf, alle Regler 100, dichtes Feuer": {
+   "sekunden": 60.0,
+   "peak": 0.4238,
+   "rms_db": -20.5,
+   "ueber_voll": 0,
+   "dc": 0.00095,
+   "rauschanteil": 0.418,
+   "boden_db": -24.3,
+   "zischen_db": -34.7,
+   "staerkste_hz": 146.5
+  }
+ }
+}

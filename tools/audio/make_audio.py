@@ -43,7 +43,7 @@ def shot(a, b, sec, body, grit, curve=4.0):
 def effects():
     s = {}
     s['heavy'] = level(shot(760, 92, 0.52, 1.5, 0.7, 3.4), 0.62)
-    s['turbolaser'] = level(shot(1180, 190, 0.34, 0.9, 0.5, 4.2), 0.8)
+    s['turbolaser'] = level(shot(1180, 190, 0.34, 0.9, 0.5, 4.2), 0.68)
     s['laser'] = level(shot(1750, 520, 0.15, 0.2, 0.4, 4.5), 0.6)
     s['fighter'] = level(mix(shot(2300, 780, 0.11, 0, 0.3), late(shot(2180, 720, 0.11, 0, 0.3) * 0.85, 0.075)), 0.55)
     x = t(0.6); ph = sweep(540, 130, 0.6, 2.2)
@@ -53,9 +53,9 @@ def effects():
     x = t(0.45)
     s['shield'] = level(sum(np.sin(2 * np.pi * f * x + i) * np.exp(-x * d) * g for i, (f, d, g) in enumerate([(612, 9, 1), (1043, 12, .7), (1667, 15, .5), (2481, 20, .35), (3390, 26, .25)])) * np.minimum(x / .003, 1) * (1 + .4 * np.sin(2 * np.pi * 27 * x)) + band(noise(0.45), 1800, 6500) * env(0.45, .001, 13) * .6, 0.55)
     x = t(0.5); crack = (rng.random(len(x)) > .9965) * rng.uniform(.3, 1, len(x))
-    s['hull'] = level(soft(lowpass(noise(0.5), 900 * np.exp(-7 * x) + 90) * env(0.5, .002, 7) * 6 + np.sin(sweep(130, 38, 0.5, 6)) * env(0.5, .002, 7) + lowpass(crack, 3500) * np.exp(-5 * x) * 2.5), 0.59)
+    s['hull'] = level(soft(lowpass(noise(0.5), 900 * np.exp(-7 * x) + 90) * env(0.5, .002, 7) * 6 + np.sin(sweep(130, 38, 0.5, 6)) * env(0.5, .002, 7) + lowpass(crack, 3500) * np.exp(-5 * x) * 2.5), 0.52)
     x = t(1.1); crackle = band(noise(1.1), 900, 7500) * (np.sin(2 * np.pi * (46 - 26 * x) * x) > .25) * np.exp(-2.6 * x)
-    s['overload'] = level(soft(np.sin(sweep(980, 48, 1.1, 2.6)) * env(1.1, .004, 3.2) + crackle * .9), 0.8)
+    s['overload'] = level(soft(np.sin(sweep(980, 48, 1.1, 2.6)) * env(1.1, .004, 3.2) + lowpass(crackle, 5000) * .9), 0.56)
     x = t(2.4)
     s['explosion'] = level(soft(lowpass(noise(2.4), 2600 * np.exp(-4.5 * x) + 60) * np.exp(-2.1 * x) * 5 * np.minimum(x / .006, 1) + np.sin(sweep(96, 26, 2.4, 5)) * np.exp(-2.4 * x) * 1.1 + band(noise(2.4), 60, 260) * np.exp(-1.3 * x) * 2.2) * np.minimum((2.4 - x) / .3, 1), 0.48)
     x = t(1.3); k = x / 1.3
@@ -76,9 +76,10 @@ def looped(x, sec, fade=1.5):
     return out
 
 def engines():
-    n = noise(7)
-    x = t(7)
-    return level(looped(lowpass(n, 105) * .32 + band(n, 60, 95) * .18 + .24 * np.sin(2 * np.pi * 48 * x) * (1 + .3 * np.sin(2 * np.pi * .5 * x)), 5.0, 1.0), 0.29)
+    """The drives of a fleet as beating low tones. Heard only while the clock of a battle in orbit is running."""
+    x = t(24)
+    hum = sum(g * np.sin(2 * np.pi * f * x + f) for f, g in ((48, .5), (48.5, .3), (72, .34), (96, .30), (96.75, .2), (144, .16), (192.5, .07)))
+    return level(breathing(hum * (.8 + .2 * np.sin(2 * np.pi * x / 6)), .6, .8), 0.27)
 
 def midi(n): return 440 * 2 ** ((n - 69) / 12)
 
@@ -113,7 +114,7 @@ def campaign():
     x = sum(pad(c, i * bar, bar + 4.0, total) for i, c in enumerate(chords))
     tune = [(4, 69), (7, 74), (14, 72), (17.5, 65), (25, 76), (28, 72), (35, 67), (44, 77), (47, 76), (50.5, 74), (56, 70), (64, 74), (67.5, 77), (74, 73)]
     x = x + sum(bell(n, s, total, .16) for s, n in tune)
-    return level(hall(looped(np.concatenate([x, np.zeros(SR)]), length, 4.0)), 0.6)
+    return level(breathing(hall(looped(np.concatenate([x, np.zeros(SR)]), length, 4.0)), .8, 2.4), 0.6)
 
 def battle():
     """A low pulse, drums and slow brass-like chords. 96 beats per minute."""
@@ -123,7 +124,7 @@ def battle():
         i = int(SR * at); seg = v[:max(0, len(out) - i)]; out[i:i + len(seg)] += seg * g
     roots = [38, 38, 34, 36, 38, 41, 34, 33] * 2
     drum = np.sin(sweep(120, 44, .5, 7)) * env(.5, .002, 6) + lowpass(noise(.5), 420) * env(.5, .001, 12) * 1.6
-    tick = band(noise(.09), 3000, 9000) * env(.09, .001, 9)
+    tick = band(noise(.09), 1800, 4200) * env(.09, .002, 12)
     for b, root in enumerate(roots):
         at = b * 4 * beat
         for s in range(16):
@@ -132,27 +133,65 @@ def battle():
             put(lowpass(v * np.exp(-7 * x / x[-1]) * np.minimum(x / .004, 1), 520), at + s * beat / 4, .34 if s % 4 else .5)
         for s, g in ((0, 1), (1.5, .55), (2.5, .75), (3.5, .4)): put(drum, at + s * beat, g * .75)
         if b >= 4:
-            for s in range(8): put(tick, at + s * beat / 2, .10 if s % 2 else .17)
+            for s in range(8): put(tick, at + s * beat / 2, .06 if s % 2 else .10)
         if b % 2 == 0: out[:] += pad([root + 12, root + 19, root + 24, root + 27 if root in (38, 33) else root + 28], at, 8 * beat + 1.5, total, .75, 1500)[:len(out)]
-    return level(soft(hall(looped(out, length, 1.0), .2), 1.3), 0.62)
+    # No offset, and a few milliseconds of rest at the seam: too short to hear, long enough not to click.
+    return level(breathing(soft(hall(looped(out, length, 1.0), .2), 1.3), .006, .03), 0.62)
 
+def breathing(x, lead, tail):
+    """A loop that comes out of silence and returns to it. A player that leaves a gap between two rounds then leaves it where nothing sounds."""
+    a, b = int(SR * lead), int(SR * tail); out = x - x.mean()
+    out[:a] *= .5 - .5 * np.cos(np.pi * np.arange(a) / a)
+    out[-b:] *= .5 + .5 * np.cos(np.pi * np.arange(1, b + 1) / b)
+    return out
+
+def swell(sec, period, shift, low=.25):
+    """Slow rise and fall between [low] and 1."""
+    return low + (1 - low) * (.5 - .5 * np.cos(2 * np.pi * (t(sec) / period + shift)))
+
+def voices(sec, parts):
+    """Held tones, each with its own slow swell and a slightly detuned twin. Pure sums of sines: there is no noise in it."""
+    x = t(sec); out = np.zeros(len(x))
+    for f, g, period, shift in parts:
+        out += g * swell(sec, period, shift) * (np.sin(2 * np.pi * f * x + f) + .55 * np.sin(2 * np.pi * f * 1.0023 * x + 2 * f) + .18 * np.sin(2 * np.pi * f * 2 * x + 3 * f)) / 1.73
+    return out
+
+def signals(out, notes):
+    """Single soft tones (second, midi note, gain, decay) with a rounded beginning."""
+    for at, n, g, long in notes:
+        x = t(long); f = midi(n)
+        v = (np.sin(2 * np.pi * f * x) + .22 * np.sin(2 * np.pi * f * 2.003 * x) * np.exp(-3 * x)) * np.exp(-4.2 * x / long) * np.minimum(x / .05, 1) * np.minimum((long - x) / .1, 1) * g
+        i = int(SR * at); v = v[:max(0, len(out) - i)]; out[i:i + len(v)] += v
+    return out
+
+# The rooms. Until 0.5.0 they were filtered noise, which a phone plays as hiss. Now every room is a chord that breathes, with long rests.
 def bridge():
-    """Room tone of a ship: air, a deep steady note far below, and now and then a soft signal from a console. 14 seconds, meets itself."""
-    sec = 14.0; total = sec + 1.5; x = t(total)
-    air = band(noise(total), 120, 330) * (1 + .25 * np.sin(2 * np.pi * x / 7)) * .12 + lowpass(noise(total), 80) * .52
-    note = .16 * np.sin(2 * np.pi * 55 * x) + .10 * np.sin(2 * np.pi * 82.5 * x + .6) * (1 + .4 * np.sin(2 * np.pi * x / 14))
-    out = looped(air + note, sec, 1.5)
-    for at, f, g in ((2.1, 1046, .10), (2.28, 1318, .08), (6.4, 880, .07), (10.2, 1174, .09), (10.38, 1174, .05)):
-        v = np.sin(2 * np.pi * f * t(.16)) * env(.16, .01, 5) * g; i = int(SR * at); out[i:i + len(v)] += lowpass(v, 1800) * 1.6
-    return level(out, .25)
+    """On board: a low fifth far below and two quiet consoles."""
+    x = voices(48, [(55, .30, 24, 0), (82.4, .26, 16, .3), (110, .34, 48, .1), (164.8, .20, 24, .55), (220, .10, 16, .8)])
+    return level(breathing(signals(x, [(7.5, 81, .05, 1.6), (8.0, 84, .035, 1.4), (22.0, 76, .05, 1.8), (35.5, 81, .045, 1.6), (36.1, 79, .03, 1.4)]), 5, 6), .24)
+
+def temple():
+    """Coruscant, the temple: single bowls over a very soft open chord."""
+    x = voices(54, [(146.8, .16, 27, .1), (220, .12, 18, .45), (293.7, .07, 27, .7)])
+    return level(breathing(signals(x, [(4, 62, .26, 9), (13, 69, .20, 8), (21, 64, .22, 9), (31, 74, .13, 7), (37, 57, .26, 10)]), 4, 6), .24)
+
+def station():
+    """Staff rooms on a planet: a warm fifth and a distant call signal now and then."""
+    x = voices(48, [(98, .30, 24, .2), (146.8, .28, 48, .0), (196, .17, 16, .5), (246.9, .08, 24, .8)])
+    return level(breathing(signals(x, [(11, 74, .06, 1.6), (11.5, 79, .05, 1.8), (30, 71, .06, 2.0)]), 5, 6), .22)
+
+def quarters():
+    """Own quarters: the quietest room, one slow warm chord."""
+    x = voices(48, [(110, .28, 48, 0), (164.8, .24, 24, .25), (220, .16, 48, .5), (277.2, .09, 24, .6)])
+    return level(breathing(x, 7, 8), .18)
 
 def field():
-    """Open ground: wind in gusts and a far, low rumble. 14 seconds, meets itself."""
-    sec = 14.0; total = sec + 2.0; x = t(total)
-    gust = .55 + .3 * np.sin(2 * np.pi * x / 14) + .15 * np.sin(2 * np.pi * x * 3 / 14 + 1.1)
-    wind = band(noise(total), 90 + 55 * gust, 280 + 180 * gust) * gust ** 1.6 * .9
-    far = lowpass(noise(total), 65) * 1.6 * (.5 + .5 * np.sin(2 * np.pi * x * 2 / 14 + 2) ** 2)
-    return level(looped(wind + far, sec, 2.0), .25)
+    """Open ground: a wide, hollow sound that glides like wind would, but made of tones."""
+    sec = 50; x = t(sec); out = voices(sec, [(73.4, .30, 25, .1), (110, .26, 50, .3)])
+    for f, g, wide, period, shift in ((311, .12, .035, 12.5, .1), (415, .09, .045, 16.7, .4), (523, .05, .05, 10, .75)):
+        glide = f * (1 + wide * np.sin(2 * np.pi * (x / (period * 2) + shift)))
+        out += g * swell(sec, period, shift, 0) ** 2 * np.sin(2 * np.pi * np.cumsum(glide) / SR)
+    return level(breathing(out, 4, 6), .24)
 
 def save(name, data, folder, rate):
     with tempfile.NamedTemporaryFile(suffix='.wav') as f:
@@ -162,10 +201,13 @@ def save(name, data, folder, rate):
 
 if __name__ == '__main__':
     folder = sys.argv[1]; os.makedirs(folder, exist_ok=True)
-    for name, data in effects().items(): save(name, data, folder, '4')
-    save('engines', engines(), folder, '3')
-    save('music_campaign', campaign(), folder, '2')
-    save('music_battle', battle(), folder, '2')
-    # Added in 0.4.0. They come last, so that the random numbers of everything above stay the same.
-    save('ambience_bridge', bridge(), folder, '3')
-    save('ambience_field', field(), folder, '3')
+    # Further names write only these files. Everything is still computed in the same order, so the random numbers stay the same.
+    only = set(sys.argv[2:])
+    def write(name, data, rate):
+        if not only or name in only: save(name, data, folder, rate)
+    for name, data in effects().items(): write(name, data, '4')
+    write('engines', engines(), '4')
+    write('music_campaign', campaign(), '5')
+    write('music_battle', battle(), '4')
+    for name, room in (('ambience_bridge', bridge), ('ambience_field', field), ('ambience_temple', temple), ('ambience_station', station), ('ambience_quarters', quarters)):
+        write(name, room(), '4')

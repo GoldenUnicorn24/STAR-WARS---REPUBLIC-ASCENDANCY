@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ascendancy.app.BuildConfig
 import ascendancy.app.CampaignViewModel
+import ascendancy.app.audio.SoundChannel
 import ascendancy.app.art.Artwork
 import ascendancy.app.art.hasArtwork
 import ascendancy.data.ArchivePreview
@@ -942,25 +943,32 @@ internal fun EntityQuickActionSheet(
 
 @Composable
 private fun SoundSettings(model: CampaignViewModel) {
+    var told by remember { mutableStateOf<String?>(null) }
+    fun trial(channel: SoundChannel) { told = null; model.tryOut(channel) { told = it } }
     Text("Ton", style = Os.title, color = Os.text)
     Column(Modifier.fillMaxWidth().testTag("sound_settings")) {
-        VolumeRow("Gesamtlautstärke", "Regelt alle Tonspuren gemeinsam.", model.masterVolume, "volume_master") { model.volumes(master = it) }
-        VolumeRow("Musik", "Ruhige Begleitung, im Gefecht treibend.", model.musicVolume, "volume_music") { model.volumes(music = it) }
-        VolumeRow("Atmosphäre", "Raumklang an Bord, Wind am Boden.", model.airVolume, "volume_air") { model.volumes(air = it) }
-        VolumeRow("Gefechtsgeräusche", "Geschütze, Schilde, Explosionen und Triebwerke.", model.effectVolume, "volume_effects") { model.volumes(effects = it) }
-        VolumeRow("Stimmen", "Liest HoloNet-Nachrichten mit einer installierten deutschen Offline-Stimme vor.", model.voiceVolume, "volume_voice") { model.volumes(voice = it) }
-        VolumeRow("Bedienung", "Leise Töne bei Befehlen, Warnungen und Nachrichten.", model.uiVolume, "volume_ui") { model.volumes(ui = it) }
+        VolumeRow("Gesamtlautstärke", "Regelt alle Tonspuren gemeinsam. Aus heißt still, auch für Stimmen.", model.masterVolume, "volume_master") { model.volumes(master = it) }
+        VolumeRow("Musik", "Ruhige Begleitung, im Gefecht treibend.", model.musicVolume, "volume_music", { trial(SoundChannel.MUSIC) }) { model.volumes(music = it) }
+        VolumeRow("Atmosphäre", "Leise Klänge des Ortes: Schiff, Tempel, Dienststelle, Quartier, Gelände. Anfangs aus.", model.airVolume, "volume_air", { trial(SoundChannel.ATMOSPHERE) }) { model.volumes(air = it) }
+        VolumeRow("Gefechtsgeräusche", "Geschütze, Schilde, Explosionen und Triebwerke.", model.effectVolume, "volume_effects", { trial(SoundChannel.EFFECTS) }) { model.volumes(effects = it) }
+        VolumeRow("Stimmen", "Liest HoloNet-Nachrichten mit einer installierten deutschen Offline-Stimme vor.", model.voiceVolume, "volume_voice", { trial(SoundChannel.VOICE) }) { model.volumes(voice = it) }
+        VolumeRow("Bedienung", "Leise Töne bei Befehlen, Warnungen und Nachrichten.", model.uiVolume, "volume_ui", { trial(SoundChannel.UI) }) { model.volumes(ui = it) }
+        told?.let { Caption(it, Modifier.testTag("sound_trial")) }
+        PremiumTertiaryButton("Ton zurücksetzen", { model.resetSound(); told = "Alle Regler stehen wieder auf den empfohlenen Werten." }, Modifier.testTag("sound_reset"))
     }
 }
 
 @Composable
-private fun VolumeRow(title: String, note: String, value: Int, tag: String, change: (Int) -> Unit) {
+private fun VolumeRow(title: String, note: String, value: Int, tag: String, trial: (() -> Unit)? = null, change: (Int) -> Unit) {
     var moving by remember(value) { mutableFloatStateOf(value.toFloat()) }
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleSmall, color = Os.text); Text(note, style = Os.note, color = Os.quiet) }
             Text(if (moving < 1f) "Aus" else "${moving.toInt()} %", style = MaterialTheme.typography.labelLarge, color = if (moving < 1f) Os.quiet else Os.action)
         }
-        Slider(moving, { moving = it }, Modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = "$title, Lautstärke" }, valueRange = 0f..100f, onValueChangeFinished = { change(moving.toInt()) })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Slider(moving, { moving = it }, Modifier.weight(1f).testTag(tag).semantics { contentDescription = "$title, Lautstärke" }, valueRange = 0f..100f, onValueChangeFinished = { change(moving.toInt()) })
+            if (trial != null) TextButton(trial, Modifier.heightIn(min = 48.dp).testTag("${tag}_try").semantics { contentDescription = "$title anhören" }) { Text("Probe", color = Os.action) }
+        }
     }
 }

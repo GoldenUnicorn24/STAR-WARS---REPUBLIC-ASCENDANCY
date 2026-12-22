@@ -587,6 +587,14 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         if (store) { preference("voiceVolume", voice.toString()); preference("masterVolume", master.toString()); preference("musicVolume", music.toString()); preference("effectVolume", effects.toString()); preference("uiVolume", ui.toString()); preference("airVolume", air.toString()) }
     }
 
+    /** Back to the volumes of a new installation. Only on request: an update never touches a slider. */
+    fun resetSound() {
+        val usual = ascendancy.app.audio.GameAudio.USUAL
+        volumes(usual.music, usual.effects, usual.ui, usual.atmosphere, usual.master, usual.voice)
+    }
+
+    fun tryOut(channel: ascendancy.app.audio.SoundChannel, report: (String) -> Unit) = audio.tryOut(channel, report)
+
     fun readMessage(text: String, report: (String) -> Unit) = audio.speak(text, report)
 
     fun toggleAutoQuality(value: Boolean) { autoQuality = value; preference("autoQuality", value.toString()) }

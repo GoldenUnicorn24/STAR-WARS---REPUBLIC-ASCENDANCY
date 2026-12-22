@@ -3,11 +3,16 @@ package ascendancy.app
 import android.content.Context
 import android.media.AudioManager
 import androidx.test.core.app.ApplicationProvider
+import ascendancy.app.audio.AudioScenes
 import ascendancy.app.audio.GameAudio
+import ascendancy.app.audio.Scene
+import ascendancy.app.audio.SoundChannel
 import ascendancy.app.audio.Track
 import ascendancy.app.battle.BattleQuality
 import ascendancy.app.battle.QualityGuard
+import ascendancy.model.*
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,6 +25,9 @@ import java.io.File
 @Config(sdk = [34])
 class SoundAndPaceTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
+    /** Without this the shadow refuses every file, and a test about players would only see closed ones. */
+    @Before fun players() = org.robolectric.shadows.ShadowMediaPlayer.setMediaInfoProvider { org.robolectric.shadows.ShadowMediaPlayer.MediaInfo(20_000, 5) }
+
     private val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private fun change(kind: Int) = shadowOf(manager).lastAudioFocusRequest.let { (it.listener ?: it.audioFocusRequest.let { r -> r.javaClass.getMethod("getOnAudioFocusChangeListener").invoke(r) as AudioManager.OnAudioFocusChangeListener }).onAudioFocusChange(kind) }
 
@@ -58,6 +66,57 @@ class SoundAndPaceTest {
         assertTrue(audio.silent)
         assertEquals(60, audio.atmosphere)
         audio.release()
+    }
+
+    /** Off until somebody wants it, and off means that no player is opened for it. */
+    @Test fun aNewInstallationHasNoRoomToneAndZeroKeepsItSilent() {
+        assertEquals(0, GameAudio.USUAL.atmosphere)
+        val audio = GameAudio(context)
+        audio.volumes(music = 0, effects = 0, ui = 40, atmosphere = 0)
+        audio.foreground(true)
+        for (scene in Scene.entries) { audio.scene(scene); assertNull(scene.name, audio.room) }
+        audio.volumes(music = 0, effects = 0, ui = 40, atmosphere = 50)
+        assertEquals("ambience_field", audio.room)
+        // Changing places quickly leaves exactly one room behind, and leaving the app leaves none.
+        for (scene in Scene.entries) audio.scene(scene)
+        assertEquals("ambience_field", audio.room)
+        audio.foreground(false); assertNull(audio.room)
+        audio.foreground(true); assertEquals("ambience_field", audio.room)
+        audio.scene(null); assertNull(audio.room)
+        audio.release()
+    }
+
+    @Test fun aTrialSaysWhyNothingIsHeardAndEndsByItself() {
+        val audio = GameAudio(context); audio.foreground(true)
+        var told = ""
+        audio.tryOut(SoundChannel.ATMOSPHERE) { told = it }
+        assertTrue(told, told.contains("Aus"))
+        audio.volumes(music = 0, effects = 0, ui = 0, atmosphere = 40)
+        audio.tryOut(SoundChannel.ATMOSPHERE) { told = it }
+        assertEquals("ambience_bridge", audio.room)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(12, java.util.concurrent.TimeUnit.SECONDS)
+        assertNull(audio.room)
+        audio.volumes(music = 0, effects = 0, ui = 0, atmosphere = 40, master = 0)
+        audio.tryOut(SoundChannel.VOICE) { told = it }
+        assertTrue(told, told.contains("Gesamtlautstärke"))
+        audio.release()
+    }
+
+    /** The room follows the place of the own character. Menus, civil places and journeys have none. */
+    @Test fun theRoomFollowsThePlace() {
+        fun start(path: LifePath) = OpeningScenario.create(path.draft().copy(name = "Ari Sol").commander())
+        val general = start(LifePath.JEDI_GENERAL)
+        fun at(world: WorldState, change: (Person) -> Person) = world.copy(people = world.people.map { if (it.id == world.playerId) change(it) else it })
+        val temple = at(general) { it.copy(aboard = null, locationId = general.organizationsById.getValue(EntityId("org.jedi")).systemId!!) }
+        assertEquals(Scene.TEMPLE, AudioScenes.of(temple, inCampaign = true))
+        assertEquals(Scene.QUARTERS, AudioScenes.of(temple, inCampaign = true, inQuarters = true))
+        val fleet = general.fleets.first { general.canCommand(general.playerId, it) }
+        assertEquals(Scene.BRIDGE, AudioScenes.of(at(general) { it.copy(aboard = fleet.id, locationId = fleet.systemId) }, inCampaign = true))
+        assertEquals(Scene.FIELD, AudioScenes.of(general, inCampaign = true, inBattle = true, onGround = true))
+        assertNull("Im Raumkampf klingen die Triebwerke", AudioScenes.of(general, inCampaign = true, inBattle = true))
+        assertNull("Im Menü ist es still", AudioScenes.of(general, inCampaign = false))
+        assertNull(AudioScenes.of(null, inCampaign = true))
+        assertNull("Ein ziviler Ort hat keinen Schiffsraum", AudioScenes.of(start(LifePath.CITIZEN), inCampaign = true))
     }
 
     /** Every sound of the app is named with its origin, and all of them come from the script of this project. */

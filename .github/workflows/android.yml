@@ -31,6 +31,10 @@ jobs:
         run: |
           python3 scripts/verify_assets.py
           python3 verify_v03_art.py --source .
+      - name: Measure every sound and the mixes that play together
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg python3-numpy python3-scipy >/dev/null
+          /usr/bin/python3 tools/audio/analyze_audio.py app/src/main/assets/audio --atmosphaere 100 --musik 100 --gefecht 100 --check
       - name: Lint, test and build
         run: |
           chmod +x gradlew

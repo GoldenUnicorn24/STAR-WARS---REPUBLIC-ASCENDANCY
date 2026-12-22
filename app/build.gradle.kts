@@ -41,8 +41,8 @@ android {
         applicationId = "com.goldenunicorn24.republicascendancy"
         minSdk = 26
         targetSdk = 35
-        versionCode = 23
-        versionName = "0.5.0"
+        versionCode = 24
+        versionName = "0.6.0"
         manifestPlaceholders["appLabel"] = "@string/app_name"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -68,7 +68,7 @@ android {
         getByName("debug") {
             if (sideBySidePreview.get()) {
                 applicationIdSuffix = ".preview"
-                manifestPlaceholders["appLabel"] = "Republic Ascendancy 0.5"
+                manifestPlaceholders["appLabel"] = "Republic Ascendancy 0.6"
             }
         }
         getByName("release") {

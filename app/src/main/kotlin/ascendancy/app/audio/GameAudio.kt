@@ -20,20 +20,29 @@ import ascendancy.app.battle.CueKind
 
 enum class UiSound(internal val file: String) { TAP("tap"), CONFIRM("confirm"), ALERT("alert"), MESSAGE("message") }
 enum class Track(internal val file: String) { CAMPAIGN("music_campaign"), BATTLE("music_battle") }
-/** What surrounds the player: the room of a ship, or open ground. In a battle in orbit the engines of the fleet take its place. */
-enum class Scene(internal val file: String) { BRIDGE("ambience_bridge"), FIELD("ambience_field") }
+/** What surrounds the player. In a battle in orbit the engines of the fleet take its place. Which one fits is decided by [AudioScenes]. */
+enum class Scene(internal val file: String) {
+    BRIDGE("ambience_bridge"), TEMPLE("ambience_temple"), STATION("ambience_station"), QUARTERS("ambience_quarters"), FIELD("ambience_field")
+}
+/** The sliders of the settings that can be tried out. */
+enum class SoundChannel { MUSIC, ATMOSPHERE, EFFECTS, UI, VOICE }
+
+/** Volumes in percent. The atmosphere is off until the player wants it: menus stay calm. */
+data class SoundLevels(val master: Int = 100, val music: Int = 35, val atmosphere: Int = 0, val effects: Int = 70, val ui: Int = 40, val voice: Int = 45)
 
 /** Music and ambience each have a single streaming player. Short cues share a bounded SoundPool. */
 class GameAudio(private val context: Context) {
-    var master = 100; private set
-    var music = 35; private set
-    var effects = 70; private set
-    var ui = 40; private set
-    var atmosphere = 30; private set
-    var voice = 45; private set
+    var master = USUAL.master; private set
+    var music = USUAL.music; private set
+    var effects = USUAL.effects; private set
+    var ui = USUAL.ui; private set
+    var atmosphere = USUAL.atmosphere; private set
+    var voice = USUAL.voice; private set
 
     private val handler = Handler(Looper.getMainLooper())
-    private val reader = OfflineVoice(context, handler)
+    /** While a message is read aloud, music and room step back. */
+    private var talking = false
+    private val reader = OfflineVoice(context, handler) { speaking -> if (talking != speaking) { talking = speaking; syncLoops() } }
     private var pool: SoundPool? = null
     private val ids = HashMap<String, Int>()
     private val loaded = HashSet<Int>()
@@ -43,6 +52,12 @@ class GameAudio(private val context: Context) {
     private var engines = false
     private var musicLoop: Loop? = null
     private var roomLoop: Loop? = null
+    /** A loop that is just fading out. There is never more than one, whatever changes how fast. */
+    private var leaving: Loop? = null
+    /** Room and short sound the player is trying out in the settings. */
+    private var trial: Scene? = null
+    private var wanted: Pair<String, Float>? = null
+    private val endTrial = Runnable { trial = null; syncLoops() }
     private var listening = false
     private var active = false
     private var share = 1f
@@ -59,6 +74,8 @@ class GameAudio(private val context: Context) {
 
     private val effectGain get() = gain(effects) * 0.30f
     val playing get() = musicLoop?.closed == false
+    /** The file of the room that sounds at the moment, null for none. */
+    val room get() = roomLoop?.takeIf { !it.closed }?.file
     val silent get() = !active || given || share == 0f || master == 0
 
     private val focus = AudioManager.OnAudioFocusChangeListener { change ->
@@ -104,6 +121,7 @@ class GameAudio(private val context: Context) {
         voice: Int = this.voice,
     ) {
         val stopSpeech = this.master != master || this.voice != voice
+        val stopCues = this.master != master || this.effects > effects || this.ui > ui
         this.master = master.coerceIn(0, 100)
         this.voice = voice.coerceIn(0, 100)
         if (stopSpeech) reader.stop()
@@ -111,7 +129,8 @@ class GameAudio(private val context: Context) {
         this.effects = effects.coerceIn(0, 100)
         this.ui = ui.coerceIn(0, 100)
         this.atmosphere = atmosphere.coerceIn(0, 100)
-        closePool()
+        // Only a lower or silent slider has to cut off what still rings. Everything else keeps the loaded sounds.
+        if (stopCues) closePool()
         given = false
         if (this.master == 0 || listOf(this.music, this.effects, this.ui, this.atmosphere, this.voice).all { it == 0 }) {
             hush()
@@ -132,7 +151,10 @@ class GameAudio(private val context: Context) {
         .setAudioAttributes(attributes(AudioAttributes.CONTENT_TYPE_SONIFICATION)).build().also { fresh ->
             pool = fresh
             fresh.setOnLoadCompleteListener { source, id, status ->
-                if (source === pool && status == 0) loaded += id
+                if (source === pool && status == 0) {
+                    loaded += id
+                    wanted?.takeIf { ids[it.first] == id }?.let { (name, level) -> wanted = null; if (!silent) safely { play(name, level, level, priority = 5) } }
+                }
             }
             for (name in CueKind.entries.map(::file) + UiSound.entries.map { it.file }) {
                 safely { context.assets.openFd("audio/$name.ogg").use { ids[name] = fresh.load(it, 1) } }
@@ -167,6 +189,40 @@ class GameAudio(private val context: Context) {
     }
 
     fun stopSpeech() = reader.stop()
+
+    /**
+     * Plays a short example of one slider with exactly the volume the game uses. Nothing starts by itself and nothing stays on:
+     * a room ends after a few seconds. Returns the reason if there is nothing to hear.
+     */
+    fun tryOut(channel: SoundChannel, report: (String) -> Unit) {
+        val level = when (channel) {
+            SoundChannel.MUSIC -> music; SoundChannel.ATMOSPHERE -> atmosphere; SoundChannel.EFFECTS -> effects
+            SoundChannel.UI -> ui; SoundChannel.VOICE -> voice
+        }
+        if (master == 0) return report("Die Gesamtlautstärke steht auf Aus.")
+        if (level == 0) return report("Dieser Regler steht auf Aus.")
+        given = false
+        if (!canPlay()) return report("Gerade spielt eine andere App. Deren Ton hat Vorrang.")
+        when (channel) {
+            SoundChannel.MUSIC -> { syncLoops(); report("Die Musik läuft mit dieser Lautstärke.") }
+            SoundChannel.ATMOSPHERE -> {
+                trial = Scene.BRIDGE
+                syncLoops()
+                handler.removeCallbacks(endTrial)
+                handler.postDelayed(endTrial, TRIAL)
+                report("Schiffsraum, einige Sekunden lang.")
+            }
+            SoundChannel.EFFECTS -> sample("turbolaser", effectGain * share * 0.75f)
+            SoundChannel.UI -> sample(UiSound.CONFIRM.file, gain(ui) * share * 0.35f)
+            SoundChannel.VOICE -> speak("So klingt eine vorgelesene Nachricht.", report)
+        }
+    }
+
+    private fun sample(name: String, level: Float) = safely {
+        open()
+        val id = ids[name]
+        if (id != null && id in loaded) { play(name, level, level, priority = 5) } else { wanted = Pair(name, level) }
+    }
 
     fun prepare() {
         if (!silent && (effects > 0 || ui > 0)) safely { open() }
@@ -208,23 +264,25 @@ class GameAudio(private val context: Context) {
     }
 
     private fun syncLoops() {
-        musicLoop = updateLoop(musicLoop, track?.file, gain(music) * 0.46f * share)
-        val room = if (engines && effects > 0) "engines" else scene?.file
+        val back = share * if (talking) 0.35f else 1f
+        musicLoop = updateLoop(musicLoop, track?.file, gain(music) * 0.46f * back)
+        val room = if (engines && effects > 0) "engines" else (trial ?: scene)?.file
         val level = if (room == "engines") gain(effects) * 0.16f else gain(atmosphere) * 0.35f
-        roomLoop = updateLoop(roomLoop, room, level * share)
+        roomLoop = updateLoop(roomLoop, room, level * back)
     }
 
     private fun updateLoop(old: Loop?, file: String?, volume: Float): Loop? {
         if (file == null || volume <= 0f || !canPlay()) {
-            old?.close()
+            old?.let(::leave)
             return null
         }
         if (old?.file == file && !old.closed) {
-            safely { old.player.setVolume(volume, volume) }
+            old.volume = volume
+            if (old.started) safely { old.player.setVolume(volume, volume) }
             return old
         }
-        old?.close()
-        val loop = Loop(file, MediaPlayer())
+        old?.let(::leave)
+        val loop = Loop(file, MediaPlayer(), volume)
         return try {
             val player = loop.player
             player.setAudioAttributes(attributes(AudioAttributes.CONTENT_TYPE_MUSIC))
@@ -232,12 +290,16 @@ class GameAudio(private val context: Context) {
                 player.setDataSource(it.fileDescriptor, it.startOffset, it.length)
             }
             player.isLooping = true
-            player.setVolume(volume, volume)
             player.setOnPreparedListener {
-                if (!loop.closed && !silent) safely {
+                // The slider or the scene may have changed while the file was being opened.
+                if (loop.closed) return@setOnPreparedListener
+                if (silent) return@setOnPreparedListener loop.close()
+                safely {
+                    it.setVolume(loop.volume, loop.volume)
                     loop.fade = it.createVolumeShaper(FADE_IN)
                     loop.fade?.apply(VolumeShaper.Operation.PLAY)
                     it.start()
+                    loop.started = true
                 }
             }
             player.setOnErrorListener { _, _, _ -> loop.close(); true }
@@ -250,8 +312,31 @@ class GameAudio(private val context: Context) {
         }
     }
 
+    /** Lets a loop go without a click. Silence that is demanded at once goes through [hush] instead. */
+    private fun leave(loop: Loop) {
+        if (loop.closed) return
+        if (!loop.started || silent) return loop.close()
+        leaving?.close()
+        try {
+            // A second shaper multiplies with the first one, so leaving during the fade-in stays smooth as well.
+            loop.farewell = loop.player.createVolumeShaper(FADE_OUT)
+            loop.farewell?.apply(VolumeShaper.Operation.PLAY)
+            leaving = loop
+            handler.postDelayed({ loop.close(); if (leaving === loop) leaving = null }, FADE + 40)
+        } catch (error: Exception) {
+            Log.w("Ascendancy", "Ausblenden nicht verfügbar", error)
+            loop.close()
+        }
+    }
+
     private fun hush() {
         reader.stop()
+        talking = false
+        handler.removeCallbacks(endTrial)
+        trial = null
+        wanted = null
+        leaving?.close()
+        leaving = null
         musicLoop?.close()
         musicLoop = null
         roomLoop?.close()
@@ -290,24 +375,35 @@ class GameAudio(private val context: Context) {
         give()
     }
 
-    private class Loop(val file: String, val player: MediaPlayer) {
+    private class Loop(val file: String, val player: MediaPlayer, var volume: Float) {
         var closed = false
             private set
+        var started = false
         var fade: VolumeShaper? = null
+        var farewell: VolumeShaper? = null
 
         fun close() {
             if (closed) return
             closed = true
             safely { fade?.close() }
+            safely { farewell?.close() }
             safely { player.release() }
         }
     }
 
-    private companion object {
-        val FADE_IN: VolumeShaper.Configuration = VolumeShaper.Configuration.Builder()
-            .setDuration(240).setCurve(floatArrayOf(0f, 1f), floatArrayOf(0f, 1f)).build()
+    companion object {
+        /** Used for a new installation and by "Ton zurücksetzen". Sliders somebody has moved are never changed by an update. */
+        val USUAL = SoundLevels()
+        private const val FADE = 320L
+        private const val TRIAL = 9_000L
 
-        inline fun safely(work: () -> Unit) {
+        private val FADE_OUT: VolumeShaper.Configuration = VolumeShaper.Configuration.Builder()
+            .setDuration(FADE).setCurve(floatArrayOf(0f, 1f), floatArrayOf(1f, 0f)).build()
+
+        private val FADE_IN: VolumeShaper.Configuration = VolumeShaper.Configuration.Builder()
+            .setDuration(600).setCurve(floatArrayOf(0f, 1f), floatArrayOf(0f, 1f)).build()
+
+        private inline fun safely(work: () -> Unit) {
             try { work() } catch (error: Exception) { Log.w("Ascendancy", "Ton nicht verfügbar", error) }
         }
     }
