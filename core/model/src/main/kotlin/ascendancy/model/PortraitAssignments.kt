@@ -25,6 +25,14 @@ object PortraitAssignments {
         Face("cis.male.01", 52, false), Face("cis.male.02", 54, true), Face("cis.male.03", 42, true), Face("cis.male.04", 35, true),
         Face("jedi.female.01", 24, true), Face("jedi.female.02", 52, true),
         Face("jedi.male.01", 25, true), Face("jedi.male.02", 55, true),
+        Face("navy.female.06", 31, true),
+        Face("navy.female.07", 49, true),
+        Face("navy.male.06", 33, true),
+        Face("navy.male.07", 58, true),
+        Face("jedi.female.03", 24, true),
+        Face("jedi.female.04", 52, true),
+        Face("jedi.male.03", 25, true),
+        Face("jedi.male.04", 55, true),
     )
 
     private fun gender(person: Person) = when (person.gender.ifBlank { person.pronouns }.lowercase()) {
