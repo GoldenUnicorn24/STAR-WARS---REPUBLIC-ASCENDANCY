@@ -147,3 +147,46 @@ jobs:
             build/emulator-qa/**
             **/build/reports/androidTests/**
             **/build/outputs/androidTest-results/**
+
+  # Requested by the owner on 2026-12-22: a test package that installs next to the real app. Freshly generated debug signature,
+  # no update for any other installation. The repository is public, so the artifact is too.
+  test-apk:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/claude/v0.6.0-living-galaxy-premium'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "21.0.5+11.0.LTS"
+          cache: gradle
+      - name: Install Android SDK
+        run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+      - name: Build the test package
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug -PsideBySidePreview=true
+          mkdir -p build/test-apk
+          APK=build/test-apk/Republic-Ascendancy-0.6.0-Test.apk
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+          python3 verify_v03_art.py --apk "$APK"
+          TOOLS="${ANDROID_HOME}/build-tools/35.0.0"
+          "$TOOLS/apksigner" verify --print-certs "$APK"
+          "$TOOLS/aapt2" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label:|uses-permission|native-code)"
+          "$TOOLS/aapt2" dump badging "$APK" | grep -q "name='com.goldenunicorn24.republicascendancy.preview060'"
+          stat -c '%s bytes' "$APK"
+          (cd build/test-apk && sha256sum *.apk | tee Republic-Ascendancy-0.6.0-Test.apk.sha256)
+      - name: Upload the test package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Republic-Ascendancy-0.6.0-Test-APK
+          path: build/test-apk/
+          if-no-files-found: error
+          retention-days: 30

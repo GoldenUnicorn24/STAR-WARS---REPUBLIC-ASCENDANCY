@@ -67,7 +67,8 @@ android {
     buildTypes {
         getByName("debug") {
             if (sideBySidePreview.get()) {
-                applicationIdSuffix = ".preview"
+                // Own id per preview version: each test build has a fresh signature and must not collide with an older preview.
+                applicationIdSuffix = ".preview060"
                 manifestPlaceholders["appLabel"] = "Republic Ascendancy 0.6"
             }
         }
