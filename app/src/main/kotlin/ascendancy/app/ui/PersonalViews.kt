@@ -75,6 +75,7 @@ internal fun PersonalCircleStep(
         }
         PictureRow(person.portrait != null, "Porträt", { DraftPortrait(person, 64) },
             { portrait.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, model::clearCompanionPortrait)
+        FaceChooser(person.gender) { model.choosePortrait(it, companion = true) }
         if (person.portrait == null) Caption("Symbolbild. So erscheint die Person im Spiel, bis du ein eigenes Bild importierst.")
         CompanionNotes(draft)
         Disclosure("Erweitert", "${person.career.label} · ${person.grade.label} · ${person.nature.label}", "companion_advanced") {
@@ -133,6 +134,23 @@ internal fun DraftPortrait(person: CompanionDraft, size: Int) {
     if (person.portrait != null || art == null) Portrait(person.portrait, person.name.ifBlank { "?" }, size, Republic.Blue)
     else ascendancy.app.art.Artwork(art, Modifier.size(size.dp).clip(androidx.compose.foundation.shape.CircleShape).border(1.25.dp, Republic.Blue.copy(alpha = 0.65f), androidx.compose.foundation.shape.CircleShape),
         description = "Symbolbild", variant = "thumbnail", fallback = { Portrait(null, person.name.ifBlank { "?" }, size, Republic.Blue) })
+}
+
+/** Pictures of invented people that come with the game. Those that fit the chosen gender come first, all of them can be taken. */
+@Composable
+internal fun FaceChooser(gender: String, modifier: Modifier = Modifier, choose: (AssetId) -> Unit) {
+    val wanted = when (CharacterGrammar.fromGender(gender)) { CharacterGender.FEMALE -> "female"; CharacterGender.MALE -> "male"; else -> null }
+    val faces = remember(wanted) { PortraitAssignments.faces.filter { it.own }.sortedBy { if (it.gender == wanted) 0 else 1 } }
+    Column(modifier.testTag("face_chooser"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Caption("Vorlagen: erfundene Personen, die zum Spiel gehören.")
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(faces.size, key = { faces[it].key }) { i -> val face = faces[i]
+                val look = "${if (face.gender == "female") "Frau" else "Mann"}, etwa ${face.age} Jahre, " + when (face.group) { "navy" -> "Flottenuniform"; "army" -> "Heeresuniform"; "cis" -> "dunkle Uniform"; "jedi" -> "Robe"; else -> "Zivilkleidung" }
+                ascendancy.app.art.Artwork(face.id, Modifier.size(72.dp).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, Republic.Edge, androidx.compose.foundation.shape.CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = "Übernehmen") { choose(face.id) }.testTag("face_${face.key}"), description = look, variant = "thumbnail")
+            }
+        }
+    }
 }
 
 @Composable

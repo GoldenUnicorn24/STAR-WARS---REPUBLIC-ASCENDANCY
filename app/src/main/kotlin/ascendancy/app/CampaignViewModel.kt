@@ -537,6 +537,16 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
             pendingCropPerson = person
         }
 
+    /** Takes one of the pictures that come with the game. It is kept like an imported one, so nothing about saves changes. */
+    fun choosePortrait(face: ascendancy.model.AssetId, forActiveCampaign: Boolean = false, companion: Boolean = false) = perform("Das Porträt konnte nicht übernommen werden.") {
+        val path = art.path(face, "thumbnail") ?: return@perform
+        val target = originDraft?.id
+        val source = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { getApplication<Application>().assets.open(path).use { android.graphics.BitmapFactory.decodeStream(it) } } ?: return@perform
+        val encoded = try { PortraitImporter.encodeCrop(source) } finally { source.recycle() }
+        if (forActiveCampaign && world.value != null) { repository.updatePortrait(encoded); notice = "Porträt aktualisiert" }
+        else if (target != null && originDraft?.id == target) updateOriginDraft { if (companion) it.copy(companion = it.companion.copy(portrait = encoded)) else it.copy(portrait = encoded) }
+    }
+
     fun confirmPortraitCrop(centerX: Float, centerY: Float, zoom: Float) =
         perform("Porträtausschnitt konnte nicht gespeichert werden.") {
             val source = pendingCropBitmap ?: return@perform

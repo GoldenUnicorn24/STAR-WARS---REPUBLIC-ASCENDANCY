@@ -143,7 +143,7 @@ class ArtCatalogResolutionTest {
         val json = ctx.assets.open("art/manifest.json").bufferedReader().use { it.readText() }
         val catalog = ArtCatalog.fromManifestJson(json)
         assertTrue("Expected at least 194 reviewed runtime assets, got ${catalog.count()}", catalog.count() >= 194)
-        assertEquals(28, catalog.countByType("portrait"))
+        assertEquals(55, catalog.countByType("portrait"))
         assertTrue(catalog.countByType("ship") >= 62)
         assertTrue(catalog.distinctIdsByType("ship") >= 17)
         assertTrue(catalog.countByType("planet") >= 67)

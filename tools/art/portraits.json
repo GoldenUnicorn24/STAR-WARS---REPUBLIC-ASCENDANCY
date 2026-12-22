@@ -365,13 +365,13 @@
     "cheek/cheek-volume": 0.3
    },
    "hair": {
-    "style": "part",
+    "style": "back",
     "color": "17120f",
-    "length": 0.05,
-    "sides": 0.03,
+    "length": 0.12,
+    "sides": 0.09,
     "volume": 0.012,
-    "part": 0.02,
-    "grey": 0
+    "grey": 0.0,
+    "recede": 0.0
    },
    "uniform": {
     "kind": "civil",

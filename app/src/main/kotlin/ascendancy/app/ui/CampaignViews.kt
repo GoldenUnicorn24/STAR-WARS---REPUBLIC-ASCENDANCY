@@ -447,6 +447,7 @@ internal fun Profile(
                     PremiumSecondaryButton(if (world.portrait == null) "Porträt hinzufügen" else "Porträt ändern", { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f), Glyphs.AddPhotoAlternate)
                     if (world.portrait != null) PremiumDestructiveButton("Entfernen", model::clearActivePortrait, Modifier.weight(0.75f), Glyphs.Delete)
                 }
+                if (photo) FaceChooser(person.gender) { model.choosePortrait(it, forActiveCampaign = true) }
                 KeyFigures(listOf(Triple("Erfahrung", number(person.condition.experience.toLong()), Os.text), Triple("Beurteilung", playerMembership?.assessment?.toString() ?: "–", Os.text), Triple("Ruf", "${person.condition.reputation}", Os.text)))
             }
         }

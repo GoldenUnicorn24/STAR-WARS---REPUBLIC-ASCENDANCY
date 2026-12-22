@@ -794,6 +794,7 @@ private fun PortraitEditor(model: CampaignViewModel, draft: OriginDraft) {
         }) { Text(if (draft.portrait == null) "Profilbild wählen (optional)" else "Bild ersetzen") }
         if (draft.portrait != null) TextButton(model::clearDraftPortrait) { Text("Entfernen") }
     }
+    FaceChooser(draft.gender) { model.choosePortrait(it) }
 }
 
 @Composable

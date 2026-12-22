@@ -82,7 +82,7 @@ def person(x, y, z=0., turn=0., coat=(.10, .11, .105), gender='male', arms=0., r
         for poly in me2.polygons: poly.use_smooth = True
         o2.modifiers.new('s', 'SOLIDIFY').thickness = thick; o2.modifiers.new('u', 'SUBSURF').render_levels = 1; o2.matrix_world = place
     skull = [c for c in out if c[1] > head + .1]; hx = max(abs(c[0]) for c in skull) * .1; hf = -max(c[2] for c in skull) * .1; hb = -min(c[2] for c in skull) * .1; ht = max(c[1] for c in out) * .1; hy = (hf + hb) / 2; hr = (hb - hf) / 2
-    mats = CLOTH[key]; waist = [c for c in out if 9.9 < c[1] < 10.3 and abs(c[0]) < 1.75]; cy = -sum(c[2] for c in waist) / max(1, len(waist)) * .1
+    mats = CLOTH[key]; waist = [c for c, rest in zip(out, v) if 9.9 < c[1] < 10.3 and abs(rest[0]) < 1.6 and abs(rest[0] - c[0]) < .3]; cy = -sum(c[2] for c in waist) / max(1, len(waist)) * .1
     if not robe:
         part('tunic', ((1.04, .165, .118, cy), (.99, .178, .132, cy), (.90, .196, .148, cy), (.80, .205, .156, cy)), mats[0], fold=.006); part('belt', ((1.035, .172, .126, cy), (.995, .180, .135, cy)), mats[4], thick=.012)
     if cap: part('cap', ((ht - .075, hx + .012, hr + .010, hy), (ht - .035, hx + .016, hr + .014, hy), (ht + .012, hx + .022, hr + .022, hy), (ht + .022, hx * .8, hr * .8, hy), (ht + .024, .004, .004, hy)), mats[0], thick=.006)
