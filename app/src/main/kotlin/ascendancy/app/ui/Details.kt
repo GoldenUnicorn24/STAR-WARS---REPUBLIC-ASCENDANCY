@@ -91,6 +91,7 @@ internal fun DetailContent(
                     DetailKind.PLAN -> "Dienstplan"
                     DetailKind.STAFF_TASK -> "Stabsauftrag"
                     DetailKind.STAFF_PLAN -> "Stab"
+                    DetailKind.AFFAIR -> "Anliegen"
                     DetailKind.CANON_REGISTER -> "Archiv · Kanon"
                     DetailKind.EVENT -> "Ereignisakte"
                     DetailKind.FORMATION -> "Bodenverband"
@@ -131,7 +132,7 @@ internal fun DetailContent(
             return@Column
         }
         if (detail.kind == DetailKind.CHAT) {
-            Box(Modifier.weight(1f)) { world.chatFile(subject)?.let { ChatRoom(world, it, model) } ?: Missing() }
+            Box(Modifier.weight(1f)) { world.chatFile(subject)?.let { ChatRoom(world, it, model, open) } ?: Missing() }
             return@Column
         }
 
@@ -168,6 +169,7 @@ internal fun DetailContent(
                 DetailKind.PLAN -> PlanFile(world, subject, model, open)
                 DetailKind.STAFF_TASK -> world.staffTasks.find { it.id == subject }?.let { StaffTaskFile(world, it, model, open) } ?: Missing()
                 DetailKind.STAFF_PLAN -> StaffPlanner(world, subject, model, close)
+                DetailKind.AFFAIR -> world.affairs.find { it.id == subject }?.let { AffairFile(world, it, model, open) } ?: Missing()
                 DetailKind.QUARTERS_CHATS, DetailKind.CANON_REGISTER -> Unit
                 DetailKind.EVENT -> world.chronicle.searchable().find { it.id == subject }?.let { EventFile(world, it, open) } ?: Missing()
                 DetailKind.FORMATION -> world.groundFormations.find { it.id == subject }?.let { GroundFormationFile(world, it, model, open) } ?: Missing()
@@ -223,7 +225,7 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
 
     val commander = world.fleetCommander(fleet)
     Stage(world.location(fleet), fleet.name, Modifier.bleed(top = 16.dp),
-        "${fleet.tier.label} · ${world.compositionSummary(fleet)}", height = 264.dp, tint = if (world.inBattle(fleet)) Os.danger else Republic.Metal,
+        "${fleet.tier.label} · ${world.compositionSummary(fleet)}", height = 212.dp, tint = if (world.inBattle(fleet)) Os.danger else Republic.Metal,
         marks = { StatusBadge(if (transit == null) "Stationiert" else "Im Transit", if (transit == null) Os.good else Os.action); FactionBadge(fleetAllegiance) }, media = { ShipBackdrop(world, fleet.systemId, flagship?.artwork) })
     if (ships.isEmpty()) Caption("Keine Schiffe zugewiesen") else KeyFigures(listOf(
         Triple("bereit", "${ships.sumOf { it.readiness } / ships.size} %", Os.condition(ships.sumOf { it.readiness } / ships.size)),
@@ -270,7 +272,8 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
         },
     )
 
-    SubNavigation(listOf("Übersicht", "Schiffe", "Verlauf"), tab, { tab = it })
+    // Three questions, three pages: how is it, what shall it do, who runs it. Ships and history keep their own.
+    SubNavigation(listOf("Übersicht", "Befehle", "Schiffe", "Verwaltung", "Verlauf"), tab, { tab = it })
 
     when (tab) {
         "Verlauf" -> {
@@ -286,19 +289,24 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
                 }
             }
         }
+        "Befehle" -> Column(verticalArrangement = Arrangement.spacedBy(Os.s)) {
+            FleetAssignment(world, fleet, open)
+            StrategicMissionControl(world, fleet, model)
+            if (canMove && transit == null && activeBattle == null) FormationActions(world, fleet, model, close)
+            if (world.attended(fleet) && canMove) SecondaryAction("Auftrag an den Stab geben", { open(Detail(DetailKind.STAFF_PLAN, fleet.id)) }, Modifier.fillMaxWidth().testTag("fleet_staff_plan"), Glyphs.Flag, world.staffTaskOf(fleet.id) == null, if (world.staffTaskOf(fleet.id) == null) null else "Dieser Verband führt gerade einen Auftrag aus.")
+            if (!canMove) Caption("Für diesen Verband fehlt dir die Befehlsvollmacht. Die Akte ist zur Einsicht offen.")
+        }
+        "Verwaltung" -> Column(verticalArrangement = Arrangement.spacedBy(Os.s)) {
+            FleetStaffSection(world, fleet, model)
+            MilitaryCommandSection(world, fleet, model)
+        }
         else -> {
             if (tab == "Übersicht") Column {
                 // The whole list with search and collective orders is one tab further.
                 ships.sortedByDescending { it.profile.strength }.take(6).forEach { ship -> FleetShip(world, ship, null, open) }
                 if (ships.size > 6) TextButton({ tab = "Schiffe" }, Modifier.heightIn(min = Os.touch)) { Text("Alle ${ships.size} Schiffe") }
                 FleetSupply(world, fleet, model)
-                OsSection("Befehle")
-                Column(verticalArrangement = Arrangement.spacedBy(Os.s)) {
-                    StrategicMissionControl(world, fleet, model)
-                    if (canMove && transit == null && activeBattle == null) FormationActions(world, fleet, model, close)
-                    FleetStaffSection(world, fleet, model)
-                    MilitaryCommandSection(world, fleet, model)
-                }
+                FleetAssignment(world, fleet, open)
                 OsSection("An Bord und vor Ort")
                 if (commander != null) RepublicRow(commander.name, "Verbandskommando", leading = { PersonPortrait(world, commander.id, 40) },
                     onClick = { open(Detail(DetailKind.PERSON, commander.id)) }, trailing = { RowArrow() })
@@ -309,6 +317,19 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
                 FileLink(if (transit == null) "Standort ${place.name}" else "Abflugort ${place.name}", "${place.region} · ${allegianceLabel(world.allegiance(place))}", Glyphs.Public) { open(Detail(DetailKind.SYSTEM, place.id)) }
             } else FleetShips(world, ships, model, open)
         }
+    }
+}
+
+/** What the fleet is doing on whose order. One line, wherever it comes from. */
+@Composable
+private fun FleetAssignment(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
+    val task = world.staffTaskOf(fleet.id); val operation = world.operationOf(fleet.id); val mission = world.missions.lastOrNull { it.fleetId == fleet.id && it.status == MissionStatus.ACTIVE }
+    OsSection("Auftrag")
+    when {
+        task != null -> StaffTaskRow(world, task, open)
+        operation != null -> OsRow(operation.name, operation.phase.label, state = "Operation", tint = Os.action, lead = { Icon(Glyphs.Flag, null, Modifier.size(22.dp), tint = Os.action) }) { open(Detail(DetailKind.OPERATION, operation.id)) }
+        mission != null -> FactLine(mission.kind.label, "${world.system(mission.targetSystemId).name}, seit ${duration(world.hour - mission.startHour)}")
+        else -> Caption("Kein Auftrag. Der Verband wartet auf Befehle.")
     }
 }
 

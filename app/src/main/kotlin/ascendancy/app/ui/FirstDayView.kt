@@ -60,7 +60,7 @@ internal fun FirstDayCard(world: WorldState, leads: Boolean, model: CampaignView
         else -> "Euer erster Tag"
     }
     MatterPanel(leads, person.locationId, if (day.step == FirstDayStep.NOTICE) "${assignment?.assigningInstitution.orEmpty().uppercase()} · ZUTEILUNG" else "ERSTER TAG · ${steps.indexOf(day.step) + 1} VON ${steps.size}",
-        title, Republic.Mint, Modifier.testTag("first_day")) {
+        title, Republic.Mint, Modifier.testTag("first_day"), scene = SceneArt.Arrival) {
         key(day.step) {
             when (day.step) {
             FirstDayStep.NOTICE -> {

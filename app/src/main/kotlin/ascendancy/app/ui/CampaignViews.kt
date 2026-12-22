@@ -456,7 +456,7 @@ internal fun Profile(
                 open(Detail(DetailKind.QUARTERS))
             }
         }
-        if (world.officialAssignments.isNotEmpty()) item(key = "opening_assignment") { Column { AssignmentRows(world, world.playerId, open) } }
+        if (world.officialAssignments.isNotEmpty()) item(key = "opening_assignment") { Column { AssignmentRows(world, world.playerId, open, document = false) } }
         item(key = "offices") { Column { ResponsibilityPanel(world, open) } }
         if (reviews.isEmpty()) item(key = "career_none") {
             Column(Modifier.testTag("career_next")) {

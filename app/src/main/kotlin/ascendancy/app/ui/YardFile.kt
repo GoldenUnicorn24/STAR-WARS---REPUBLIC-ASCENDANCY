@@ -48,9 +48,9 @@ internal fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignView
     val free = (yard.slots - active.size).coerceAtLeast(0)
 
     val showpiece = active.firstOrNull { it.squadronClassId == null }?.let { shipyardOrderDisplay(world, it).artwork }
-    Stage("Orbitalwerft · ${world.system(yard.systemId).name}", yard.name, Modifier.bleed(top = 16.dp), "Leitung ${supervisor.name}", height = 232.dp,
+    Stage("Orbitalwerft · ${world.system(yard.systemId).name}", yard.name, Modifier.bleed(top = 16.dp), "Leitung ${supervisor.name}", height = 196.dp,
         marks = world.factions.firstOrNull { it.id == yard.factionId }?.let { side -> { FactionBadge(side.allegiance) } },
-        media = { if (showpiece != null) ShipBackdrop(world, yard.systemId, showpiece) else PlaceBackdrop(world.placeArt(yard.systemId), Republic.Metal) })
+        media = { if (active.any { it.repairOf != null }) SceneBackdrop(SceneArt.Dockyard, world.placeArt(yard.systemId), Republic.Metal) else if (showpiece != null) ShipBackdrop(world, yard.systemId, showpiece) else PlaceBackdrop(world.placeArt(yard.systemId), Republic.Metal) })
     when {
         active.isEmpty() && queued.isEmpty() -> StateMark("Werftplatz frei", Os.good, Glyphs.Check)
         active.any { it.repairOf != null } -> StateMark("Reparatur läuft", Os.action, Glyphs.Construction)

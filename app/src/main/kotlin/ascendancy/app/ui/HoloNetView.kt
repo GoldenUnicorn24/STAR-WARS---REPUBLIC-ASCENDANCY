@@ -313,17 +313,16 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
     CampaignList {
         item(key = "chat_search") {
             Column(verticalArrangement = Arrangement.spacedBy(Os.s)) {
-                PremiumTextField(query, { query = it.take(60) }, "Name oder Nachricht suchen", leadingIcon = Glyphs.Search)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Nachrichten an dich: ${world.holonet.pace.label.lowercase()} · ${quietLabel(world.holonet)}", Modifier.weight(1f), style = Os.note, color = Os.quiet)
-                    TextButton({ settings = !settings }, Modifier.heightIn(min = 48.dp).testTag("chat_settings")) { Text(if (settings) "Fertig" else "Anpassen") }
+                    Box(Modifier.weight(1f)) { PremiumTextField(query, { query = it.take(60) }, "Name oder Nachricht suchen", leadingIcon = Glyphs.Search) }
+                    IconButton({ settings = !settings }, Modifier.size(48.dp).testTag("chat_settings")) { Icon(if (settings) Glyphs.Check else Glyphs.Tune, if (settings) "Fertig" else "Häufigkeit und Ruhezeit einstellen", tint = Os.action) }
                 }
-                if (settings) ChatSettings(world, model)
+                if (settings) { Caption("Nachrichten an dich: ${world.holonet.pace.label.lowercase()} · ${quietLabel(world.holonet)}"); ChatSettings(world, model) }
             }
         }
         if (world.rendezvous.isNotEmpty() && text.isEmpty() && !archive) item(key = "dates") { Appointments(world, model, open) }
         if (!archive && contacts.isNotEmpty()) item(key = "directory_filter") {
-            FilterLine(listOf("Alle Kontakte", "Dienstadressen", "Bekannte"), directory) { directory = it }
+            ScrollableTabs(listOf("Alle Kontakte", "Dienstadressen", "Bekannte"), directory, { directory = it })
         }
         if (shown.isEmpty()) item(key = "chat_none") { Caption(if (archive) "Keine archivierten Unterhaltungen." else if (text.isEmpty()) "Noch keine Unterhaltungen. Schreib jemandem aus der Liste unten." else "Keine Unterhaltung passt zur Suche.") }
         items(shown, key = { it.id.value }) { chat ->
@@ -468,7 +467,7 @@ internal fun ChatActions(world: WorldState, chat: Chat, model: CampaignViewModel
 }
 
 @Composable
-internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel) {
+internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel, open: (Detail) -> Unit) {
     var draft by rememberSaveable(chat.id.value) { mutableStateOf("") }
     var voiceNotice by remember(chat.id) { mutableStateOf<String?>(null) }
     DisposableEffect(chat.id) { onDispose { model.audio.stopSpeech() } }
@@ -497,7 +496,7 @@ internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel) {
                 val newDay = older == null || older.hour / 24 != message.hour / 24
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (newDay) Text(dayLabel(world, message.hour), Modifier.fillMaxWidth().padding(top = 8.dp), style = Os.note, color = Os.faint, textAlign = TextAlign.Center)
-                    Bubble(world, chat, message, chat.kind != ChatKind.DIRECT && (newDay || older?.author != message.author), model) {
+                    Bubble(world, chat, message, chat.kind != ChatKind.DIRECT && (newDay || older?.author != message.author), model, open) {
                         voiceNotice = null
                         model.readMessage(message.text) { voiceNotice = it }
                     }
@@ -544,7 +543,7 @@ private fun ChatHead(world: WorldState, chat: Chat) {
 }
 
 @Composable
-private fun Bubble(world: WorldState, chat: Chat, message: ChatMessage, named: Boolean, model: CampaignViewModel, read: () -> Unit) {
+private fun Bubble(world: WorldState, chat: Chat, message: ChatMessage, named: Boolean, model: CampaignViewModel, open: (Detail) -> Unit, read: () -> Unit) {
     val mine = message.author == world.playerId
     val author = world.peopleById[message.author]
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
@@ -560,6 +559,10 @@ private fun Bubble(world: WorldState, chat: Chat, message: ChatMessage, named: B
             }
             Text(message.text, style = MaterialTheme.typography.bodyLarge, color = Republic.Paper)
             message.proposal?.let { Proposal(world, chat, message, it, model) }
+            // The message leads to the file it is about, as long as there is one.
+            val affair = world.affairs.find { it.id == message.causeId }; val task = world.staffTasks.find { it.id == message.causeId }
+            if (affair != null) TextButton({ open(Detail(DetailKind.AFFAIR, affair.id)) }, Modifier.heightIn(min = 48.dp).testTag("message_affair")) { Text(if (affair.step == AffairStep.ASKED) "Entscheiden" else if (affair.step == AffairStep.REVIEW) "Besprechen" else "Anliegen öffnen") }
+            else if (task != null) TextButton({ open(Detail(DetailKind.STAFF_TASK, task.id)) }, Modifier.heightIn(min = 48.dp).testTag("message_task")) { Text("Auftrag öffnen") }
             // Delivery is a state of the campaign: delivered at once, read when the other side has answered or written again.
             val state = if (!mine || message.id != chat.messages.lastOrNull { it.author == world.playerId }?.id) null else if (chat.pending.any { it.messageId == message.id }) "zugestellt" else if (chat.messages.any { it.id > message.id }) "gelesen" else "zugestellt"
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

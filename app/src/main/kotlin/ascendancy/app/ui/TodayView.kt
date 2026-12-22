@@ -38,6 +38,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
             item(key = "matter_$matter") { MatterCard(world, matter, index == 0, model, open) }
         }
         item(key = "next") { NextUp(world, model, open) }
+        if (world.affairs.isNotEmpty()) item(key = "affairs") { AffairList(world, open) }
         // Switched on it stands right below the leading matter. Only offered, it waits below the own command.
         val guided = world.service.guide.mode == GuideMode.ON
         if (guided) item(key = "guide") { GuideCard(world, model, go, open) }
@@ -78,8 +79,8 @@ internal fun LeadAction(leads: Boolean, label: String, onClick: () -> Unit, modi
 /** One matter. The leading one gets the picture of its place behind the title and the only filled button, the others stand on a quiet plate. */
 @Composable
 internal fun MatterPanel(leads: Boolean, place: EntityId?, eyebrow: String, title: String, tint: Color = Republic.Blue, modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit) {
-    val art = place?.takeUnless { it == LocalPagePlace.current }?.let { AssetId(it.value) }?.takeIf { leads && hasArtwork(it) }
+    scene: AssetId? = null, content: @Composable ColumnScope.() -> Unit) {
+    val art = scene?.takeIf { leads && hasArtwork(it) } ?: place?.takeUnless { it == LocalPagePlace.current }?.let { AssetId(it.value) }?.takeIf { leads && hasArtwork(it) }
     Box(modifier.fillMaxWidth().plate(if (leads) Republic.Raised else Republic.Base, edge = if (leads) tint.copy(alpha = 0.55f) else Republic.Edge)) {
         if (art != null) Box(Modifier.fillMaxWidth().height(132.dp)) {
             Artwork(art, Modifier.matchParentSize())
@@ -128,6 +129,7 @@ private fun MatterCard(world: WorldState, matter: Agenda.Matter, leads: Boolean,
             }
         }
     } ?: Unit
+    Agenda.Matter.AFFAIR -> AffairCard(world, leads, open)
     Agenda.Matter.COMMISSION -> CommissionBoard.offer(world)?.let { offer ->
         MatterPanel(leads, null, "ANGEBOT · MILITÄRISCHES MANDAT", offer.post.name, Republic.Amber, Modifier.testTag("commission")) {
             Caption("${world.peopleById[offer.issuer]?.name.orEmpty()} bietet dir den Dienst als ${offer.rank.name} an. Dein Rang im Orden bleibt bestehen. Du kannst ablehnen oder das Amt später niederlegen.")

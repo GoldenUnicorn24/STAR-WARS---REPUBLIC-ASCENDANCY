@@ -132,7 +132,7 @@ internal fun StaffTaskFile(world: WorldState, task: StaffTask, model: CampaignVi
     val self = task.leaderId == world.playerId
     val full = Modifier.fillMaxWidth()
     Stage("Stabsauftrag · ${task.phase.label}", "${task.kind.label} ${world.system(task.targetId).name}", Modifier.bleed(top = 16.dp).testTag("staff_task_file"), listOfNotNull(if (self) "Du führst" else leader?.name, fleet?.name).joinToString(" · "), height = 200.dp, tint = task.tint(),
-        media = { PlaceBackdrop(world.placeArt(task.targetId), task.tint()) })
+        media = { SceneBackdrop(SceneArt.of(task.kind), world.placeArt(task.targetId), task.tint()) })
     if (task.open) PhaseTrack(task)
 
     task.question?.let { question ->
@@ -208,7 +208,7 @@ private fun StaffReportView(report: StaffReport) = Column(Modifier.fillMaxWidth(
 @Composable
 internal fun StaffPlanner(world: WorldState, wanted: EntityId?, model: CampaignViewModel, close: () -> Unit) {
     val fleets = StaffDesk.fleets(world).sortedBy { world.staffTaskOf(it.id) != null || it.voyage != null }
-    Text("Auftrag erteilen", Modifier.testTag("staff_planner"), style = MaterialTheme.typography.headlineMedium, color = Os.text)
+    Stage("Stabsbesprechung", "Auftrag erteilen", Modifier.bleed(top = 16.dp).testTag("staff_planner"), "Aufgabe, Führung, Ziel und Vorgehen", height = 168.dp, media = { SceneBackdrop(SceneArt.Briefing, null, Os.action) })
     if (fleets.isEmpty()) { EmptyStatePanel(Glyphs.Hub, "Kein Verband verfügbar", "Aufträge gehen an Verbände mit Kriegsschiffen, die auf deinen Befehl warten."); return }
     var kindName by rememberSaveable { mutableStateOf(StaffTaskKind.PATROL.name) }
     var fleetId by rememberSaveable { mutableStateOf((fleets.find { it.id == wanted } ?: fleets.first()).id.value) }
@@ -225,7 +225,7 @@ internal fun StaffPlanner(world: WorldState, wanted: EntityId?, model: CampaignV
 
     Eyebrow("AUFTRAG")
     FilterLine(StaffTaskKind.entries.map { it.label }, kind.label) { label -> kindName = StaffTaskKind.entries.first { it.label == label }.name; targetId = null }
-    Caption(kind.brief)
+    Caption(kind.brief + if (kind.goods == Resources(0, 0, 0)) "" else " Ladung: ${kind.goods.label()}.")
     if (fleets.size > 1) { Eyebrow("VERBAND"); FilterLine(fleets.map { it.name }, fleet.name) { name -> fleetId = fleets.first { it.name == name }.id.value; targetId = null; leaderId = null } }
     else FactLine("Verband", fleet.name)
     Eyebrow("FÜHRUNG")

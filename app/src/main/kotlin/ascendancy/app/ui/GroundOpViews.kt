@@ -2,6 +2,7 @@
 
 package ascendancy.app.ui
 
+import ascendancy.app.art.hasArtwork
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
@@ -72,7 +73,7 @@ private fun RunningGroundOp(world: WorldState, op: GroundOperation, model: Campa
     val sys = world.system(op.systemId)
     val art = currentArtCatalog().resolvePlanet(sys.id)
     val subtitle = "${op.goal.label} · nächste Phase in ${duration(op.nextPhaseHour - world.hour)}"
-    if (art != null) HeroArtworkBanner(art.id, "BODENOPERATION · ${op.phase.label.uppercase()}", "Einsatz auf ${sys.name}", subtitle, { StatusBadge(op.phase.label, Republic.Crimson) }, Republic.Crimson)
+    if (art != null || hasArtwork(SceneArt.Ground)) HeroArtworkBanner(if (hasArtwork(SceneArt.Ground)) SceneArt.Ground else art!!.id, "BODENOPERATION · ${op.phase.label.uppercase()}", "Einsatz auf ${sys.name}", subtitle, { StatusBadge(op.phase.label, Republic.Crimson) }, Republic.Crimson)
     else {
         Eyebrow("BODENOPERATION · ${op.phase.label.uppercase()}", Republic.Crimson)
         Text("Einsatz auf ${sys.name}", style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)

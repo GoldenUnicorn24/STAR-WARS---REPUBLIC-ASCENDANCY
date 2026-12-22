@@ -111,7 +111,9 @@ internal fun BoxScope.CommandBackdrop(world: WorldState) {
     val tint = allegianceColor(world.allegianceOf(world.player))
     val room = AssetId("scene.quarters-command")
     val ship = world.fleets.firstOrNull { world.attended(it) }?.let { world.flagshipHull(it)?.artwork }
-    val art = if (world.allegianceOf(world.player) == Allegiance.REPUBLIC && world.ownArt() != room) room else ship
+    // A naval officer commands from the bridge. The room with the map belongs to everybody else, and separatists see their own ship.
+    val navy = world.primaryRank(world.playerId)?.track == ServiceTrack.NAVY && hasArtwork(SceneArt.Bridge)
+    val art = if (world.allegianceOf(world.player) != Allegiance.REPUBLIC) ship else if (navy) SceneArt.Bridge else if (world.ownArt() != room) room else ship
     // Bright lamps stay behind the title.
     Box(Modifier.matchParentSize().alpha(0.72f)) { PlaceBackdrop(art, tint) }
 }

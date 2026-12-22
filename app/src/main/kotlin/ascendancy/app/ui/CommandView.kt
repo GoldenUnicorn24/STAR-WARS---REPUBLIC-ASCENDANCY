@@ -2,6 +2,7 @@
 
 package ascendancy.app.ui
 
+import ascendancy.simulation.StaffDesk
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -88,7 +89,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
         Column(verticalArrangement = Arrangement.spacedBy(Os.m)) {
             val seat = posts.firstOrNull()?.post
             Stage(seat?.let { world.organizationsById[it.organizationId]?.name }, if (military) "Kommando" else "Dienst", Modifier.bleed(top = 16.dp),
-                seat?.name ?: world.player.duty, height = 168.dp, lead = seat?.let { world.organizationsById[it.organizationId] }?.let { org -> { OrganizationEmblem(org, world, size = 52) } },
+                seat?.name ?: world.player.duty, height = 132.dp, lead = seat?.let { world.organizationsById[it.organizationId] }?.let { org -> { OrganizationEmblem(org, world, size = 52) } },
                 media = { CommandBackdrop(world) })
             if (!military) Caption("Du hast keine Befehlsgewalt. Flotten, Truppen und Werften kannst du in den Registern einsehen.")
             if (posts.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -102,17 +103,18 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
                 Triple("Credits", number(world.account.balance.credits), Os.text)), Modifier.testTag("command_figures"))
         }
     }
-    if (world.officialAssignments.isNotEmpty()) item(key = "command_assignments") { Column { AssignmentRows(world, world.playerId, open, document = false) } }
     val alerts = if (military) world.alerts(fleets.filter { world.attended(it) }, ships) else emptyList()
     if (alerts.isNotEmpty()) item(key = "alerts") {
         Column { alerts.forEach { alert -> OsRow(alert.title, alert.note, state = alert.word, tint = alert.tint, lead = { Icon(alert.icon, null, Modifier.size(20.dp), tint = alert.tint) }) { open(alert.file) } } }
     }
+    if (military) item(key = "staff_strip") { StaffStrip(world, open) { show("Stab", null) } }
     if (fleets.isNotEmpty()) {
         item(key = "fleets") { OsSection("Deine Verbände", action = "Alle Flotten") { show("Flotten", "Verbände") } }
         val own = fleets.filter { world.attended(it) }.ifEmpty { fleets }
         items(own, key = { it.id.value }) { fleet -> if (fleet.id == own.first().id) FleetBanner(world, fleet) { open(it) } else FleetRow(world, fleet, open) }
         if (own.size < fleets.size) item(key = "fleets_more") { Caption("${fleets.size - own.size} weitere Verbände führen unterstellte Kommandos selbst.") }
     }
+    if (world.officialAssignments.isNotEmpty()) item(key = "command_assignments") { Column { AssignmentRows(world, world.playerId, open, document = false) } }
     if (military || world.standingOrders.any { it.grantorId == world.playerId }) item(key = "mandates") {
         val running = world.standingOrders.filter { it.grantorId == world.playerId && it.status == RoutineStatus.ACTIVE }
         OsRow("Delegation", when { running.any { it.scope?.question != null } -> "Eine Vertretung hat eine Rückfrage"; running.isEmpty() -> "Routine an eine Vertretung übergeben"; else -> "${running.size} laufend · ${running.sumOf { it.completed }} Maßnahmen" },
@@ -140,6 +142,26 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
     if (military) item(key = "account") { BalanceStrip(world, showDailyAllocation = true) { open(Detail(DetailKind.LEDGER)) } }
 }
 
+/** The people of the staff in one line, whoever is free first, and the tasks they are on. The register has the rest. */
+@Composable
+private fun StaffStrip(world: WorldState, open: (Detail) -> Unit, all: () -> Unit) {
+    val staff = remember(world) { StaffDesk.staff(world).sortedBy { !StaffDesk.duty(world, it.id).free } }
+    val tasks = world.staffTasks.filter { it.running && it.question == null }
+    if (staff.isEmpty() && tasks.isEmpty()) return
+    Column(Modifier.testTag("staff_strip")) {
+        OsSection("Stab", note = "${staff.count { StaffDesk.duty(world, it.id).free }} von ${staff.size} frei", action = "Öffnen", onAction = all)
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(Os.m)) {
+            items(staff.size, key = { staff[it].id.value }) { i -> val p = staff[i]; val duty = StaffDesk.duty(world, p.id)
+                Column(Modifier.width(72.dp).clickable(role = Role.Button, onClickLabel = "Akte öffnen") { open(Detail(DetailKind.PERSON, p.id)) }.padding(vertical = Os.xs), horizontalAlignment = Alignment.CenterHorizontally) {
+                    PersonPortrait(world, p.id, 52)
+                    Text(p.name.substringBefore(' '), style = Os.note, color = Os.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (duty.free) "frei" else "im Dienst", style = Os.note, color = if (duty.free) Os.good else Os.warning, maxLines = 1)
+                } }
+        }
+        tasks.take(3).forEach { StaffTaskRow(world, it, open) }
+    }
+}
+
 private class Alert(val title: String, val note: String, val word: String, val tint: Color, val icon: ImageVector, val file: Detail)
 
 /** Only what somebody has to decide. At most four, the most urgent first. */
@@ -148,6 +170,7 @@ private fun WorldState.alerts(fleets: List<Fleet>, ships: List<Ship>): List<Aler
         if (it.question != null) "Entscheiden" else "Besprechen", if (it.question != null) Os.danger else Os.warning, Glyphs.Flag, Detail(DetailKind.STAFF_TASK, it.id))) }
     jointOperations.filter { it.open && it.question != null && it.commanderId == playerId }.forEach { add(Alert(it.name, it.question.orEmpty(), "Entscheiden", Os.danger, Glyphs.Flag, Detail(DetailKind.OPERATION, it.id))) }
     standingOrders.filter { it.grantorId == playerId && it.status == RoutineStatus.ACTIVE && it.scope?.question != null }.forEach { add(Alert("Rückfrage deiner Vertretung", it.scope?.question.orEmpty(), "Antworten", Os.warning, Glyphs.Handshake, Detail(DetailKind.MANDATES))) }
+    affairs.filter { (it.step == AffairStep.ASKED || it.step == AffairStep.REVIEW) && !it.kind.personal }.forEach { add(Alert(it.kind.label, "${peopleById[it.personId]?.name}: ${it.reason}", if (it.step == AffairStep.ASKED) "Entscheiden" else "Besprechen", Os.warning, Glyphs.Flag, Detail(DetailKind.AFFAIR, it.id))) }
     battles.filter { b -> fleets.any { activeBattleForFleet(it.id)?.id == b.id } }.forEach { add(Alert("Gefecht über ${system(it.systemId).name}", "Phase ${it.phase.label}. Du kannst selbst führen oder den Stab entscheiden lassen.", "Jetzt", Os.danger, Glyphs.Crosshair, Detail(DetailKind.BATTLE, it.id))) }
     ships.filter { it.condition < 60 || it.systems.weapons < 50 || it.systems.engines < 50 }.let { hurt -> if (hurt.isNotEmpty()) add(Alert(if (hurt.size == 1) "${hurt[0].name} beschädigt" else "${hurt.size} Schiffe beschädigt",
         hurt.minBy { it.condition }.let { "Am schwersten: ${it.name}, Hülle ${it.condition} %" }, "Reparatur", Os.warning, Glyphs.Construction, if (hurt.size == 1) Detail(DetailKind.SHIP, hurt[0].id) else Detail(DetailKind.FLEET, hurt.minBy { it.condition }.fleetId))) }

@@ -100,16 +100,15 @@ internal fun Galaxy(
         world.systems.filter { (filter == "Alle" || allegianceLabel(world.allegiance(it)) == filter) && (wanted == null || it.id in wanted) }
     }
     val threats = remember(world) { ascendancy.simulation.FrontDesk.of(world).count { it.kind == ascendancy.simulation.FrontDesk.Kind.THREAT } }
-    val front: @Composable () -> Unit = { TextButton({ open(Detail(DetailKind.FRONT)) }, Modifier.heightIn(min = 48.dp).testTag("open_front")) { Text(when (threats) { 0 -> "Lage an der Front"; 1 -> "Lage · 1 bedrohte Welt"; else -> "Lage · $threats bedrohte Welten" }, color = if (threats > 0) Os.danger else Os.action) } }
+    val front: @Composable () -> Unit = { TextButton({ open(Detail(DetailKind.FRONT)) }, Modifier.heightIn(min = 48.dp).testTag("open_front")) { Text(if (threats == 0) "Front" else "Front · $threats", color = if (threats > 0) Os.danger else Os.action) } }
     val lensRow: @Composable () -> Unit = {
         // The four questions asked most, and the one in use. All ten stand under Ebenen, none of them behind a side scroll.
         val usual = listOf(MapLens.ALL, MapLens.CONTESTED, MapLens.MINE, MapLens.ORDERS)
         val shown = if (lens in usual) usual else usual.dropLast(1) + lens
         if (!showFilters) ScrollableTabs(shown.map { it.label }, lens.label, { label -> model.lookFor(MapLens.entries.first { it.label == label }) }, Modifier.testTag("map_lens"))
-        // One question at a time, and the answer in words as well.
-        Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (lens == MapLens.ALL) "Zahlen fassen nahe Systeme zusammen. Antippen öffnet sie." else if (visible.isEmpty()) lens.none else "${visible.size} ${if (visible.size == 1) "System" else "Systeme"} · ${lens.about}", Modifier.weight(1f), style = Os.note, color = Os.quiet)
-            front()
+        // One question at a time, and the answer in words as well. The whole map needs none.
+        if (lens != MapLens.ALL) Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(if (visible.isEmpty()) lens.none else "${visible.size} ${if (visible.size == 1) "System" else "Systeme"} · ${lens.about}", Modifier.weight(1f), style = Os.note, color = Os.quiet)
         }
     }
     val sorted = remember(visible, query) {
@@ -180,7 +179,7 @@ internal fun Galaxy(
                 )
                 Spacer(Modifier.weight(1f))
                 if (fullScreen) ClockPill(model.speed, openClock)
-                else Text("${visible.size} Systeme", style = MaterialTheme.typography.labelMedium, color = Republic.Muted, maxLines = 1)
+                else front()
             }
             if (!showDirectory || selected != null) Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) { lensRow() }
             AnimatedVisibility(showFilters) {
