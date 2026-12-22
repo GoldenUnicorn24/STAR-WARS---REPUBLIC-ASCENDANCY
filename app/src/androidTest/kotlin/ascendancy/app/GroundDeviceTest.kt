@@ -3,6 +3,7 @@ package ascendancy.app
 import android.util.Log
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -55,7 +56,7 @@ class GroundDeviceTest {
             store.checkpoint(); store.close()
         }
     }
-    private val compose = deviceRule<MainActivity>()
+    private val compose = createAndroidComposeRule<MainActivity>()
     @get:Rule val chain: RuleChain = RuleChain.outerRule(campaign).around(compose)
 
     private val vm get() = compose.runOnIdle { ViewModelProvider(compose.activity)[CampaignViewModel::class.java] }

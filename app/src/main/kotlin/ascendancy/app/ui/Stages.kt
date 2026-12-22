@@ -53,6 +53,7 @@ internal fun WorldState.situationLine(): String {
         Agenda.Matter.DUTY -> DutyDesk.current(this)?.let { job -> "Auftrag läuft: ${job.title}" + (job.step?.let { ", Schritt ${job.done + 1} von ${job.steps.size}." } ?: ".") }.orEmpty()
         Agenda.Matter.ENCOUNTER -> "Jemand möchte dich sprechen."
         Agenda.Matter.AFFAIR -> AffairDesk.waiting(this)?.let { "${it.kind.label}: ${peopleById[it.personId]?.name} wartet auf eine Antwort." }.orEmpty()
+        Agenda.Matter.TALE -> TaleDesk.waiting(this)?.let { "${it.kind.label}: ${TaleDesk.page(this, it).title}." }.orEmpty()
         Agenda.Matter.COUNCIL -> "Der Ausschuss wartet auf deine Entscheidung."
         Agenda.Matter.COMMISSION -> "Dir liegt ein militärisches Mandat vor."
         Agenda.Matter.OFFER -> DutyDesk.current(this)?.let { "Neues Dienstangebot: ${it.title}." }.orEmpty()

@@ -561,7 +561,11 @@ private fun Bubble(world: WorldState, chat: Chat, message: ChatMessage, named: B
             message.proposal?.let { Proposal(world, chat, message, it, model) }
             // The message leads to the file it is about, as long as there is one.
             val affair = world.affairs.find { it.id == message.causeId }; val task = world.staffTasks.find { it.id == message.causeId }
-            if (affair != null) TextButton({ open(Detail(DetailKind.AFFAIR, affair.id)) }, Modifier.heightIn(min = 48.dp).testTag("message_affair")) { Text(if (affair.step == AffairStep.ASKED) "Entscheiden" else if (affair.step == AffairStep.REVIEW) "Besprechen" else "Anliegen öffnen") }
+            val tale = world.tales.find { it.id == message.causeId }; val motion = world.council.motions.find { it.id == message.causeId }; val treaty = world.council.treaties.find { it.id == message.causeId }
+            if (tale != null) TextButton({ open(Detail(DetailKind.TALE, tale.id)) }, Modifier.heightIn(min = 48.dp).testTag("message_tale")) { Text(if (tale.open && tale.asks) "Entscheiden" else "Ansehen") }
+            else if (motion != null) TextButton({ open(Detail(DetailKind.MOTION, motion.id)) }, Modifier.heightIn(min = 48.dp)) { Text("Antrag öffnen") }
+            else if (treaty != null) TextButton({ open(Detail(DetailKind.TREATY, treaty.id)) }, Modifier.heightIn(min = 48.dp)) { Text("Abkommen öffnen") }
+            else if (affair != null) TextButton({ open(Detail(DetailKind.AFFAIR, affair.id)) }, Modifier.heightIn(min = 48.dp).testTag("message_affair")) { Text(if (affair.step == AffairStep.ASKED) "Entscheiden" else if (affair.step == AffairStep.REVIEW) "Besprechen" else "Anliegen öffnen") }
             else if (task != null) TextButton({ open(Detail(DetailKind.STAFF_TASK, task.id)) }, Modifier.heightIn(min = 48.dp).testTag("message_task")) { Text("Auftrag öffnen") }
             // Delivery is a state of the campaign: delivered at once, read when the other side has answered or written again.
             val state = if (!mine || message.id != chat.messages.lastOrNull { it.author == world.playerId }?.id) null else if (chat.pending.any { it.messageId == message.id }) "zugestellt" else if (chat.messages.any { it.id > message.id }) "gelesen" else "zugestellt"

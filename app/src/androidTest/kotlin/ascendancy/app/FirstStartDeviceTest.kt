@@ -2,6 +2,7 @@ package ascendancy.app
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.espresso.Espresso
@@ -24,7 +25,7 @@ import org.junit.runner.RunWith
 class FirstStartDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val fresh = object : ExternalResource() { override fun before() { instrumentation.targetContext.deleteDatabase("campaign.db") } }
-    private val compose = deviceRule<MainActivity>()
+    private val compose = createAndroidComposeRule<MainActivity>()
     @get:Rule val chain: RuleChain = RuleChain.outerRule(fresh).around(compose)
     private val vm by lazy { compose.runOnIdle { ViewModelProvider(compose.activity)[CampaignViewModel::class.java] } }
     private val world get() = checkNotNull(vm.world.value)

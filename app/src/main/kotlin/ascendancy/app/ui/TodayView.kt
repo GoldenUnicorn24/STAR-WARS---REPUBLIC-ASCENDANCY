@@ -38,6 +38,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
             item(key = "matter_$matter") { MatterCard(world, matter, index == 0, model, open) }
         }
         item(key = "next") { NextUp(world, model, open) }
+        if (world.tales.isNotEmpty()) item(key = "tales") { TaleList(world, open) }
         if (world.affairs.isNotEmpty()) item(key = "affairs") { AffairList(world, open) }
         // Switched on it stands right below the leading matter. Only offered, it waits below the own command.
         val guided = world.service.guide.mode == GuideMode.ON
@@ -130,6 +131,7 @@ private fun MatterCard(world: WorldState, matter: Agenda.Matter, leads: Boolean,
         }
     } ?: Unit
     Agenda.Matter.AFFAIR -> AffairCard(world, leads, open)
+    Agenda.Matter.TALE -> TaleCard(world, leads, open)
     Agenda.Matter.COUNCIL -> CouncilCard(world, leads, open)
     Agenda.Matter.COMMISSION -> CommissionBoard.offer(world)?.let { offer ->
         MatterPanel(leads, null, "ANGEBOT · MILITÄRISCHES MANDAT", offer.post.name, Republic.Amber, Modifier.testTag("commission")) {

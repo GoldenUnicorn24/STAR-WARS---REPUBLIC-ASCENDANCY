@@ -3,6 +3,7 @@ package ascendancy.app
 import android.util.Log
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -25,7 +26,7 @@ class TacticalFlowTest {
             kotlinx.coroutines.runBlocking { ascendancy.data.CampaignRepository(context).apply { writePreference("intro", "done"); close() } }
         }
     }
-    private val compose = deviceRule<MainActivity>()
+    private val compose = createAndroidComposeRule<MainActivity>()
 
     @get:Rule val chain: RuleChain = RuleChain.outerRule(cleanDb).around(compose)
 

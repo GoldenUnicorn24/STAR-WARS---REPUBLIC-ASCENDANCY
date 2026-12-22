@@ -50,7 +50,7 @@ internal enum class DetailKind {
     FLEET, SHIP, SYSTEM, PERSON, YARD, REPORT, COURSE, BUILD, LEDGER,
     BODY, ORGANIZATION, ORGANIZATIONS, POSITION, CHRONICLE, EVENT,
     FORMATION, TRAINING, BATTLE, GROUND_OP, CHAT, CUSTODY, OPERATION, OPERATION_PLAN, MANDATES, MANDATE_PLAN, FRONT, STORY, QUARTERS, QUARTERS_CHATS, CANON_REGISTER, PLAN, STAFF_TASK, STAFF_PLAN, AFFAIR,
-    COUNCIL, MOTION, MOTION_PLAN, TREATY, TREATY_PLAN,
+    COUNCIL, MOTION, MOTION_PLAN, TREATY, TREATY_PLAN, TALE,
 }
 
 private val recordKinds = setOf(
@@ -91,12 +91,13 @@ private enum class Overlay { SLOTS, SETTINGS, SEARCH, CLOCK }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RepublicApp(model: CampaignViewModel) {
-    val world by model.world.collectAsStateWithLifecycle()
-    val battle by model.battle.collectAsStateWithLifecycle()
+    // The repository answers from a background thread. The pages take it on the main one, so that nothing is composed anywhere else.
+    val world by model.world.collectAsStateWithLifecycle(context = kotlinx.coroutines.Dispatchers.Main.immediate)
+    val battle by model.battle.collectAsStateWithLifecycle(context = kotlinx.coroutines.Dispatchers.Main.immediate)
     var showBattle by rememberSaveable { mutableStateOf(true) }
     // Only a battle that has just begun opens by itself. Turning the phone must not reopen one the player left.
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
-    val ground by model.ground.collectAsStateWithLifecycle()
+    val ground by model.ground.collectAsStateWithLifecycle(context = kotlinx.coroutines.Dispatchers.Main.immediate)
     val led = battle?.battleId?.value ?: ground?.operationId?.value
     LaunchedEffect(led) {
         val id = led ?: return@LaunchedEffect

@@ -93,6 +93,7 @@ internal fun DetailContent(
                     DetailKind.STAFF_TASK -> "Stabsauftrag"
                     DetailKind.STAFF_PLAN -> "Stab"
                     DetailKind.AFFAIR -> "Anliegen"
+                    DetailKind.TALE -> world.tales.find { it.id == subject }?.kind?.group?.label ?: "Geschichte"
                     DetailKind.COUNCIL -> "Politik"
                     DetailKind.MOTION -> "Antrag"
                     DetailKind.MOTION_PLAN -> "Neuer Antrag"
@@ -176,6 +177,7 @@ internal fun DetailContent(
                 DetailKind.STAFF_TASK -> world.staffTasks.find { it.id == subject }?.let { StaffTaskFile(world, it, model, open) } ?: Missing()
                 DetailKind.STAFF_PLAN -> StaffPlanner(world, subject, model, close)
                 DetailKind.AFFAIR -> world.affairs.find { it.id == subject }?.let { AffairFile(world, it, model, open) } ?: Missing()
+                DetailKind.TALE -> world.tales.find { it.id == subject }?.let { TaleFile(world, it, model, open) } ?: Missing()
                 DetailKind.COUNCIL -> CouncilFile(world, model, open)
                 DetailKind.MOTION -> world.council.motions.find { it.id == subject }?.let { MotionFile(world, it, model, open) } ?: Missing()
                 DetailKind.MOTION_PLAN -> MotionPlanner(world, subject, model, close)

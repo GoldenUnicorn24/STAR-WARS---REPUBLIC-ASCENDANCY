@@ -168,7 +168,7 @@ class ArtCatalogResolutionTest {
                 continue
             }
             val resolved = result.art
-            if (CanonRegister.forPerson(person.id) != null && person.portrait?.value?.startsWith("portrait.pool.") == true) {
+            if (CanonRegister.forPerson(person.id) != null && (person.portrait == null || person.portrait?.value?.startsWith("portrait.pool.") == true)) {
                 assertNull("Generic portrait on canon profile ${person.id.value}", resolved)
                 continue
             }

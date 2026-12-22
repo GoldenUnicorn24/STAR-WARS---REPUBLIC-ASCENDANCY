@@ -1,6 +1,7 @@
 package ascendancy.app
 
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -25,7 +26,7 @@ class TaskForceDeviceTest {
             kotlinx.coroutines.runBlocking { ascendancy.data.CampaignRepository(instrumentation.targetContext).apply { writePreference("intro", "done"); close() } }
         }
     }
-    private val compose = deviceRule<MainActivity>()
+    private val compose = createAndroidComposeRule<MainActivity>()
 
     @get:Rule val chain: org.junit.rules.RuleChain = org.junit.rules.RuleChain.outerRule(cleanDb).around(compose)
 

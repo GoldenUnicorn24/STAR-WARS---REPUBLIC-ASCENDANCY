@@ -2,6 +2,7 @@ package ascendancy.app
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -24,7 +25,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ReleaseUpgradeQaDeviceTest {
     @get:Rule
-    val rule = deviceRule<MainActivity>()
+    val rule = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun verifyPermanentIdentitySignatureAndUpdateCenterOnEmulator() {
