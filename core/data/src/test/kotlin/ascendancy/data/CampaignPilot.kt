@@ -23,6 +23,9 @@ internal class CampaignPilot(var w: WorldState, private val lead: Boolean = fals
 
     fun advance(hours: Int) {
         val before = w.hour
+        // Whoever is captured does what a player would do: ask for an exchange and look for a way out.
+        if (w.playerId in w.captivity) for (action in listOf(CaptiveAction.ATTEMPT, CaptiveAction.ASK, CaptiveAction.PREPARE))
+            if (CustodyDesk.obstacle(w, action) == null) order(SocietyOrder.Endure(id(), w.playerId, action))
         w = Simulation.advance(w, hours).world
         check(w.hour > before || w.tactical != null)
         EncounterDesk.open(w)?.let { order(SocietyOrder.Meet(id(), w.playerId, it.id, MeetingAnswer.OPEN)) }
