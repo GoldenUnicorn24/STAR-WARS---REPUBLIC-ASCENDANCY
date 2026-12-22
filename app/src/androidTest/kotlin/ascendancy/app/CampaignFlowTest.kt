@@ -56,7 +56,7 @@ class CampaignFlowTest {
         capture("03-heute")
 
         nav("GALAXY")
-        waitFor("71 Systeme")
+        tag("open_full_map")
         capture("04-galaxis")
         nav("TODAY")
         tag("campaign_list").performScrollToNode(hasTestTag("fleet_card_fleet.first"))
@@ -107,7 +107,7 @@ class CampaignFlowTest {
             compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         }
         nav("GALAXY")
-        waitFor("71 Systeme")
+        tag("open_full_map")
         capture("10-galaxis-querformat")
         nav("MANAGE")
         tag("campaign_list").performScrollToIndex(0)

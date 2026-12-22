@@ -23,3 +23,8 @@ internal fun ComposeTestRule.breath() { ShadowLooper.idleMainLooper(350, TimeUni
 internal fun ComposeTestRule.quiet() {
     if (onAllNodesWithTag("notice").fetchSemanticsNodes().isNotEmpty()) { mainClock.advanceTimeBy(6_000); waitForIdle() }
 }
+
+/** Since 0.8.0 the file of a fleet has a page for orders and one for administration. A finger opens them first, and so does the test. */
+internal fun ComposeTestRule.filePage(name: String) { val page = hasText(name) and isSelectable()
+    waitUntil(20_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); onAllNodes(page).fetchSemanticsNodes().isNotEmpty() }
+    onNode(page).performScrollTo().performClick(); waitForIdle() }

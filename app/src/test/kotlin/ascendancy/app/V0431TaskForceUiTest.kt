@@ -42,6 +42,7 @@ class V0431TaskForceUiTest {
         val fleets = world.fleets.filter { world.canCommand(world.playerId, it) }
         val fleetA = fleets.first()
         openFleetFile(fleetA.name)
+        compose.filePage("Verwaltung")
         scrollToTag("military_command_section")
         tap("init_core_clones")
         settle { world.clones.isNotEmpty() }
@@ -132,6 +133,7 @@ class V0431TaskForceUiTest {
         launchJediGeneral()
         val fleet = world.fleets.first { world.canCommand(world.playerId, it) }
         openFleetFile(fleet.name)
+        compose.filePage("Verwaltung")
         scrollToTag("military_command_section")
         tap("init_core_clones")
         settle { world.clones.isNotEmpty() }

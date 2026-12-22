@@ -72,6 +72,7 @@ class DesignSystemQaDeviceTest {
         val fleet = world.fleets.first { world.canCommand(world.playerId, it) }
         compose.onAllNodesWithText(fleet.name, substring = true).filter(hasClickAction()).onFirst().performScrollTo().performClick()
         settle()
+        compose.filePage("Verwaltung")
         scrollUntilShown(hasTestTag("designate_flagship"))
         capture("05-fleet-command")
 
@@ -112,6 +113,7 @@ class DesignSystemQaDeviceTest {
         settle()
         compose.onAllNodesWithText(fleet.name, substring = true).filter(hasClickAction()).onFirst().performScrollTo().performClick()
         settle()
+        compose.filePage("Verwaltung")
         scrollUntilShown(hasTestTag("toggle_build_station"))
         // Show an actual station row, not only the empty station section.
         if (world.stations.isEmpty()) {

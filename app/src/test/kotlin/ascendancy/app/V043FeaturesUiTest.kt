@@ -55,6 +55,7 @@ class V043FeaturesUiTest {
         compose.onAllNodesWithText(fleet.name, substring = true).filter(hasClickAction()).onFirst().performScrollTo().performClick()
         settle()
 
+        compose.filePage("Verwaltung")
         scrollToTag("military_command_section")
         compose.onNodeWithTag("init_core_clones").performScrollTo().performClick()
         settle()

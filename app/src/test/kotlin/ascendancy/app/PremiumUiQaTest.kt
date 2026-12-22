@@ -187,7 +187,7 @@ class PremiumUiQaTest {
 
         // Galaxy Map 4.0 + Fullscreen + System Dossier
         nav("GALAXY")
-        waitFor("71 Systeme")
+        waitForTag("open_full_map")
         capture("04-galaxis")
         tag("open_full_map").performClick()
         waitForTag("exit_full_map")
@@ -362,7 +362,7 @@ class PremiumUiQaTest {
         capture("12-heute-querformat")
 
         nav("GALAXY")
-        waitFor("71 Systeme")
+        waitForTag("open_full_map")
         capture("13-galaxis-querformat")
         tag("open_full_map").performClick()
         tag("map_search_toggle").performClick()
@@ -441,7 +441,7 @@ class PremiumUiQaTest {
             settle()
         }
         openFirstFleet()
-        clickTag("reform")
+        compose.filePage("Befehle"); clickTag("reform")
         compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("formation_name"))).performTextInput("Aurora")
         captureSheet("33-flottille")
         tap("Gründen bestätigen")
@@ -471,7 +471,7 @@ class PremiumUiQaTest {
         compose.mainClock.advanceTimeBy(5_000)
         settle()
         openFleet(ship.fleetId.value)
-        clickTag("reform")
+        compose.filePage("Befehle"); clickTag("reform")
         tap("Transfer")
         // The page under the dialog names the same fleet.
         compose.onNode(hasText("Aurora", substring = true) and hasClickAction() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
@@ -712,10 +712,12 @@ class PremiumUiQaTest {
         openFirstFleet()
         waitFor("Stationiert")
         capture("v031-01-flotte-412dp")
+        compose.filePage("Befehle")
         tag("strategic_mission").performScrollTo().performClick()
         waitFor("EINSATZBEFEHL")
         captureSheet("v031-02-einsatzbefehl-prognose")
         tap("Abbrechen")
+        compose.filePage("Übersicht")
 
         // 2. Venator Ship File with real V-19, LAAT/i, LAAT/c Hangar Squadrons
         scrollDetailAndTap("RS Vigilanz")

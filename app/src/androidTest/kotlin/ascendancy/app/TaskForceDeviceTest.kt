@@ -55,6 +55,7 @@ class TaskForceDeviceTest {
         settle()
         compose.onAllNodesWithText(fleet.name, substring = true).filter(hasClickAction()).onFirst().performScrollTo().performClick()
         settle()
+        compose.filePage("Verwaltung")
         scrollToTag("military_command_section")
 
         tap("create_taskforce")

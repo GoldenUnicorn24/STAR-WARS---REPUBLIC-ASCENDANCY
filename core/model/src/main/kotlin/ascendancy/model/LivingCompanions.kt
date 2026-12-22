@@ -117,7 +117,7 @@ object CanonicalNpcCatalog {
         Posting("dooku", "serenno", "Anführer der Separatisten", "faction.cis", strength = Skill.POLITICS, nature = CompanionNature.DRIVEN),
         Posting("grievous", "geonosis", "Befehlshaber der Droidenarmee", "faction.cis", strength = Skill.TACTICS, nature = CompanionNature.BOLD),
         Posting("nute-gunray", "geonosis", "Vizekönig der Handelsföderation", "faction.cis", strength = Skill.ECONOMICS, nature = CompanionNature.DRIVEN),
-        Posting("poggle-the-lesser", "geonosis", "Führung von Geonosis", "faction.cis", strength = Skill.ADMINISTRATION),
+        Posting("poggle-the-lesser", "geonosis", "Erzherzog von Geonosis", "faction.cis", strength = Skill.ADMINISTRATION),
         Posting("wat-tambor", "geonosis", "Leitung der Techno-Union", "faction.cis", strength = Skill.ECONOMICS),
     )
     private fun Posting.id() = EntityId("person.canon.$key")
