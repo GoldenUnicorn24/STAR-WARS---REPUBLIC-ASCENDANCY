@@ -29,8 +29,8 @@ object DayOneAssignments {
         val superior = if (mentorship != null) world.playerId else post?.let { ServicePosts.superior(world, it, world.playerId) }
         val text = when {
             mentorship != null -> Arrival.council(companion, institution)
-            superior != null -> "$institution unterstellt ${Arrival.titled(world, companion)} ab heute ${Arrival.titled(world, world.player)}. Dienstposten: $duty."
-            else -> "$institution versetzt ${Arrival.titled(world, companion)} an deine Dienststelle. Dienstposten: $duty. Niemand ist dem anderen unterstellt."
+            superior != null -> "$institution unterstellt ${Arrival.titled(world, companion)} ab heute ${Arrival.titled(world, world.player)}. Dienstposten: ${duty.removePrefix("Dienstposten · ")}."
+            else -> "$institution versetzt ${Arrival.titled(world, companion)} an deine Dienststelle. Dienstposten: ${duty.removePrefix("Dienstposten · ")}. Niemand ist dem anderen unterstellt."
         }
         val assignment = OfficialAssignment(
             id = EntityId("assignment.opening.${companion.id.value}"),
