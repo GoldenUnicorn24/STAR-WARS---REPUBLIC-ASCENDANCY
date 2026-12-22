@@ -18,7 +18,9 @@ abstract class UiFlow(private val path: LifePath, private val prepare: (WorldSta
     private val campaign = object : ExternalResource() {
         override fun before() = runBlocking {
             val store = CampaignRepository(ApplicationProvider.getApplicationContext())
-            store.start(path.draft().copy(name = "Ari Sol", circle = CircleMode.NONE).commander()); store.desk { prepare(it).also(ascendancy.data.SaveCodec::validate) }; store.close()
+            val draft = path.draft().copy(name = "Ari Sol", circle = CircleMode.NONE).commander(); store.start(draft)
+            // A new career draws its own galaxy. A test needs the same one every time.
+            store.desk { prepare(ascendancy.simulation.CouncilDesk.convene(OpeningScenario.create(draft))).also(ascendancy.data.SaveCodec::validate) }; store.close()
         }
     }
     protected val compose = createAndroidComposeRule<MainActivity>()

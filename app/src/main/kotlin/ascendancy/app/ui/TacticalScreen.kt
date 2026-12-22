@@ -341,6 +341,16 @@ private fun Roster(session: TacticalSession, shown: TacticalSession, chosen: Set
     }
 }
 
+@Composable
+private fun QuickPick(session: TacticalSession, group: List<TacticalUnit>, pick: (List<TacticalUnit>) -> Unit) {
+    val ready = session.units.filter { it.commanded && it.active }
+    Eyebrow("SCHNELLE AUSWAHL", Republic.Subtle)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for ((word, tag, list) in listOf(Triple("Alle Schiffe", "ships", ready.filter { !it.squadron }), Triple("Schwere Schiffe", "heavy", ready.filter { !it.squadron }.let { all -> all.filter { it.hullMax * 2 >= all.maxOf { s -> s.hullMax } } }), Triple("Geleitschiffe", "escorts", ready.filter { !it.squadron }.let { all -> all.filter { it.hullMax * 2 < all.maxOf { s -> s.hullMax } } }),
+            Triple("Beschädigte", "hurt", ready.filter { !it.squadron && it.hullPct < 60 }), Triple("Staffeln", "wings", ready.filter { it.squadron })))
+            if (list.isNotEmpty()) PremiumFilterChip("$word · ${list.size}", group.map { it.id }.toSet() == list.map { it.id }.toSet(), { pick(list) }, Modifier.testTag("pick_$tag")) }
+}
+
 /** Everything that is not needed every few seconds. One tap away, and explained in one line each. */
 @Composable
 private fun Orders(
@@ -350,12 +360,8 @@ private fun Orders(
     val ships = group.filter { !it.squadron }
     val wings = group.filter { it.squadron }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val ready = session.units.filter { it.commanded && it.active }
-        Eyebrow("SCHNELLE AUSWAHL", Republic.Subtle)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for ((word, tag, list) in listOf(Triple("Alle Schiffe", "ships", ready.filter { !it.squadron }), Triple("Schwere Schiffe", "heavy", ready.filter { !it.squadron }.let { all -> all.filter { it.hullMax * 2 >= all.maxOf { s -> s.hullMax } } }), Triple("Geleitschiffe", "escorts", ready.filter { !it.squadron }.let { all -> all.filter { it.hullMax * 2 < all.maxOf { s -> s.hullMax } } }),
-                Triple("Beschädigte", "hurt", ready.filter { !it.squadron && it.hullPct < 60 }), Triple("Staffeln", "wings", ready.filter { it.squadron })))
-                if (list.isNotEmpty()) PremiumFilterChip("$word · ${list.size}", group.map { it.id }.toSet() == list.map { it.id }.toSet(), { pick(list) }, Modifier.testTag("pick_$tag")) }
+        // Who has chosen nobody yet needs this first. Afterwards the orders come first and it waits below them.
+        if (group.isEmpty()) QuickPick(session, group, pick)
         if (group.isEmpty()) Caption("Wähle zuerst Schiffe oder Staffeln aus. Gedrückt halten fügt eine Einheit zur Gruppe hinzu.")
         if (modern && group.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -383,6 +389,7 @@ private fun Orders(
             }
         }
         if (!modern) Caption("Dieses Gefecht begann vor der Umstellung auf Batterien. Es läuft nach den alten Regeln zu Ende.")
+        if (group.isNotEmpty()) QuickPick(session, group, pick)
         Key("Gefecht an die Offiziere übergeben", "battle_delegate", enabled = !session.finished, modifier = Modifier.fillMaxWidth(), onClick = delegate)
     }
 }

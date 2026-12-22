@@ -1206,6 +1206,12 @@ object Simulation {
                     )
                     hushed = false
                     if (checkBattlesAt(destination)) battleStarted = true
+                    // An attack on an orbit that has been given up is over on arrival. Duties and operations judge their own missions.
+                    else world.missions.firstOrNull { it.fleetId == fleet.id && it.status == MissionStatus.ACTIVE && it.targetSystemId == destination && it.issuedBy == world.playerId && it.kind in setOf(MissionKind.ATTACK, MissionKind.INTERCEPT) && it.id != world.service.active?.mission &&
+                        world.jointOperations.none { o -> o.open && fleet.id in o.fleets } && WarDesk.hostiles(world, fleet.factionId, destination).isEmpty() }?.let { m ->
+                        world = world.copy(missions = world.missions.map { if (it.id == m.id) it.copy(status = MissionStatus.COMPLETED) else it })
+                            .recordEvent(EventKind.READINESS, m.id, "Kein Gegner", "${fleet.name} findet über ${world.system(destination).name} keine feindlichen Schiffe mehr vor. Der Verband ist frei für neue Befehle.", setOf(world.playerId), setOfNotNull(fleet.organizationId), destination)
+                    }
                 }
             }
             for (order in world.orders.filter { it.status == OrderStatus.ACTIVE && it.readyHour <= hour }) {

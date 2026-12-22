@@ -43,4 +43,12 @@ class MapV100Test {
         w = w.copy(systemNotes = mapOf(far.id to "Hier wartet der Schmuggler.\nNicht vor Tag 30.")).also(SaveCodec::validate).reload(); assertEquals(1, w.systemNotes.size)
         assertThrows(IllegalArgumentException::class.java) { SaveCodec.validate(w.copy(systemNotes = mapOf(EntityId("system.nowhere") to "x"))) }
     }
+
+    @Test fun anAttackOnAnEmptyOrbitIsOverOnArrival() {
+        var w = start(LifePath.JEDI_GENERAL); val fleet = EntityId("fleet.first"); val umbara = EntityId("system.umbara"); w = w.run(MilitaryOrder.IssueMission(id(), w.playerId, fleet, MissionKind.ATTACK, umbara)); val hours = (w.fleet(fleet).voyage!!.arrivalHour - w.hour).toInt()
+        // The enemy has left in the meantime.
+        val gone = w.fleets.filter { it.systemId == umbara && it.factionId.value == "faction.cis" }.map { it.id }.toSet(); w = w.copy(ships = w.ships.filterNot { it.fleetId in gone }, commands = emptyList()); val mission = w.missions.last().id
+        while (w.fleet(fleet).voyage != null) w = Simulation.advance(w, hours.coerceAtMost(24), false).world
+        assertEquals(umbara, w.fleet(fleet).systemId); assertTrue(w.battles.none { fleet in it.attackerFleetIds }); assertEquals(MissionStatus.COMPLETED, w.missions.first { it.id == mission }.status); assertTrue(w.chronicle.searchable().any { "keine feindlichen Schiffe" in it.effect })
+    }
 }

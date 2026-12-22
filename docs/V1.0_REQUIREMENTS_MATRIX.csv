@@ -1,0 +1,75 @@
+ID;Abschnitt;Prioritaet;Status;Anforderung;Beleg;Einschraenkung
+R0-1;0;P0;IMPLEMENTED+VERIFIED;Ein Branch, atomare Commits, kein main, kein Force-Push, kein öffentliches Release;"Branch claude/v1.0.0-the-living-galaxy, git log; Push ohne Force";
+R0-2;0;P0;IMPLEMENTED+VERIFIED;versionName 1.0.0, versionCode mindestens 27, Speicherformat nur bei Bedarf;"app/build.gradle.kts 1.0.0 (27); Format 16 unverändert, neue Felder optional; SaveCodecTest";
+R1-1;1;P0;IMPLEMENTED+VERIFIED;Grafikstand von ChatGPT übernehmen, 298 Assets als Untergrenze;"Basis codex/v0.8.0-retro-portrait-refresh @0050343; ArtCatalogResolutionTest, verify_v03_art.py --source .";
+R1-2;1;P0;IMPLEMENTED+VERIFIED;32 erneuerte Porträts nach ID und Zuordnung bestätigt;"docs/ART_INVENTORY.csv, V1.0_ART_CHECK.csv; Bilder in ui-100 (Kontakte, Stab, Personen)";Sichtprüfung auf dem Prüfrechner und Emulator, nicht auf einem Telefon
+R2-1;2.1;P0;BLOCKED;Reguläre signierte APK mit bestehendem Zertifikat;"release-identity.json unverändert; verify in CI";"Privater Schlüssel liegt nicht vor und wird nicht angefordert; Anleitung docs/RELEASE_PROCESS.md"
+R2-2;2.1;P0;BLOCKED;Echtes Upgrade zweier signierter APKs (adb install -r);ReleaseUpgradeQaDeviceTest vorbereitet;Alt-APK und Schlüssel fehlen
+R2-3;2.1;P0;IMPLEMENTED+VERIFIED;Migration alter Spielstände, atomare Schreibvorgänge, Wiederherstellung;LegacySavesTest (0.3.5.1–0.3.6), ReleaseSavesV100Test (0.4.4, 0.5.0, 0.6.0, 0.7.0, 0.8.0), MigrationAndRestartTest, ReleaseMigrationTest, CampaignArchiveTest, SaveDatabaseTest (Emulator);Alte Stände wurden mit dem alten Quelltext erzeugt, nicht aus verteilten APKs entnommen
+R2-4;2.2;P0;PARTIAL;Leistungsvergleich zu 0.8.0, mindestens drei Läufe, P50/P95/P99, Start, Speicher;perf-compare.yml, V1.0_TEST_REPORT.md Abschnitt Leistung;Software-Emulator. P99, CPU-Last, Wärme und Akku nicht gemessen
+R2-5;2.2;P0;PARTIAL;60 Bilder je Sekunde auf dem Galaxy S26 Ultra als Ziel;—;"Kein Gerät vorhanden; es wird kein Wert behauptet"
+R2-6;2.2;P0;IMPLEMENTED+VERIFIED;Meldungen, Aufgaben und Spielstände wachsen nicht unbegrenzt;LongRunV100Test (5 Rollen, 2 Galaxien, 365 Tage);
+R2-7;2.2/18.2;P0;PARTIAL;Ton: Ursachen belegen, Lebenszyklus, Mischung;V1.0_AUDIO_MEASUREMENTS.csv, SoundAndPaceTest;Keine Hörprobe auf Telefon, Kopfhörer oder Bluetooth
+R3-1;3;P1;IMPLEMENTED+VERIFIED;Karte mit Regionen, Einfluss, Front und Routen, einzeln schaltbar und gemerkt;"GalaxyView.kt; MapUiTest; Bilder karte-01, karte-02";
+R3-2;3;P1;IMPLEMENTED+VERIFIED;Legende mit Farben und Formen;"Republik rund, Separatisten Raute, Neutral Ring, Front gezahnter Balken; karte-02";
+R3-3;3;P1;IMPLEMENTED+VERIFIED;Eigener Standort, dichte Gruppen lösen sich beim Antippen;MapUiTest, karte-01;Auflösen der Gruppen ohne eigenen automatischen Test
+R3-4;3;P1;IMPLEMENTED+VERIFIED;Route planen, bestätigen, verfolgen, abbrechen;RouteDesk.kt, MapV100Test, MapUiTest (Umkehr);
+R3-5;3;P1;IMPLEMENTED+VERIFIED;Produktion in höchstens drei Schritten;"Schnell beauftragen: zwei Berührungen ab der Seite Produktion; MapUiTest, SupplyUiTest";
+R3-6;3/14.2;P1;IMPLEMENTED+VERIFIED;Angaben mit Quelle und Alter, eigene Notizen;Intel.kt, MapV100Test, karte-03;"Genauigkeit betrifft Sicherheit und Infrastruktur; Verbände in fremden Systemen bleiben sichtbar"
+R14-1;14.1;P1;IMPLEMENTED+VERIFIED;Fraktionen handeln eigenständig mit begrenzten Mitteln und Gründen;WarDesk, LivingCommandsTest, LivingYearTest, LongRunV100Test;
+R14-2;14.2;P1;IMPLEMENTED+VERIFIED;Drei mehrstufige Reiseereignisse mit Alternativen;"TaleBook SIGNAL, HARBOUR, ARCHIVE; TalesV100Test";
+R14-3;14.3;P1;IMPLEMENTED+VERIFIED;Vier große Handlungen, je drei Übergänge und zwei Enden;"DEPOTS, UNREST, RIFT, REBUILD; TalesV100Test, TaleUiTest";
+R14-4;14.3;P1;IMPLEMENTED+VERIFIED;Chronik mit Filter, Suche und Einzelansicht;ExpandedTourTest, CouncilUiTest (Filter Politik);
+R4-1;4/16;P1;IMPLEMENTED+VERIFIED;Kamera folgt auf Wunsch, Handbewegung geht vor, zurücksetzbar;CameraGuide.kt, CameraGuideTest, SmallSpaceFlow (Host und Emulator);
+R4-2;4/16;P1;IMPLEMENTED+VERIFIED;Schnelle Auswahl von Gruppen, Namen weichen aus;"Orders-Schublade (Alle, Schwere, Geleit, Beschädigte, Staffeln); SmallSpaceFlow";
+R4-3;4/16;P1;IMPLEMENTED+VERIFIED;Drei Raum- und zwei Bodengrößen durch Berührung auf Android;V100DeviceTest: Small/Medium/LargeSpace, Small/LargeGround;
+R4-4;4/16;P1;IMPLEMENTED+VERIFIED;Rückzug, Niederlage und Sieg, Bericht gleich Bestand;SpaceFlow.report, GroundFlow.report, ChainsV100Test;
+R4-5;4/16;P1;IMPLEMENTED+VERIFIED;Speichern mitten im Gefecht;ChainsV100Test, TwoLoopsTest, GroundDeviceTest (recreate);
+R4-6;16;P2;NOT STARTED;2,5D-Darstellung als späteres Experiment;—;Ausdrücklich optional
+R4-7;4;P2;NOT STARTED;Kurzvideo eines Gefechts;—;Nur Einzelbilder
+R5-1;5/12.1;P1;IMPLEMENTED+VERIFIED;Zuteilung am ersten Tag sichtbar in Heute, Person, Stab, Dienstplan;FirstDayV060Test (14 Wege × 8 Rollen), FirstDayDeviceTest;
+R5-2;12.1;P1;IMPLEMENTED+VERIFIED;"Schnellanlage der Begleitung: Rolle, Name, Geschlecht, Alter, Bild; Rest aufklappbar";PersonalViews.kt, CompanionRoleUiTest;
+R5-3;5/12.2;P1;IMPLEMENTED+VERIFIED;Mindestens vier plus sechs neue Ketten mit Annahme, Ablehnung, Versäumnis;"11 persönliche Geschichten; TalesV100Test spielt alle Wege";
+R5-4;5.1/12.4;P1;IMPLEMENTED+VERIFIED;Dialog: 120 fremde Sätze, Ziel 80 %;UnderstandingV100Test: 100 von 120 (83 %), 0 gefährliche;"Holdout vom selben Verfasser wie die Beispiele, vor den Änderungen in einem Zug geschrieben; erster Lauf 60 %"
+R5-5;5.1;P1;IMPLEMENTED+VERIFIED;142 bisherige Sätze ohne Rückschritt;UnderstandingV080Test: 72/72, 40/40, 28/30;
+R5-6;12.4;P1;IMPLEMENTED+VERIFIED;30 mehrteilige Gespräche mit Rückfrage, Verneinung, Neustart;TalksV100Test 30/30;
+R5-7;5.1;P0;IMPLEMENTED+VERIFIED;Kein Befehl ohne ausdrückliche Bestätigung, Fragen erteilen nichts;UnderstandingV100Test, TalksV100Test, DialogueTest;
+R5-8;12.3;P1;IMPLEMENTED+VERIFIED;20 Karrieren mit festen Startwerten: andere Menschen, passende Gesichter;PopulationV100Test: 98 bis 100 % andere Namen, 70 von 70 Poolgesichter, höchstens 4-mal je Lauf;
+R5-9;12.4;P1;IMPLEMENTED+VERIFIED;Kontakte nach Erreichbarkeit, Seite, Beziehung, Rolle, Ort;ContactsView.kt, MapUiTest, kontakte-01;
+R5-10;12.4;P1;IMPLEMENTED+VERIFIED;Ruhiger Posteingang, höchstens eine unaufgeforderte Nachricht am Tag bei „Selten“;HoloNetTest, ChatTest, AffairsV080Test;
+R5-11;12.2;P2;PARTIAL;Haushalt und Familienleben, abstrakt;Partnerschaft, Quartier, Besuche vorhanden;"Kein eigenes Haushalts- oder Familiensystem; ausdrücklich optional"
+R5-12;12.4;P0;IMPLEMENTED+VERIFIED;Keine externe KI, kein Modell-Download;"Phrasebook.kt rechnet auf dem Gerät; keine INTERNET-Berechtigung";
+R6-1;6/15;P1;IMPLEMENTED+VERIFIED;Vier Entscheidungstypen: Versorgung, Infrastruktur, zivile Hilfe, Abkommen;CouncilDesk.kt, CouncilV100Test;
+R6-2;15;P1;IMPLEMENTED+VERIFIED;Petition ohne Amt, Beratung, Mitgliedschaft, Vorsitz;CouncilV100Test (ganze Laufbahn), PetitionFlow (Host und Emulator);
+R6-3;15;P1;IMPLEMENTED+VERIFIED;Angebot, Gegenangebot, Annahme, Absage, Laufzeit, Kündigung;CouncilV100Test, TreatyFlow (Host und Emulator);
+R6-4;15;P0;IMPLEMENTED+VERIFIED;Kein Geld und kein Befehl durch Abstimmung;"Eigener Haushalt des Ausschusses; CouncilV100Test, ChainsV100Test";
+R6-5;15;P1;IMPLEMENTED+VERIFIED;Waffenruhe hält Kommandos ab und endet durch Angriff;CouncilV100Test;
+R7-1;10.2 a;P1;IMPLEMENTED+VERIFIED;Kette Laufbahn, Zuteilung, Auftrag, Beurteilung, Folgedienst, zwei Ausgänge;ChainsV100Test;Oberfläche einzelner Schritte über FirstDayDeviceTest, ganze Kette nur in der Regelschicht
+R7-2;10.2 b;P1;IMPLEMENTED+VERIFIED;Kette Werft, Lieferung, Flotte, Gefecht, Schaden, Reparatur, zwei Ausgänge;ChainsV100Test, SupplyFlow;Flugbefehl in SupplyFlow über das Kommando, nicht über die Fingerfolge
+R7-3;10.2 c;P1;IMPLEMENTED+VERIFIED;Kette Antrag, Mehrheit, Haushalt, Bau, Weltzustand, zwei Ausgänge;ChainsV100Test, PetitionFlow;
+R7-4;10.2;P1;IMPLEMENTED+VERIFIED;Privater Termin gegen Dienst mit echten Folgen;Geschichte CONFLICT, TalesV100Test;
+R7-5;7;P1;IMPLEMENTED+VERIFIED;Stabsaufträge und Anliegen bleiben, begrenzt und ohne Doppelzählung;StaffTaskV070Test, AffairsV080Test;
+R8-1;17.3;P1;IMPLEMENTED+VERIFIED;S01–S16 geprüft: Ziel, Hauptaktion, Zustände, Quelle, Zurück, Bild, Tests;V1.0_UX_AUDIT.md, AuditV100Test;
+R8-2;17.4;P1;IMPLEMENTED+VERIFIED;"360, 412, 430 dp und 200 % Schrift; 48 dp; Namen für Vorleser";AuditV100Test: 1.600 geprüfte Ziele, 0 Befunde;TalkBack nicht von einem Menschen bedient
+R8-3;17.4;P1;IMPLEMENTED+VERIFIED;Kontrast der Textfarben mindestens 4,5;ContrastV100Test: kleinster Wert 5,8;
+R8-4;17.3 S01;P1;IMPLEMENTED+VERIFIED;Hinweis beim ersten Start nach einem Update;NewsCard, AuditV100Test;
+R8-5;17.1;P1;IMPLEMENTED+VERIFIED;Bronze und Sand als ruhiger Akzent;"Os.metal, Republic.Metal; Bildtafeln";
+R8-6;8/18.1;P1;IMPLEMENTED+VERIFIED;Fehlende Bilder als Liste mit ID, Motiv und Format;docs/V1.0_ART_BRIEFING.csv und .md;
+R8-7;8;P1;PARTIAL;Fünf offene Lore-Akten geprüft;docs/V1.0_LORE_CHECK.md;Siehe dort, Quellen eingeschränkt erreichbar
+R11-1;11.1;P1;IMPLEMENTED+VERIFIED;Neue Karriere: vordefinierte oder eigene Geschichte, Schnellstart, Zusammenfassung;OriginScreens.kt, FirstStartDeviceTest, FirstPlayableTest;
+R11-2;11.2;P1;IMPLEMENTED+VERIFIED;Früher, mittlerer, später Schritt je Weg;CareersV100Test (14 Wege);Vorbereitete Führungswege beginnen bereits spät
+R11-3;11.2;P1;IMPLEMENTED+VERIFIED;Jedi und Militär rechtmäßig verbunden;CareersV100Test.orderAndArmyTogether;
+R11-4;11.3;P2;PARTIAL;Tagesplanung mit Vorschau;DayPlanner, ServiceDesk: Termine, Prioritäten, Zeitsprung;"Keine automatische Planung; ausdrücklich optional"
+R11-5;11.3;P1;IMPLEMENTED+VERIFIED;Verantwortung abgeben, erholen, Posten wechseln;MandateTest, SuccessionDesk, ServiceTest;
+R13-1;13.1;P1;IMPLEMENTED+VERIFIED;Verbände erstellen, teilen, zusammenführen, umbenennen;TaskForceDeviceTest, MilitaryCommandPhase3Test;
+R13-2;13.2;P1;IMPLEMENTED+VERIFIED;"Reparatur, Not-Reparatur, Abwracken, Nachschub; Pelta bleibt Versorger";EmergencyRepairPhase1Test, LogisticsTest, TacticalBattleTest;
+R13-3;13.2;P1;PARTIAL;Werte aller Klassen systematisch geprüft;NavalBalanceTest, WeaponRulesTest, ProductionRulesAuditTest;In 1.0.0 keine neue Balance-Runde, die bestehenden Prüfungen laufen weiter
+R13-4;13.3;P1;IMPLEMENTED+VERIFIED;Keine negativen Bestände, jede Buchung belegt;LongRunV100Test, ChainsV100Test, BuildupEconomyTest;
+R13-5;13.1;P1;PARTIAL;Truppen- und Verbandsakte in Unterseiten;"Seit 0.8.0; Bilder s10";In 1.0.0 nicht weiter umgebaut
+R18-1;18.1;P0;IMPLEMENTED+VERIFIED;Assets mit Manifest, Herkunft und Hash geprüft;verify_assets.py, verify_v03_art.py, AssetAuditTest (CI);
+R18-2;18.4;P1;IMPLEMENTED+VERIFIED;Offline spielbar;"Keine Netzwerkberechtigung im Manifest; alle Tests ohne Netz";
+R18-3;18.4;P1;IMPLEMENTED+VERIFIED;Speicherplätze, Ein- und Ausfuhr, beschädigter Stand;CampaignArchiveTest, RepositoryAndPortraitTest, SaveDatabaseTest;
+Q01;9;P0;IMPLEMENTED+VERIFIED;Alle Unit-, Integrations-, Lint-, Art- und Identitätsprüfungen;V1.0_TEST_REPORT.md, CI-Läufe dort;
+Q15/Q30;9/19.2;P0;IMPLEMENTED+VERIFIED;Zwei Monkey-Läufe zu 2.000 Ereignissen ohne Absturz;CI-Job emulator;Debug-Variante, keine signierte Release-Variante
+Q16/Q31;9/19.2;P0;BLOCKED;Zertifikats- und Update-Nachweis;—;siehe R2-1, R2-2
+Q32;19.2;P1;PARTIAL;Bedienbarkeit für neue Spieler;FirstStartDeviceTest, TapsV080Test;Kein Mensch außerhalb der Entwicklung hat getestet

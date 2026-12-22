@@ -25,3 +25,6 @@ class SmallGroundDeviceTest : SmallGroundFlow()
 
 @RunWith(AndroidJUnit4::class)
 class LargeGroundDeviceTest : LargeGroundFlow()
+
+@RunWith(AndroidJUnit4::class)
+class SupplyDeviceTest : SupplyFlow()

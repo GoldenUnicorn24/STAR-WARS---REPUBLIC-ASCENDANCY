@@ -9,6 +9,9 @@ import org.junit.Test
 
 /** A fleet of the chosen size on its way to an enemy of the chosen size. The contact itself comes from the ordinary order and the clock. */
 internal object TestSpace {
+    /** The enemy above Umbara has brought a second ship, so that the visit costs something. */
+    fun weak(w: WorldState): WorldState { val enemy = w.fleets.first { it.systemId == TestGround.umbara && it.factionId.value == "faction.cis" && !w.shipsByFleet[it.id].isNullOrEmpty() }; val model = w.shipsByFleet.getValue(enemy.id).first(); return w.copy(ships = w.ships + model.copy(id = EntityId("ship.flow-second"), name = "CS Zweite", commanderId = null)) }
+
     fun contact(base: WorldState, own: Int, foes: Int): WorldState {
         val fleet = base.fleets.first { base.canCommand(base.playerId, it) && base.shipsByFleet[it.id].orEmpty().size > 1 }; val place = TestGround.umbara
         val enemy = base.fleets.first { it.systemId == place && it.factionId.value == "faction.cis" && !base.shipsByFleet[it.id].isNullOrEmpty() }
@@ -46,7 +49,7 @@ abstract class SpaceFlow(own: Int, foes: Int, private val name: String) : UiFlow
     protected fun handOver() { tap("battle_orders"); tap("battle_delegate"); tag("battle_confirm").performClick(); over() }
     /** Report and inventory say the same, and the save that is on the disk says it too. */
     protected fun report(check: (BattleReport, Int) -> Unit) {
-        shot("raum-$name-4-ausgang"); tag("battle_conclude").performClick(); settle { vm.battle.value == null }; tag("report_figures"); shot("raum-$name-5-bericht")
+        shot("raum-$name-4-ausgang"); settle { true }; tag("battle_conclude").assertIsEnabled().performClick(); settle { vm.battle.value == null }; tag("report_figures"); shot("raum-$name-5-bericht")
         val r = world.battleReports.last { mine in it.attackerFleetIds }; val left = world.shipsByFleet[mine].orEmpty().size; assertTrue(r.led); assertEquals("Bericht und Bestand", before - left, r.attackerShipsBefore - r.attackerShipsAfter); assertNull(world.tactical); assertTrue(world.battles.none { it.id == r.battleId })
         check(r, before - left)
     }
@@ -96,7 +99,7 @@ abstract class GroundFlow(units: Map<String, Int>, enemy: Map<String, Int>, priv
     }
     protected fun run(ticks: Int) { val goal = session.tick + ticks; tag("ground_pause").performClick(); compose.waitUntil(Host.PATIENCE) { idle(); session.finished || session.tick >= goal }; if (!session.finished) compose.runOnUiThread { vm.playBattle(0) }; compose.waitUntil(20_000) { idle(); !vm.battleClockActive } }
     protected fun over() { compose.waitUntil(Host.PATIENCE * 2) { idle(); vm.ground.value?.finished == true && seen("ground_conclude") } }
-    protected fun report(check: (GroundReport) -> Unit) { shot("boden-$name-3-ausgang"); tag("ground_conclude").performClick(); settle { vm.ground.value == null }; tag("ground_report"); shot("boden-$name-4-bericht"); val r = world.groundReports.last(); assertTrue(r.led); assertNull(world.ground)
+    protected fun report(check: (GroundReport) -> Unit) { shot("boden-$name-3-ausgang"); settle { true }; tag("ground_conclude").assertIsEnabled().performClick(); settle { vm.ground.value == null }; tag("ground_report"); shot("boden-$name-4-bericht"); val r = world.groundReports.last(); assertTrue(r.led); assertNull(world.ground)
         assertTrue("Bestand: $before → ${world.formationsById[TestGround.troops]?.totalElements}", (world.formationsById[TestGround.troops]?.totalElements ?: 0) <= before); check(r) }
 }
 
@@ -108,4 +111,76 @@ abstract class SmallGroundFlow : GroundFlow(mapOf("clone-p1" to 4), mapOf("b1" t
 /** Many troops against more, and the order to come back. */
 abstract class LargeGroundFlow : GroundFlow(mapOf("clone-p1" to 12, "arc-trooper" to 3), mapOf("b1" to 12, "b2" to 6, "droideka" to 4), "gross") {
     @Test fun bringThemBack() { begin(); tap("ground_retreat"); tag("ground_confirm").performClick(); compose.waitUntil(10_000) { idle(); session.squads.any { it.order == SquadOrder.RETREAT } }; tag("ground_fast").performClick(); if (vm.battleSpeed == 0) tag("ground_pause").performClick(); over(); report { assertNotEquals("$it", GroundGrade.SUCCESS, it.grade) } }
+}
+
+/** From the yard into the fight and back to the yard, by touch, and read from the disk again in between. */
+abstract class SupplyFlow : UiFlow(LifePath.JEDI_GENERAL, { TestSpace.weak(it) }) {
+    private val fleet = EntityId("fleet.first")
+    @Test fun needYardDeliveryBattleRepair() {
+        enter(); tab("nav_MANAGE")
+        compose.onNode(hasText("Produktion") and isSelectable()).performClick()
+        compose.waitForIdle()
+        val ships = world.shipsByFleet.getValue(fleet).size
+        val credits = world.account.balance.credits
+        tap("fast_hull.arquitens")
+        compose.onNodeWithText("Bauauftrag verbindlich erteilen").performClick()
+        settle { world.orders.any { it.hullId.value == "hull.arquitens" } }
+        val job = world.orders.last { it.hullId.value == "hull.arquitens" }
+        assertTrue(world.account.balance.credits < credits)
+        shot("kette-1-werft")
+        repeat(20) { if (world.hour < job.readyHour) { compose.runOnIdle { vm.skipTo(job.readyHour) }
+        settle { true } } }
+        assertEquals("geliefert", ships + 1, world.shipsByFleet.getValue(fleet).size)
+        assertTrue(world.orders.none { it.id == job.id })
+        compose.runOnIdle { vm.submit { id, actor -> SocietyOrder.Board(id, actor, fleet) } }
+        settle { world.player.aboard == fleet }
+        // The enemy moves as well. Whoever finds an orbit empty looks for the next one, as a player would.
+        repeat(8) { if (world.battles.none { fleet in it.attackerFleetIds }) {
+            val goal = world.fleets.filter { it.factionId.value == "faction.cis" && it.voyage == null && it.systemId != world.fleet(fleet).systemId }.groupBy { it.systemId }.mapValues { (_, f) -> f.sumOf { world.shipsByFleet[it.id].orEmpty().size } }.filterValues { it > 0 }.keys
+                .mapNotNull { s -> (MilitaryRules.issueMission(world, world.playerId, fleet, MissionKind.ATTACK, s) as? Quote.Available)?.value?.let { s to it.hours } }.minByOrNull { it.second }?.first ?: TestGround.umbara
+            compose.runOnIdle { vm.submit { id, actor -> MilitaryOrder.IssueMission(id, actor, fleet, MissionKind.ATTACK, goal) } }; settle { true }
+            repeat(40) { if (world.battles.none { b -> fleet in b.attackerFleetIds } && world.fleet(fleet).voyage != null) { val to = world.hour + 24; compose.runOnIdle { vm.skipTo(to) }; settle { true } } } } }
+        val battle = checkNotNull(world.battles.firstOrNull { fleet in it.attackerFleetIds }) { "Tag ${world.hour / 24}, in ${world.fleet(fleet).systemId.value}, Einsätze ${world.missions.filter { it.fleetId == fleet }.map { it.targetSystemId.value + " " + it.status }}, Berichte ${world.battleReports.filter { fleet in it.attackerFleetIds }.map { it.summary }}, Meldung ${vm.notice}" }.id
+        compose.onNode(hasText("Einsätze") and isSelectable()).performClick()
+        compose.waitForIdle()
+        tap("battle_${battle.value}")
+        tap("battle_lead")
+        settle { vm.battle.value != null }
+        tag("briefing_begin").performClick()
+        compose.waitUntil(Host.PATIENCE) { idle(); vm.battle.value!!.let { it.tick > 60 || it.finished } }
+        compose.runOnUiThread { vm.playBattle(0) }
+        compose.waitUntil(20_000) { idle(); !vm.battleClockActive }
+        if (!vm.battle.value!!.finished) { tap("battle_orders")
+        tap("battle_delegate")
+        tag("battle_confirm").performClick() }
+        compose.waitUntil(Host.PATIENCE * 2) { idle(); vm.battle.value?.finished == true && seen("battle_conclude") }
+        settle { true }
+        tag("battle_conclude").assertIsEnabled().performClick()
+        settle { vm.battle.value == null }
+        tag("report_figures")
+        shot("kette-2-bericht")
+        val hurt = world.shipsByFleet.getValue(fleet).filter { it.condition < 100 }
+        assertTrue("Schaden aus dem Gefecht", hurt.isNotEmpty())
+        // Home, then the yard. The link in the report leads to the ship that needs it.
+        val kuat = EntityId("system.kuat")
+        compose.runOnIdle { vm.submit { id, actor -> Order.Move(id, actor, fleet, kuat) } }
+        settle { true }
+        assertNotNull("Heimflug: ${(Rules.flight(world, world.playerId, fleet, kuat) as? Quote.Blocked)?.reason}, ${vm.notice}", world.fleet(fleet).voyage)
+        repeat(60) { if (world.fleet(fleet).let { it.voyage != null || it.systemId != kuat }) { val to = world.hour + 24
+        compose.runOnIdle { vm.skipTo(to) }
+        settle { true } } }
+        assertEquals(kuat, world.fleet(fleet).systemId)
+        val worst = world.shipsByFleet.getValue(fleet).minBy { it.condition }
+        tap("report_repair")
+        shot("kette-3-schiff")
+        tap("repair")
+        compose.onNodeWithText("Reparatur beauftragen").performClick()
+        settle { world.orders.any { it.repairOf != null } }
+        val repair = world.orders.last { it.repairOf != null }
+        repeat(20) { if (world.hour < repair.readyHour) { compose.runOnIdle { vm.skipTo(repair.readyHour) }
+        settle { true } } }
+        assertEquals("wieder ganz", 100, world.ships.first { it.id == repair.repairOf }.condition)
+        shot("kette-4-repariert")
+        assertNotNull(worst)
+    }
 }

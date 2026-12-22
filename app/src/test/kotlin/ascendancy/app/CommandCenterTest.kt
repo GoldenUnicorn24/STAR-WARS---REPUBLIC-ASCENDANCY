@@ -191,7 +191,8 @@ class CommandCenterTest {
         compose.onNodeWithContentDescription("Karte verkleinern").assertIsEnabled()
         compose.onNodeWithContentDescription("Karte verkleinern").performClick()
         compose.onNodeWithContentDescription("Karte verkleinern").performClick()
-        compose.onNodeWithContentDescription("System Corellia").performClick()
+        // Since 1.0.0 the name read aloud also says who holds the system.
+        compose.onNodeWithContentDescription("System Corellia, ", substring = true).performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("system_preview").assertIsDisplayed()
         capture("51-karte-vorschau")
