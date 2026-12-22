@@ -73,7 +73,7 @@ object OperationDesk {
             if (w.shipsByFleet[f.id].isNullOrEmpty()) return Rejection.INVALID
             if (w.inBattle(f)) return Rejection.IN_BATTLE
             if (f.voyage != null) return Rejection.IN_TRANSIT
-            if (w.operationOf(f.id) != null || w.commands.any { f.id in it.campaign?.fleets.orEmpty() }) return Rejection.COMMITTED
+            if (w.operationOf(f.id) != null || w.staffTaskOf(f.id) != null || w.commands.any { f.id in it.campaign?.fleets.orEmpty() }) return Rejection.COMMITTED
         }
         val troops = formations.map { w.formationsById[it] ?: return Rejection.INVALID }
         for (t in troops) {

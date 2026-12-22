@@ -100,7 +100,7 @@ object MandateDesk {
     private const val GOAL = 8
     private fun recruit(w: WorldState) = EntityId(if (w.playerFaction.allegiance == Allegiance.SEPARATIST) "unit.b1" else "unit.clone-p1")
     private fun yardAt(w: WorldState, deputy: EntityId, f: Fleet) = w.shipyards.firstOrNull { it.systemId == f.systemId && it.factionId == f.factionId && w.canCommission(deputy, it) }
-    private fun idle(w: WorldState, f: Fleet) = f.voyage == null && !w.inBattle(f) && w.operationOf(f.id) == null && w.shipsByFleet[f.id].orEmpty().let { l -> l.isNotEmpty() && l.none { w.inRepair(it) } } &&
+    private fun idle(w: WorldState, f: Fleet) = f.voyage == null && !w.inBattle(f) && w.operationOf(f.id) == null && w.staffTaskOf(f.id) == null && w.shipsByFleet[f.id].orEmpty().let { l -> l.isNotEmpty() && l.none { w.inRepair(it) } } &&
         // An assignment of the player and an order given in person go first.
         w.service.active?.takeUnless { it.phase.terminal }?.fleet != f.id
 

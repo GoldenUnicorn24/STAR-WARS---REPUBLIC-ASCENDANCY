@@ -218,6 +218,7 @@ object SaveCodec {
             addAll(world.officialAssignments.map { it.id })
             addAll(world.scheduledHoloMissions.map { it.id })
             addAll(world.servicePlan.dates.map { it.id })
+            addAll(world.staffTasks.map { it.id })
             addAll(world.dispatches.map { it.id })
             add(world.corridor.id)
             addAll(world.acceptedCommands)

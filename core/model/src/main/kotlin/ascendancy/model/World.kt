@@ -375,6 +375,8 @@ data class WorldState(
     val holoBroadcasts: List<HoloBroadcast> = emptyList(),
     /** Agreed duty with other people and the opening day. Everything else of the day is read from the systems it belongs to. */
     val servicePlan: ServicePlan = ServicePlan(),
+    /** Tasks the staff carries out with single fleets, running ones and the last finished ones. */
+    val staffTasks: List<StaffTask> = emptyList(),
     /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
     @kotlinx.serialization.Transient val payer: EntityId? = null,
 ) {

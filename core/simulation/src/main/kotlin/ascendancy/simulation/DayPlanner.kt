@@ -8,7 +8,7 @@ import ascendancy.model.*
  */
 object DayPlanner {
     enum class Source(val label: String) {
-        SERVICE("Dienst"), PRIVATE("Privat"), DUTY("Auftrag"), TRAVEL("Reise"), FLEET("Flotte"), YARD("Werft"), SCHOOL("Ausbildung"), GROUND("Bodentruppen"), OPERATION("Operation"), MISSION("Einsatz"),
+        SERVICE("Dienst"), PRIVATE("Privat"), DUTY("Auftrag"), TRAVEL("Reise"), FLEET("Flotte"), YARD("Werft"), SCHOOL("Ausbildung"), GROUND("Bodentruppen"), OPERATION("Operation"), MISSION("Einsatz"), STAFF("Stab"),
     }
 
     /** [subject] is the file behind the entry: person, chat, fleet, yard, facility or operation, as [source] says. */
@@ -34,6 +34,7 @@ object DayPlanner {
             for (o in w.trainingOrders) if (o.status == OrderStatus.ACTIVE && w.autonomous(w.formationsById[o.targetFormationId]?.organizationId) == null && w.facilitiesById[o.facilityId]?.let { w.canTrainAt(w.playerId, it) } == true)
                 add(Entry(o.readyHour, null, GroundUnitCatalog.specs[o.unitTypeId]?.name ?: "Truppenausbildung", "Ausbildung fertig · ${place(w.facilitiesById[o.facilityId]?.systemId)}", Source.SCHOOL, o.facilityId))
             for (m in w.scheduledHoloMissions) add(Entry(m.hour, null, "${m.mission.label} · ${place(m.systemId)}", "Vorgemerkter Einsatz · ${w.fleetsById[m.fleetId]?.name.orEmpty()}", Source.MISSION, m.fleetId))
+            for (t in w.staffTasks) if (t.running && t.outcome == null) t.untilHour?.let { add(Entry(it, null, "${t.kind.label} · ${place(t.targetId)}", "${if (t.phase == StaffPhase.PREPARING) "Aufbruch" else "Abschluss"} · ${w.peopleById[t.leaderId]?.name.orEmpty()}", Source.STAFF, t.id)) }
             for (o in w.groundOperations) if (GroundEngine.concerns(w, o)) add(Entry(o.nextPhaseHour, null, "${o.goal.label} · ${place(o.systemId)}", "Nächste Phase am Boden", Source.GROUND, o.id))
             for (o in w.jointOperations) if (o.open && o.commanderId == w.playerId) o.goalHour?.let { add(Entry(it + JointOperation.HOLD, null, o.name, "Abschluss der Operation", Source.OPERATION, o.id)) }
         }.filter { (it.end ?: it.hour) > w.hour && it.hour <= until }.sortedWith(compareBy<Entry> { it.hour }.thenBy { it.source.ordinal }.thenBy { it.title })

@@ -73,6 +73,7 @@ object ServiceDesk {
         allowed(w, person, kind)?.let { return it }
         if (hour <= w.hour || hour > w.hour + AHEAD) return Rejection.INVALID
         if (w.playerId in w.captivity) return Rejection.CAPTIVE
+        if (w.staffTaskLed(person) != null) return Rejection.COMMITTED
         val end = hour + kind.hours
         if (w.servicePlan.open.any { it.id != except && it.hour < end && hour < it.end }) return Rejection.COMMITTED
         if (w.rendezvous.any { it.hour in hour until end }) return Rejection.COMMITTED
