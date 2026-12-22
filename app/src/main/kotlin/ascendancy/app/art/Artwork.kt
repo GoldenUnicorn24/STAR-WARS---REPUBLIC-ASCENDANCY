@@ -54,7 +54,13 @@ internal object CharacterIdentityResolver {
         val person = world.peopleById[id] ?: return null
         if (id == world.playerId) return CharacterIdentity(person, world.portrait, null)
         world.portraits[id]?.let { return CharacterIdentity(person, it, null) }
-        return CharacterIdentity(person, null, person.portrait?.takeUnless { it.value.startsWith("portrait.pool.") && ascendancy.model.CanonRegister.forPerson(person.id) != null }?.let { catalog.assignedPortrait(it, hero) })
+        // A newly available exact portrait supersedes a generic pool face on existing saves,
+        // never the user's uploaded photograph or an already assigned individual portrait.
+        val assigned = person.portrait
+        val specific = if (assigned == null || assigned.value.startsWith("portrait.pool.")) {
+            catalog.assignedPortrait(AssetId("portrait.${id.value.removePrefix("person.")}"), hero)
+        } else null
+        return CharacterIdentity(person, null, specific ?: assigned?.takeUnless { it.value.startsWith("portrait.pool.") && ascendancy.model.CanonRegister.forPerson(person.id) != null }?.let { catalog.assignedPortrait(it, hero) })
     }
 }
 

@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.SystemClock
 import ascendancy.model.CommanderDraft
 import ascendancy.model.OpeningScenario
+import ascendancy.model.PortraitAssignments
 import ascendancy.model.WorldState
 import ascendancy.model.GroundSession
 import ascendancy.model.TacticalSession
@@ -91,7 +92,8 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
     }
 
     suspend fun start(draft: CommanderDraft) = serial {
-        val world = OpeningScenario.create(draft)
+        // A new career is the only place where a fresh seed is chosen; saved worlds retain theirs.
+        val world = OpeningScenario.create(draft, kotlin.random.Random.Default.nextLong())
         SaveCodec.validate(world)
         flushDirty()
         val previous = database.slots(SaveKind.AUTO).firstOrNull { !it.damaged }?.let { database.read(it.id) }
@@ -171,7 +173,8 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
         val start = current.value ?: return@serial false
         val result = withContext(Dispatchers.Default) { Simulation.advance(start, hours, pauseAtCrisis) }
         if (result.world !== start) {
-            val majorChange = result.crisis || start.orders != result.world.orders || start.fleets != result.world.fleets
+            val majorChange = result.crisis || start.orders != result.world.orders || start.fleets != result.world.fleets ||
+                start.people.size != result.world.people.size
             if (checkpoint || majorChange || SystemClock.elapsedRealtime() - checkpointAt >= CHECKPOINT_MS) {
                 commit(result.world)
             } else current.value = result.world
@@ -346,8 +349,10 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
     }
 
     private fun commit(world: WorldState) {
-        database.write(world, "Autospeicher", SaveKind.AUTO)
-        publishSaved(world)
+        // Also assign persistent faces to people introduced by future orders/events.
+        val withFaces = PortraitAssignments.initialize(world)
+        database.write(withFaces, "Autospeicher", SaveKind.AUTO)
+        publishSaved(withFaces)
     }
 
     private fun publishSaved(world: WorldState) {

@@ -145,7 +145,7 @@ internal object SocietyScenario {
             Person(person("militia-lead"), "Doran Krell", system("corellia"), 46, "er/ihm", "Kommandeur · Planetares Milizkommando", republic,
                 gender = "männlich"),
         )
-        val generated = generatedPersonnel(world.seed, organizations)
+        val generated = generatedPersonnel(world.seed, organizations, if (fresh) 144 else 120)
         val rawSeeds = world.people + additional.filterNot { it.id in world.peopleById } + generated.map { it.first }
         val seeds = if (originOutcome != null) {
             rawSeeds.map { p ->
@@ -467,8 +467,14 @@ internal object SocietyScenario {
     private val givenNames = listOf("Aren", "Bela", "Cerin", "Dena", "Evin", "Fara", "Galen", "Hera", "Isen", "Jori", "Kelan", "Lira")
     private val surnames = listOf("Aven", "Beren", "Cora", "Dane", "Ener", "Fenn", "Goss", "Hale", "Iren", "Jalen", "Korr", "Lenn")
 
-    private fun generatedPersonnel(seed: Long, organizations: List<Organization>): List<Pair<Person, EntityId>> =
-        (0 until 120).map { index ->
+    private fun generatedPersonnel(seed: Long, organizations: List<Organization>, count: Int): List<Pair<Person, EntityId>> {
+        // Keep unique names in one career; a different career shuffles identities without changing fixed people.
+        val legacyNames = surnames.flatMap { surname -> givenNames.map { given -> "$given $surname" } }
+        val moreGiven = givenNames + listOf("Meren", "Neri", "Olan", "Pera", "Rian", "Sori")
+        val moreSurnames = surnames + listOf("Meris", "Neris", "Oran", "Pell", "Rovan", "Senn")
+        val names = (legacyNames + moreSurnames.flatMap { surname -> moreGiven.map { given -> "$given $surname" } }).distinct()
+        val ordered = if (seed == OpeningScenario.SEED) legacyNames else names.shuffled(kotlin.random.Random(seed))
+        return (0 until count).map { index ->
             val organization = organizations[index % organizations.size]
             val id = person("roster-${index + 1}")
             val station = checkNotNull(organization.systemId)
@@ -482,8 +488,9 @@ internal object SocietyScenario {
                 else -> "Verwaltung · ${organization.name}"
             }
             Person(
-                id, "${givenNames[index % givenNames.size]} ${surnames[index / givenNames.size]}",
+                id, ordered[index],
                 station, random.nextInt(21, 57), if (gender) "sie/ihr" else "er/ihm", assignment, organization.factionId,
             ) to organization.id
         }
+    }
 }

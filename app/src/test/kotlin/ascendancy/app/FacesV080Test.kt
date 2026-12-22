@@ -39,6 +39,46 @@ class FacesV080Test {
         assertEquals(old.people.map { it.portrait }, loaded.people.map { it.portrait })
     }
 
+    @Test fun differentCareerSeedsGenerateDifferentRosterButKeepFixedPeople() {
+        val draft = LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol").commander()
+        val a = OpeningScenario.create(draft, 2001L)
+        val b = OpeningScenario.create(draft, 2002L)
+        fun roster(w: WorldState) = w.people.filter { it.id.value.startsWith("person.roster-") }
+        assertEquals(144, roster(a).size)
+        assertEquals(144, roster(a).map { it.name }.toSet().size)
+        assertEquals(roster(a), roster(OpeningScenario.create(draft, 2001L)))
+        assertNotEquals(roster(a).map { it.name }.toSet(), roster(b).map { it.name }.toSet())
+        assertNotEquals(roster(a).map { it.portrait }, roster(b).map { it.portrait })
+        for (person in a.people.filter { CanonRegister.forPerson(it.id) != null }) {
+            assertEquals(person.name, b.peopleById[person.id]?.name)
+        }
+        val loaded = SaveCodec.decode(SaveCodec.encode(a)).world
+        assertEquals(a.seed, loaded.seed)
+        assertEquals(roster(a).map { it.name to it.portrait }, roster(loaded).map { it.name to it.portrait })
+    }
+
+    @Test fun fixedOriginalCharactersUseExactArtInsteadOfGenericPool() {
+        val w = world()
+        for (key in listOf("cis-admiral", "gar-general", "jedi-mentor", "militia-lead", "harbor-master", "north-commander", "rim-commander", "cis-north-commander", "cis-west-commander")) {
+            val id = EntityId("person.$key")
+            val person = w.peopleById[id] ?: error("Missing original character $key")
+            assertEquals(AssetId("portrait.$key"), person.portrait)
+            val old = w.copy(people = w.people.map { if (it.id == id) it.copy(portrait = AssetId("portrait.pool.civil.male.01")) else it })
+            assertEquals(AssetId("portrait.$key"), CharacterIdentityResolver.resolve(old, id, catalog)?.art?.id)
+        }
+    }
+
+    @Test fun laterNpcReceivesAnAvailableFaceAndExistingFacesAreStable() {
+        val w = world()
+        val source = w.people.first { it.id.value.startsWith("person.roster-") && it.portrait != null }
+        val newcomer = source.copy(id = EntityId("person.test-new-arrival"), name = "Test Arrival", portrait = null)
+        val updated = PortraitAssignments.initialize(w.copy(people = w.people + newcomer))
+        val face = checkNotNull(updated.peopleById[newcomer.id]?.portrait)
+        assertNotNull(catalog.path(face, "thumbnail"))
+        assertEquals(w.people.map { it.portrait }, updated.people.take(w.people.size).map { it.portrait })
+        assertEquals(updated, PortraitAssignments.initialize(updated))
+    }
+
     @Test fun jediWearRobesAndNoKnownFigureGetsAnInventedFace() {
         val w = world()
         val jedi = w.people.filter { p -> p.id != w.playerId && CanonRegister.forPerson(p.id) == null && w.membershipsByPerson[p.id].orEmpty().any { w.ranksById[it.rankId]?.track == ServiceTrack.JEDI } }
