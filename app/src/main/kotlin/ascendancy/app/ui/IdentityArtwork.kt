@@ -236,6 +236,8 @@ internal fun WorldState.primaryRank(personId: EntityId): Rank? =
     membershipsByPerson[personId].orEmpty()
         .mapNotNull { ranksById[it.rankId] }
         .maxByOrNull { it.level }
+        // An elected senator has an office and no grade of the administration. The office stands in the file of the person.
+        ?.takeUnless { it.track == ServiceTrack.CIVIL && CanonRegister.forPerson(personId) != null }
 
 internal fun WorldState.primaryMembership(personId: EntityId): OrganizationMembership? =
     membershipsByPerson[personId].orEmpty()

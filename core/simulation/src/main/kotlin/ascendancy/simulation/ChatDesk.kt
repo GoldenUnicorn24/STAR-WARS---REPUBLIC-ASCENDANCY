@@ -1014,8 +1014,15 @@ object ChatDesk {
     }
 
     /** The hour at which people write on their own: in the morning, but never inside the quiet time. */
-    fun hour(w: WorldState): Int { val s = w.holonet; fun quiet(h: Int) = if (s.quietFrom == s.quietTo) false else if (s.quietFrom < s.quietTo) h in s.quietFrom until s.quietTo else h >= s.quietFrom || h < s.quietTo
-        return (0..23).map { (9 + it) % 24 }.firstOrNull { !quiet(it) } ?: 9 }
+    fun hour(w: WorldState): Int = (0..23).map { (9 + it) % 24 }.firstOrNull { !quiet(w, it) } ?: 9
+    private fun quiet(w: WorldState, h: Int): Boolean { val s = w.holonet; return if (s.quietFrom == s.quietTo) false else if (s.quietFrom < s.quietTo) h in s.quietFrom until s.quietTo else h >= s.quietFrom || h < s.quietTo }
+    private fun allowed(w: WorldState) = when (w.holonet.pace) { ChatPace.RARE -> 1; ChatPace.NORMAL -> INITIATIVES; ChatPace.OFTEN -> INITIATIVES + 1 }
+    /** What people have written today without having been asked. */
+    private fun today(w: WorldState) = w.chats.sumOf { c -> c.messages.count { it.author != w.playerId && it.replyTo == null && it.hour / 24 == w.hour / 24 } }
+
+    /** Matters keep to the same limits as every other message: quiet time, the pace the player has chosen, and nobody writes into a pile of unread lines. */
+    internal fun mayWrite(w: WorldState, person: EntityId): Boolean { val chat = w.chats.find { it.id == Chats.direct(person) }
+        return !quiet(w, (w.hour % 24).toInt()) && today(w) < allowed(w) && (chat?.unread ?: 0) < 3 && chat?.muted != true }
 
     /** Duty comes in between: whoever is sent away tells it in time instead of simply staying away. */
     private fun excused(w: WorldState, date: Rendezvous): WorldState {
@@ -1063,10 +1070,11 @@ object ChatDesk {
         if (w.tactical != null || w.ground != null || w.playerId in w.captivity) return w
         val pace = w.holonet.pace
         val rest = when (pace) { ChatPace.RARE -> QUIET * 2; ChatPace.NORMAL -> QUIET; ChatPace.OFTEN -> QUIET / 2 }
-        var left = when (pace) { ChatPace.RARE -> 1; ChatPace.NORMAL -> INITIATIVES; ChatPace.OFTEN -> INITIATIVES + 1 }
+        // A matter that was brought up in this hour counts.
+        var left = allowed(w) - w.chats.sumOf { c -> c.messages.count { m -> m.hour == w.hour && w.affairs.any { it.id == m.causeId } } }
         val wrote = mutableSetOf<EntityId>()
         for (idea in ideas(w).sortedWith(compareByDescending<Idea> { it.weight }.thenBy { it.chat.value }.thenBy { it.person.id.value })) {
-            if (left == 0) break
+            if (left <= 0) break
             val chat = chat(w, idea.chat) ?: continue
             if (idea.person.id in wrote || delay(w, idea.person) > 0) continue
             if (chat.messages.any { it.causeId != null && it.causeId == idea.cause && it.author == idea.person.id }) continue

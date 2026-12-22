@@ -164,21 +164,26 @@ object AffairDesk {
 
     // ---- time passes -----------------------------------------------------------------------------------------------
 
-    /** The hour at which people come with what is on their mind. */
-    private const val MORNING = 10L
     internal fun next(w: WorldState): Long? = (w.affairs.filter { it.open }.flatMap { listOfNotNull(it.dueHour, it.untilHour.takeIf { _ -> it.step != AffairStep.RUNNING || it.choice == AffairChoice.TRAVEL }) } +
-        (w.hour / 24 * 24 + MORNING).let { if (it > w.hour) it else it + 24 }).filter { it > w.hour }.minOrNull()
+        (w.hour / 24 * 24 + ChatDesk.hour(w)).let { if (it > w.hour) it else it + 24 }).filter { it > w.hour }.minOrNull()
 
     /** True in the second value when something new asks for the player. */
     internal fun tick(start: WorldState): Pair<WorldState, Boolean> {
         var w = start; var stop = false
         for (id in start.affairs.filter { it.open }.map { it.id }) {
             val a = w.affairs.first { it.id == id }
-            val next = step(w, a)
+            // Who may not write now leaves the result in the file. It stands on Today either way.
+            val next = step(w, a).let { if (it === w || ChatDesk.mayWrite(w, a.personId)) it else it.copy(chats = w.chats) }
             if (next !== w) { stop = stop || next.affairs.firstOrNull { it.id == id }?.let { it.step != a.step } == true; w = next }
         }
-        if (w.hour % 24 == MORNING) find(w)?.let { (next, _) -> w = next; stop = true }
         return w to stop
+    }
+
+    /** Once a day, before anybody else writes: does something give a person a reason to come? */
+    internal fun open(w: WorldState): WorldState? {
+        if (w.hour % 24 != ChatDesk.hour(w).toLong()) return null
+        val (next, affair) = find(w) ?: return null
+        return if (ChatDesk.mayWrite(w, affair.personId)) next else next.copy(chats = w.chats)
     }
 
     private fun step(w: WorldState, a: Affair): WorldState {

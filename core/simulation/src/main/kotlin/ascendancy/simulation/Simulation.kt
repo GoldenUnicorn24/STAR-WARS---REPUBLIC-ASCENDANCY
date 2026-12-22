@@ -1221,6 +1221,7 @@ object Simulation {
                 world = WorldScheduler.day(world.copy(dailyNpcCommands = emptySet()))
             }
             val planBefore = world.servicePlan
+            val brought = AffairDesk.open(world); if (brought != null) world = brought
             world = PathDesk.tick(ServiceDesk.tick(ChatDesk.tick(EncounterDesk.tick(PostingDesk.tick(TravelRules.arrive(world))))))
             val beforeDuty = world.service.active
             val openBefore = EncounterDesk.open(world)
@@ -1235,7 +1236,7 @@ object Simulation {
             // Read after the staff has reported, so that a matter and its task end in the same hour.
             val (settled, asked) = AffairDesk.tick(world)
             world = settled
-            if (report || asked) return true
+            if (report || asked || brought != null) return true
             if (world.playerId in world.captivity && world.captivity.getValue(world.playerId).hour == world.hour) return true
             // Somebody lands where the player answers for the troops.
             if (world.groundOperations.any { it.startHour == world.hour && it.attackerFactionId != world.player.factionId && GroundEngine.concerns(world, it) }) return true
