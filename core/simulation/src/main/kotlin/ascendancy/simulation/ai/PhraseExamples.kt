@@ -3,6 +3,10 @@ package ascendancy.simulation.ai
 /** Subject to the ways of saying it. "TALK:x" names a subject of [ascendancy.simulation.Talk]. Written for this game. */
 internal val examples: Map<String, String> = mapOf(
     "WELLBEING" to """
+        ist bei dir alles gut
+        wie läuft es bei dir
+        na wie steht es bei dir
+        hast du dich eingelebt
         wie war dein Tag
         wie war die Woche bei dir
         wie ist es dir ergangen
@@ -37,6 +41,12 @@ internal val examples: Map<String, String> = mapOf(
         geben Sie mir unsere Position
         wo liegt der Verband
     """, "MEET" to """
+        ich würde gern etwas mit dir machen
+        um acht bei mir
+        sehen wir uns bald
+        lass uns um fünf treffen
+        können wir uns kurz zusammensetzen
+        treffen um zehn zur Besprechung
         wollen wir uns treffen
         hast du Lust etwas zu unternehmen
         gehen wir zusammen essen
@@ -53,6 +63,9 @@ internal val examples: Map<String, String> = mapOf(
         was trinken gehen am Wochenende
         ich will dich unbedingt bald sehen
     """, "AVAILABLE" to """
+        was machst du heute Abend
+        bist du am Wochenende frei
+        hast du nachher Zeit
         klappt es am Dienstag
         geht es am Mittwoch bei dir
         passt dir der Termin
@@ -61,6 +74,8 @@ internal val examples: Map<String, String> = mapOf(
         ginge auch Freitag
         wäre dir der Nachmittag recht
     """, "POSTPONE" to """
+        wir machen es lieber am nächsten Tag
+        lieber einen Tag später
         können wir den Termin verschieben
         lass uns das verlegen
         machen wir es ein anderes Mal
@@ -73,6 +88,9 @@ internal val examples: Map<String, String> = mapOf(
         ich brauche noch etwas mehr Zeit
         geben Sie mir noch einen Tag
     """, "CANCEL" to """
+        das wird heute nichts mehr
+        ich bin morgen verhindert
+        ich kann nicht zum Unterricht kommen
         ich muss leider absagen
         das Treffen fällt aus
         ich kann doch nicht kommen
@@ -97,6 +115,9 @@ internal val examples: Map<String, String> = mapOf(
         mein Herz schlägt für dich
         es ist schön dich zu kennen
     """, "RELATION" to """
+        was denkst du über uns
+        meinst du das wird etwas mit uns
+        wir sollten nur Freunde sein
         was ist das zwischen uns
         was sind wir füreinander
         was bin ich für dich
@@ -120,6 +141,10 @@ internal val examples: Map<String, String> = mapOf(
         ich denke gern an gestern zurück
         weißt du noch wie wir uns kennengelernt haben
     """, "WORRY" to """
+        ich mache mir Sorgen
+        ich fühle mich verloren
+        ich habe Angst
+        niemand ist für mich da
         mir wird das alles zu viel
         ich kann nicht mehr
         ich weiß nicht wo mir der Kopf steht
@@ -144,6 +169,10 @@ internal val examples: Map<String, String> = mapOf(
         ich wollte dich nicht verletzen
         ich habe überreagiert
     """, "COMPLIMENT" to """
+        du machst das wirklich gut
+        ich vertraue auf dich
+        ich zähle auf dich
+        du erfüllst mich mit Stolz
         das hast du gut gemacht
         das hast du super hinbekommen
         starke Leistung
@@ -164,6 +193,8 @@ internal val examples: Map<String, String> = mapOf(
         danke für die Mühe
         danke dass du mir zugehört hast
     """, "FAREWELL" to """
+        schlaf gut und träum etwas Schönes
+        also bis morgen
         wir sehen uns morgen
         bis zum nächsten Mal
         ich muss jetzt los
@@ -195,6 +226,10 @@ internal val examples: Map<String, String> = mapOf(
         ich komme allein nicht weiter
         könntest du mich unterstützen
     """, "ADVICE" to """
+        was sagen Sie dazu was sollen wir tun
+        ich bin ratlos
+        was hat jetzt Vorrang
+        wie schätzen Sie die Sache ein
         was rätst du mir
         was würdest du an meiner Stelle tun
         ich brauche deinen Rat
@@ -211,6 +246,11 @@ internal val examples: Map<String, String> = mapOf(
         was ist im Moment am wichtigsten
         womit sollen wir anfangen
     """, "OPINION" to """
+        kennen Sie diese Person
+        was für ein Mensch ist das
+        sehen Sie das auch so
+        bist du damit zufrieden
+        wie gefällt dir das
         wie denkst du darüber
         was meinst du dazu
         was hältst du von der Sache
@@ -235,6 +275,9 @@ internal val examples: Map<String, String> = mapOf(
         so machen wir es
         sehr gern ich freue mich
     """, "NO" to """
+        lass mich zufrieden
+        ich will jetzt allein sein
+        ich bin dagegen
         nein danke
         lieber nicht
         lass es gut sein
@@ -255,6 +298,11 @@ internal val examples: Map<String, String> = mapOf(
         wir greifen nicht an
         der Angriff findet nicht statt
     """, "HOLD" to """
+        alle Schiffe halten Position
+        die Flotte rührt sich nicht
+        wir verschieben den Angriff
+        ohne mich passiert nichts
+        warten Sie auf mein Kommando
         warten Sie noch
         halten Sie die Stellung bis ich mich melde
         alle bleiben auf ihren Positionen
@@ -302,6 +350,8 @@ internal val examples: Map<String, String> = mapOf(
         ab wann geht es los
         wann sind wir da
     """, "WHO" to """
+        wer leitet den Einsatz
+        wer fliegt die Patrouille
         wer ist dafür verantwortlich
         wer hat das angeordnet
         wer führt den Verband
@@ -319,6 +369,8 @@ internal val examples: Map<String, String> = mapOf(
         ist etwas vorgefallen
         was erzählt man sich
     """, "FRONT" to """
+        welche Welten sind in Gefahr
+        wo braucht man uns am dringendsten
         wie sieht es an der Front aus
         wo wird gekämpft
         welche Systeme sind in Gefahr
@@ -331,6 +383,11 @@ internal val examples: Map<String, String> = mapOf(
         wo sind die Separatisten am stärksten
         sind feindliche Schiffe in der Nähe
     """, "STATUS" to """
+        wie ist die Verfassung der Flotte
+        wo befindet sich die Flotte
+        Bericht zur Lage
+        Status
+        Zustand der Schiffe
         wie ist der Zustand der Schiffe
         Bericht bitte
         Statusbericht
@@ -343,6 +400,10 @@ internal val examples: Map<String, String> = mapOf(
         zeigen Sie mir die Bereitschaft
         in welcher Verfassung sind unsere Schiffe
     """, "OUTCOME" to """
+        melde Einsatz abgeschlossen
+        wir haben es geschafft der Einsatz ist zu Ende
+        wie ist die letzte Schlacht verlaufen
+        haben wir gesiegt
         wie ist es ausgegangen
         was kam dabei heraus
         haben wir den Kampf gewonnen
@@ -363,6 +424,9 @@ internal val examples: Map<String, String> = mapOf(
         wer kümmert sich gerade worum
         welche Aufgaben sind noch nicht erledigt
     """, "EXPECT" to """
+        ich bitte um einen Auftrag
+        welche Aufgabe bekomme ich
+        neue Befehle bitte
         was soll ich als Nächstes tun
         was sind meine Befehle
         ich erwarte Ihre Befehle
@@ -384,6 +448,8 @@ internal val examples: Map<String, String> = mapOf(
         wie bewerten Sie meinen Dienst
         bin ich gut genug
     """, "CAREER" to """
+        wie stehen die Aussichten für meinen Aufstieg
+        werde ich bald befördert
         wie komme ich weiter
         wann bekomme ich einen höheren Rang
         ich will aufsteigen
@@ -394,6 +460,10 @@ internal val examples: Map<String, String> = mapOf(
         gibt es eine freie Stelle für mich
         wie wird man Kapitän
     """, "TRAINING" to """
+        wie gut kommst du mit dem Lernen voran
+        was fehlt dir noch zum Abschluss
+        welche Fähigkeiten musst du verbessern
+        was kommt als Nächstes in der Ausbildung
         wie läuft deine Ausbildung
         hast du Fortschritte gemacht
         wo hast du noch Schwierigkeiten
@@ -410,6 +480,8 @@ internal val examples: Map<String, String> = mapOf(
         bist du gut vorangekommen
         worin musst du besser werden
     """, "PLANS" to """
+        welche Schritte planen Sie
+        was unternehmen Sie jetzt
         was hast du vor
         was sind deine Pläne
         was machst du nächste Woche
@@ -425,6 +497,10 @@ internal val examples: Map<String, String> = mapOf(
         wo siehst du dich in zehn Jahren
         was ist dein größter Wunsch
     """, "HOBBY" to """
+        bäckst du gern
+        siehst du gern Filme
+        was unternimmst du am liebsten
+        was isst und trinkst du gern
         was machst du in deiner Freizeit
         hast du ein Hobby
         womit entspannst du dich
@@ -461,6 +537,11 @@ internal val examples: Map<String, String> = mapOf(
         die Leute kommen zuerst
         vor allem brauchen wir Nachschub
     """, "COUNCIL" to """
+        sitzt du auch in dem Gremium
+        bist du Mitglied im Ausschuss
+        stimmst du für mich
+        darf ich auf deine Stimme zählen
+        wie weit sind die Gespräche mit der anderen Seite
         was gibt es Neues aus dem Ausschuss
         wie steht mein Antrag
         wird meine Petition angenommen
@@ -487,6 +568,9 @@ internal val examples: Map<String, String> = mapOf(
         wie ist die politische Lage
         auf wessen Seite steht das System
     """, "INSULT" to """
+        das war schwach
+        ich hatte mehr von Ihnen erwartet
+        lass mich in Frieden
         du nervst
         du bist unmöglich
         halt dich da raus
@@ -508,6 +592,7 @@ internal val examples: Map<String, String> = mapOf(
         ich verstehe nicht was du meinst
     """,
     "TALK:sleep" to """
+        guten Morgen hast du gut geschlafen
         hast du gut geschlafen
         schläfst du schlecht
         kannst du nachts schlafen
@@ -515,6 +600,8 @@ internal val examples: Map<String, String> = mapOf(
         hattest du Albträume
         bekommst du genug Schlaf
     """, "TALK:rest" to """
+        hab Geduld mit dir
+        überfordere dich nicht
         ruh dich endlich aus
         nimm dir eine Pause
         überanstreng dich nicht
@@ -556,6 +643,9 @@ internal val examples: Map<String, String> = mapOf(
         sag mir dann wie es war
         ich melde mich später
     """, "TALK:hope" to """
+        ich hoffe der Krieg endet bald
+        gutes Gelingen
+        viel Erfolg bei der Sache
         hoffentlich geht alles gut
         ich hoffe das Beste
         wünsch mir Glück
@@ -581,6 +671,9 @@ internal val examples: Map<String, String> = mapOf(
         vertraust du mir
         denkst du ich schaffe das
     """, "TALK:ready" to """
+        lohnt es sich das System zu halten
+        sind wir ihnen überlegen
+        haben wir genug Schiffe für einen Angriff
         sind wir stark genug für einen Angriff
         können wir das System halten
         haben wir gegen den Feind eine Chance
@@ -617,12 +710,15 @@ internal val examples: Map<String, String> = mapOf(
         ist die Besatzung zufrieden
         wie halten sich die Soldaten
     """, "TALK:crewtrouble" to """
+        ist etwas Ungewöhnliches passiert
+        gab es besondere Vorkommnisse
         gab es Ärger an Bord
         sind Unfälle passiert
         gibt es Verletzte
         ist an Bord etwas passiert
         gibt es Streit in der Mannschaft
     """, "TALK:needs" to """
+        wir brauchen sofort Unterstützung
         was brauchst du
         was fehlt dir
         kann ich etwas für Sie tun
@@ -630,6 +726,9 @@ internal val examples: Map<String, String> = mapOf(
         was benötigen Sie
         woran fehlt es
     """, "TALK:doing" to """
+        wie ist die Lage bei Ihnen
+        brauchen Sie Unterstützung von uns
+        schildern Sie mir Ihre Lage
         wie kommen Sie zurecht
         wie sieht es bei Ihnen aus
         halten Sie noch durch
@@ -644,6 +743,7 @@ internal val examples: Map<String, String> = mapOf(
         die Lager sind leer
         haben wir genug zu essen
     """, "TALK:fuel" to """
+        wie lange kommen wir mit dem Treibstoff hin
         wie viel Treibstoff haben wir
         reicht der Treibstoff noch
         sind die Tanks voll
@@ -671,6 +771,8 @@ internal val examples: Map<String, String> = mapOf(
         hätten wir das verhindern können
         so etwas darf nicht noch einmal passieren
     """, "TALK:holiday" to """
+        ich möchte ein paar Tage Pause vom Dienst
+        ich brauche Zeit für mich weg vom Dienst
         ich hätte gern Urlaub
         darf ich ein paar Tage freinehmen
         ich brauche eine Auszeit

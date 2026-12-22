@@ -264,7 +264,7 @@ object ChatDesk {
             Intent.CONGRATULATE -> say(if (promotion(w, p, 21) != null) "congrats" else "congrats.none")
             Intent.MEET -> meeting(w, p, r, say("meet.cold"), ::say)
             Intent.POSTPONE -> postpone(w, p, r, say("meet.cold"), ::say)
-            Intent.CANCEL -> cancel(w, p, ::say)
+            Intent.CANCEL -> if (w.rendezvous.none { it.personId == p.id } && open?.proposal?.kind in DATED) say("meet.declined").copy(change = { x -> drop(x, chat.id, open!!.id) }) else cancel(w, p, ::say)
             Intent.PLANS -> say("plans", "plan" to plans(w, p))
             Intent.AVAILABLE -> available(w, p, ::say)
             Intent.RELATION -> if (r.theme == "angry") Talk.answer(w, chat, p, r, ::say) else relation(w, p, ::say)

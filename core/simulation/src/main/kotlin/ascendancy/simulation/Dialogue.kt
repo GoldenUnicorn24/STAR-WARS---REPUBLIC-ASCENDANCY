@@ -201,6 +201,7 @@ object Dialogue {
         if (r.intent in setOf(Intent.NEWS, Intent.UNKNOWN) && Regex("^ (oh |je |oje |ach |ok )*(was war|was ist|wieso|warum) ").containsMatchIn(s) && topic in setOf(Intent.GREETING, Intent.WELLBEING, Intent.COMFORT, Intent.WORRY, Intent.RELATION)) return r.copy(intent = Intent.WHY, theme = null)
         if (r.intent == Intent.UNKNOWN && Regex("^ (und )?(sonst|weiter|ausserdem|was noch|was war da|was genau|genau) ").containsMatchIn(s)) return r.copy(intent = Intent.MORE)
         if (r.intent == Intent.UNKNOWN && listOf(" wiederholen ", " nochmal ", " wieder machen ", " nachholen ").any { it in s } && topic in setOf(Intent.MEMORY, Intent.MORE, Intent.MEET, Intent.HOBBY)) return r.copy(intent = Intent.MEET)
+        if (words.size <= 4 && r.moment == Moment() && Regex("^ (und |bitte |ja )*(noch ein|noch eine|noch einen|noch mehr) ").containsMatchIn(s) && topic !in dating) return r.copy(intent = Intent.MORE, theme = null)
         // Somebody may be meant although only "die" or "der" is said.
         if (r.intent == Intent.UNKNOWN && context.person != null && listOf(" vertrauenswuerdig ", " zuverlaessig ", " nett ", " gut ", " faehig ").any { it in s }) return r.copy(intent = Intent.OPINION, person = context.person)
         // "dort", "er" and "sie" point back.

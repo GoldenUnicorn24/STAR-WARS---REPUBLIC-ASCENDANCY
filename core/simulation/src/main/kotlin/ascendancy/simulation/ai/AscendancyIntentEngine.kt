@@ -40,6 +40,8 @@ object AscendancyIntentEngine {
         return leading.map { reading ->
             if (reading.intent == Intent.MEET && (" jedi rat " in words || " jedirat " in words)) reading.copy(what = "Jedi-Rat")
             else if (!reading.intent.official) reading
+            // One sentence that only asks. Whatever word of an order is in it, nothing is prepared.
+            else if (leading.size == 1 && text.trimEnd().endsWith('?') && text.count { it in ".!?" } == 1 && DutyTalk.onlyAsks(text)) reading.copy(intent = Intent.ADVICE, mission = null)
             else annotate(world, text, words, reading)
         }
     }
