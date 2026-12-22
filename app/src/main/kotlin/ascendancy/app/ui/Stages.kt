@@ -52,6 +52,7 @@ internal fun WorldState.situationLine(): String {
         Agenda.Matter.FIRST_DAY -> servicePlan.firstDay?.let { peopleById[it.personId] }?.let { "Erster Diensttag mit ${it.name}." }.orEmpty()
         Agenda.Matter.DUTY -> DutyDesk.current(this)?.let { job -> "Auftrag läuft: ${job.title}" + (job.step?.let { ", Schritt ${job.done + 1} von ${job.steps.size}." } ?: ".") }.orEmpty()
         Agenda.Matter.ENCOUNTER -> "Jemand möchte dich sprechen."
+        Agenda.Matter.AFFAIR -> AffairDesk.waiting(this)?.let { "${it.kind.label}: ${peopleById[it.personId]?.name} wartet auf eine Antwort." }.orEmpty()
         Agenda.Matter.COMMISSION -> "Dir liegt ein militärisches Mandat vor."
         Agenda.Matter.OFFER -> DutyDesk.current(this)?.let { "Neues Dienstangebot: ${it.title}." }.orEmpty()
         Agenda.Matter.SITUATION -> jointOperations.firstOrNull { it.open && it.commanderId == playerId }?.let { "${it.name}: ${it.phase.label}." } ?: "Nichts Dringendes wartet."

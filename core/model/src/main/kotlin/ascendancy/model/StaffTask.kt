@@ -7,10 +7,14 @@ import kotlinx.serialization.Serializable
  * supply, voyage and mission are the ordinary orders of whoever leads it, and every figure of the report is read from the ships and the account.
  */
 @Serializable
-enum class StaffTaskKind(val label: String, val brief: String, val mission: MissionKind, val hours: Int, val security: Int) {
+enum class StaffTaskKind(val label: String, val brief: String, val mission: MissionKind, val hours: Int, val security: Int, val goods: Resources = Resources(0, 0, 0)) {
     PATROL("Patrouille", "Einen Tag lang Präsenz zeigen und melden, was im System geschieht.", MissionKind.PATROL, 24, 2),
     ESCORT("Geleitschutz", "Zivile Transporte durch ein unsicheres System bringen.", MissionKind.ESCORT, 12, 1),
     GUARD("Stellung decken", "Drei Tage lang ein bedrohtes System halten.", MissionKind.DEFEND, 72, 4),
+    /** Goods are taken from the service account when the fleet leaves, and stay in the system where they are needed. */
+    SUPPLY("Versorgungsflug", "Güter vom Dienstkonto in ein eigenes System bringen, dem etwas fehlt.", MissionKind.RESUPPLY, 8, 1, Resources(2_400, 60, 30)),
+    /** Only for troops the leader and the player may both command. */
+    SUPPORT("Truppen unterstützen", "Einen Tag bei Bodentruppen: Nachschub ausgeben, Verwundete versorgen, gemeinsam üben.", MissionKind.TRANSPORT, 24, 0, Resources(900, 20, 0)),
 }
 
 @Serializable

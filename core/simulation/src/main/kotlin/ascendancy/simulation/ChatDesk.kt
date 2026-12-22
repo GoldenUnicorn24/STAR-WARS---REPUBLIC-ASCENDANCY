@@ -505,6 +505,15 @@ object ChatDesk {
         return ChatProposal(ProposalKind.MEETING, "${what.replaceFirstChar { it.uppercase() }} · ${moment(w, hour)} · ${w.system(p.locationId).name}" + if (way > 0) " · Anreise $way Stunden" else "", p.id, p.locationId, hour = hour, untilHour = hour - way, note = what)
     }
 
+    /** Two people who can meet without a journey agree on a time. Null when that is not possible at the moment. */
+    internal fun agree(w: WorldState, person: EntityId, what: String): Pair<WorldState, Rendezvous>? {
+        val p = w.peopleById[person] ?: return null
+        if (w.rendezvous.any { it.personId == person }) return null
+        val offer = offer(w, p, Moment(), what)?.takeIf { p.locationId == w.player.locationId && !w.travelling(w.playerId) } ?: return null
+        val date = Rendezvous(EntityId("date.run.${w.nextId}"), person, checkNotNull(offer.hour), checkNotNull(offer.target), what, Chats.direct(person))
+        return w.copy(nextId = w.nextId + 1, rendezvous = w.rendezvous + date) to date
+    }
+
     /** Too far apart for an evening. A friend or partner without a post to hold sets out, if the player is somewhere they can reach. */
     private fun visit(w: WorldState, p: Person, wish: String?): Pair<ChatProposal, TravelRules.Trip>? {
         if (!friend(w, p.id) || p.id in w.captivity || w.playerId in w.captivity || w.travelling(w.playerId) || w.ships.any { it.commanderId == p.id } || ServicePosts.current(w, p.id) != null) return null
@@ -1129,6 +1138,8 @@ object ChatDesk {
         val pause = when { asked.isEmpty() -> 0; asked.last().proposal!!.state == ProposalState.ACCEPTED -> 8; asked.takeLast(2).count { it.proposal!!.state != ProposalState.ACCEPTED } == 2 -> 28; else -> 14 } * 24
         if (day > 2 && asked.lastOrNull()?.let { w.hour - it.hour < pause } != true) for (officer in StaffDesk.officers(w)) {
             if (!reachable(w, officer.id)) continue
+            // The same gap is not brought up twice, once as a matter and once as a proposal.
+            if (w.affairs.any { it.open && it.kind == AffairKind.GAP }) break
             val plan = StaffDesk.suggest(w, officer) ?: continue
             val o = plan.order; val place = w.system(o.target).name; val fleet = w.fleet(o.fleet).name
             val offer = ChatProposal(ProposalKind.TASK, "${o.kind.label} $place · $fleet", o.fleet, o.target, untilHour = w.hour + VALID, task = o.kind, approach = o.approach, leader = officer.id)

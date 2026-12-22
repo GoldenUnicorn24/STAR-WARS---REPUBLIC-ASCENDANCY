@@ -377,6 +377,8 @@ data class WorldState(
     val servicePlan: ServicePlan = ServicePlan(),
     /** Tasks the staff carries out with single fleets, running ones and the last finished ones. */
     val staffTasks: List<StaffTask> = emptyList(),
+    /** Matters that came up and wait for the player, and the last ones that are settled. */
+    val affairs: List<Affair> = emptyList(),
     /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
     @kotlinx.serialization.Transient val payer: EntityId? = null,
 ) {

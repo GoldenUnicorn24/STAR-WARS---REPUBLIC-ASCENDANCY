@@ -13,6 +13,29 @@ internal fun WorldState.booked(delta: Resources, reason: LedgerReason, source: E
         archivedLedger = entries.take(archive).fold(archivedLedger) { total, old -> total + old.change })
 }
 
+/**
+ * A repair ends when the ship is no longer at its yard: driven out with its fleet, or lost. What has not been worked off is paid back, and the
+ * next order takes the place. Until 0.8.0 such an order stayed behind and the campaign could not be saved any more.
+ */
+internal fun WorldState.withoutStrandedRepairs(): WorldState {
+    val gone = orders.filter { o -> o.repairOf != null && ships.firstOrNull { it.id == o.repairOf }.let { ship -> ship == null || fleet(ship.fleetId).let { it.voyage != null || it.systemId != yardsById[o.shipyardId]?.systemId } } }
+    if (gone.isEmpty()) return this
+    var w = copy(orders = orders - gone.toSet())
+    for (order in gone) {
+        val amount = NavalRules.refundAmount(order, hour); val side = yardsById[order.shipyardId]?.factionId
+        val command = w.commands.firstOrNull { it.accountId == order.accountId }?.accountId
+        w = when {
+            command != null -> w.copy(accounts = w.accounts.map { if (it.id == command) it.copy(balance = it.balance + amount) else it })
+            side == w.account.factionId -> w.booked(amount, LedgerReason.REFUND, order.id)
+            else -> w.accountForFaction(side ?: continue)?.let { target -> w.copy(accounts = w.accounts.map { if (it.id == target.id) it.copy(balance = it.balance + amount) else it }) } ?: w
+        }
+        val yard = w.yardsById[order.shipyardId] ?: continue
+        val next = w.queuedOrdersAt(yard.id).take((yard.slots - w.activeOrdersAt(yard.id).size).coerceAtLeast(0)).map { it.id }.toSet()
+        if (next.isNotEmpty()) w = w.copy(orders = w.orders.map { if (it.id in next) it.copy(status = OrderStatus.ACTIVE, startHour = w.hour, readyHour = w.hour + it.totalHours) else it })
+    }
+    return w
+}
+
 /** An older campaign may change to the build-up rules once, openly and with an entry in the ledger. */
 object BuildupRules {
     /** The difference between the two starting grants, so nobody is better off than with a new campaign. */
@@ -77,9 +100,13 @@ object Simulation {
             is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
             else -> result
         }
+        if (order is AffairOrder) return when (val result = AffairDesk.handle(world, order)) {
+            is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
+            else -> result
+        }
         val change = Change(world)
         when (order) {
-            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder, is StaffOrder -> error("Handled before Change")
+            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder, is StaffOrder, is AffairOrder -> error("Handled before Change")
             is TacticalOrder.Begin -> change.beginBattle(order)?.let { return OrderResult.Refused(it) }
             is TacticalOrder.Conclude -> {
                 val hours = change.concludeBattle(order) ?: return OrderResult.Refused(Rejection.INVALID)
@@ -1108,6 +1135,7 @@ object Simulation {
             ChatDesk.next(world)?.let { next = minOf(next, it) }
             ServiceDesk.next(world)?.let { next = minOf(next, it) }
             StaffDesk.next(world)?.let { next = minOf(next, it) }
+            AffairDesk.next(world)?.let { next = minOf(next, it) }
             for (person in world.people) {
                 val born = person.birthHour ?: continue
                 if (!person.important) continue
@@ -1183,6 +1211,7 @@ object Simulation {
                 if (report != null) publish(before, report, op)
             }
             evacuate()
+            world = world.withoutStrandedRepairs()
             if (hour % GalacticCalendar.DAY == 0L) supply()
             secureCorridor()
             if (hour % 168 == 0L) publishTrade()
@@ -1203,7 +1232,10 @@ object Simulation {
             if (decision) return true
             val (staffed, report) = StaffDesk.tick(world)
             world = staffed
-            if (report) return true
+            // Read after the staff has reported, so that a matter and its task end in the same hour.
+            val (settled, asked) = AffairDesk.tick(world)
+            world = settled
+            if (report || asked) return true
             if (world.playerId in world.captivity && world.captivity.getValue(world.playerId).hour == world.hour) return true
             // Somebody lands where the player answers for the troops.
             if (world.groundOperations.any { it.startHour == world.hour && it.attackerFactionId != world.player.factionId && GroundEngine.concerns(world, it) }) return true

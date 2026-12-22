@@ -223,6 +223,10 @@ internal fun validateLivingWorld(world: WorldState) {
             t.targetId in systems && t.homeId in systems && t.startHour in 0..now && t.phaseHour in t.startHour..now && t.log.size <= StaffTask.LOG && t.spent.covers(zero) &&
                 (!t.running || t.leaderId in people && t.report == null) && (t.running || t.report != null) && t.open == (t.endHour == null)
         }) { "Ungültiger Stabsauftrag." }
+    require(world.affairs.size <= Affair.KEPT + Affair.OPEN && world.affairs.count { it.open } <= Affair.OPEN && world.affairs.all { a ->
+        a.personId in people && a.personId != world.playerId && a.placeId in systems && a.startHour in 0..now && a.log.size <= Affair.LOG && a.reason.length <= 400 && a.result.length <= 400 &&
+            (a.step == AffairStep.ASKED) == (a.choice == null && a.open) && a.open == (a.endHour == null) && (a.step != AffairStep.REVIEW || a.outcome != null)
+    }) { "Ungültiges Anliegen." }
     require(world.holonet.archived.size <= 512 && world.holonet.read.size <= 512)
 
     // V0.3.4: personal movement, first meetings, routine jobs and the battle being led

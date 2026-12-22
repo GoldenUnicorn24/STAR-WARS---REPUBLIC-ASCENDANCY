@@ -643,8 +643,15 @@ object CombatEngine {
         }
     }
 
-    /** The one place where a finished space battle changes the campaign, however it was fought. */
+    /** Fleets that leave the orbit after a battle leave the yard as well. */
     internal fun settle(
+        initial: WorldState, battle: SpaceBattle, victor: EntityId?, defeatedFleets: Set<EntityId>,
+        attackersLeft: Int, defendersLeft: Int, destroyedNames: List<String>, damagedNames: List<String>,
+        sqLosses: Int, nextLog: List<String>, nextId: (String) -> EntityId,
+    ): Pair<WorldState, BattleReport> = settled(initial, battle, victor, defeatedFleets, attackersLeft, defendersLeft, destroyedNames, damagedNames, sqLosses, nextLog, nextId).let { it.copy(first = it.first.withoutStrandedRepairs()) }
+
+    /** The one place where a finished space battle changes the campaign, however it was fought. */
+    private fun settled(
         initial: WorldState, battle: SpaceBattle, victor: EntityId?, defeatedFleets: Set<EntityId>,
         attackersLeft: Int, defendersLeft: Int, destroyedNames: List<String>, damagedNames: List<String>,
         sqLosses: Int, nextLog: List<String>, nextId: (String) -> EntityId,
