@@ -1,3 +1,4 @@
 # What the render workflow computes. A change of this file starts it. "portraits <count>" splits all recipes over that many machines.
-run 1
-portraits 9
+run 2
+portraits 1 pool.civil.female.03
+scenes arrival council briefing bridge hangar dockyard ground orbit
