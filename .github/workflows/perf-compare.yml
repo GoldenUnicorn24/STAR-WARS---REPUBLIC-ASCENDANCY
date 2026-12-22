@@ -35,7 +35,7 @@ jobs:
           ls -l apks
       - name: Measure in turn
         run: |
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"; mkdir -p "$ANDROID_AVD_HOME" out
+          export PATH="${ANDROID_HOME}/platform-tools:${PATH}" ANDROID_AVD_HOME="$RUNNER_TEMP/avd"; mkdir -p "$ANDROID_AVD_HOME" out
           echo no | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --name perf --path "$ANDROID_AVD_HOME/perf.avd" --package "system-images;android-34;google_apis;x86_64"
           sudo chmod a+rw /dev/kvm || true
           "${ANDROID_HOME}/emulator/emulator" -avd perf -no-window -no-audio -no-snapshot -no-boot-anim -gpu guest -feature -Vulkan -memory 2048 -cores 2 > out/boot.log 2>&1 &

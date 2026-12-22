@@ -1,0 +1,942 @@
+{
+ "license": "Recipes for invented people. Base mesh and shape targets: MakeHuman project, CC0 1.0.",
+ "people": [
+  {
+   "id": "pool.navy.female.04",
+   "seed": 11,
+   "gender": "female",
+   "age": 31,
+   "origin": {
+    "african": 0.7,
+    "caucasian": 0.3
+   },
+   "skin": "8a5a3e",
+   "eyes": "3b2618",
+   "muscle": 0.1,
+   "weight": -0.1,
+   "features": {
+    "nose/nose-width1": 0.3,
+    "mouth/mouth-lowerlip-volume": 0.5,
+    "cheek/cheek-bones": 0.5
+   },
+   "hair": {
+    "style": "back",
+    "color": "17110e",
+    "length": 0.12,
+    "sides": 0.09,
+    "volume": 0.01,
+    "grey": 0.0,
+    "recede": 0.0
+   },
+   "uniform": {
+    "kind": "officer",
+    "color": "3a3e3c",
+    "grade": 2
+   },
+   "back": "bridge",
+   "turn": 7
+  },
+  {
+   "id": "pool.navy.female.05",
+   "seed": 12,
+   "gender": "female",
+   "age": 49,
+   "origin": {
+    "caucasian": 1.0
+   },
+   "skin": "dcb096",
+   "eyes": "5f7a86",
+   "muscle": 0.1,
+   "weight": 0.1,
+   "features": {
+    "chin/chin-prominent": 0.4,
+    "nose/nose-hump": 0.35
+   },
+   "hair": {
+    "style": "bob",
+    "color": "8b8078",
+    "length": 0.17,
+    "sides": 0.13,
+    "volume": 0.01,
+    "part": -0.02,
+    "grey": 0.55
+   },
+   "uniform": {
+    "kind": "officer",
+    "color": "3a3e3c",
+    "grade": 4
+   },
+   "back": "hangar",
+   "turn": -9
+  },
+  {
+   "id": "pool.navy.male.04",
+   "seed": 13,
+   "gender": "male",
+   "age": 33,
+   "origin": {
+    "asian": 0.85,
+    "caucasian": 0.15
+   },
+   "skin": "d3a47e",
+   "eyes": "33221a",
+   "muscle": 0.1,
+   "weight": 0.0,
+   "features": {
+    "cheek/cheek-bones": 0.4,
+    "chin/chin-width": 0.2
+   },
+   "hair": {
+    "style": "forward",
+    "color": "130f0d",
+    "length": 0.022,
+    "sides": 0.01,
+    "volume": 0.006,
+    "grey": 0,
+    "recede": 0
+   },
+   "uniform": {
+    "kind": "officer",
+    "color": "3a3e3c",
+    "grade": 2
+   },
+   "back": "bridge",
+   "turn": -7
+  },
+  {
+   "id": "pool.navy.male.05",
+   "seed": 14,
+   "gender": "male",
+   "age": 58,
+   "origin": {
+    "caucasian": 1.0
+   },
+   "skin": "d8a88c",
+   "eyes": "6b7f8c",
+   "muscle": 0.2,
+   "weight": 0.15,
+   "features": {
+    "nose/nose-hump": 0.6,
+    "chin/chin-prominent": 0.5,
+    "cheek/cheek-volume": -0.4
+   },
+   "hair": {
+    "style": "back",
+    "color": "6b645c",
+    "length": 0.042,
+    "sides": 0.01,
+    "volume": 0.006,
+    "grey": 0.75,
+    "recede": 0.7
+   },
+   "uniform": {
+    "kind": "officer",
+    "color": "3a3e3c",
+    "grade": 5
+   },
+   "back": "hangar",
+   "turn": 9
+  },
+  {
+   "id": "pool.army.female.02",
+   "seed": 21,
+   "gender": "female",
+   "age": 28,
+   "origin": {
+    "caucasian": 0.8,
+    "asian": 0.2
+   },
+   "skin": "d6a183",
+   "eyes": "4d6b4a",
+   "muscle": 0.1,
+   "weight": 0.0,
+   "features": {
+    "nose/nose-hump": -0.3,
+    "chin/chin-prominent": 0.3
+   },
+   "hair": {
+    "style": "back",
+    "color": "6d3b22",
+    "length": 0.1,
+    "sides": 0.08,
+    "volume": 0.009,
+    "grey": 0.0,
+    "recede": 0.0
+   },
+   "uniform": {
+    "kind": "officer",
+    "color": "4a4038",
+    "grade": 2,
+    "mark": "c8503c"
+   },
+   "back": "hangar",
+   "turn": -7,
+   "freckles": true
+  },
+  {
+   "id": "pool.army.female.03",
+   "seed": 22,
+   "gender": "female",
+   "age": 41,
+   "origin": {
+    "asian": 0.9,
+    "african": 0.1
+   },
+   "skin": "c99770",
+   "eyes": "2c1c14",
+   "muscle": 0.4,
+   "weight": 0.0,
+   "features": {
+    "cheek/cheek-bones": 0.6
+   },
+   "hair": {
+    "style": "forward",
+    "color": "120f0d",
+    "length": 0.022,
+    "sides": 0.012,
+    "volume": 0.005,
+    "grey": 0.08,
+    "recede": 0
+   },
+   "uniform": {
+    "kind": "officer",
+    "color": "4a4038",
+    "grade": 3,
+    "mark": "c8503c"
+   },
+   "back": "bridge",
+   "turn": 10
+  },
+  {
+   "id": "pool.army.male.02",
+   "seed": 23,
+   "gender": "male",
+   "age": 36,
+   "origin": {
+    "african": 0.9,
+    "caucasian": 0.1
+   },
+   "skin": "5e3b29",
+   "eyes": "2a1a12",
+   "muscle": 0.6,
+   "weight": 0.0,
+   "features": {
+    "chin/chin-prominent": 0.4,
+    "nose/nose-width1": 0.4
+   },
+   "hair": {
+    "style": "curly",
+    "color": "0f0c0b",
+    "length": 0.006,
+    "sides": 0.004,
+    "volume": 0.004,
+    "grey": 0.0,
+    "recede": 0.0
+   },
+   "uniform": {
+    "kind": "officer",
+    "color": "4a4038",
+    "grade": 3,
+    "mark": "c8503c"
+   },
+   "back": "hangar",
+   "turn": 8,
+   "stubble": 0.25
+  },
+  {
+   "id": "pool.army.male.03",
+   "seed": 24,
+   "gender": "male",
+   "age": 44,
+   "origin": {
+    "caucasian": 1.0
+   },
+   "skin": "cf9a7a",
+   "eyes": "51422c",
+   "muscle": 0.6,
+   "weight": 0.0,
+   "features": {
+    "nose/nose-hump": 0.5,
+    "chin/chin-prominent": 0.7,
+    "chin/chin-width": 0.5
+   },
+   "hair": {
+    "style": "forward",
+    "color": "5a4634",
+    "length": 0.012,
+    "sides": 0.006,
+    "volume": 0.004,
+    "grey": 0.25,
+    "recede": 0.35
+   },
+   "uniform": {
+    "kind": "officer",
+    "color": "4a4038",
+    "grade": 4,
+    "mark": "c8503c"
+   },
+   "back": "bridge",
+   "turn": -10,
+   "stubble": 0.5
+  },
+  {
+   "id": "pool.army.male.04",
+   "seed": 25,
+   "gender": "male",
+   "age": 27,
+   "origin": {
+    "asian": 0.4,
+    "caucasian": 0.4,
+    "african": 0.2
+   },
+   "skin": "b27f5c",
+   "eyes": "3d2a1b",
+   "muscle": 0.4,
+   "weight": 0.0,
+   "features": {
+    "mouth/mouth-lowerlip-volume": 0.3
+   },
+   "hair": {
+    "style": "forward",
+    "color": "1b1512",
+    "length": 0.016,
+    "sides": 0.006,
+    "volume": 0.004,
+    "grey": 0,
+    "recede": 0
+   },
+   "uniform": {
+    "kind": "officer",
+    "color": "4a4038",
+    "grade": 1,
+    "mark": "c8503c"
+   },
+   "back": "hangar",
+   "turn": 5
+  },
+  {
+   "id": "pool.civil.female.02",
+   "seed": 31,
+   "gender": "female",
+   "age": 37,
+   "origin": {
+    "african": 0.8,
+    "caucasian": 0.2
+   },
+   "skin": "6f4630",
+   "eyes": "2e1d14",
+   "muscle": 0.1,
+   "weight": 0.0,
+   "features": {
+    "cheek/cheek-bones": 0.5,
+    "nose/nose-width1": 0.3
+   },
+   "hair": {
+    "style": "curly",
+    "color": "14100e",
+    "length": 0.032,
+    "sides": 0.026,
+    "volume": 0.004,
+    "grey": 0.0,
+    "recede": 0.0
+   },
+   "uniform": {
+    "kind": "civil",
+    "color": "4b3a56"
+   },
+   "back": "civil",
+   "turn": 8
+  },
+  {
+   "id": "pool.civil.female.03",
+   "seed": 32,
+   "gender": "female",
+   "age": 26,
+   "origin": {
+    "asian": 0.8,
+    "caucasian": 0.2
+   },
+   "skin": "dcb08c",
+   "eyes": "33231a",
+   "muscle": 0.1,
+   "weight": 0.0,
+   "features": {
+    "nose/nose-hump": -0.4,
+    "cheek/cheek-volume": 0.3
+   },
+   "hair": {
+    "style": "bob",
+    "color": "17120f",
+    "length": 0.17,
+    "sides": 0.13,
+    "volume": 0.01,
+    "part": 0.015,
+    "grey": 0
+   },
+   "uniform": {
+    "kind": "civil",
+    "color": "2f4d52"
+   },
+   "back": "civil",
+   "turn": -8
+  },
+  {
+   "id": "pool.civil.female.04",
+   "seed": 33,
+   "gender": "female",
+   "age": 63,
+   "origin": {
+    "caucasian": 1.0
+   },
+   "skin": "dfb7a0",
+   "eyes": "6d8290",
+   "muscle": 0.1,
+   "weight": 0.2,
+   "features": {
+    "nose/nose-hump": 0.4,
+    "cheek/cheek-volume": -0.3
+   },
+   "hair": {
+    "style": "back",
+    "color": "a09a94",
+    "length": 0.12,
+    "sides": 0.09,
+    "volume": 0.012,
+    "grey": 0.8,
+    "recede": 0.0
+   },
+   "uniform": {
+    "kind": "robe",
+    "color": "5a4a3a"
+   },
+   "back": "civil",
+   "turn": 10
+  },
+  {
+   "id": "pool.civil.female.05",
+   "seed": 34,
+   "gender": "female",
+   "age": 44,
+   "origin": {
+    "caucasian": 0.6,
+    "asian": 0.2,
+    "african": 0.2
+   },
+   "skin": "c08e6c",
+   "eyes": "4b3a22",
+   "muscle": 0.1,
+   "weight": 0.3,
+   "features": {
+    "chin/chin-prominent": 0.2
+   },
+   "hair": {
+    "style": "back",
+    "color": "2f1f17",
+    "length": 0.12,
+    "sides": 0.09,
+    "volume": 0.014,
+    "grey": 0.12,
+    "recede": 0.0
+   },
+   "uniform": {
+    "kind": "work",
+    "color": "6a5434"
+   },
+   "back": "hangar",
+   "turn": -6
+  },
+  {
+   "id": "pool.civil.male.02",
+   "seed": 35,
+   "gender": "male",
+   "age": 39,
+   "origin": {
+    "asian": 0.5,
+    "caucasian": 0.5
+   },
+   "skin": "cf9f7c",
+   "eyes": "3f2c1c",
+   "muscle": 0.1,
+   "weight": 0.0,
+   "features": {
+    "nose/nose-hump": 0.3
+   },
+   "hair": {
+    "style": "back",
+    "color": "211915",
+    "length": 0.055,
+    "sides": 0.01,
+    "volume": 0.006,
+    "grey": 0.05,
+    "recede": 0.1
+   },
+   "uniform": {
+    "kind": "civil",
+    "color": "34474f"
+   },
+   "back": "civil",
+   "turn": -9,
+   "stubble": 0.2
+  },
+  {
+   "id": "pool.civil.male.03",
+   "seed": 36,
+   "gender": "male",
+   "age": 61,
+   "origin": {
+    "african": 0.75,
+    "caucasian": 0.25
+   },
+   "skin": "6b442e",
+   "eyes": "2b1b13",
+   "muscle": 0.1,
+   "weight": 0.25,
+   "features": {
+    "cheek/cheek-volume": 0.3
+   },
+   "hair": {
+    "style": "curly",
+    "color": "1a1614",
+    "length": 0.007,
+    "sides": 0.005,
+    "volume": 0.004,
+    "grey": 0.7,
+    "recede": 0.8
+   },
+   "uniform": {
+    "kind": "robe",
+    "color": "55442f"
+   },
+   "back": "civil",
+   "turn": 7,
+   "beard": {
+    "length": 0.007,
+    "grey": 0.8
+   }
+  },
+  {
+   "id": "pool.civil.male.04",
+   "seed": 37,
+   "gender": "male",
+   "age": 30,
+   "origin": {
+    "caucasian": 1.0
+   },
+   "skin": "dba98a",
+   "eyes": "5c7f8f",
+   "muscle": 0.1,
+   "weight": 0.0,
+   "features": {
+    "chin/chin-prominent": 0.2,
+    "nose/nose-hump": -0.2
+   },
+   "hair": {
+    "style": "back",
+    "color": "7a5430",
+    "length": 0.045,
+    "sides": 0.01,
+    "volume": 0.006,
+    "grey": 0,
+    "recede": 0
+   },
+   "uniform": {
+    "kind": "work",
+    "color": "56585a"
+   },
+   "back": "hangar",
+   "turn": 9,
+   "stubble": 0.35
+  },
+  {
+   "id": "pool.civil.male.05",
+   "seed": 38,
+   "gender": "male",
+   "age": 50,
+   "origin": {
+    "caucasian": 0.7,
+    "asian": 0.3
+   },
+   "skin": "c9966f",
+   "eyes": "44341f",
+   "muscle": 0.1,
+   "weight": 0.5,
+   "features": {
+    "nose/nose-hump": 0.4,
+    "cheek/cheek-volume": 0.5
+   },
+   "hair": {
+    "style": "back",
+    "color": "3b2e26",
+    "length": 0.042,
+    "sides": 0.01,
+    "volume": 0.006,
+    "grey": 0.4,
+    "recede": 0.5
+   },
+   "uniform": {
+    "kind": "civil",
+    "color": "3b3550"
+   },
+   "back": "civil",
+   "turn": -6,
+   "beard": {
+    "kind": "chin",
+    "length": 0.007,
+    "grey": 0.5
+   }
+  },
+  {
+   "id": "pool.cis.female.02",
+   "seed": 41,
+   "gender": "female",
+   "age": 46,
+   "origin": {
+    "caucasian": 1.0
+   },
+   "skin": "d8b3a2",
+   "eyes": "7c8a92",
+   "muscle": 0.1,
+   "weight": -0.4,
+   "features": {
+    "cheek/cheek-bones": 0.8,
+    "cheek/cheek-volume": -0.6,
+    "nose/nose-hump": 0.3
+   },
+   "hair": {
+    "style": "back",
+    "color": "b9b2a6",
+    "length": 0.12,
+    "sides": 0.09,
+    "volume": 0.008,
+    "grey": 0.3,
+    "recede": 0.0
+   },
+   "uniform": {
+    "kind": "robe",
+    "color": "2b3443",
+    "grade": 0,
+    "mark": "8fb4d8"
+   },
+   "back": "cis",
+   "turn": 9,
+   "rim": "ff9a80"
+  },
+  {
+   "id": "pool.cis.female.03",
+   "seed": 42,
+   "gender": "female",
+   "age": 33,
+   "origin": {
+    "african": 0.6,
+    "asian": 0.4
+   },
+   "skin": "845538",
+   "eyes": "30201a",
+   "muscle": 0.1,
+   "weight": 0.0,
+   "features": {
+    "cheek/cheek-bones": 0.6
+   },
+   "hair": {
+    "style": "forward",
+    "color": "110e0c",
+    "length": 0.012,
+    "sides": 0.007,
+    "volume": 0.003,
+    "grey": 0,
+    "recede": 0
+   },
+   "uniform": {
+    "kind": "officer",
+    "color": "4a2529",
+    "grade": 3,
+    "mark": "8fb4d8"
+   },
+   "back": "cis",
+   "turn": -8,
+   "rim": "ff9a80"
+  },
+  {
+   "id": "pool.cis.female.04",
+   "seed": 43,
+   "gender": "female",
+   "age": 57,
+   "origin": {
+    "asian": 1.0
+   },
+   "skin": "cfa27e",
+   "eyes": "2b1d16",
+   "muscle": 0.1,
+   "weight": 0.0,
+   "features": {
+    "cheek/cheek-volume": -0.3
+   },
+   "hair": {
+    "style": "back",
+    "color": "2a2522",
+    "length": 0.12,
+    "sides": 0.09,
+    "volume": 0.012,
+    "grey": 0.55,
+    "recede": 0.0
+   },
+   "uniform": {
+    "kind": "robe",
+    "color": "3c3a3f",
+    "grade": 0,
+    "mark": "8fb4d8"
+   },
+   "back": "cis",
+   "turn": 6,
+   "rim": "ffb090"
+  },
+  {
+   "id": "pool.cis.male.02",
+   "seed": 44,
+   "gender": "male",
+   "age": 54,
+   "origin": {
+    "caucasian": 1.0
+   },
+   "skin": "d2a68f",
+   "eyes": "70828a",
+   "muscle": 0.1,
+   "weight": -0.4,
+   "features": {
+    "nose/nose-hump": 0.7,
+    "cheek/cheek-volume": -0.7,
+    "chin/chin-prominent": 0.3
+   },
+   "hair": {
+    "style": "back",
+    "color": "8d867d",
+    "length": 0.042,
+    "sides": 0.01,
+    "volume": 0.006,
+    "grey": 0.7,
+    "recede": 0.6
+   },
+   "uniform": {
+    "kind": "robe",
+    "color": "2b3443",
+    "grade": 0,
+    "mark": "8fb4d8"
+   },
+   "back": "cis",
+   "turn": -9,
+   "rim": "ff9a80",
+   "beard": {
+    "kind": "chin",
+    "length": 0.006,
+    "grey": 0.7
+   }
+  },
+  {
+   "id": "pool.cis.male.03",
+   "seed": 45,
+   "gender": "male",
+   "age": 42,
+   "origin": {
+    "african": 0.8,
+    "asian": 0.2
+   },
+   "skin": "573624",
+   "eyes": "2a1a12",
+   "muscle": 0.4,
+   "weight": 0.0,
+   "features": {
+    "chin/chin-prominent": 0.4
+   },
+   "hair": {
+    "style": "none",
+    "color": "0f0c0b"
+   },
+   "uniform": {
+    "kind": "officer",
+    "color": "4a2529",
+    "grade": 4,
+    "mark": "8fb4d8"
+   },
+   "back": "cis",
+   "turn": 8,
+   "rim": "ff9a80",
+   "beard": {
+    "length": 0.004,
+    "grey": 0.1
+   }
+  },
+  {
+   "id": "pool.cis.male.04",
+   "seed": 46,
+   "gender": "male",
+   "age": 35,
+   "origin": {
+    "asian": 0.8,
+    "caucasian": 0.2
+   },
+   "skin": "d6aa84",
+   "eyes": "32221a",
+   "muscle": 0.1,
+   "weight": -0.2,
+   "features": {
+    "cheek/cheek-bones": 0.5
+   },
+   "hair": {
+    "style": "back",
+    "color": "151110",
+    "length": 0.05,
+    "sides": 0.01,
+    "volume": 0.006,
+    "grey": 0,
+    "recede": 0.1
+   },
+   "uniform": {
+    "kind": "robe",
+    "color": "33402f",
+    "grade": 0,
+    "mark": "8fb4d8"
+   },
+   "back": "cis",
+   "turn": -5,
+   "rim": "ffb090"
+  },
+  {
+   "id": "pool.jedi.female.01",
+   "seed": 51,
+   "gender": "female",
+   "age": 24,
+   "origin": {
+    "african": 0.4,
+    "caucasian": 0.4,
+    "asian": 0.2
+   },
+   "skin": "a8714e",
+   "eyes": "3f2b1b",
+   "muscle": 0.1,
+   "weight": 0.0,
+   "features": {
+    "cheek/cheek-bones": 0.3,
+    "nose/nose-hump": -0.2
+   },
+   "hair": {
+    "style": "back",
+    "color": "2a1a12",
+    "length": 0.12,
+    "sides": 0.09,
+    "volume": 0.013,
+    "grey": 0.0,
+    "recede": 0.0
+   },
+   "uniform": {
+    "kind": "robe",
+    "color": "5a4632"
+   },
+   "back": "temple",
+   "turn": -8,
+   "rim": "ffd9a0"
+  },
+  {
+   "id": "pool.jedi.female.02",
+   "seed": 52,
+   "gender": "female",
+   "age": 52,
+   "origin": {
+    "caucasian": 0.8,
+    "asian": 0.2
+   },
+   "skin": "d7ab8e",
+   "eyes": "5d7466",
+   "muscle": 0.1,
+   "weight": 0.0,
+   "features": {
+    "cheek/cheek-volume": -0.2
+   },
+   "hair": {
+    "style": "bob",
+    "color": "6f5f52",
+    "length": 0.17,
+    "sides": 0.13,
+    "volume": 0.01,
+    "part": -0.02,
+    "grey": 0.45
+   },
+   "uniform": {
+    "kind": "robe",
+    "color": "6b5a44"
+   },
+   "back": "temple",
+   "turn": 8,
+   "rim": "ffd9a0"
+  },
+  {
+   "id": "pool.jedi.male.01",
+   "seed": 53,
+   "gender": "male",
+   "age": 25,
+   "origin": {
+    "asian": 0.5,
+    "caucasian": 0.5
+   },
+   "skin": "d1a27f",
+   "eyes": "3b2a1d",
+   "muscle": 0.1,
+   "weight": 0.0,
+   "features": {
+    "chin/chin-prominent": -0.1
+   },
+   "hair": {
+    "style": "forward",
+    "color": "241a14",
+    "length": 0.026,
+    "sides": 0.012,
+    "volume": 0.007,
+    "grey": 0,
+    "recede": 0
+   },
+   "uniform": {
+    "kind": "robe",
+    "color": "5a4632"
+   },
+   "back": "temple",
+   "turn": 7,
+   "rim": "ffd9a0"
+  },
+  {
+   "id": "pool.jedi.male.02",
+   "seed": 54,
+   "gender": "male",
+   "age": 55,
+   "origin": {
+    "african": 0.7,
+    "caucasian": 0.3
+   },
+   "skin": "704832",
+   "eyes": "2d1d14",
+   "muscle": 0.1,
+   "weight": 0.0,
+   "features": {
+    "nose/nose-width1": 0.2
+   },
+   "hair": {
+    "style": "curly",
+    "color": "1a1512",
+    "length": 0.009,
+    "sides": 0.006,
+    "volume": 0.004,
+    "grey": 0.5,
+    "recede": 0.4
+   },
+   "uniform": {
+    "kind": "robe",
+    "color": "6b5a44"
+   },
+   "back": "temple",
+   "turn": -8,
+   "rim": "ffd9a0",
+   "beard": {
+    "length": 0.01,
+    "grey": 0.6
+   }
+  }
+ ]
+}

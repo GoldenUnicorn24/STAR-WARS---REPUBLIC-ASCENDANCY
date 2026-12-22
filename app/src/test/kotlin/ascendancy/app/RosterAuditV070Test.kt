@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import ascendancy.app.art.ArtCatalog
 import ascendancy.app.art.CharacterIdentityResolver
 import ascendancy.model.*
+import ascendancy.app.ui.*
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +25,8 @@ class RosterAuditV070Test {
         println("MESSWERT | FIGUREN | ${others.size} aktiv | bekannte Figuren im Register ${CanonRegister.records.size}, davon in der Kampagne ${living.size} | eigenes Porträt $own, gemeinsames Porträt $shared, nur Initialen ${others.size - own - shared}")
         println("MESSWERT | FIGUREN | nach Seite ${others.groupingBy { p -> w.factions.first { it.id == p.factionId }.name }.eachCount()}")
         println("MESSWERT | FIGUREN | bekannte Figuren mit eigenem Porträt ${known.mapNotNull { p -> face(p)?.let { p.name } }}")
+        println("MESSWERT | FIGUREN | je Symbolbild ${others.mapNotNull(::face).filter { it.startsWith("portrait.pool.") }.groupingBy { it.removePrefix("portrait.pool.") }.eachCount().toSortedMap()}")
+        println("MESSWERT | BEKANNT | " + known.joinToString("; ") { p -> "${p.id.value.substringAfterLast('.')}/${p.name}/${w.primaryRank(p.id)?.name}/${p.duty}/${w.systemsById[p.locationId]?.name}/${p.age}/${p.factionId.value.substringAfter('.')}/${w.activePositionsOf(p.id).joinToString("+") { it.name }}" })
         println("MESSWERT | FIGUREN | nur im Register: ${(CanonRegister.records - living.toSet()).joinToString { it.name }}")
         for (p in known) {
             assertFalse("${p.name} trägt ein fremdes Gesicht", face(p).orEmpty().startsWith("portrait.pool."))
