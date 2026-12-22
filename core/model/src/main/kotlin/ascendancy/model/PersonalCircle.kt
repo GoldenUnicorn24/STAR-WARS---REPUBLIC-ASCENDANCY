@@ -410,7 +410,11 @@ object Encounters {
                 )
                 val located = if (syncedLoc == null) result.world
                     else result.world.copy(people = result.world.people.map { p -> if (p.id == companion) p.copy(locationId = syncedLoc) else p })
-                attachPadawanMentorship(located)
+                // An admiral does not start aboard the fleet the post belongs to. Whoever serves in the staff reports where the player is, not where the ships are.
+                val staff = draft.posting in setOf(ServicePosting.SUBORDINATE, ServicePosting.DEPUTY, ServicePosting.SAME_UNIT)
+                val reported = if (!directDayOne || !staff || located.together(player, companion)) located else located.copy(people = located.people.map { p ->
+                    if (p.id == companion) p.copy(locationId = located.player.locationId, aboard = null) else p })
+                attachPadawanMentorship(reported)
             }
             // Chosen before the player has a command. Approved Jedi mentors still receive their Day-1 Padawan; otherwise only a wish is stored.
             is PostingResult.Waiting -> if (isJediMentorPadawan && draft.directAssignDayOne) attachPadawanMentorship(lived)

@@ -65,12 +65,14 @@ def ball(x, y, z, sx, sy, sz, m):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=1, location=(x, y, z)); o = bpy.context.object; o.scale = (sx, sy, sz)
     return finish(o, m, 0, True)
 
-def soft(x, y, z, sx, sy, sz, m, puff=.35, wrinkle=.03, rot=(0, 0, 0), seed=0):
+FINE = 4   # subdivision of cloth. A room with many beds needs less, or the memory runs out.
+
+def soft(x, y, z, sx, sy, sz, m, puff=.35, wrinkle=.03, rot=(0, 0, 0)):
     """Cloth and cushions: a rounded, slightly crumpled block."""
     bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z + sz / 2), rotation=rot); o = bpy.context.object
     o.scale = (sx, sy, sz); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    b = o.modifiers.new('b', 'BEVEL'); b.width = min(sx, sy, sz) * puff; b.segments = 5
-    s = o.modifiers.new('s', 'SUBSURF'); s.subdivision_type = 'SIMPLE'; s.levels = s.render_levels = 5
+    b = o.modifiers.new('b', 'BEVEL'); b.width = min(sx, sy, sz) * puff; b.segments = 4
+    s = o.modifiers.new('s', 'SUBSURF'); s.subdivision_type = 'SIMPLE'; s.levels = s.render_levels = FINE
     t = bpy.data.textures.new('c', 'CLOUDS'); t.noise_scale = .22; t.noise_depth = 3
     d = o.modifiers.new('d', 'DISPLACE'); d.texture = t; d.strength = wrinkle; d.mid_level = .5; d.texture_coords = 'GLOBAL'
     sm = o.modifiers.new('m', 'SMOOTH'); sm.iterations = 3
@@ -256,6 +258,7 @@ def command():
     camera(s, .55, -1.15, 1.58, -.05, 6, 1.12, 22); return s
 
 def barracks():
+    global FINE; FINE = 2
     s = reset()
     steel = material('steel', (.23, .25, .27), .5, .6, .08, 30, .2); dark = material('dark', (.05, .055, .06), .5, .6, .06, 30, .2); floor = material('floor', (.10, .105, .11), .33, .2, .07, 5, .35, coat=.15)
     frame = material('frame', (.13, .14, .155), .4, .85, .05, 40, .2); blanket = material('bl', (.085, .115, .15), .95, grain=.4, scale=130, variation=.15); sheet = material('sh', (.55, .55, .52), .92, grain=.25, scale=130); stripe = material('st', (.27, .035, .025), .5, .1, .05, 40)
