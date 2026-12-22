@@ -20,6 +20,7 @@ object AscendancyIntentEngine {
             return listOf(Reading(Intent.MEET, moment = Lexicon.moment(text, world.hour), service = wish.kind, focus = wish.focus,
                 actionBlock = "Verstanden. Ich trage nichts ein.".takeIf { wish.refused }))
         }
+        DutyTalk.find(world, chat, text)?.let { return listOf(it) }
         val readings = Dialogue.understand(world, chat, text)
         val words = Intents.plain(text)
         val fleetDeparture = prepare.containsMatchIn(words) && departure.containsMatchIn(words)
@@ -51,16 +52,16 @@ object AscendancyIntentEngine {
             else -> (world.hour / 24 + day) * 24 + (whenRequested.clock ?: 8)
         }
         val block = when {
-            asksAboutReadiness -> "Frag mich nach dem Zustand des Verbands, wenn du einen Bericht möchtest."
+            asksAboutReadiness -> "Einen Bericht über den Zustand des Verbands gibt es auf Nachfrage. Vorbereitet ist nichts."
             negatives.containsMatchIn(words) -> "Verstanden. Ich bereite keinen Befehl vor."
-            hasAmbiguousDestination -> "Welches Ziel meinst du: ${namedSystems.joinToString(" oder ") { it.name }}?"
+            hasAmbiguousDestination -> "Welches Ziel ist gemeint: ${namedSystems.joinToString(" oder ") { it.name }}?"
             hour != null && hour < world.hour -> "Dieser Zeitpunkt ist bereits vorbei. Wann soll der Auftrag beginnen?"
             hour != null && hour > world.hour && reading.intent != Intent.MISSION ->
                 "Einen späteren Start kann ich nur für Flotteneinsätze vormerken."
             reading.intent == Intent.MISSION && reading.mission != MissionKind.RETREAT && target == null ->
-                if (systemMention.containsMatchIn(words)) "Das Zielsystem ist mir nicht eindeutig. Bitte nenne seinen Namen."
+                if (systemMention.containsMatchIn(words)) "Das Zielsystem ist mir nicht eindeutig. Wie heißt es genau?"
                 else "Welches Zielsystem soll der Verband anlaufen?"
-            reading.intent == Intent.REINFORCE && target == null -> "Für welches System brauchst du Unterstützung?"
+            reading.intent == Intent.REINFORCE && target == null -> "Für welches System ist die Verstärkung gedacht?"
             else -> null
         }
         return reading.copy(system = target, actionBlock = block, executeHour = hour?.takeIf { it > world.hour })

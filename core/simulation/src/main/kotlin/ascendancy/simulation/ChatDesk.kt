@@ -2,6 +2,7 @@ package ascendancy.simulation
 
 import ascendancy.model.*
 import ascendancy.simulation.ai.AscendancyIntentEngine
+import ascendancy.simulation.ai.DutyTalk
 import ascendancy.simulation.ai.HolocommBridge
 import ascendancy.simulation.ai.ContactDecision
 import ascendancy.simulation.ai.MemoryEngine
@@ -231,6 +232,10 @@ object ChatDesk {
     internal fun drop(w: WorldState, chat: EntityId, message: Long): WorldState = w.chats.find { it.id == chat }?.let { c ->
         w.store(c.copy(messages = c.messages.map { if (it.id == message && it.proposal?.state == ProposalState.OPEN) it.copy(proposal = it.proposal!!.copy(state = ProposalState.DECLINED)) else it })) } ?: w
 
+    /** Changes a proposal that still waits. It is checked again when the player confirms it. */
+    internal fun amend(w: WorldState, chat: EntityId, message: Long, change: (ChatProposal) -> ChatProposal): WorldState = w.chats.find { it.id == chat }?.let { c ->
+        w.store(c.copy(messages = c.messages.map { m -> if (m.id == message && m.proposal?.state == ProposalState.OPEN) m.copy(proposal = change(m.proposal!!).let { it.copy(note = (quote(w, it) as? Quote.Available)?.value ?: it.note) }) else m })) } ?: w
+
     private fun answer(w: WorldState, chat: Chat, p: Person, r: Reading): Answer {
         fun say(key: String, vararg facts: Pair<String, String>) = Answer(speak(w, chat.id, p, key, facts.toMap()))
         r.actionBlock?.let { return Answer(it) }
@@ -275,7 +280,7 @@ object ChatDesk {
             Intent.WHO -> who(w, p, r, ::say)
             Intent.WHERE -> whereabouts(w, p, r, ::say)
             Intent.OPERATION -> operation(w, p, r, ::say)
-            Intent.OUTCOME -> outcome(w, p, ::say)
+            Intent.OUTCOME -> r.mission?.let { DutyTalk.answer(w, chat, p, r, ::say) } ?: outcome(w, p, ::say)
             Intent.WHY -> why(w, chat, p, ::say)
             Intent.WHEN -> `when`(w, chat, p, ::say)
             Intent.MORE -> more(w, chat, p, ::say)
@@ -291,7 +296,9 @@ object ChatDesk {
             Intent.GOALS -> say("goal.${(p.goals.maxByOrNull { it.weight }?.kind ?: GoalKind.TRAIN).name}")
             Intent.HELP -> say(when { leads(w, p) != null -> "help.leader"; staff(w).any { it.id == p.id } -> "help.staff"; else -> "help.friend" })
             Intent.YES -> say(if (open != null) "yes.open" else "yes.none")
-            Intent.NO -> say("no.none")
+            // A no to something that waits takes it off the table. Until now it only sounded like that.
+            Intent.NO -> if (open == null) say("no.none") else say(if (open.proposal!!.kind in DATED) "meet.declined" else if (open.proposal!!.kind == ProposalKind.TASK) "staff.task.no" else "order.dropped").copy(change = { x -> drop(x, chat.id, open.id) })
+            Intent.TRAINING, Intent.WHO_CAN, Intent.PRIORITY, Intent.HOLD, Intent.REPAIR_STATE, Intent.TASKS, Intent.JUDGE, Intent.EXPECT -> checkNotNull(DutyTalk.answer(w, chat, p, r, ::say))
             Intent.SUPPLY, Intent.REPAIR, Intent.CREW, Intent.MISSION -> order(w, p, r, ::say)
             Intent.REINFORCE -> reinforce(w, p, r, ::say)
             Intent.ECONOMY -> {
@@ -493,7 +500,8 @@ object ChatDesk {
         val way = journey(w, p.locationId) ?: return null
         if (w.hour + way > hour) return null
         val list = if (friend(w, p.id)) evenings else workouts + evenings.take(1)
-        val what = wish ?: list[Math.floorMod(p.id.value.hashCode() + (w.hour / 24).toInt(), list.size)]
+        // During the day a superior or an officer has a talk to offer, not a run.
+        val what = wish ?: if (!friend(w, p.id) && moment.clock in 8..17) "ein Gespräch" else list[Math.floorMod(p.id.value.hashCode() + (w.hour / 24).toInt(), list.size)]
         return ChatProposal(ProposalKind.MEETING, "${what.replaceFirstChar { it.uppercase() }} · ${moment(w, hour)} · ${w.system(p.locationId).name}" + if (way > 0) " · Anreise $way Stunden" else "", p.id, p.locationId, hour = hour, untilHour = hour - way, note = what)
     }
 
@@ -531,7 +539,8 @@ object ChatDesk {
         val wanted = if (r.moment == Moment()) w.hour + 1 else today + (r.moment.day ?: 0) * 24 + (clock ?: if (r.moment.day == 0) (w.hour % 24).toInt() + 1 else 9)
         // An hour that has already passed today means the next day, as in ordinary speech.
         val asked = if (wanted > w.hour) wanted else wanted + 24
-        val hour = ServiceDesk.slot(w, p.id, kind, asked) ?: return if (!w.together(w.playerId, p.id)) say("service.away", arrayOf("place" to w.system(p.locationId).name)) else say("service.full", emptyArray())
+        // Nobody offers a lesson at one in the morning, although the plan would allow it.
+        val hour = (asked..asked + 96).firstOrNull { (it == asked || it % 24 in 7..21) && ServiceDesk.check(w, p.id, kind, it) == null } ?: ServiceDesk.slot(w, p.id, kind, asked) ?: return if (!w.together(w.playerId, p.id)) say("service.away", arrayOf("place" to w.system(p.locationId).name)) else say("service.full", emptyArray())
         val focus = r.focus ?: w.mentorRelationships.firstOrNull { it.mentorId == w.playerId && it.studentId == p.id }?.plan?.firstOrNull { !it.completed }?.focus
         val lesson = focus.takeIf { kind == ServiceDateKind.LESSON }
         val what = listOfNotNull(kind.label, lesson?.label).joinToString(", ")
@@ -542,6 +551,12 @@ object ChatDesk {
         listOfNotNull(kind.label, focus?.label, moment(w, hour), "${kind.hours} Std.").joinToString(" · "), p.id, hour = hour, untilHour = hour - 1, service = kind, focus = focus)
 
     private fun postpone(w: WorldState, p: Person, r: Reading, cold: Answer, say: (String, Array<out Pair<String, String>>) -> Answer): Answer {
+        // "Geht auch später?" about a proposal that is still open: the same evening, two hours on.
+        val asked = w.chats.firstOrNull { it.id == Chats.direct(p.id) }?.messages?.lastOrNull { it.proposal?.state == ProposalState.OPEN && it.proposal?.kind == ProposalKind.MEETING }?.proposal
+        if (asked != null && r.moment == Moment() && w.rendezvous.none { it.personId == p.id }) {
+            val clock = ((asked.hour!! % 24).toInt() + 2).coerceAtMost(22)
+            offer(w, p, Moment((asked.hour!! / 24 - w.hour / 24).toInt(), clock), asked.note)?.takeIf { it.hour!! > asked.hour!! }?.let { return say("meet.offer.later", arrayOf("when" to moment(w, it.hour!!))).copy(proposal = it) }
+        }
         val date = w.rendezvous.find { it.personId == p.id } ?: return if (r.moment == Moment()) say("meet.none", emptyArray()) else meeting(w, p, r, cold, say)
         if (date.moves >= 2) return say("meet.move.no", arrayOf("when" to moment(w, date.hour)))
         val wanted = if (r.moment == Moment()) Moment((date.hour / 24 - w.hour / 24).toInt() + 1, (date.hour % 24).toInt()) else if (r.moment.clock == null) r.moment.copy(clock = (date.hour % 24).toInt()) else r.moment

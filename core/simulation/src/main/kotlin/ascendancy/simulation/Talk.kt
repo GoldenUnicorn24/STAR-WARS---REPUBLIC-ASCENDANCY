@@ -11,11 +11,11 @@ internal object Talk {
 
     private val themes = listOf(
         // ---- everyday life
-        Theme("help.offer", "kann|koennte|soll * ich * dir|ihnen|dich * helfen|tun|abnehmen|beistehen" to 12, "brauchst|brauchen * du|sie * hilfe|etwas|was" to 10),
+        Theme("help.offer", "schicke|sende * dir|ihnen * schiffe|hilfe|verstaerkung" to 11, "kann|koennte|soll * ich * dir|ihnen|dich * helfen|tun|abnehmen|beistehen" to 12, "brauchst|brauchen * du|sie * hilfe|etwas|was" to 10),
         Theme("rest", "ruh|ruhen * aus" to 11, "schlaf|schlafen * dich|sich * aus" to 11, "goenn|goennen * dir|sich * pause|ruhe" to 11, "erhol|erholen * dich|sich" to 10),
-        Theme("miss", "fehlst|fehlen * mir" to 10),
+        Theme("miss", "vermisst|vermissen * mich!" to 11, "fehlst|fehlen * mir" to 10),
         Theme("angry", "bist|sind * verstimmt|nachtragend|beleidigt" to 11),
-        Theme("vent", "bin|fuehle * genervt|gereizt|frustriert|verstimmt" to 12, "frisst|zermuerbt|nervt|stresst|schlaucht * mich" to 11, "schei|mist|verdammt|verflucht" to 8, "keine lust|bock * mehr" to 10, "reicht es * mir|langsam" to 8, "zu viel * mich|gerade" to 8),
+        Theme("vent", "mir * alles|heute|gerade * zu viel" to 10, "bin|fuehle * genervt|gereizt|frustriert|verstimmt" to 12, "frisst|zermuerbt|nervt|stresst|schlaucht * mich" to 11, "schei|mist|verdammt|verflucht" to 8, "keine lust|bock * mehr" to 10, "reicht es * mir|langsam" to 8, "zu viel * mich|gerade" to 8),
         Theme("unheard", "hoert|hoeren|versteht|verstehen|glaubt|glauben * nie!|nicht!|niemand|keiner * mich|mir|zu!" to 12, "niemand|keiner * versteht|hoert|glaubt" to 12),
         Theme("means", "bedeutest|bedeutet|bedeuten * mir * viel" to 12),
         Theme("family", "eltern|mutter|vater|familie|mama|papa" to 11),
@@ -31,7 +31,7 @@ internal object Talk {
         Theme("promise", "versprochen|versprech|verspreche|ehrenwort|schwoere" to 9),
         Theme("work", "wie * laeuft|war|ist|geht * arbeit|job|dienst|schicht" to 11, "viel zu tun" to 9),
         Theme("boss", "chef|vorgesetzter|vorgesetzte|vorgesetzten|kollegen|kollege * nervt|streng|schlimm|anstrengend|nett|drauf" to 12, "nervt|stresst|aergert * dein|deine|ihr|ihre" to 12),
-        Theme("newjob", "willst|wollen|moechtest * nicht! * anderes|anders|wechseln|aufhoeren|kuendigen" to 12, "warum * wechselst|kuendigst" to 11),
+        Theme("newjob", "aufhoeren|kuendigen|aussteigen * gedacht|ueberlegt" to 12, "willst|wollen|moechtest * nicht! * anderes|anders|wechseln|aufhoeren|kuendigen" to 12, "warum * wechselst|kuendigst" to 11),
         Theme("cheer", "schaffst|schaffen|packst|packen * das!|es!" to 10, "wird * gut|besser|schon" to 9, "kopf hoch" to 11, "halt|halte|halten * durch" to 12, "glaub|glaube * an dich|sie" to 11, "gib|geben * nicht! * auf" to 11),
         Theme("myplace", "an meiner stelle" to 13, "was haettest|haetten * du|sie * gemacht|getan" to 12),
         Theme("maybe", "vielleicht" to 4, "mal sehen|schauen" to 8, "weiss|wissen * noch nicht" to 8, "kann sein" to 8, "ueberleg|ueberlege * es|mir|noch" to 9, "denk|denke * drueber|darueber|nach" to 8),
@@ -62,20 +62,20 @@ internal object Talk {
         Theme("sorryhear", "tut mir leid * fuer dich|sie|ihn" to 13, "tut mir leid zu hoeren" to 13, "oje|ojemine" to 8, "oh nein" to 8),
         Theme("talkmore", "lass uns * reden|sprechen" to 7, "koennen wir * reden|sprechen" to 9),
         // ---- duty
-        Theme("ammo", "munition|torpedos|geschosse" to 9), Theme("fuel", "treibstoff|tank|tanks|tankfuellung" to 8), Theme("stores", "vorraete|proviant|vorrat|lebensmittel" to 8),
+        Theme("ammo", "munition|torpedos|geschosse" to 9), Theme("fuel", "treibstoff|tank|tanks|tankfuellung" to 8), Theme("stores", "vorraete|proviant|vorrat|lebensmittel" to 8, "voll|leer * lager|laderaeume" to 10, "lager|laderaeume * voll|leer" to 10),
         Theme("hull", "huelle|panzerung|schilde|schild" to 8),
         Theme("morale", "stimmung|moral|laune * bord|mannschaft|truppe|besatzung|crew|leute|leuten|allen" to 12, "wie * stimmung|moral" to 11),
-        Theme("crewtrouble", "probleme|aerger|schwierigkeiten|beschwerden * mannschaft|besatzung|crew|truppe|leuten|bord" to 12, "gibt es * probleme|aerger|schwierigkeiten" to 10),
+        Theme("crewtrouble", "irgendwelche|gab es|gibt es * ausfaelle|krankmeldungen|unfaelle" to 11, "probleme|aerger|schwierigkeiten|beschwerden * mannschaft|besatzung|crew|truppe|leuten|bord" to 12, "gibt es * probleme|aerger|schwierigkeiten" to 10),
         Theme("needs", "was * brauchen|brauchst|fehlt|benoetigen * wir|uns|dringend|dringendsten|sie" to 11, "was * wichtigsten|zuerst" to 8),
         Theme("handle", "kuemmer|kuemmern * darum|drum" to 12, "erledig|erledige|erledigen|regeln|veranlassen * das|es|alles" to 11, "machen sie das" to 10),
         Theme("dismiss", "wegtreten|weitermachen|ruehren" to 11, "das war|waere * alles!" to 10),
         Theme("avoid", "haetten|haette|konnten * verhindern|vermeiden|anders" to 12, "was * schief" to 10, "unser|mein * fehler" to 9),
         Theme("blame", "meine kappe" to 13, "trage|uebernehme * verantwortung" to 12, "liegt an mir" to 10),
-        Theme("ready", "sind|waeren|ist * bereit|stark|startklar|vorbereitet|imstande" to 12, "koennen|schaffen|wuerden * angreifen|angriff|landen|landung|einnehmen|erobern|halten" to 11, "chancen|aussichten|erfolgsaussichten" to 11),
+        Theme("ready", "verlegen|bleiben|halten * wir * oder * nicht!" to 13, "sollen|sollten|koennten|koennen|wollen * wir * angreifen|blockieren|einnehmen|erobern|stuermen|landen" to 13, "sind|waeren|ist * bereit|stark|startklar|vorbereitet|imstande" to 12, "koennen|schaffen|wuerden * angreifen|angriff|landen|landung|einnehmen|erobern|halten" to 11, "chancen|aussichten|erfolgsaussichten" to 11),
         Theme("against", "was * dagegen|risiko|risiken|haken|gefahr" to 12, "wie * gefaehrlich|riskant" to 11),
         Theme("travel", "wie * lange|weit|schnell * bis|nach|dahin|dorthin|brauchen|hin" to 11, "flugzeit|reisezeit|anflug" to 11, "wie lange * dauert" to 8),
         Theme("abort", "brechen|brich|abbrechen|abbruch|stoppen|stopp|halt! * ab|das|es|befehl" to 11, "doch nicht!" to 9, "befehl * zurueck|aufgehoben" to 12),
-        Theme("worst", "welches|welche|wer|was * schlechtesten|schlimmsten|schwersten|schwaechste|meisten * dran|beschaedigt|getroffen|schiff" to 13, "schwaechste|sorgenkind" to 11),
+        Theme("worst", "welches|welche|was * sorgen|kummer|probleme" to 13, "welches|welche|wer|was * schlechtesten|schlimmsten|schwersten|schwaechste|meisten * dran|beschaedigt|getroffen|schiff" to 13, "schwaechste|sorgenkind" to 11),
         Theme("ships", "brauche|brauchen|benoetige|will|mehr * schiffe|truppen|soldaten|staffeln" to 9, "flotte * vergroessern|verstaerken|ausbauen" to 11),
         Theme("whom", "wen|wer|wem * fragen|wenden|zustaendig|entscheidet|ansprechen|genehmigt" to 11),
         Theme("doing", "brauchst|brauchen * du|sie * unterstuetzung|verstaerkung|hilfe|schiffe|entsatz" to 14, "kommen|kommst * zurecht|klar" to 11, "wie * steht|laeuft|sieht * bei ihnen|dir * front|kommando|aus!" to 12),
@@ -171,7 +171,7 @@ internal object Talk {
             "lost", "vent", "unheard", "quit", "sorryhear" -> plain("$id${if (friend) ".friend" else ""}")
             "rest", "help.offer", "cheer", "careful" -> plain(id, "duty" to p.duty)
             // ---- duty: figures of the real ships, or an honest "not my task"
-            "ammo", "fuel", "stores", "hull" -> when {
+            "ammo", "fuel", "stores", "hull" -> if (id == "fuel" && r.system != null && staff) answer(w, chat, p, r.copy(theme = "travel"), say) else when {
                 command != null -> WarDesk.fleets(w, command).flatMap { w.shipsByFleet[it.id].orEmpty() }.takeIf { it.isNotEmpty() }?.let { figures(id, it, plain = ::plain) } ?: plain("nofleet")
                 (staff || ChatDesk.supervisors(w).any { it.id == p.id }) && ships.isNotEmpty() -> figures(id, ships, ::plain)
                 else -> plain("notmine")

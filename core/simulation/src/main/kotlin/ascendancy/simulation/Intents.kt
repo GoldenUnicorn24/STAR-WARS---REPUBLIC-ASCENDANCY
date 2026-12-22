@@ -15,6 +15,8 @@ enum class Intent(val official: Boolean = false) {
     SUPPLY(true), REPAIR(true), CREW(true), MISSION(true), REINFORCE(true),
     /** One of the many small subjects of [Talk], named in [Reading.theme]. */
     TALK, ECONOMY, DIPLOMACY,
+    /** Questions about the service itself, see [ascendancy.simulation.ai.DutyTalk]. */
+    TRAINING, WHO_CAN, PRIORITY, HOLD, REPAIR_STATE, TASKS, JUDGE, EXPECT,
 }
 
 /** The meaning of one message together with everything in the world it names. */
@@ -40,9 +42,9 @@ object Intents {
         Intent.THANKS to listOf(" danke" to 4, " vielen dank" to 5, " dankbar" to 4, " verdanke" to 4),
         Intent.APOLOGY to listOf(" tut mir leid" to 6, " entschuldig" to 6, " verzeih" to 6, " sorry" to 5, " das war falsch von mir" to 6, " nicht so gemeint" to 6),
         Intent.COMPLIMENT to listOf(" gute arbeit" to 6, " gut gemacht" to 6, " stolz auf" to 6, " grossartig" to 4, " hervorragend" to 4, " beeindruck" to 5, " verlass mich auf" to 5, " kann mich auf" to 4, " du bist toll" to 6, " klasse" to 3, " starke leistung" to 6),
-        Intent.AFFECTION to listOf(" vermiss" to 7, " ich liebe" to 7, " hab dich lieb" to 7, " habe dich lieb" to 7, " denke an dich" to 7, " du fehlst" to 7, " freue mich auf dich" to 7),
+        Intent.AFFECTION to listOf(" bist mir wichtig" to 8, " an dich gedacht" to 7, " an sie gedacht" to 6, " vermiss" to 7, " ich liebe" to 7, " hab dich lieb" to 7, " habe dich lieb" to 7, " denke an dich" to 7, " du fehlst" to 7, " freue mich auf dich" to 7),
         Intent.INSULT to listOf(" idiot" to 8, " dumm" to 6, " versager" to 8, " feigling" to 8, " halt den mund" to 8, " halt die klappe" to 8, " unfaehig" to 7, " nutzlos" to 7, " hasse dich" to 8, " enttaeuschst mich" to 6, " verschwinde" to 7),
-        Intent.WORRY to listOf(" mache mir sorgen" to 6, " ich habe angst" to 6, " ich bin muede" to 6, " ich bin erschoepft" to 6, " mir geht es nicht gut" to 8, " mir gehts nicht gut" to 8, " ueberfordert" to 5, " ich zweifle" to 6, " schlecht geschlafen" to 5, " schwerer tag" to 5, " harter tag" to 5),
+        Intent.WORRY to listOf(" geht es echt mies" to 9, " geht es mies" to 9, " geht es schlecht" to 9, " bin total kaputt" to 9, " bin voellig fertig" to 9, " mache mir sorgen" to 6, " ich habe angst" to 6, " ich bin muede" to 6, " ich bin erschoepft" to 6, " mir geht es nicht gut" to 8, " mir gehts nicht gut" to 8, " ueberfordert" to 5, " ich zweifle" to 6, " schlecht geschlafen" to 5, " schwerer tag" to 5, " harter tag" to 5),
         Intent.CONGRATULATE to listOf(" glueckwunsch" to 6, " gratulier" to 6, " herzlichen glueck" to 7),
         Intent.MEET to listOf(" treffen" to 5, " verabred" to 6, " essen gehen" to 6, " zusammen essen" to 6, " abendessen" to 5, " spazier" to 5, " zeit zusammen" to 6, " zeit fuer mich" to 5, " freizeit" to 5, " etwas trinken" to 6, " was trinken" to 6, " sehen wir uns" to 6, " dich sehen" to 6, " sie sehen" to 4, " gemeinsam trainier" to 5, " hast du zeit" to 5, " haben sie zeit" to 5),
         Intent.LOCATION to listOf(" wo bist" to 6, " wo sind sie" to 6, " wo steckst" to 6, " wo befind" to 5, " dein standort" to 6, " ihr standort" to 6),
@@ -57,7 +59,7 @@ object Intents {
         Intent.HELP to listOf(" was kannst du" to 7, " was koennen sie" to 7, " hilfe" to 4, " worueber" to 5, " welche fragen" to 6),
         Intent.YES to listOf(" ja " to 3, " gern" to 3, " einverstanden" to 4, " klar " to 3, " okay" to 2, " in ordnung" to 2, " abgemacht" to 4, " bestaetig" to 4, " machen wir" to 4),
         Intent.NO to listOf(" nein" to 4, " lieber nicht" to 5, " nicht jetzt" to 5, " heute nicht" to 5, " ein andermal" to 5, " keine zeit" to 5, " lass es" to 4, " abgelehnt" to 4),
-        Intent.SUPPLY to listOf(" versorg" to 6, " nachversorg" to 7, " vorraete auffuell" to 8, " munitionier" to 7, " betank" to 7, " auftank" to 7, " nachschub" to 5),
+        Intent.SUPPLY to listOf(" versorg" to 6, " nachversorg" to 7, " vorraete auffuell" to 8, " vorraete ergaenz" to 10, " vorraete auff" to 10, " munition auff" to 10, " nachladen" to 7, " munitionier" to 7, " betank" to 7, " auftank" to 7, " nachschub" to 5),
         Intent.REPAIR to listOf(" reparier" to 7, " reparatur" to 6, " instand" to 6, " in die werft" to 7, " ins dock" to 7),
         Intent.CREW to listOf(" besatzung ergaenz" to 9, " besatzung auffuell" to 9, " mannschaft ergaenz" to 9, " mannschaft auffuell" to 9, " ersatz fuer die besatzung" to 9),
         Intent.MISSION to listOf(" verlege" to 7, " verlegung nach" to 8, " bereiten sie den angriff" to 9, " bereite den angriff" to 9, " verlegt" to 6, " flieg" to 6, " fliegt" to 6, " nimm kurs" to 8, " nehmen sie kurs" to 8, " kurs auf" to 7, " greif" to 6, " angriff auf" to 7, " verteidig" to 6, " sicher den orbit" to 8, " sichere " to 6, " sichert " to 6, " patrouill" to 7, " blockier" to 7, " rueckzug" to 7, " zieh dich zurueck" to 8, " ziehen sie sich zurueck" to 8),
@@ -88,7 +90,7 @@ object Intents {
         if (talk != null && talk.second >= (total[best] ?: 0)) return Reading(if (talk.first == "angry") Intent.RELATION else Intent.TALK, system, fleet, ship, person, theme = talk.first)
         // A bare yes or no only counts when it stands alone. Longer sentences mean something else.
         if (best in setOf(Intent.YES, Intent.NO) && words.trim().split(' ').size > 5) best = Intent.UNKNOWN
-        val asks = " soll" in words || " sollte" in words || " wuerde" in words
+        val asks = ascendancy.simulation.ai.DutyTalk.onlyAsks(text) || " soll" in words || " sollte" in words || " wuerde" in words
         if (best.official) {
             // Doubt, negation or a question about an order is not an order.
             if (asks) best = Intent.ADVICE

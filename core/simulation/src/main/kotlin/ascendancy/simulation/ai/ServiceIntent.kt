@@ -30,7 +30,9 @@ internal object ServiceIntent {
         val person = chat.members.singleOrNull()?.takeIf { chat.kind == ChatKind.DIRECT } ?: return null
         val plain = Intents.plain(text)
         val named = words.firstOrNull { it.second.containsMatchIn(plain) }?.first ?: return null
-        if (asksAbout.containsMatchIn(plain) || !asks.containsMatchIn(plain)) return null
+        // "Heute Nachmittag üben wir Diplomatie": with a time and "wir" it is a wish even without a word for asking.
+        val planned = Regex("\\b(?:ueben|trainieren|meditieren|besprechen) wir\\b|\\bwir (?:ueben|trainieren|meditieren|besprechen)\\b").containsMatchIn(plain) && Lexicon.moment(text, world.hour) != Moment()
+        if (asksAbout.containsMatchIn(plain) || !asks.containsMatchIn(plain) && !planned) return null
         if (ServiceDesk.partners(world).none { it.id == person }) return null
         // Somebody of the staff has no lessons with the player. For them training means the troops.
         val kind = if (named == ServiceDateKind.LESSON && ServiceDesk.allowed(world, person, named) != null && ServiceDesk.allowed(world, person, ServiceDateKind.INSPECTION) == null) ServiceDateKind.INSPECTION else named

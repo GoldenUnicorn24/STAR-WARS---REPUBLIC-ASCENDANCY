@@ -179,6 +179,7 @@ object Voices {
             listOf("%fleet% liegt still, und bei %place% ist die Sicherheit auf %security% Prozent gefallen. %what%, ich führe. Einverstanden?")),
         "staff.task.go" to Lines(listOf("Danke für {dein|Ihr} Vertrauen. Ich melde mich von unterwegs."), listOf("Verstanden. Wir bereiten den Aufbruch vor.", "Auftrag übernommen. Meldung folgt."), listOf("Gut. Die Besatzung wartet schon darauf.")),
         "staff.task.no" to Lines(all = listOf("Verstanden. Der Verband bleibt, wo er ist.", "In Ordnung. {Du hast|Sie haben} den besseren Überblick.")),
+        "meet.offer.later" to Lines(all = listOf("Später geht auch. %when%?", "Kein Problem, dann %when%.", "Auch gut. Sagen wir %when%?")),
         "staff.low" to Lines(all = listOf("%ship% meldet knappe Vorräte: noch %stock% Prozent. Ich habe die Versorgung vorbereitet.", "Der Vorrat der %ship% ist auf %stock% Prozent gefallen. Die Anforderung liegt bereit.")),
         "staff.hurt" to Lines(all = listOf("%ship% ist angeschlagen, Hülle %hull% Prozent. Ich habe den Werftauftrag vorbereitet.", "Wir sollten %ship% ins Dock bringen: Hülle %hull% Prozent. Der Auftrag ist vorbereitet.")),
         "staff.blockade" to Lines(all = listOf("Der Orbit von %place% ist gesperrt. Wir könnten eingreifen, die Entscheidung liegt bei {dir|Ihnen}.", "%place% wird blockiert. Der Einsatzbefehl ist vorbereitet, falls {du ihn willst|Sie ihn wollen}.")),
