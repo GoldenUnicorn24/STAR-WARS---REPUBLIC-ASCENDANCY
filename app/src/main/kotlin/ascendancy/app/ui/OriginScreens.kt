@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -338,7 +339,9 @@ private fun SetupSteps(pages: List<SetupPage>, current: SetupPage, identity: Boo
         ) {
             Box(Modifier.fillMaxWidth().height(3.dp).clip(Republic.Pill).background(if (active) Republic.Blue else if (fine) Republic.Elevated else Republic.Amber))
             Spacer(Modifier.height(7.dp))
-            Text(page.label, style = MaterialTheme.typography.labelMedium, color = if (active) Republic.Paper else if (fine) Republic.Subtle else Republic.Amber,
+            // Four names do not fit side by side in very large type. Then the number stands for the name, which the screen reader still says.
+            val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.4f
+            Text(if (large) "${pages.indexOf(page) + 1}" else page.label, if (large) Modifier.semantics { contentDescription = page.label } else Modifier, style = MaterialTheme.typography.labelMedium, color = if (active) Republic.Paper else if (fine) Republic.Subtle else Republic.Amber,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }

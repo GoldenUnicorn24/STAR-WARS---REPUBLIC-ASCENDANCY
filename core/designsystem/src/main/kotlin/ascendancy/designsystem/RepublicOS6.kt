@@ -110,9 +110,10 @@ fun largeType() = LocalDensity.current.fontScale > 1.45f
 fun OsSection(title: String, modifier: Modifier = Modifier, note: String? = null, action: String? = null, onAction: () -> Unit = {}) = Row(
     modifier.fillMaxWidth().padding(top = Os.xs).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.s),
 ) {
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.4f
     SectionMark()
-    Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = Os.text)
-    if (note != null) Text(note, style = Os.note, color = Os.quiet)
+    Column(Modifier.weight(1f)) { Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = Os.text); if (large && note != null) Text(note, style = Os.note, color = Os.quiet) }
+    if (!large && note != null) Text(note, style = Os.note, color = Os.quiet)
     if (action != null) TextButton(onAction, Modifier.heightIn(min = Os.touch)) { Text(action) }
 }
 

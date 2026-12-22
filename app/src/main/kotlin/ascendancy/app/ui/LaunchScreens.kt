@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -176,7 +177,10 @@ internal fun MainMenu(
                     if (snapshot != null) LastCampaign(snapshot, loading, onContinue)
                     val start = Modifier.testTag("new_campaign")
                     if (snapshot == null) PremiumPrimaryButton("Neues Spiel", onNew, start.fillMaxWidth(), Icons.AutoMirrored.Outlined.ArrowForward, !loading)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (LocalDensity.current.fontScale > 1.4f) {
+                        if (snapshot != null) PremiumSecondaryButton("Neues Spiel", onNew, start.fillMaxWidth(), enabled = !loading)
+                        PremiumSecondaryButton("Speicherstände", onSlots, Modifier.fillMaxWidth(), enabled = !loading)
+                    } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (snapshot != null) PremiumSecondaryButton("Neues Spiel", onNew, start.weight(1f), enabled = !loading)
                         PremiumSecondaryButton("Speicherstände", onSlots, Modifier.weight(1f), enabled = !loading)
                     }

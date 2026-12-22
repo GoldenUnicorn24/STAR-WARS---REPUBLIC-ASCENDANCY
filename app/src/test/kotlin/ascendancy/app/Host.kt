@@ -19,7 +19,7 @@ internal object Host {
     fun <A : ComponentActivity> shot(compose: AndroidComposeTestRule<*, A>, name: String) {
         if (System.getProperty("captureQa") != "true") return
         repeat(6) { Thread.sleep(60); idle(); compose.waitForIdle() }
-        val image = compose.runOnIdle { val root = compose.activity.window.decorView.rootView; Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) } }
+        val image = compose.runOnIdle { val root = compose.activity.window.decorView.rootView; Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { val c = Canvas(it); root.draw(c); org.robolectric.shadows.ShadowDialog.getLatestDialog()?.takeIf { d -> d.isShowing }?.window?.decorView?.let { sheet -> c.drawColor(0x99000000.toInt()); sheet.draw(c) } } }
         File(File(System.getProperty("captureQaDir") ?: "build/ui-100").apply { mkdirs() }, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

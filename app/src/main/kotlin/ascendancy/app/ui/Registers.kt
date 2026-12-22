@@ -254,7 +254,7 @@ internal fun LazyListScope.troopRegister(world: WorldState, state: RegisterState
         val coming = world.trainingOrders.filter { it.targetFormationId == f.id && it.status in setOf(OrderStatus.ACTIVE, OrderStatus.QUEUED) }.sumOf { GroundUnitCatalog.specs[it.unitTypeId]?.manpower ?: 0 }
         val place = f.embarkedFleetId?.let { world.fleetsById[it]?.name } ?: world.system(f.systemId).name
         OsRow(f.name, "${f.tier.label} · $place · ${f.commanderId?.let { world.peopleById[it]?.name } ?: "Kommando frei"}\nMoral ${f.morale} · Vorrat ${f.supply}" + (if (f.wounded > 0) " · ${number(f.wounded.toLong())} verwundet" else "") + if (coming > 0) " · +${number(coming.toLong())} Zugang" else "",
-            Modifier.testTag("formation_${f.id.value}"), value = "${number((f.manpower - f.wounded).coerceAtLeast(0).toLong())} von ${number(f.manpower.toLong())}", state = "$task · ${f.readiness} %", tint = Os.condition(f.readiness),
+            Modifier.testTag("formation_${f.id.value}"), value = number((f.manpower - f.wounded).coerceAtLeast(0).toLong()) + if (f.wounded > 0) " von ${number(f.manpower.toLong())}" else "", state = "$task · ${f.readiness} %", tint = Os.condition(f.readiness),
             chosen = if (state.choosing && world.canCommandGround(world.playerId, f)) f.id.value in state.chosen else null,
             onHold = if (world.canCommandGround(world.playerId, f)) ({ state.choosing = true; state.toggle(f.id.value) }) else null,
             lead = { f.leadUnitArtwork?.let { UnitThumb(it, f.name) } ?: FactionEmblem(world.factions.first { x -> x.id == f.factionId }.allegiance, size = 38) }) { if (state.choosing && world.canCommandGround(world.playerId, f)) state.toggle(f.id.value) else open(Detail(DetailKind.FORMATION, f.id)) }

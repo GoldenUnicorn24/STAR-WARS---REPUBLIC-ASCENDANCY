@@ -119,6 +119,9 @@ private fun type(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, t
         fontWeight = weight,
         letterSpacing = tracking.sp,
         fontFeatureSettings = "tnum",
+        // Long German words are divided where a dictionary would do it, not wherever the line happens to end.
+        hyphens = androidx.compose.ui.text.style.Hyphens.Auto,
+        localeList = androidx.compose.ui.text.intl.LocaleList("de"),
     )
 
 private val republicType = Typography(
