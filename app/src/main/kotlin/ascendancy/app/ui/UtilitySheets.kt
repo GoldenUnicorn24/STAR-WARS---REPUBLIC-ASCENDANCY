@@ -183,6 +183,7 @@ internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {
             ascendancy.app.battle.BattleQuality.entries.forEach { level -> PremiumFilterChip(level.label, model.battleQuality == level, { model.chooseQuality(level) }, Modifier.testTag("settings_quality_${level.name}")) }
         }
         Caption(model.battleQuality.note)
+        PremiumSwitchRow("Kamera folgt dem Gefecht", if (model.animationsEnabled) "Sie zeigt deine Auswahl und ihr Ziel. Sobald du die Ansicht verschiebst, gehört sie dir." else "Braucht eingeschaltete Animationen.", model.followBattle, model::follow, Modifier.testTag("follow_switch"))
         PremiumSwitchRow("Bei Rucklern vereinfachen", "Nimmt Effekte aus einem Gefecht, das dein Gerät nicht flüssig zeichnet. Regeln und Tempo bleiben gleich.", model.autoQuality, model::toggleAutoQuality, Modifier.testTag("settings_auto_quality"))
 
         Text("Updates", style = Os.title, color = Os.text)

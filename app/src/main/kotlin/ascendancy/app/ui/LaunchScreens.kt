@@ -81,6 +81,8 @@ internal fun MainMenu(
     onContinue: () -> Unit,
     onSlots: () -> Unit,
     onSettings: () -> Unit,
+    news: Boolean = false,
+    newsSeen: () -> Unit = {},
 ) {
     val motionActive = animationsEnabled && LocalRepublicMotionEnabled.current && android.animation.ValueAnimator.areAnimatorsEnabled()
     // The two values are read while drawing only. Read here, the whole menu would be composed anew for every frame.
@@ -179,6 +181,7 @@ internal fun MainMenu(
                         PremiumSecondaryButton("Speicherstände", onSlots, Modifier.weight(1f), enabled = !loading)
                     }
 
+                    if (news) NewsCard(newsSeen)
                     if (loading) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             LinearProgressIndicator(
@@ -196,6 +199,34 @@ internal fun MainMenu(
         }
     }
 }
+
+/** What an update brings, once. Afterwards it stands in the settings. */
+@Composable
+private fun NewsCard(seen: () -> Unit) {
+    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().plate(Republic.Base, edge = Republic.Metal.copy(alpha = 0.5f)).testTag("news").padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Neu in Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+        Caption("Deine Spielstände sind da und werden beim Fortsetzen übernommen.")
+        if (open) NewsList()
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (!open) PremiumSecondaryButton("Ansehen", { open = true }, Modifier.weight(1f).testTag("news_open"))
+            PremiumSecondaryButton("Verstanden", seen, Modifier.weight(1f).testTag("news_seen"))
+        }
+    }
+}
+
+@Composable
+internal fun NewsList() = Column(Modifier.testTag("news_list"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    for ((title, text) in news) Column { Text(title, style = MaterialTheme.typography.titleSmall, color = Republic.Metal); Text(text, style = MaterialTheme.typography.bodyMedium, color = Republic.Paper) }
+}
+
+private val news = listOf(
+    "Politik und Abkommen" to "Unter Kommando findest du den Ausschuss: Anträge stellen, Mitglieder überzeugen, abstimmen, mit anderen Mächten verhandeln.",
+    "Geschichten" to "Achtzehn Handlungen mit mehreren Kapiteln und Ausgängen. Sie beginnen aus dem, was in deiner Galaxis geschieht, und stehen auf Heute.",
+    "Laufbahnen" to "Jeder Weg hat jetzt einen späten Schritt. Auf der Seite Person siehst du, was dafür noch fehlt. Neu ist der Einstieg im Ausschussdienst.",
+    "Karte und Gefechte" to "Frontlinie, eigener Standort, geplanter Weg, Notizen zu Systemen. In Gefechten kann die Kamera auf Wunsch folgen.",
+    "Gespräche" to "Freie Sätze werden besser verstanden. Einen Befehl gibt es weiterhin nur nach deiner Bestätigung.",
+)
 
 @Composable
 private fun Wordmark(wide: Boolean) = Column(Modifier.semantics(mergeDescendants = true) { contentDescription = "Star Wars, Republic Ascendancy" }, verticalArrangement = Arrangement.spacedBy(2.dp)) {

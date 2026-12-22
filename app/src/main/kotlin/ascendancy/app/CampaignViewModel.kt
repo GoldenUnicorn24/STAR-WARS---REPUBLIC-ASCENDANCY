@@ -114,6 +114,10 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     var intro by mutableStateOf<Int?>(null)
         private set
 
+    /** True on the first start after an update, until the player has seen what is new. Never on a new installation. */
+    var updated by mutableStateOf(false); private set
+    fun newsSeen() { updated = false; preference("seenVersion", BuildConfig.VERSION_NAME) }
+
     fun introPage(page: Int) {
         if (intro == INTRO_DONE || page == intro) return
         intro = page.coerceIn(0, INTRO_PAGES - 1)
@@ -139,6 +143,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
             Log.w(TAG, "Einführungsstatus nicht lesbar", error)
             INTRO_DONE
         }
+        try { if (repository.preference("seenVersion") != BuildConfig.VERSION_NAME) { if (repository.slots().isEmpty()) repository.writePreference("seenVersion", BuildConfig.VERSION_NAME) else updated = true } }
+        catch (error: Exception) { if (error is CancellationException) throw error; Log.w(TAG, "Versionsstand nicht lesbar", error) }
     }
 
     var foreground = false
@@ -356,6 +362,9 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                     is ascendancy.simulation.StaffOrder -> event?.effect ?: notice
                     is ascendancy.simulation.SocietyOrder -> event?.effect ?: "Gespeichert"
                     is TacticalOrder -> notice
+                    // Decisions in a story or a committee are no commands.
+                    is ascendancy.simulation.TaleOrder, is ascendancy.simulation.CouncilOrder, is ascendancy.simulation.SuccessionOrder -> "Festgehalten"
+                    is ascendancy.simulation.RouteOrder -> event?.effect ?: "Kurs geändert"
                     else -> "Auftrag erteilt"
                 }
                 audio.ui(ascendancy.app.audio.UiSound.CONFIRM)

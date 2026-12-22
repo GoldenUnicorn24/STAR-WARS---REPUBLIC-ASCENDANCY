@@ -233,6 +233,7 @@ fun RepublicApp(model: CampaignViewModel) {
                             onContinue = { enterCampaign(resetTab = false) },
                             onSlots = ::saves,
                             onSettings = { overlay = Overlay.SETTINGS },
+                            news = model.updated, newsSeen = model::newsSeen,
                         ) }
                         Page.START -> StoryPicker(
                             model = model,
