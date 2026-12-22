@@ -118,7 +118,7 @@ internal fun AffairFile(world: WorldState, affair: Affair, model: CampaignViewMo
         affair.dueHour?.takeIf { it > world.hour }?.let { due -> androidx.compose.runtime.key(world.hour) { PrimaryAction("Bis zum Ergebnis · ${duration(due - world.hour)}", { model.skipTo(due) }, full.testTag("affair_skip"), Glyphs.FastForward, !model.busy) } }
     }
     if (person != null) FileLink("Unterhaltung mit ${person.name.substringBefore(' ')}", "Was dazu geschrieben wurde", Glyphs.Article) { open(Detail(DetailKind.CHAT, Chats.direct(person.id))) }
-    if (affair.log.isNotEmpty()) { OsSection("Verlauf"); affair.log.asReversed().forEach { FactLine(timestamp(it.hour), it.text) } }
+    if (affair.log.isNotEmpty()) { OsSection("Verlauf"); affair.log.asReversed().forEach { LogLine(timestamp(it.hour), it.text) } }
 }
 
 private fun moment(world: WorldState, hour: Long) = ChatDesk.moment(world, hour)

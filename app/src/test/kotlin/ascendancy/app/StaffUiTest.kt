@@ -40,10 +40,12 @@ class StaffUiTest {
         tab("nav_MANAGE"); shot("08-kommando")
         // All six registers are on the page, none of them is cut off or hidden.
         val width = compose.activity.window.decorView.width
-        for (name in listOf("Übersicht", "Stab", "Einsätze", "Flotten", "Truppen", "Produktion")) {
+        for (name in listOf("Lage", "Stab", "Einsätze", "Flotten", "Truppen", "Produktion")) {
             val box = compose.onNode(hasText(name) and isSelectable()).fetchSemanticsNode().boundsInRoot
             assertTrue("$name $box", box.left >= 0 && box.right <= width && box.width > 0)
         }
+        // At the usual type size they share one line, on the narrow phone as well.
+        assertEquals(1, listOf("Lage", "Stab", "Einsätze", "Flotten", "Truppen", "Produktion").map { compose.onNode(hasText(it) and isSelectable()).fetchSemanticsNode().boundsInRoot.top }.distinct().size)
         tap(hasText("Stab") and isSelectable()); shot("09-stab")
         listed("staff_new"); tap("staff_new"); tag("staff_planner"); shot("10-auftrag")
         tag("staff_outlook").performScrollTo(); shot("11-auftrag-einschaetzung")
@@ -78,7 +80,7 @@ class StaffUiTest {
         begin("recommended_JEDI_GENERAL", "COMMANDER", "Mira", "Voss")
         tab("nav_MANAGE"); shot("20-kommando-200")
         val width = compose.activity.window.decorView.width
-        for (name in listOf("Übersicht", "Stab", "Einsätze", "Flotten", "Truppen", "Produktion")) {
+        for (name in listOf("Lage", "Stab", "Einsätze", "Flotten", "Truppen", "Produktion")) {
             val box = compose.onNode(hasText(name) and isSelectable()).fetchSemanticsNode().boundsInRoot
             assertTrue("$name $box", box.left >= 0 && box.right <= width + 1)
         }
@@ -123,7 +125,7 @@ class StaffUiTest {
         if (System.getProperty("captureQa") != "true") return
         repeat(6) { Thread.sleep(60); idle(); compose.waitForIdle() }
         val image = compose.runOnIdle { val root = compose.activity.window.decorView.rootView; Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) } }
-        val folder = File(System.getProperty("captureQaDir") ?: "build/ui-070").apply { mkdirs() }
+        val folder = File(System.getProperty("captureQaDir") ?: "build/ui-080").apply { mkdirs() }
         File(folder, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

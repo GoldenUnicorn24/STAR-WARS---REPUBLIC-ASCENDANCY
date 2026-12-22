@@ -47,12 +47,13 @@ import ascendancy.simulation.DutyAction
 import ascendancy.simulation.SocietyOrder
 import ascendancy.simulation.CommandDesk
 
-private val commandTabs = listOf("Übersicht", "Stab", "Einsätze", "Flotten", "Truppen", "Produktion")
+// "Lage" says what the first page answers, and it is short enough for all six on one line.
+private val commandTabs = listOf("Lage", "Stab", "Einsätze", "Flotten", "Truppen", "Produktion")
 
 /** Dienst for everyone, Kommando for those with a mandate. One row of registers, and each of them keeps its search, its filter and its place. */
 @Composable
 internal fun Manage(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
-    var manageTab by rememberSaveable { mutableStateOf("Übersicht") }
+    var manageTab by rememberSaveable { mutableStateOf("Lage") }
     val duties = remember(world) { world.responsibilities(world.playerId) }
     val military = duties.any { it.military }
     val fleetState = rememberSaveable(saver = RegisterState.Saver) { RegisterState() }

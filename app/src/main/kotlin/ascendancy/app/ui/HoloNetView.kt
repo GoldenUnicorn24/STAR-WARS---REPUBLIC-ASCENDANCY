@@ -293,7 +293,7 @@ private fun ChatPicture(world: WorldState, chat: Chat, size: Int) {
 internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var archive by rememberSaveable { mutableStateOf(false) }
-    var directory by rememberSaveable { mutableStateOf("Alle Kontakte") }
+    var directory by rememberSaveable { mutableStateOf("Alle") }
     var settings by rememberSaveable { mutableStateOf(false) }
     val groups = remember(world) { ChatDesk.groups(world) }
     val contacts = remember(world) { ChatDesk.contacts(world) }
@@ -305,7 +305,7 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
         world.chats.none { it.id == Chats.direct(person.id) } &&
             (text.isEmpty() || person.name.contains(text, true) || person.duty.contains(text, true)) &&
             when (directory) {
-                "Dienstadressen" -> ChatDesk.viaDirectory(world, person.id)
+                "Dienstlich" -> ChatDesk.viaDirectory(world, person.id)
                 "Bekannte" -> !ChatDesk.viaDirectory(world, person.id)
                 else -> true
             }
@@ -322,7 +322,7 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
         }
         if (world.rendezvous.isNotEmpty() && text.isEmpty() && !archive) item(key = "dates") { Appointments(world, model, open) }
         if (!archive && contacts.isNotEmpty()) item(key = "directory_filter") {
-            ScrollableTabs(listOf("Alle Kontakte", "Dienstadressen", "Bekannte"), directory, { directory = it })
+            ScrollableTabs(listOf("Alle", "Dienstlich", "Bekannte"), directory, { directory = it })
         }
         if (shown.isEmpty()) item(key = "chat_none") { Caption(if (archive) "Keine archivierten Unterhaltungen." else if (text.isEmpty()) "Noch keine Unterhaltungen. Schreib jemandem aus der Liste unten." else "Keine Unterhaltung passt zur Suche.") }
         items(shown, key = { it.id.value }) { chat ->
@@ -358,7 +358,7 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
         if (!archive && others.isNotEmpty()) {
             item(key = "chat_new") { OsSection("Neue Unterhaltung", note = "${others.size}") }
             items(others, key = { "new_${it.id.value}" }) { person ->
-                OsRow(person.name, listOfNotNull(world.primaryRank(person.id)?.name, person.duty).distinct().joinToString(" · "), Modifier.testTag("chat_new_${person.id.value}"), state = ChatDesk.absence(world, person) ?: "Dienstadresse".takeIf { ChatDesk.viaDirectory(world, person.id) }, lead = { PersonPortrait(world, person.id, 40) }) {
+                OsRow(person.name, person.duty.let { duty -> world.primaryRank(person.id)?.name?.takeIf { it.take(8) !in duty }?.let { "$it · $duty" } ?: duty }, Modifier.testTag("chat_new_${person.id.value}"), state = ChatDesk.absence(world, person) ?: "Dienstadresse".takeIf { ChatDesk.viaDirectory(world, person.id) }, lead = { PersonPortrait(world, person.id, 40) }) {
                     open(Detail(DetailKind.CHAT, Chats.direct(person.id))) }
             }
         }

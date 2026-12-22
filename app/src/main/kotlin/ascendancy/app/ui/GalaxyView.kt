@@ -95,12 +95,14 @@ internal fun Galaxy(
     val place = rememberSaveable(saver = MapPlace.Saver) { MapPlace() }
 
     val lens = model.galaxyLens
+    // With large type the symbols speak for themselves, their names go to the screen reader.
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.5f
     val visible = remember(world, filter, lens) {
         val wanted = if (lens == MapLens.ALL) null else lens.systems(world)
         world.systems.filter { (filter == "Alle" || allegianceLabel(world.allegiance(it)) == filter) && (wanted == null || it.id in wanted) }
     }
     val threats = remember(world) { ascendancy.simulation.FrontDesk.of(world).count { it.kind == ascendancy.simulation.FrontDesk.Kind.THREAT } }
-    val front: @Composable () -> Unit = { TextButton({ open(Detail(DetailKind.FRONT)) }, Modifier.heightIn(min = 48.dp).testTag("open_front")) { Text(if (threats == 0) "Front" else "Front · $threats", color = if (threats > 0) Os.danger else Os.action) } }
+    val front: @Composable () -> Unit = { TextButton({ open(Detail(DetailKind.FRONT)) }, Modifier.heightIn(min = 48.dp).testTag("open_front")) { Text(if (threats == 0) "Front" else "Front · $threats", color = if (threats > 0) Os.danger else Os.action, maxLines = 1, softWrap = false) } }
     val lensRow: @Composable () -> Unit = {
         // The four questions asked most, and the one in use. All ten stand under Ebenen, none of them behind a side scroll.
         val usual = listOf(MapLens.ALL, MapLens.CONTESTED, MapLens.MINE, MapLens.ORDERS)
@@ -161,7 +163,7 @@ internal fun Galaxy(
                 CompactIconPill(
                     icon = if (showDirectory && selected == null) Glyphs.Public else Glyphs.Search,
                     contentDescription = if (showDirectory && selected == null) "Karte zeigen" else "Systeme suchen",
-                    label = if (showDirectory && selected == null) "Karte" else "Liste",
+                    label = if (large) null else if (showDirectory && selected == null) "Karte" else "Liste",
                     active = showDirectory && selected == null,
                     onClick = {
                         previewSystemId = null
@@ -172,7 +174,7 @@ internal fun Galaxy(
                 CompactIconPill(
                     icon = Glyphs.Layers,
                     contentDescription = "Filter, Ebenen und Legende",
-                    label = if (filter != "Alle") filter else "Ebenen",
+                    label = if (large) null else if (filter != "Alle") filter else "Ebenen",
                     active = showFilters || filter != "Alle",
                     onClick = { showFilters = !showFilters },
                     modifier = Modifier.testTag("map_filter_toggle"),

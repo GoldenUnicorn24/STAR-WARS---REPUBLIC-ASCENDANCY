@@ -211,6 +211,13 @@ fun StateMark(text: String, tint: Color, icon: ImageVector, modifier: Modifier =
     Text(text, style = MaterialTheme.typography.labelMedium, color = tint)
 }
 
+/** An entry of a log: when, and what. Reads from the left like any other sentence. */
+@Composable
+fun LogLine(time: String, text: String, modifier: Modifier = Modifier) = Column(modifier.fillMaxWidth().padding(vertical = Os.xs)) {
+    Text(time, style = Os.note, color = Os.quiet)
+    Text(text, style = Os.body, color = Os.text)
+}
+
 /** Label on the left, value on the right. Wraps instead of cutting either of them. */
 @Composable
 fun FactLine(label: String, value: String, modifier: Modifier = Modifier, tint: Color = Os.text) = Row(

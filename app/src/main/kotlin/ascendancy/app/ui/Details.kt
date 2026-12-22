@@ -338,7 +338,7 @@ private fun FleetShip(world: WorldState, ship: Ship, state: RegisterState?, open
     val quick = LocalQuickActionOpener.current
     val (word, tint) = world.shipState(ship)
     val officer = world.peopleById[ship.commanderId]
-    OsRow(ship.name, "${world.hull(ship.hullId).name} · ${officer?.name ?: "Kein Kommandant"}\nHülle ${ship.condition} · Waffen ${ship.systems.weapons} · Vorrat ${ship.stock}",
+    OsRow(ship.name, "${world.hull(ship.hullId).name} · ${officer?.name ?: "Kein Kommandant"}\nHülle ${ship.condition} · Vorrat ${ship.stock}" + if (ship.systems.weapons < 80) " · Waffen ${ship.systems.weapons}" else "",
         Modifier.testTag("fleet_ship_${ship.id.value}"), state = word, tint = tint, chosen = if (state?.choosing == true) ship.id.value in state.chosen else null,
         onHold = { if (state != null) { state.choosing = true; state.toggle(ship.id.value) } else quick(QuickTarget.ShipTarget(ship.id)) },
         lead = if (state?.choosing == true) null else ({ ClassThumb(world.hull(ship.hullId).artwork) })) {

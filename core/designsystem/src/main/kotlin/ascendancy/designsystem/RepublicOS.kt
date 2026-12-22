@@ -519,7 +519,7 @@ fun ScrollableTabs(
     val density = androidx.compose.ui.platform.LocalDensity.current
     val large = MaterialTheme.typography.labelLarge
     // One line is worth a slightly smaller word. Below twelve it would no longer be easy to read, then a second row is better.
-    val tries = remember(large, fit) { listOf(large to if (fit) 4.dp else 8.dp, large.copy(fontSize = 13.sp, letterSpacing = 0.sp) to 5.dp, large.copy(fontSize = 12.sp, letterSpacing = 0.sp) to 3.dp) }
+    val tries = remember(large, fit) { listOf(large to if (fit) 4.dp else 8.dp, large.copy(fontSize = 13.sp, letterSpacing = 0.sp) to 4.dp, large.copy(fontSize = 12.sp, letterSpacing = 0.sp) to 3.dp) }
     @Composable fun tab(option: String, slot: Modifier, labelStyle: TextStyle, pad: androidx.compose.ui.unit.Dp) {
         val active = option == selected
         Box(
@@ -539,20 +539,23 @@ fun ScrollableTabs(
         }
     }
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val gap = with(density) { 4.dp.toPx() }
+        val gap = with(density) { 2.dp.toPx() }
+        // A short word still gets a finger's width.
+        val least = with(density) { 40.dp.toPx() }
         val room = with(density) { maxWidth.toPx() }
-        val (labelStyle, pad) = remember(options, tries, density, room) { tries.firstOrNull { (style, pad) -> options.sumOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width } + (with(density) { (pad * 2).toPx() }) * options.size + gap * (options.size - 1) <= room } ?: tries[0] }
-        val side = with(density) { (pad * 2).toPx() }
-        val widths = remember(options, labelStyle, pad, density) { options.map { measurer.measure(it, labelStyle, softWrap = false, maxLines = 1).size.width + side } }
+        fun widths(style: TextStyle, pad: androidx.compose.ui.unit.Dp) = options.map { (measurer.measure(it, style, softWrap = false, maxLines = 1).size.width + with(density) { (pad * 2).toPx() }).coerceAtLeast(least) }
+        val (labelStyle, pad) = remember(options, tries, density, room) { tries.firstOrNull { (style, pad) -> widths(style, pad).sum() + gap * (options.size - 1) <= room } ?: tries[0] }
+        val widths = remember(options, labelStyle, pad, density) { widths(labelStyle, pad) }
         val single = widths.sum() + gap * (options.size - 1) <= room
         val columns = if (single || options.size > 6) options.size else ((options.size + 1) / 2 downTo 2).firstOrNull { widths.max() * it + gap * (it - 1) <= room } ?: 1
         when {
             // Few words are not stretched across the page.
-            single -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { options.forEachIndexed { i, option -> tab(option, if (fit || options.size > 3) Modifier.weight(widths[i]) else Modifier, labelStyle, pad) } }
-            options.size > 6 -> Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) { options.forEach { tab(it, Modifier, labelStyle, pad) } }
+            single -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) { options.forEachIndexed { i, option -> tab(option, if (fit || options.size > 3) Modifier.weight(widths[i]) else Modifier, labelStyle, pad) } }
+            // Rows of one word each would push the page away. Then it is better to swipe.
+            options.size > 6 || columns == 1 -> Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) { options.forEach { tab(it, Modifier, labelStyle, pad) } }
             else -> Column(Modifier.fillMaxWidth()) {
                 options.chunked(columns).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         row.forEach { tab(it, Modifier.weight(1f), labelStyle, pad) }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }

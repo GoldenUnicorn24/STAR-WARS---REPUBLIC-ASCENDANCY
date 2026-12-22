@@ -252,7 +252,7 @@ class PremiumUiQaTest {
 
         // HoloNet 4.0 with real portraits
         pressBackButton()
-        waitFor("Übersicht")
+        waitFor("Lage")
         nav("HOLONET")
         waitFor("Bauauftrag angenommen")
         capture("09-holonet")

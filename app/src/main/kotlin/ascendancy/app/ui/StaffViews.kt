@@ -179,7 +179,7 @@ internal fun StaffTaskFile(world: WorldState, task: StaffTask, model: CampaignVi
         if (task.outcome == null) Caption("Ein Abbruch erstattet nichts. Der Verband kehrt um, im Hyperraum erst nach der Ankunft.")
     }
     OsSection("Verlauf")
-    task.log.asReversed().forEach { note -> FactLine(timestamp(note.hour), note.text) }
+    task.log.asReversed().forEach { note -> LogLine(timestamp(note.hour), note.text) }
 }
 
 @Composable

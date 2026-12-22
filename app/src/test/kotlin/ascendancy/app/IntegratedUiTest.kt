@@ -295,7 +295,7 @@ class IntegratedUiTest {
                 compose.waitForIdle()
                 place.second?.let { prefix -> tag("campaign_list").performScrollToNode(SemanticsMatcher("tag $prefix") { node ->
                     node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith(prefix) == true }) }
-                compose.onNode(hasText("Übersicht") and isSelectable()).performClick()
+                compose.onNode(hasText("Lage") and isSelectable()).performClick()
                 compose.waitForIdle()
             }
         }
@@ -358,7 +358,7 @@ class IntegratedUiTest {
     private fun nav2(destination: String) {
         if (compose.onAllNodesWithTag("nav_$destination").fetchSemanticsNodes().isEmpty()) compose.onNodeWithContentDescription("Zurück").performClick()
         compose.waitForIdle()
-        val overview = compose.onAllNodes(hasText("Übersicht") and hasClickAction())
+        val overview = compose.onAllNodes(hasText("Lage") and isSelectable())
         if (overview.fetchSemanticsNodes().isNotEmpty()) overview.onFirst().performClick()
         compose.waitForIdle()
     }
