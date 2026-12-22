@@ -118,3 +118,18 @@ Vollständige Details zu allen 23 Schiffen, Jägern und Bodeneinheiten siehe [`d
 - **Republik**: `ship.acclamator`, `ship.consular`, `ship.cr90`, `ship.arc-170`, `ship.v-19`, `ship.v-wing`, `ship.laat-i`, `ship.laat-c`
 - **Separatisten**: `ship.providence`, `ship.munificent`, `ship.recusant`, `ship.lucrehulk`, `ship.vulture`, `ship.hyena`
 - **Bodeneinheiten**: `unit.at-te`, `unit.at-rt`, `unit.clone-p1`, `unit.clone-p2`, `unit.arc-trooper`, `unit.b1`, `unit.b2`, `unit.aat`, `unit.droideka`
+
+## Offen nach 0.6.0 (BLOCKED: freigegebene Bilder fehlen)
+
+Bis dahin zeigt das Spiel einen neutralen Platzhalter, kein fremdes Gesicht.
+
+| Datei | Motiv | Format |
+| --- | --- | --- |
+| `portraits/obi-wan-hero.webp` | Jedi-Meister um 22 VSY, ruhiger Blick, helle Robe, neutraler dunkler Hintergrund | 1024×1024 |
+| `portraits/anakin-hero.webp` | Junger Jedi um 22 VSY, dunkle Robe | 1024×1024 |
+| `portraits/ahsoka-hero.webp` | Togruta-Padawan, 14 bis 16 Jahre, altersgerecht, Dienstkleidung | 1024×1024 |
+| `portraits/rex-hero.webp` | Klon-Captain mit abgenommenem Helm, blaue Markierungen | 1024×1024 |
+| `portraits/yularen-hero.webp` | Admiral in grauer Flottenuniform | 1024×1024 |
+| `portraits/padme-hero.webp` | Senatorin in förmlicher Kleidung | 1024×1024 |
+| `organizations/jedi-council-dispatch-hero.webp` | Leerer runder Ratssaal bei Tageslicht, ohne Personen und Schrift | 1600×900 |
+| `organizations/republic-command-dispatch-hero.webp` | Leerer Lageraum des Flottenkommandos, ohne Personen und Schrift | 1600×900 |

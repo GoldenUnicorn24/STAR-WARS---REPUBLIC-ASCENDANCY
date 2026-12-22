@@ -2847,6 +2847,58 @@
       "source": "Für dieses Projekt per ImageGen erzeugte generische Schiffskajüte, ohne Franchise-Vorlage oder Markenmerkmale. Original 1672×941, als WebP exportiert, Motiv visuell geprüft.",
       "license": "Erzeugt für die lokale private Entwicklungsfassung. Keine fremden Vorlagen verwendet.",
       "status": "reviewed"
+    },
+    {
+      "id": "scene.quarters-barracks",
+      "type": "scene",
+      "variant": "hero",
+      "path": "scenes/quarters-barracks-hero.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 82448,
+      "sha256": "b44d92c15c7cc0ae11383d1de5d0b711c7928873888f020ad41743eed03fdd2a",
+      "source": "Eigenes 3D-Modell (Truppenunterkunft), gerechnet mit Blender über tools/art/render_quarters.py. Keine fremden Modelle, Texturen oder Vorlagen. Motiv visuell geprüft.",
+      "license": "Eigene Arbeit für dieses Projekt.",
+      "status": "reviewed"
+    },
+    {
+      "id": "scene.quarters-civil",
+      "type": "scene",
+      "variant": "hero",
+      "path": "scenes/quarters-civil-hero.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 60860,
+      "sha256": "6f3d0d49f420557505e3b49c764881cd3ceb538af9be637201935c40e660eda0",
+      "source": "Eigenes 3D-Modell (ziviles Apartment), gerechnet mit Blender über tools/art/render_quarters.py. Keine fremden Modelle, Texturen oder Vorlagen. Motiv visuell geprüft.",
+      "license": "Eigene Arbeit für dieses Projekt.",
+      "status": "reviewed"
+    },
+    {
+      "id": "scene.quarters-command",
+      "type": "scene",
+      "variant": "hero",
+      "path": "scenes/quarters-command-hero.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 86266,
+      "sha256": "ecba734e5673e049569cf16dc553a66b0bc1e7e770aeb3839e940635cfe2fecf",
+      "source": "Eigenes 3D-Modell (Kommandoquartier mit Lagetisch), gerechnet mit Blender über tools/art/render_quarters.py. Keine fremden Modelle, Texturen oder Vorlagen. Motiv visuell geprüft.",
+      "license": "Eigene Arbeit für dieses Projekt.",
+      "status": "reviewed"
+    },
+    {
+      "id": "scene.quarters-jedi",
+      "type": "scene",
+      "variant": "hero",
+      "path": "scenes/quarters-jedi-hero.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 72602,
+      "sha256": "751e1936141dd75c78ba7f6a0ddd1f3fc4384de8e062f2f3dde775b630087c5f",
+      "source": "Eigenes 3D-Modell (Rückzugsraum im Tempel), gerechnet mit Blender über tools/art/render_quarters.py. Keine fremden Modelle, Texturen oder Vorlagen. Motiv visuell geprüft.",
+      "license": "Eigene Arbeit für dieses Projekt.",
+      "status": "reviewed"
     }
   ]
 }

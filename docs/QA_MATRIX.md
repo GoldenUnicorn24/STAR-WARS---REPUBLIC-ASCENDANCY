@@ -1,4 +1,8 @@
-# QA-Matrix · ASCENDANCY 0.4.4
+# QA-Matrix
+
+Die Matrix für 0.6.0 mit CI-Läufen, Nachweisen und offenen Punkten steht in [V0.6.0_PROGRESS.md](V0.6.0_PROGRESS.md#abnahmematrix). Darunter der historische Stand von 0.4.4.
+
+## ASCENDANCY 0.4.4
 
 | Anforderung | Nachweis | Stand |
 | --- | --- | --- |

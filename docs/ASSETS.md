@@ -1,5 +1,7 @@
 # Art-Pipeline & Asset-Dokumentation · V0.2.2
 
+> **Stand 0.6.0:** 223 geprüfte WebP-Dateien, 0 ausstehend. Neu sind `scene.quarters-jedi`, `-command`, `-barracks` und `-civil`, eigene 3D-Modelle aus `tools/art/render_quarters.py`, eingebaut mit `tools/art/install_quarters.py`. Der Text darunter beschreibt den Stand von 0.2.2.
+
 Stand: 2026-12-14 | Manifest-Schema: `1` | Aktive Laufzeit-WebPs: **88 geprüft** (`5,6 MB`) | Vorregistrierte externe Slots: **50 `pending`** (gesamt **138 Einträge**)
 
 `app/src/main/assets/art/manifest.json` ist die verbindliche Laufzeitschnittstelle für sämtliche Spielgrafiken. `ArtCatalog` lädt geprüfte Einträge aus dem Manifest, zählt Bestände nach Typ für die RepublicOS-4.0-Steuerzentrale und löst Schiffe, Planeten, **individuelle Charakterporträts**, den **deterministischen NPC-Portrait-Pool**, **Organisationswappen (`emblem`)** und **Organisationsbanner (`hero`)** ohne Quellcodeänderung auf. `Artwork` nutzt einen speicherbegrenzten `LruCache` (maximal 36 MB bzw. 1/8 Heap).

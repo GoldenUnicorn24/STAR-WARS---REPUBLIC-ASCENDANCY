@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0] · Living Galaxy, erster Tag (Build 24, Speicherformat 16)
+
+- **Ton.** Die rauschenden Umgebungsspuren sind durch ruhige Klänge aus Tönen ersetzt. Der Ort bestimmt den Raum: Brücke, Tempel, Station, Quartier, Oberfläche. Atmosphäre ist bei neuen Installationen aus, gespeicherte Regler bleiben. Jeder Regler hat eine Probe, „Ton zurücksetzen“ stellt die empfohlenen Werte her.
+- **Begleitung.** Eine Rollenkarte setzt Laufbahn, Rang, Posten und erste Begegnung zusammen. Padawan und Commander sind ab der ersten Stunde offiziell zugeteilt. Passt eine Rolle nicht, nennt das Spiel den Grund und eine Alternative.
+- **Erster Tag.** Zuteilung, Begrüßung, erster gemeinsamer Dienst und Tagesbilanz, jederzeit überspringbar.
+- **Dienstplan.** Lektion, Briefing, Inspektion, Personalgespräch und Meditation mit Ort, Dauer und Bericht. Verschieben, absagen, übertragen.
+- **Chat.** Gemeinsame Dienste lassen sich im Gespräch vereinbaren und werden erst nach Bestätigung eingetragen. Begleitfiguren machen selbst Vorschläge.
+- **Quartiere.** Eigene Innenräume für Tempel, Kommando, Truppe und Zivilleben statt des Weltraumbilds.
+- **Behoben.** Kolleginnen bei Separatisten und Stellvertretungen bei Sektor- und Oberkommando beginnen jetzt am Ort der Spielfigur.
+- Spielstände aus 0.5.0 und älter laden ohne nachträglich erfundene Ereignisse.
+
+[Stand, Nachweise und offene Punkte](docs/V0.6.0_PROGRESS.md) · [Erste Schritte](docs/ANLEITUNG_V0.6.0.md)
+
 ## [0.5.0] · Lokale Entwicklungsfassung (Build 23, Speicherformat 16)
 
 - Neuer Audiomix mit begrenzten Effektpegeln, separaten Reglern und lokalen deutschen Vorlesestimmen, sofern installiert.

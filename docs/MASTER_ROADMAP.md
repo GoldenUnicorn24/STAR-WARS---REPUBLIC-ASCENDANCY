@@ -68,3 +68,17 @@ Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termin
 2. P0: Der Vollsicherungs- und Migrationspfad ist getestet. Debug, Release und Android-Instrumentation sind am APK-Quellcommit grün. [QA-Matrix](QA_MATRIX.md)
 3. P1: Vorher/Nachher-Audit von Heute, Akten, Kontakten und Kommando. Sichtbarkeit und Freigabe fehlender Einzelporträts sowie B2- und Schiffssprites prüfen.
 4. P1: Persönlichen Dienstplan als nächsten spielbaren Meilenstein für Jedi und militärischen Dienst ausbauen. Planung, Delegation, Rückkehr und speicherbaren Tagesabschluss an den Weltzustand binden. NPC-Katalog und Stationslogik danach erweitern.
+
+## Nach 0.6.0
+
+Erledigt: Ton ohne Rauschspuren, Begleitrollen, erster Tag, Dienstplan für Jedi und Militär. [Stand](V0.6.0_PROGRESS.md)
+
+| Rang | Aufgabe | Hängt ab von |
+| --- | --- | --- |
+| P0 | Signierte APK bauen, Update von Build 20 prüfen | Leons Schlüssel |
+| P0 | Hörprüfung und Messungen am Galaxy S26 Ultra | Gerät |
+| P1 | Gerätebilder sichten, Heute, Person, Kommando und Galaxis überarbeiten | Zugriff auf die Bilder |
+| P1 | Stabsbereich: Einsatzakte, Rückmeldung der Stellvertretung, Nachbesprechung | Dienstplan (vorhanden) |
+| P1 | Aktive Kanonfiguren prüfen, eigene Dialogprofile, längere Ereignisketten | Quellenprüfung |
+| P1 | Porträts und Motive für Zuteilungen | freigegebene Bilder |
+| P2 | Lesbarere Gefechtsanzeige ohne neuen Kampfkern | – |

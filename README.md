@@ -1,8 +1,10 @@
-# Republic Ascendancy · 0.4.0 Premium Galaxy
+# Republic Ascendancy · 0.6.0 in Entwicklung
+
+**0.6.0, Build 24:** Quellstand mit neuem Ton, Begleitrollen, geführtem ersten Tag und Dienstplan. Noch keine signierte APK. [Stand und offene Punkte](docs/V0.6.0_PROGRESS.md) · [Erste Schritte](docs/ANLEITUNG_V0.6.0.md)
 
 **Parallel-APK 0.5.0, Build 23** · [APK herunterladen](downloads/Republic-Ascendancy-0.5.0-b23-Parallel.apk) · [Prüfsumme](downloads/Republic-Ascendancy-0.5.0-b23-Parallel.apk.sha256) · [Spielstand aus 0.4.4 übernehmen](docs/V0.5.0_PROGRESS.md#private-apk-und-ausstehende-abnahme)
 
-**Spielbare Alpha in Entwicklung, noch nicht abgenommen** · versionCode 17 · Save-Format 14 · vollständig offline
+**Spielbare Alpha in Entwicklung, noch nicht abgenommen** · Save-Format 16 · vollständig offline
 
 **Zum Ausprobieren:** [Erste Schritte, bekannte Probleme und Rückmeldung](docs/ANLEITUNG_FRIENDS_PLAYTEST.md)
 

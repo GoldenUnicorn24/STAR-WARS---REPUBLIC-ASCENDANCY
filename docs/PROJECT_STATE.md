@@ -1,15 +1,14 @@
-# Projektstand ASCENDANCY 0.4.4
+# Projektstand ASCENDANCY 0.6.0
 
 | Merkmal | Stand |
 | --- | --- |
-| Entwicklungsbranch | `codex/v0.4.4-private-premium` |
-| Ausgangscommit | `edeced4860b3f76a3ed72796af150d597dff1bc4` |
-| Historisch grüner CI-Commit | `95c07a0911619e9d07b8c0781a38ed8246046a3b` |
-| App-ID, Gradle-Version | `com.goldenunicorn24.republicascendancy`, `0.4.4`, Build `20` |
-| Spielstand | Datenbankschema 1, Spielstandformat 15, Transportarchiv 1 |
-| Grafik | 218 geprüfte Laufzeitdateien im bestehenden Manifest |
-| Abnahme | Build 20 aus `a65c903` signiert. Upgrade auf QA-Build 21 auf Android 14 mit identischen Spielständen und Einstellungen bestanden. |
+| Entwicklungsbranch | `claude/v0.6.0-living-galaxy-premium` |
+| Ausgangscommit | `85c3146e1bd456670e74518bdddca695a03c110d` (`codex/v0.5.0-parallel`) |
+| App-ID, Gradle-Version | `com.goldenunicorn24.republicascendancy`, `0.6.0`, Build `24` |
+| Spielstand | Datenbankschema 1, Spielstandformat 16 mit optionalem Feld `servicePlan`, Transportarchiv 1 |
+| Grafik | 223 geprüfte Laufzeitdateien im Manifest |
+| Letzte signierte Basis | Build 20 / 0.4.4 aus `a65c903`. Für 0.6.0 gibt es keine signierte APK (**SIGNING BLOCKED**). |
 
-Die Basis enthält Groks Notfallreparatur und Rettung, Story-Starts mit 13 Vorlagen, persönliche Begleiter und Ausbildung, sechs interaktive kanonische NPCs, Taskforces und Stationsbau. Dieser Branch baut signierte private APKs und erweitert die Sicherung um alle Slots und Einstellungen. Das Updatecenter erklärt den lokalen Android-Installationsweg. Die Heute-Ansicht zeigt den Standort einmal. Spieler- und NPC-Akten zeigen kein eigenes Pronomenfeld. [Signierte Upgrade-Abnahme](qa/v0.4.4/PRIVATE_UPGRADE.md)
+Neu in 0.6.0: tonale Umgebungsklänge nach Ort, Rollenkarten für die Begleitfigur, offizielle Zuteilung in der ersten Stunde, geführter erster Tag, Dienstplan mit Tagesbilanz, Dienstabsprachen im Chat, vier eigene Quartierbilder. Wo der Code liegt: `CompanionRoles.kt`, `assignment/Arrival.kt` und `ServicePlan.kt` im Modell, `ServiceDesk.kt`, `DayPlanner.kt` und `ai/ServiceIntent.kt` in der Simulation, `FirstDayView.kt` und `audio/AudioScenes.kt` in der App.
 
-Der Roadmap-Stand enthält die nächsten Maßnahmen für den persönlichen Dienstplan, Living Galaxy und die Premium-Abnahme. Die lokal verfügbaren Codex Engineering-Skills und die vorhandene RepublicOS-7-Dokumentation bilden den Arbeitsablauf. Superpowers, Context7 und Task Master waren als Integrationen in dieser Sitzung nicht verfügbar. Aufgaben und Abhängigkeiten stehen im Repository. [Roadmap](MASTER_ROADMAP.md) · [Entscheidungen](DECISIONS.md) · [QA](QA_MATRIX.md) · [Designsystem](design-system/README.md)
+[Nachweise und offene Punkte](V0.6.0_PROGRESS.md) · [Fahrplan](MASTER_ROADMAP.md) · [Entscheidungen](DECISIONS.md) · [QA](QA_MATRIX.md) · [Designsystem](design-system/README.md)
