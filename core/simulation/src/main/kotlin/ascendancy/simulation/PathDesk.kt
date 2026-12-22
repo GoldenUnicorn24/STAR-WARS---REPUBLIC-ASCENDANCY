@@ -49,9 +49,9 @@ object PathDesk {
     /** Where the player finds the thing the current step is about. */
     fun fleetInNeed(w: WorldState, person: EntityId): Fleet? = StaffDesk.fleets(w).filter { w.canCommand(person, it) }.firstOrNull { f -> w.shipsByFleet[f.id].orEmpty().any { it.stock < 80 || it.condition < 80 && !w.inRepair(it) } }
 
-    /** The latest trial or staff task of this step, which the assessment is about. */
+    /** The latest trial or staff task of this way, which the assessment is about. What was proven on an earlier way is not proven for this one. */
     private fun proof(w: WorldState, path: ServicePath): Boolean? = when (path.kind) {
-        PathKind.APPRENTICE -> w.servicePlan.dates.lastOrNull { it.personId == path.personId && it.kind == ServiceDateKind.TRIAL && it.state in setOf(ServiceDateState.SUCCESS, ServiceDateState.PARTIAL) }?.let { it.state == ServiceDateState.SUCCESS }
+        PathKind.APPRENTICE -> w.servicePlan.dates.lastOrNull { it.personId == path.personId && it.kind == ServiceDateKind.TRIAL && it.hour >= path.startHour && it.state in setOf(ServiceDateState.SUCCESS, ServiceDateState.PARTIAL) }?.let { it.state == ServiceDateState.SUCCESS }
         PathKind.OFFICER -> w.staffTasks.lastOrNull { it.leaderId == path.personId && it.report != null && it.startHour >= path.startHour }?.let { it.report!!.outcome == StaffOutcome.SUCCESS }
     }
 

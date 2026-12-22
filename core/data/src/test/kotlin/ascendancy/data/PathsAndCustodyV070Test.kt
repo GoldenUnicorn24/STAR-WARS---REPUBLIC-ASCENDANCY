@@ -178,4 +178,36 @@ class PathsAndCustodyV070Test {
             }
         }
     }
+
+    /** A second goal needs its own proof. A trial from an earlier goal never counts, whatever else has fallen out of the plan. */
+    @Test fun anOldTrialNeverCarriesANewRecommendation() {
+        var w = start(LifePath.JEDI_GENERAL, CompanionRole.PADAWAN).let { it.run(ServiceOrder.CloseDay(id(), it.playerId)) }
+        fun trial(n: Long, hour: Long, state: ServiceDateState) = ServiceDate(EntityId("servicedate.run.$n"), ServiceDateKind.TRIAL, she, hour, w.player.locationId, state = state, report = "x")
+        w = w.on(400)
+        val old = trial(w.nextId - 2, 40, ServiceDateState.SUCCESS)
+        val second = w.path.copy(step = PathStep.ASSESSMENT, startHour = 200, stepHour = 390, completed = 1)
+        val only = w.copy(servicePlan = w.servicePlan.copy(dates = listOf(old), paths = listOf(second)))
+        assertFalse("die Prüfung von Stunde 40 gehört zum ersten Ziel", PathDesk.recommendable(only, only.path))
+        assertEquals(Rejection.QUALIFICATIONS, only.refuses(ServiceOrder.Assess(id(), w.playerId, she, PathVerdict.RECOMMEND)))
+        val failed = only.copy(servicePlan = only.servicePlan.copy(dates = listOf(old, trial(w.nextId - 1, 380, ServiceDateState.PARTIAL))))
+        assertFalse(PathDesk.recommendable(failed, failed.path))
+        val passed = only.copy(servicePlan = only.servicePlan.copy(dates = listOf(old, trial(w.nextId - 1, 380, ServiceDateState.SUCCESS))))
+        assertTrue("die aktuelle Prüfung zählt", PathDesk.recommendable(passed, passed.path))
+        val before = w.peopleById.getValue(she).let { p -> w.membershipsByPerson.getValue(p.id).map { it.rankId } }
+        val praised = passed.run(ServiceOrder.Assess(id(), w.playerId, she, PathVerdict.RECOMMEND))
+        assertEquals("eine Empfehlung ist keine Beförderung", before, praised.membershipsByPerson.getValue(she).map { it.rankId })
+    }
+
+    /** Up, sideways, another career and down are told apart, and a lower post is never offered as progress. */
+    @Test fun aFreePostSaysWhatItMeansForTheCareer() {
+        for (path in listOf(LifePath.COMMANDER, LifePath.JEDI_GENERAL, LifePath.GAR, LifePath.CITIZEN)) {
+            val w = start(path, CompanionRole.FRIEND); val ways = CareerMoves.ways(w)
+            println("MESSWERT | LAUFBAHN | $path | ${ways.map { "${it.move.label}: ${it.post.name} (${it.rank?.name})" }}")
+            val order = ways.map { it.move.ordinal }; assertEquals(order.sorted(), order)
+            if (ways.any { it.move != PostMove.DOWN }) assertTrue(ways.none { it.move == PostMove.DOWN })
+        }
+        val captain = start(LifePath.COMMANDER, CompanionRole.FRIEND)
+        val watch = captain.positions.first { it.name.startsWith("Wachoffizier") && captain.organizationsById[it.organizationId]?.factionId == captain.player.factionId }
+        assertEquals("Wachoffizier ist für einen Flottenkapitän kein Aufstieg", PostMove.DOWN, CareerMoves.move(captain, captain.playerId, watch))
+    }
 }

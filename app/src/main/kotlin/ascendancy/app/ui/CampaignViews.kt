@@ -460,10 +460,23 @@ internal fun Profile(
         if (reviews.isEmpty()) item(key = "career_none") {
             Column(Modifier.testTag("career_next")) {
                 OsSection("Nächster Schritt")
-                val ways = remember(world) { otherPosts(world) }
-                Caption(if (ways.isEmpty()) "Du hast in deinem Amt die höchste Stufe erreicht, und auf deiner Seite ist gerade kein anderer Posten frei. Sobald einer frei wird, steht er hier."
-                    else "Du hast in deinem Amt die höchste Stufe erreicht. Diese Posten sind auf deiner Seite frei:")
-                ways.forEach { (post, note, ready) -> OsRow(post.name, listOfNotNull(world.organizationsById[post.organizationId]?.name, note).joinToString("\n"), Modifier.testTag("career_other"), state = if (ready) "Bewerben" else null, tint = Os.good) { open(Detail(DetailKind.POSITION, post.id)) } }
+                val ways = remember(world) { ascendancy.simulation.CareerMoves.ways(world) }
+                val up = ways.any { it.move == ascendancy.simulation.PostMove.UP }
+                Caption(when {
+                    ways.isEmpty() -> "Auf deiner Seite ist gerade kein anderer Posten frei. Sobald einer frei wird, steht er hier."
+                    up -> "Diese Posten sind frei und liegen über deinem heutigen Amt:"
+                    ways.all { it.move == ascendancy.simulation.PostMove.DOWN } -> "Über deinem Amt ist gerade kein Posten frei. Frei sind nur niedrigere, ein Wechsel wäre eine Rückstufung."
+                    else -> "Über deinem Amt ist gerade kein Posten frei. Möglich ist ein Wechsel:"
+                })
+                ways.forEach { way ->
+                    val need = when (way.problem) {
+                        null -> "Du erfüllst die Voraussetzungen."
+                        ascendancy.simulation.Rejection.MEMBERSHIP_REQUIRED -> "Setzt die Aufnahme in diese Organisation voraus."
+                        else -> way.rank?.let { "Nötig: ${it.name}, Erfahrung ${it.experience}, Beurteilung ${it.assessment}" + if (it.recommendations > 0) ", ${it.recommendations} ${if (it.recommendations == 1) "Empfehlung" else "Empfehlungen"}" else "" }
+                    }
+                    OsRow(way.post.name, listOfNotNull("${way.move.label} · ${world.organizationsById[way.post.organizationId]?.name}", need).joinToString("\n"), Modifier.testTag("career_other"),
+                        state = if (way.open) "Bewerben" else null, tint = if (way.move == ascendancy.simulation.PostMove.DOWN) Os.warning else Os.good) { open(Detail(DetailKind.POSITION, way.post.id)) }
+                }
                 FileLink("Alle offenen Stellen", "${world.positions.count { it.id !in world.appointmentsByPosition }} Dienstposten sind frei", Glyphs.AccountTree) { open(Detail(DetailKind.ORGANIZATIONS)) }
             }
         }
@@ -650,16 +663,3 @@ internal fun RowArrow() {
     Icon(Glyphs.ChevronRight, null, Modifier.size(18.dp), tint = Republic.Subtle)
 }
 
-/** Free posts on the own side, the reachable ones first, with what is still missing in plain words. */
-private fun otherPosts(world: WorldState): List<Triple<Position, String?, Boolean>> = world.positions
-    .filter { it.id !in world.appointmentsByPosition && world.organizationsById[it.organizationId]?.factionId == world.player.factionId }
-    .map { post -> post to ascendancy.simulation.CareerRules.qualifications(world, world.player, post) }
-    .sortedWith(compareBy({ it.second != null }, { it.second == ascendancy.simulation.Rejection.MEMBERSHIP_REQUIRED }, { world.ranksById[it.first.requiredRankId]?.level ?: 0 }, { it.first.id.value })).take(3)
-    .map { (post, problem) ->
-        val rank = world.ranksById[post.requiredRankId]
-        Triple(post, when (problem) {
-            null -> "Du erfüllst die Voraussetzungen."
-            ascendancy.simulation.Rejection.MEMBERSHIP_REQUIRED -> "Setzt die Aufnahme in diese Organisation voraus."
-            else -> rank?.let { "Nötig: ${it.name}, Erfahrung ${it.experience}, Beurteilung ${it.assessment}" + if (it.recommendations > 0) ", ${it.recommendations} ${if (it.recommendations == 1) "Empfehlung" else "Empfehlungen"}" else "" }
-        }, problem == null)
-    }
