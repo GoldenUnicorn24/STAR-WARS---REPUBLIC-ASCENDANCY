@@ -15,6 +15,9 @@ sealed interface ServiceOrder : Order {
     data class Receive(override val id: EntityId, override val actor: EntityId, val welcome: Welcome) : ServiceOrder
     /** Ends the opening day, after the review or at any earlier point. The assignment itself stays as it is. */
     data class CloseDay(override val id: EntityId, override val actor: EntityId) : ServiceOrder
+    /** Agrees on a goal for the coming days, see [PathDesk]. */
+    data class BeginPath(override val id: EntityId, override val actor: EntityId, val person: EntityId) : ServiceOrder
+    data class Assess(override val id: EntityId, override val actor: EntityId, val person: EntityId, val verdict: PathVerdict) : ServiceOrder
 }
 
 /**
@@ -61,6 +64,7 @@ object ServiceDesk {
             ServiceDateKind.BRIEFING -> if (offices(w, w.playerId).isNotEmpty()) null else Rejection.AUTHORITY
             ServiceDateKind.INSPECTION -> if (unit(w, person) != null) null else Rejection.AUTHORITY
             ServiceDateKind.PERSONNEL -> if (unit(w, person)?.let { it in w.formationsById } == true) null else Rejection.AUTHORITY
+            ServiceDateKind.TRIAL -> if (student(w, person) != null && PathDesk.of(w, person)?.step == PathStep.TRIAL) null else Rejection.QUALIFICATIONS
         }
     }
 
@@ -83,7 +87,8 @@ object ServiceDesk {
             val last = maxOf(student(w, person)?.lastSessionHour ?: Long.MIN_VALUE, w.mentoringLog.lastOrNull { it.mentorId == w.playerId && it.studentId == person }?.hour ?: Long.MIN_VALUE)
             if (last != Long.MIN_VALUE && end - last < LivingCompanionsDesk.MENTORING_COOLDOWN_HOURS) return Rejection.COOLDOWN
             if (w.servicePlan.open.any { it.id != except && it.kind == kind && it.personId == person && kotlin.math.abs(it.hour - hour) < LivingCompanionsDesk.MENTORING_COOLDOWN_HOURS }) return Rejection.COOLDOWN
-        } else if (w.servicePlan.dates.any { it.id != except && it.kind == kind && it.personId == person && it.state !in setOf(ServiceDateState.CANCELLED, ServiceDateState.MISSED) && kotlin.math.abs(it.hour - hour) < 24 }) return Rejection.COOLDOWN
+        } else if (kind == ServiceDateKind.TRIAL && PathDesk.of(w, person)?.let { hour < it.stepHour + 24 } == true) return Rejection.COOLDOWN
+        else if (w.servicePlan.dates.any { it.id != except && it.kind == kind && it.personId == person && it.state !in setOf(ServiceDateState.CANCELLED, ServiceDateState.MISSED) && kotlin.math.abs(it.hour - hour) < 24 }) return Rejection.COOLDOWN
         return if (present(w, person)) null else Rejection.NOT_PRESENT
     }
 
@@ -112,7 +117,7 @@ object ServiceDesk {
                 val date = ServiceDate(EntityId("servicedate.run.${w.nextId}"), order.kind, order.person, order.hour, w.player.locationId, focus, unit)
                 val first = if (day?.step == FirstDayStep.PLANNING && day.personId == order.person) day.copy(step = FirstDayStep.SERVICE, dateId = date.id) else day
                 val finished = plan.dates.filterNot { it.state.open }.takeLast(ServicePlan.KEEP)
-                save(ServicePlan(finished + plan.open + date, first), w.copy(nextId = w.nextId + 1))
+                save(plan.copy(dates = finished + plan.open + date, firstDay = first), w.copy(nextId = w.nextId + 1))
             }
             is ServiceOrder.Postpone -> {
                 val old = date(order.date) ?: return no(Rejection.INVALID)
@@ -147,7 +152,11 @@ object ServiceDesk {
                 )
                 OrderResult.Applied(met.recordEvent(EventKind.PERSONNEL_RECORD, order.id, "Dienstantritt", "${Arrival.titled(w, person)} tritt den Dienst bei ${w.player.name} an", setOf(w.playerId, person.id), systemId = w.player.locationId))
             }
-            is ServiceOrder.CloseDay -> if (day == null || day.step == FirstDayStep.CLOSED) no(Rejection.INVALID) else save(plan.copy(firstDay = day.copy(step = FirstDayStep.CLOSED)))
+            is ServiceOrder.CloseDay -> if (day == null || day.step == FirstDayStep.CLOSED) no(Rejection.INVALID)
+                // The first goal follows from the first day. Leaving the introduction early does not take it away.
+                else OrderResult.Applied(w.copy(servicePlan = plan.copy(firstDay = day.copy(step = FirstDayStep.CLOSED))).let { if (PathDesk.mayBegin(it, day.personId)) PathDesk.begin(it, day.personId) else it })
+            is ServiceOrder.BeginPath -> if (!PathDesk.mayBegin(w, order.person)) no(Rejection.COOLDOWN) else OrderResult.Applied(PathDesk.begin(w, order.person))
+            is ServiceOrder.Assess -> PathDesk.assess(w, order.person, order.verdict)
         }
     }
 
@@ -237,6 +246,11 @@ object ServiceDesk {
                     else -> finished(w.strain(person.id, 8, -2).bond(person.id, 1, 0, 0), date, result, EventKind.TRAINING,
                         "${person.name} scheitert an der praktischen Aufgabe (${focus.label}). Die Lektion wird wiederholt.")
                 }
+            }
+            ServiceDateKind.TRIAL -> {
+                val result = outcome(w, date, person, Skill.DISCIPLINE, support + 4)
+                finished(w.strain(person.id, 6, of(result, 5, 1, -4), of(result, 6, 3, 2)).bond(person.id, of(result, 2, 1, 1), 1, of(result, 3, 1, 0)), date, result, EventKind.TRAINING, of(result,
+                    "${person.name} besteht die praktische Prüfung ohne Hilfe.", "${person.name} besteht die praktische Prüfung mit einem Hinweis von dir.", "${person.name} besteht die praktische Prüfung noch nicht. Ein neuer Versuch ist nach einem Tag möglich."))
             }
             ServiceDateKind.MEDITATION -> finished(w.strain(person.id, -12, 2).strain(w.playerId, -12, 2).bond(person.id, 2, 2, 1), date, ServiceDateState.SUCCESS, EventKind.TRAINING,
                 "${person.name} und ${w.player.name} finden in der Meditation Ruhe.")

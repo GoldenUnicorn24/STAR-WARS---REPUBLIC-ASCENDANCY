@@ -1192,7 +1192,7 @@ object Simulation {
                 world = WorldScheduler.day(world.copy(dailyNpcCommands = emptySet()))
             }
             val planBefore = world.servicePlan
-            world = ServiceDesk.tick(ChatDesk.tick(EncounterDesk.tick(PostingDesk.tick(TravelRules.arrive(world)))))
+            world = PathDesk.tick(ServiceDesk.tick(ChatDesk.tick(EncounterDesk.tick(PostingDesk.tick(TravelRules.arrive(world))))))
             val beforeDuty = world.service.active
             val openBefore = EncounterDesk.open(world)
             world = DutyDesk.tick(world)

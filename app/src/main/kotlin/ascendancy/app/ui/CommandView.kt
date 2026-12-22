@@ -45,7 +45,7 @@ import ascendancy.simulation.DutyAction
 import ascendancy.simulation.SocietyOrder
 import ascendancy.simulation.CommandDesk
 
-private val commandTabs = listOf("Übersicht", "Flotten", "Truppen", "Produktion", "Einsätze")
+private val commandTabs = listOf("Übersicht", "Stab", "Einsätze", "Flotten", "Truppen", "Produktion")
 
 /** Dienst for everyone, Kommando for those with a mandate. One row of registers, and each of them keeps its search, its filter and its place. */
 @Composable
@@ -66,6 +66,7 @@ internal fun Manage(world: WorldState, model: CampaignViewModel, open: (Detail) 
         RepublicHairline()
         places.SaveableStateProvider(manageTab) { CampaignList(Modifier.weight(1f)) {
             when (manageTab) {
+                "Stab" -> staffRegister(world, open)
                 "Flotten" -> fleetRegister(world, fleetState, model, military, open)
                 "Truppen" -> troopRegister(world, troopState, model, open)
                 "Produktion" -> productionRegister(world, open)
@@ -87,7 +88,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
             val seat = posts.firstOrNull()?.post
             Stage(seat?.let { world.organizationsById[it.organizationId]?.name }, if (military) "Kommando" else "Dienst", Modifier.bleed(top = 16.dp),
                 seat?.name ?: world.player.duty, height = 168.dp, lead = seat?.let { world.organizationsById[it.organizationId] }?.let { org -> { OrganizationEmblem(org, world, size = 52) } },
-                media = { PlaceBackdrop(world.placeArt(fleets.firstOrNull { world.attended(it) }?.systemId ?: world.player.locationId), allegianceColor(world.allegianceOf(world.player))) })
+                media = { CommandBackdrop(world) })
             if (!military) Caption("Du hast keine Befehlsgewalt. Flotten, Truppen und Werften kannst du in den Registern einsehen.")
             if (posts.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PremiumFilterChip("Alle Ämter", office == null, { choose(null) }, Modifier.testTag("office_all"))
@@ -142,6 +143,8 @@ private class Alert(val title: String, val note: String, val word: String, val t
 
 /** Only what somebody has to decide. At most four, the most urgent first. */
 private fun WorldState.alerts(fleets: List<Fleet>, ships: List<Ship>): List<Alert> = buildList {
+    staffTasks.filter { it.question != null || it.phase == StaffPhase.DEBRIEF }.forEach { add(Alert("${it.kind.label} ${system(it.targetId).name}", it.question?.text ?: "Der Bericht liegt vor. ${peopleById[it.leaderId]?.name.orEmpty()} wartet auf die Nachbesprechung.",
+        if (it.question != null) "Entscheiden" else "Besprechen", if (it.question != null) Os.danger else Os.warning, Glyphs.Flag, Detail(DetailKind.STAFF_TASK, it.id))) }
     jointOperations.filter { it.open && it.question != null && it.commanderId == playerId }.forEach { add(Alert(it.name, it.question.orEmpty(), "Entscheiden", Os.danger, Glyphs.Flag, Detail(DetailKind.OPERATION, it.id))) }
     standingOrders.filter { it.grantorId == playerId && it.status == RoutineStatus.ACTIVE && it.scope?.question != null }.forEach { add(Alert("Rückfrage deiner Vertretung", it.scope?.question.orEmpty(), "Antworten", Os.warning, Glyphs.Handshake, Detail(DetailKind.MANDATES))) }
     battles.filter { b -> fleets.any { activeBattleForFleet(it.id)?.id == b.id } }.forEach { add(Alert("Gefecht über ${system(it.systemId).name}", "Phase ${it.phase.label}. Du kannst selbst führen oder den Stab entscheiden lassen.", "Jetzt", Os.danger, Glyphs.Crosshair, Detail(DetailKind.BATTLE, it.id))) }

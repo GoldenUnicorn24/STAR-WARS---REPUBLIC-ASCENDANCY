@@ -674,9 +674,49 @@ private fun OriginsSummaryStep(
         badge = { StatusBadge(draft.mode.label, Republic.Blue) },
     )
 
-    Portrait(draft.portrait, draft.name, 80, Republic.Blue)
-    RepublicSectionHeader("Startakte & Einsatzort", "22 VSY")
-    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+    // First what the player needs to know to begin. Every number behind it is one touch further.
+    val seat = preview.responsibilities(preview.playerId).firstOrNull { it.military }?.post ?: preview.activePositionsOf(preview.playerId).firstOrNull()
+    RepublicPanel(Modifier.fillMaxWidth().testTag("dossier_summary"), color = Republic.Base) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Portrait(draft.portrait, draft.name, 56, Republic.Blue)
+            Column {
+                Text(draft.name.trim(), style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+                Caption(listOfNotNull(preview.primaryRank(preview.playerId)?.name, preview.playerFaction.name).joinToString(" · "))
+            }
+        }
+        KeyValueRow("Dein Amt", seat?.name ?: preview.player.duty)
+        KeyValueRow("Beginn", (allSystemsById[outcome.startSystemId.value]?.name ?: outcome.startSystemId.value) + ", 22 VSY")
+        val led = preview.fleets.filter { preview.attended(it) }.map { it.name } + preview.groundFormations.filter { preview.canCommandGround(preview.playerId, it) && !it.garrison && preview.autonomous(it.organizationId) == null }.map { it.name }
+        if (led.isNotEmpty()) KeyValueRow("Du führst", if (led.size <= 3) led.joinToString() else "${led.take(2).joinToString()} und ${led.size - 2} weitere")
+        ascendancy.simulation.DutyDesk.current(preview)?.let { KeyValueRow("Erster Auftrag", it.title) }
+        if (preview.responsibilities(preview.playerId).any { it.military }) KeyValueRow("Dienstkonto", "${number(preview.account.balance.credits)} Credits")
+        KeyValueRow("Privat", "${number(outcome.personalCredits)} Credits")
+    }
+
+    RepublicSectionHeader("Deine Begleitung")
+    if (draft.circle == CircleMode.PARTNER) RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (Encounters.companion in preview.peopleById) PersonPortrait(preview, Encounters.companion, 56) else DraftPortrait(draft.companion, 56)
+            Column {
+                Text(draft.companion.name.trim(), style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+                Caption("${draft.companion.grade.label} · ${draft.companion.career.label} · ${draft.companion.age} Jahre")
+            }
+        }
+        val official = preview.officialAssignments.firstOrNull()
+        val post = ServicePosts.current(preview, Encounters.companion)
+        if (official != null) {
+            KeyValueRow("Ab dem ersten Tag", if (official.mentorshipId != null) "in deiner Ausbildung" else if (official.superiorId == preview.playerId) "dir unterstellt" else "im selben Dienst")
+            KeyValueRow("Erteilt von", official.assigningInstitution)
+            Disclosure("Dienststellung und Rechte", post?.name, "dossier_assignment") { AssignmentFacts(preview, official) }
+        } else {
+            KeyValueRow("Zu Beginn", if (Encounters.companion in preview.unmet) "noch unbekannt · " + draft.companion.meeting.label else draft.companion.meeting.label)
+            KeyValueRow("Zuteilung", when { post != null -> post.name; preview.wish != null -> "Wunsch, wartet auf dein Kommando"; else -> "keine, lebt unabhängig" })
+            preview.peopleById[Encounters.companion]?.let { KeyValueRow("Standort", allSystemsById[it.locationId.value]?.name ?: it.locationId.value) }
+        }
+    } else Caption(draft.circle.description)
+    CompanionNotes(draft)
+
+    Disclosure("Laufbahn im Einzelnen", "$career · ${outcome.chronologicalAge} Jahre", "dossier_details") {
         KeyValueRow("Fraktion", preview.playerFaction.name)
         KeyValueRow("Organisation", preview.organizationsById.getValue(outcome.organizationId).name)
         KeyValueRow("Mandat", when {
@@ -690,7 +730,6 @@ private fun OriginsSummaryStep(
             val rank = preview.membershipsByPerson[preview.playerId].orEmpty().find { it.organizationId == duty.post.organizationId }
             KeyValueRow(preview.ranksById[rank?.rankId]?.name ?: "Amt", duty.post.name)
         }
-        ascendancy.simulation.DutyDesk.current(preview)?.let { KeyValueRow("Erster Auftrag", it.title) }
         if (preview.responsibilities(preview.playerId).any { it.military }) KeyValueRow("Dienstmittel", "${preview.rules.funding.label} · ${number(preview.account.balance.credits)} Credits")
         KeyValueRow("Mentor", preview.peopleById[outcome.mentorId]?.name ?: "–")
         preview.relationships.filter { it.from == preview.playerId && it.to != outcome.mentorId }.forEach {
@@ -715,46 +754,8 @@ private fun OriginsSummaryStep(
         startShip?.let { KeyValueRow("Schiff", it.name) }
         startFleet?.let { KeyValueRow("Flotte", it.name) }
         startFormation?.let { KeyValueRow("Verband", it.name) }
-        KeyValueRow("Startsystem", allSystemsById[outcome.startSystemId.value]?.name ?: outcome.startSystemId.value)
-        KeyValueRow("Persönliches Konto", "${number(outcome.personalCredits)} Credits")
         KeyValueRow("Startruf / Erfahrung", "${outcome.condition.reputation} Ruf · ${outcome.condition.experience} EP")
     }
-
-    RepublicSectionHeader("Persönliches Umfeld", draft.circle.label.uppercase())
-    if (draft.circle == CircleMode.PARTNER) RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Portrait(draft.companion.portrait, draft.companion.name.ifBlank { "?" }, 56, Republic.Mint)
-            Column {
-                Text(draft.companion.name.trim(), style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-                Caption("${draft.companion.grade.label} · ${draft.companion.career.label} · ${draft.companion.age} Jahre")
-            }
-        }
-        val post = ServicePosts.current(preview, Encounters.companion)
-        val mentorRel = preview.mentorRelationships.find { it.studentId == Encounters.companion && it.mentorId == preview.playerId }
-        val official = preview.officialAssignments.isNotEmpty()
-        val statusText = when {
-            official -> "Am ersten Tag"
-            post != null -> "Direkt zugeteilt (Tag 1) · " + post.name
-            preview.wish != null -> "Versetzungswunsch (wartet auf Mandat): " + draft.companion.posting.label
-            else -> "Unabhängiger Dienst · am eigenen Standort"
-        }
-        KeyValueRow("Zuteilung", statusText)
-        mentorRel?.let {
-            KeyValueRow("Mentorat", it.responsibility + " (" + it.status.label + ")")
-            KeyValueRow("Trainingsziel", it.currentGoal)
-        }
-        preview.ships.find { it.commanderId == Encounters.companion }?.let { KeyValueRow("Schiff", it.name) }
-        preview.groundFormations.find { it.commanderId == Encounters.companion }?.let { KeyValueRow("Verband", it.name) }
-        preview.peopleById[Encounters.companion]?.let { comp ->
-            KeyValueRow("Standort", allSystemsById[comp.locationId.value]?.name ?: comp.locationId.value)
-        }
-        preview.officialAssignments.firstOrNull()?.let {
-            RepublicHairline()
-            AssignmentFacts(preview, it, Modifier.testTag("dossier_assignment"), heading = "OFFIZIELLE ZUTEILUNG AM ERSTEN TAG")
-        }
-        KeyValueRow("Zu Beginn", if (Encounters.companion in preview.unmet) "noch unbekannt · " + draft.companion.meeting.label else draft.companion.meeting.label)
-    } else Caption(draft.circle.description)
-    CompanionNotes(draft)
 
     RepublicSectionHeader("Geprägte Fähigkeiten", "STARTWERTE")
     RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {

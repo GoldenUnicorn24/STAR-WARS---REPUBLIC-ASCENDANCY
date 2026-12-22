@@ -217,6 +217,7 @@ internal fun validateLivingWorld(world: WorldState) {
             d.personId in people && d.personId != world.playerId && d.systemId in systems && d.moves in 0..ServicePlan.MOVES && (d.report?.length ?: 0) <= 400 && (!d.state.open || d.end > now)
         } && plan.firstDay.let { it == null || it.personId in people && (it.step == FirstDayStep.SERVICE) == (it.dateId != null && it.step != FirstDayStep.REVIEW && it.step != FirstDayStep.CLOSED) }
     }) { "Ungültiger Dienstplan." }
+    require(world.servicePlan.paths.let { list -> list.size <= ServicePlan.PATHS && list.distinctBy { it.personId }.size == list.size && list.all { it.personId in people && it.step in it.kind.steps && it.startHour in 0..now && it.stepHour in it.startHour..now && it.log.size <= 12 } }) { "Ungültiges Ausbildungsziel." }
     require(world.staffTasks.size <= StaffTask.KEPT + StaffTask.RUNNING * 8 && world.staffTasks.count { it.running } <= StaffTask.RUNNING &&
         world.staffTasks.filter { it.running }.let { list -> list.map { it.fleetId }.distinct().size == list.size } && world.staffTasks.all { t ->
             t.targetId in systems && t.homeId in systems && t.startHour in 0..now && t.phaseHour in t.startHour..now && t.log.size <= StaffTask.LOG && t.spent.covers(zero) &&

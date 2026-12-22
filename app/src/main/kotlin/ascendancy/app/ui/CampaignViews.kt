@@ -442,7 +442,7 @@ internal fun Profile(
                 Stage(if (world.travelling(person.id)) "Auf Reisen" else "Zurzeit: ${world.system(person.locationId).name}", person.name, Modifier.bleed(top = 16.dp),
                     listOfNotNull(ageLabel, person.gender.takeIf { it.isNotBlank() }).joinToString(" · ") + "\nAus ${world.system(person.origin).name} · ${world.playerFaction.name}", height = 232.dp,
                     lead = { Box(Modifier.clickable(role = Role.Button, onClickLabel = "Porträt ändern") { photo = !photo }.testTag("profile_portrait")) { PersonPortrait(world, person.id, 96) } },
-                    media = { PlaceBackdrop(world.placeArt(person.locationId.takeUnless { world.travelling(person.id) }), allegianceColor(world.allegianceOf(person))) })
+                    media = { OwnBackdrop(world) })
                 if (photo) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Os.s)) {
                     PremiumSecondaryButton(if (world.portrait == null) "Porträt hinzufügen" else "Porträt ändern", { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f), Glyphs.AddPhotoAlternate)
                     if (world.portrait != null) PremiumDestructiveButton("Entfernen", model::clearActivePortrait, Modifier.weight(0.75f), Glyphs.Delete)
@@ -460,8 +460,11 @@ internal fun Profile(
         if (reviews.isEmpty()) item(key = "career_none") {
             Column(Modifier.testTag("career_next")) {
                 OsSection("Nächster Schritt")
-                Caption("In deinen Ämtern gibt es zurzeit keine höhere Stelle, auf die du befördert werden kannst. Andere Posten stehen im Organisationsverzeichnis.")
-                FileLink("Offene Stellen", "${world.positions.count { it.id !in world.appointmentsByPosition }} Dienstposten sind frei", Glyphs.AccountTree) { open(Detail(DetailKind.ORGANIZATIONS)) }
+                val ways = remember(world) { otherPosts(world) }
+                Caption(if (ways.isEmpty()) "Du hast in deinem Amt die höchste Stufe erreicht, und auf deiner Seite ist gerade kein anderer Posten frei. Sobald einer frei wird, steht er hier."
+                    else "Du hast in deinem Amt die höchste Stufe erreicht. Diese Posten sind auf deiner Seite frei:")
+                ways.forEach { (post, note, ready) -> OsRow(post.name, listOfNotNull(world.organizationsById[post.organizationId]?.name, note).joinToString("\n"), Modifier.testTag("career_other"), state = if (ready) "Bewerben" else null, tint = Os.good) { open(Detail(DetailKind.POSITION, post.id)) } }
+                FileLink("Alle offenen Stellen", "${world.positions.count { it.id !in world.appointmentsByPosition }} Dienstposten sind frei", Glyphs.AccountTree) { open(Detail(DetailKind.ORGANIZATIONS)) }
             }
         }
         reviews.forEach { review ->
@@ -646,3 +649,17 @@ internal fun ResourceMetric(
 internal fun RowArrow() {
     Icon(Glyphs.ChevronRight, null, Modifier.size(18.dp), tint = Republic.Subtle)
 }
+
+/** Free posts on the own side, the reachable ones first, with what is still missing in plain words. */
+private fun otherPosts(world: WorldState): List<Triple<Position, String?, Boolean>> = world.positions
+    .filter { it.id !in world.appointmentsByPosition && world.organizationsById[it.organizationId]?.factionId == world.player.factionId }
+    .map { post -> post to ascendancy.simulation.CareerRules.qualifications(world, world.player, post) }
+    .sortedWith(compareBy({ it.second != null }, { it.second == ascendancy.simulation.Rejection.MEMBERSHIP_REQUIRED }, { world.ranksById[it.first.requiredRankId]?.level ?: 0 }, { it.first.id.value })).take(3)
+    .map { (post, problem) ->
+        val rank = world.ranksById[post.requiredRankId]
+        Triple(post, when (problem) {
+            null -> "Du erfüllst die Voraussetzungen."
+            ascendancy.simulation.Rejection.MEMBERSHIP_REQUIRED -> "Setzt die Aufnahme in diese Organisation voraus."
+            else -> rank?.let { "Nötig: ${it.name}, Erfahrung ${it.experience}, Beurteilung ${it.assessment}" + if (it.recommendations > 0) ", ${it.recommendations} ${if (it.recommendations == 1) "Empfehlung" else "Empfehlungen"}" else "" }
+        }, problem == null)
+    }

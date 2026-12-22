@@ -222,7 +222,7 @@ object CustodyDesk {
             var r = w.custody.first { it.id == id }
             if (!r.open) { if (!r.restored && r.personId != null && w.hour >= (r.leaveUntil ?: 0)) w = reinstate(w, r); continue }
             if (w.system(r.systemId).controllerId == r.factionId) { w = home(w, r, CustodyStatus.RESCUED); continue }
-            if (r.dueHour != null) { if (w.hour >= r.dueHour!!) w = home(w, r, checkNotNull(r.dueStatus)); continue }
+            if (r.dueHour != null) { if (w.hour >= r.dueHour!!) w = if (r.dueStatus == CustodyStatus.HELD) arrive(w, r) else home(w, r, checkNotNull(r.dueStatus)); continue }
             if (r.known(w.hour) && !r.known(w.hour - DAY) && r.personId != w.playerId) {
                 r = r.noted("Aufenthalt bestätigt: ${w.system(r.systemId).name}")
                 w = post(w.record(r), r, "${if (r.personId != null) "${r.name} ist" else "${r.men} Angehörige von ${r.name} sind"} auf ${w.system(r.systemId).name} in Gewahrsam. Das ist jetzt bestätigt.")
@@ -311,6 +311,53 @@ object CustodyDesk {
         var next = transfer(w, r, CustodyStatus.RELEASED, 3, "Freilassung ohne Gegenleistung")
         next = next.person(next.peopleById.getValue(actor.id).let { it.copy(condition = it.condition.copy(reputation = (it.condition.reputation + 2).coerceAtMost(100))) })
         return OrderResult.Applied(next.recordEvent(EventKind.CAPTIVITY, order.id, "Freilassung", "${actor.name} lässt ${r.name} frei", setOfNotNull(actor.id, r.personId), setOfNotNull(r.organizationId), r.systemId))
+    }
+
+    // ---- people in the own custody -------------------------------------------------------------------------------
+
+    const val TALK_PAUSE = 2 * DAY
+
+    fun interviewable(w: WorldState, actor: EntityId, r: CustodyRecord): Rejection? = releasable(w, actor, r).takeIf { it != Rejection.ALREADY_EXISTS } ?: when {
+        r.personId == null -> Rejection.INVALID
+        w.peopleById[actor]?.locationId != r.systemId || w.travelling(actor) || w.peopleById[actor]?.aboard?.let { w.fleetsById[it]?.voyage } != null -> Rejection.NOT_PRESENT
+        r.talkHour != null && w.hour - r.talkHour!! < TALK_PAUSE -> Rejection.COOLDOWN
+        else -> null
+    }
+
+    /** Respect grows by decent treatment, never friendship. What somebody says is the real situation at the front, and only if they want to say it. */
+    internal fun interview(w: WorldState, order: SocietyOrder.Interview): OrderResult {
+        val r = w.custody.find { it.id == order.record } ?: return OrderResult.Refused(Rejection.INVALID)
+        interviewable(w, order.actor, r)?.let { return OrderResult.Refused(it) }
+        val actor = w.peopleById.getValue(order.actor); val person = w.peopleById.getValue(checkNotNull(r.personId))
+        val respect = w.relationships.firstOrNull { it.from == person.id && it.to == actor.id }?.respect ?: 0
+        val open = dice(w, r.id.value + w.hour, 9).chance((8 + actor.skills[Skill.DIPLOMACY] / 3 + respect / 2 - person.personality.loyalty / 4).coerceIn(5, 60))
+        val front = w.systems.filter { it.controllerId == r.factionId && w.routesBySystem[it.id].orEmpty().any { route -> w.system(if (route.from == it.id) route.to else route.from).controllerId == r.holderId } }
+            .map { it to w.fleets.count { f -> f.systemId == it.id && f.voyage == null && f.factionId == r.factionId && w.warships(f.id).isNotEmpty() } }.maxWithOrNull(compareBy({ it.second }, { it.first.id.value }))
+        val text = if (open && front != null) "${person.name} bestätigt: Bei ${front.first.name} ${if (front.second == 0) "steht kein Verband" else if (front.second == 1) "steht ein Verband" else "stehen ${front.second} Verbände"} der Separatisten."
+            else "${person.name} nennt Namen und Dienstgrad und schweigt sonst."
+        val next = w.copy(relationships = w.relationships.map { if (setOf(it.from, it.to) == setOf(actor.id, person.id)) it.copy(respect = (it.respect + 2).coerceAtMost(60), lastInteractionHour = w.hour) else it })
+            .person(person.copy(condition = person.condition.copy(stress = (person.condition.stress - 3).coerceAtLeast(20))))
+        return OrderResult.Applied(next.record(r.copy(talkHour = w.hour).noted("Gespräch mit ${actor.name}. $text"))
+            .recordEvent(EventKind.CAPTIVITY, order.id, "Gespräch im Gewahrsam", text, setOf(actor.id, person.id), setOfNotNull(r.organizationId), r.systemId))
+    }
+
+    /** Own worlds with a base, away from the place where somebody is held now. */
+    fun destinations(w: WorldState, r: CustodyRecord): List<StarSystem> = w.systems.filter { it.id != r.systemId && it.controllerId == r.holderId && it.id !in w.blockades && LogisticsDesk.base(w, it.id, r.holderId) }
+
+    internal fun relocate(w: WorldState, order: SocietyOrder.Relocate): OrderResult {
+        val r = w.custody.find { it.id == order.record } ?: return OrderResult.Refused(Rejection.INVALID)
+        releasable(w, order.actor, r)?.let { return OrderResult.Refused(it) }
+        val target = destinations(w, r).firstOrNull { it.id == order.system } ?: return OrderResult.Refused(Rejection.INVALID)
+        val next = r.copy(status = CustodyStatus.TRANSFER, dueHour = w.hour + 3 * DAY, dueStatus = CustodyStatus.HELD, transferTo = target.id).noted("Überstellung nach ${target.name} angeordnet")
+        return OrderResult.Applied(w.record(next).recordEvent(EventKind.CAPTIVITY, order.id, "Überstellung", "${r.name} wird nach ${target.name} gebracht", setOfNotNull(order.actor, r.personId), setOfNotNull(r.organizationId), target.id))
+    }
+
+    private fun arrive(w: WorldState, r: CustodyRecord): WorldState {
+        val target = r.transferTo?.takeIf { w.systemsById[it]?.controllerId == r.holderId } ?: r.systemId
+        val officer = if (target == r.systemId) r.keeperId else keeper(w, r.holderId, target)
+        val moved = r.personId?.let { id -> w.person(w.peopleById.getValue(id).copy(locationId = target, aboard = null)) } ?: w
+        val next = r.copy(status = CustodyStatus.HELD, dueHour = null, dueStatus = null, transferTo = null, systemId = target, keeperId = officer).noted("Angekommen: ${w.system(target).name}")
+        return event(moved.record(next), next, "${r.name} ist jetzt auf ${w.system(target).name} in Gewahrsam")
     }
 
     fun obstacle(w: WorldState, action: CaptiveAction): Rejection? {

@@ -61,6 +61,7 @@ enum class MeetingKind(val label: String, val description: String) {
     FRIENDS("Befreundet", "Ihr seid seit einigen Jahren befreundet. Alles Weitere ist offen."),
     BRIEFING("Beim Dienstantritt", "Ihr begegnet euch bei der ersten gemeinsamen Besprechung in eurer Einheit."),
     ENEMY("Gegenseite im Gefecht", "Die Person führt ein gegnerisches Schiff. Kontakt entsteht nur nach einem Gefecht, das beide überstehen."),
+    CAPTIVE("In Gewahrsam der Republik", "Die Person wurde vor Kampagnenbeginn gefangen genommen und steht unter deiner Verantwortung."),
 }
 
 @Serializable
@@ -179,9 +180,14 @@ object Encounters {
                 MeetingKind.CHANCE -> if (hostile) add("Verfeindete Gebiete sind für zivile Reisen gesperrt. Möglich ist eine Begegnung im Gefecht.")
                 MeetingKind.ENEMY -> if (file.factionId.value != "faction.republic" || partner.career != CompanionCareer.SEPARATIST)
                     add("Diese Begegnung gibt es für republikanische Figuren und eine Person in der separatistischen Flotte.")
+                MeetingKind.CAPTIVE -> if (file.factionId.value != "faction.republic" || partner.career != CompanionCareer.SEPARATIST || !keeps(draft))
+                    add("Für Gefangene ist nur zuständig, wer in der Republik ein Kommando führt. Die Person muss zur separatistischen Flotte gehören.")
             }
         }
     }
+
+    /** Whoever leads a command of the Republic answers for the people it holds. */
+    fun keeps(draft: OriginDraft) = StartAge.path(draft) in setOf(LifePath.COMMANDER, LifePath.SECTOR, LifePath.SUPREME, LifePath.JEDI_GENERAL)
 
     /** Things that work but may take long or cost something. */
     fun hints(draft: OriginDraft): List<String> {
@@ -197,11 +203,12 @@ object Encounters {
             if (partner.career == CompanionCareer.GAR) add("Regulärer Offiziersdienst, kein Klon von Kamino. Es gelten gewöhnliche Lebensjahre.")
             if (partner.meeting == MeetingKind.EXISTING && partner.posting in setOf(ServicePosting.SUBORDINATE, ServicePosting.DEPUTY, ServicePosting.SHIP, ServicePosting.FORMATION))
                 add("Eine Partnerschaft im selben Kommando gilt als Interessenkonflikt. Rechte entstehen nur aus dem Amt, und jede Seite entscheidet für sich.")
-            if (post !is Availability.Yes || partner.posting in setOf(ServicePosting.INDEPENDENT, ServicePosting.OWN_FORCE))
+            if (partner.meeting != MeetingKind.CAPTIVE && (post !is Availability.Yes || partner.posting in setOf(ServicePosting.INDEPENDENT, ServicePosting.OWN_FORCE)))
                 add("Lebt zu Beginn auf $station und führt ein eigenes Leben. Eine Versetzung oder Reise ist jederzeit möglich.")
             if (file.isClone) add("Klone gelten im Spiel nach Lebensjahren als nicht volljährig. Freundschaft ist möglich, Romantik nicht.")
             if (partner.career == CompanionCareer.JEDI || file.organizationId.value == "org.jedi")
                 add("Der Orden lehnt Bindungen ab. Eine Partnerschaft kostet Vertrauen bei der Mentorin und in der Beurteilung.")
+            if (partner.meeting == MeetingKind.CAPTIVE) add("Es gibt keine Unterstellung und keine private Beziehung, solange der Gewahrsam andauert. Du entscheidest über Gespräche, Überstellung und Freilassung.")
             if (partner.meeting == MeetingKind.ENEMY)
                 add("Dafür musst du an Bord eines Verbands sein, der gegen den Umbara-Verband kämpft. Ohne Flottenkommando ist das lange nicht erreichbar.")
         }
@@ -265,7 +272,8 @@ object Encounters {
         require(draft.pronouns.length <= 24 && draft.gender.length <= 24 && draft.note.length <= 400)
         val career = draft.career
         val faction = EntityId(career.faction)
-        val station = if (draft.directAssignDayOne && faction == world.player.factionId) world.player.locationId else EntityId(career.system)
+        val captive = draft.meeting == MeetingKind.CAPTIVE
+        val station = if (captive || draft.directAssignDayOne && faction == world.player.factionId) world.player.locationId else EntityId(career.system)
         val organization = EntityId(career.organization)
         val home = EntityId(draft.homeworldId).also { require(it in world.systemsById) }
         val existing = draft.meeting == MeetingKind.EXISTING
@@ -307,19 +315,19 @@ object Encounters {
         )
         val player = world.playerId
         fun bond(id: String, from: EntityId, to: EntityId) = Relationship(EntityId("rel.companion.$id"), from, to,
-            trust = if (existing) 64 else if (friends) 50 else 30, sympathy = if (existing) 66 else if (friends) 52 else 34, respect = if (existing) 55 else if (friends) 40 else 25,
+            trust = if (existing) 64 else if (friends) 50 else if (captive) 8 else 30, sympathy = if (existing) 66 else if (friends) 52 else if (captive) 12 else 34, respect = if (existing) 55 else if (friends) 40 else 25,
             loyalty = if (existing) 52 else if (friends) 30 else 12, affection = if (existing) 58 else 0,
             types = if (existing) setOf(RelationshipType.ACQUAINTANCE, RelationshipType.FRIEND, RelationshipType.CLOSE_FRIEND, RelationshipType.PARTNER)
                 else if (friends) setOf(RelationshipType.ACQUAINTANCE, RelationshipType.FRIEND)
                 else if (colleagues) setOf(RelationshipType.ACQUAINTANCE, RelationshipType.COLLEAGUE)
                 else setOf(RelationshipType.ACQUAINTANCE))
-        val known = existing || childhood || friends || colleagues || directDayOne
+        val known = existing || childhood || friends || colleagues || directDayOne || captive
         val encounter = Encounter(EntityId("encounter.first"), companion, draft.meeting,
             if (known) EncounterPhase.MET else EncounterPhase.PLANNED,
             opensHour = if (directDayOne || draft.meeting in setOf(MeetingKind.ENEMY, MeetingKind.BRIEFING)) 0 else 24,
             closesHour = 3 * GalacticCalendar.YEAR, systemId = home.takeIf { known }, metHour = 0L.takeIf { known }, authored = true)
         // Only someone who lives independently leads the raider. A colleague at the player's own office cannot be aboard a ship elsewhere.
-        val commands = career == CompanionCareer.SEPARATIST && draft.posting == ServicePosting.INDEPENDENT && world.ships.any { it.id == separatistShip && it.commanderId == null }
+        val commands = career == CompanionCareer.SEPARATIST && draft.posting == ServicePosting.INDEPENDENT && !captive && world.ships.any { it.id == separatistShip && it.commanderId == null }
         val mine = shared?.copy(ageLabel = "", title = when { existing -> "Partnerschaft mit ${person.name}"; colleagues -> "Lehrgang mit ${person.name}"; else -> "Freundschaft mit ${person.name}" },
             summary = when {
                 existing -> "Zum Kampagnenbeginn ein Paar."
@@ -339,6 +347,11 @@ object Encounters {
             portraits = draft.portrait?.let { mapOf(companion to it) }.orEmpty(),
             companionFullBody = draft.fullBody,
         )
+        // Held before the campaign begins, under the player's responsibility. The record is the ordinary one, with every rule that belongs to it.
+        if (captive) return lived.copy(
+            people = lived.people.map { if (it.id == companion) it.copy(condition = it.condition.copy(stress = 45, morale = 45)) else it },
+            custody = lived.custody + CustodyRecord(EntityId("custody.companion"), companion, name = person.name, factionId = faction, organizationId = organization, holderId = world.player.factionId, systemId = station,
+                cause = CustodyCause.SHIP_LOST, causeId = EntityId("encounter.first"), hour = world.hour, keeperId = player, knownHour = world.hour, log = listOf("Nach dem Verlust des eigenen Schiffs aufgenommen")))
         val playerJediLevel = lived.membershipsByPerson[player].orEmpty()
             .mapNotNull { lived.ranksById[it.rankId] }
             .filter { it.track == ServiceTrack.JEDI }

@@ -83,11 +83,36 @@ internal fun BoxScope.PlaceBackdrop(art: AssetId?, accent: Color, alignment: Ali
     })
 }
 
+/** The world a page already shows in its header. Cards below do not repeat it. */
+internal val LocalPagePlace = compositionLocalOf<EntityId?> { null }
+
+/** The own page shows where the person comes from, or the own room while they are at home. Never the same picture as the page Today. */
+private fun WorldState.ownArt(): AssetId? = placeArt(player.origin.takeIf { it != player.locationId })?.takeIf { it.value != "" && player.origin != player.locationId }
+    ?: PersonalQuarters.current(this, playerId)?.let { roomArt(it.kind) } ?: placeArt(player.locationId)
+
+@Composable
+internal fun BoxScope.OwnBackdrop(world: WorldState) {
+    val home = world.ownArt()?.takeIf { hasArtwork(it) }
+    PlaceBackdrop(home ?: PersonalQuarters.current(world, world.playerId)?.let { roomArt(it.kind) }, allegianceColor(world.allegianceOf(world.player)))
+}
+
+/** The command shows its situation room, a separatist one its flagship. The world of the fleet belongs to the page Today. */
+@Composable
+internal fun BoxScope.CommandBackdrop(world: WorldState) {
+    val tint = allegianceColor(world.allegianceOf(world.player))
+    val room = AssetId("scene.quarters-command")
+    val ship = world.fleets.firstOrNull { world.attended(it) }?.let { world.flagshipHull(it)?.artwork }
+    val art = if (world.allegianceOf(world.player) == Allegiance.REPUBLIC && world.ownArt() != room) room else ship
+    // Bright lamps stay behind the title.
+    Box(Modifier.matchParentSize().alpha(0.72f)) { PlaceBackdrop(art, tint) }
+}
+
 /** A ship above the world where it is. Both pictures are the ones of the game, nothing is drawn over them. */
 @Composable
 internal fun BoxScope.ShipBackdrop(world: WorldState, place: EntityId?, ship: AssetId?) {
-    val art = world.placeArt(place)
+    val art = world.placeArt(place.takeUnless { it != null && it == LocalPagePlace.current })
     if (art != null && hasArtwork(art)) Artwork(art, Modifier.matchParentSize().alpha(0.5f), alignment = Alignment.TopCenter)
+    else PlaceBackdrop(null, Republic.Blue)
     if (ship != null && hasArtwork(ship, variant = "cutout"))
         Artwork(ship, Modifier.matchParentSize().padding(start = 54.dp, end = 12.dp, top = 18.dp, bottom = 92.dp), variant = "cutout", contentScale = ContentScale.Fit, alignment = Alignment.CenterEnd)
 }

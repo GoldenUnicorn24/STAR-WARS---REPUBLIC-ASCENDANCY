@@ -10,6 +10,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -67,12 +69,13 @@ internal fun PersonalCircleStep(
             val choice = CharacterGender.entries.first { it.label == label }
             edit { it.copy(gender = choice.label, pronouns = choice.pronouns) }
         }
-        AgeField("Alter", "companion_age", person.age.takeIf { it > 0 }, null, listOf(16, 18, 20, 23, 27, 35, 45),
+        AgeField("Alter", "companion_age", person.age.takeIf { it > 0 }, null, listOf(16, 19, 24, 30, 45),
             if (person.age in 16..80) null else "Wähle ein Alter zwischen 16 und 80 Jahren.", null, "Zum Kampagnenbeginn") { value ->
             edit { it.copy(age = value ?: 0) }
         }
-        PictureRow(person.portrait != null, "Porträt", { Portrait(person.portrait, person.name.ifBlank { "RA" }, 64, Republic.Blue) },
+        PictureRow(person.portrait != null, "Porträt", { DraftPortrait(person, 64) },
             { portrait.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, model::clearCompanionPortrait)
+        if (person.portrait == null) Caption("Symbolbild. So erscheint die Person im Spiel, bis du ein eigenes Bild importierst.")
         CompanionNotes(draft)
         Disclosure("Erweitert", "${person.career.label} · ${person.grade.label} · ${person.nature.label}", "companion_advanced") {
             CompanionDetails(model, draft, onUpdate)
@@ -84,8 +87,6 @@ internal fun PersonalCircleStep(
 @Composable
 private fun RoleCards(draft: OriginDraft, role: CompanionRole, choosing: Boolean, change: () -> Unit, choose: (CompanionRole) -> Unit) {
     val basis = remember(draft.template, draft.track, draft.choices, draft.age, draft.homeworldId) { CompanionRole.entries.associateWith { CompanionRoles.fit(draft, it) } }
-    val female = CharacterGrammar.fromGender(draft.companion.gender) == CharacterGender.FEMALE
-    fun name(value: CompanionRole) = if (value == CompanionRole.PADAWAN && female) "Padawanin in deiner Ausbildung" else value.label
     @Composable fun card(value: CompanionRole, onClick: () -> Unit) {
         val active = value == role
         val fit = basis.getValue(value)
@@ -93,7 +94,7 @@ private fun RoleCards(draft: OriginDraft, role: CompanionRole, choosing: Boolean
             .clickable(role = Role.Button, onClickLabel = if (active && !choosing) "Andere Rolle wählen" else "Wählen", onClick = onClick)
             .semantics { selected = active }.testTag("role_${value.name}").heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(name(value), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+                Text(CompanionRoles.card(draft, value).first, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
                 when {
                     active && !choosing -> Text("Ändern", style = MaterialTheme.typography.labelLarge, color = Republic.Blue)
                     fit is CompanionRoles.Fit.Later -> StatusText("Nur vormerken", Republic.Amber)
@@ -101,7 +102,7 @@ private fun RoleCards(draft: OriginDraft, role: CompanionRole, choosing: Boolean
                     else -> Unit
                 }
             }
-            Caption(if (fit is CompanionRoles.Fit.Later) fit.reason else value.text)
+            Caption(if (fit is CompanionRoles.Fit.Later) fit.reason else CompanionRoles.card(draft, value).second)
         }
     }
     Column(Modifier.testTag("companion_roles"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -118,6 +119,20 @@ private fun RoleCards(draft: OriginDraft, role: CompanionRole, choosing: Boolean
             closed.forEach { (value, fit) -> Text(value.label, style = MaterialTheme.typography.titleSmall, color = Republic.Paper); Caption((fit as CompanionRoles.Fit.No).reason) }
         }
     }
+}
+
+/** The same picture the campaign will show: an own one, or the general one of career and gender. */
+@Composable
+internal fun DraftPortrait(person: CompanionDraft, size: Int) {
+    val rank = person.grade.rank.orEmpty()
+    val art = remember(person.gender, person.career, rank) {
+        PortraitAssignments.initial(Person(Encounters.companion, person.name.ifBlank { "?" }, EntityId(person.homeworldId), person.age, person.pronouns, "", EntityId(person.career.faction), gender = person.gender),
+            when (person.career.faction) { "faction.cis" -> Allegiance.SEPARATIST; "faction.neutral" -> Allegiance.NEUTRAL; else -> Allegiance.REPUBLIC },
+            if (rank.startsWith("rank.navy")) ServiceTrack.NAVY else if (rank.startsWith("rank.army")) ServiceTrack.ARMY else null)
+    }
+    if (person.portrait != null || art == null) Portrait(person.portrait, person.name.ifBlank { "?" }, size, Republic.Blue)
+    else ascendancy.app.art.Artwork(art, Modifier.size(size.dp).clip(androidx.compose.foundation.shape.CircleShape).border(1.25.dp, Republic.Blue.copy(alpha = 0.65f), androidx.compose.foundation.shape.CircleShape),
+        description = "Symbolbild", variant = "thumbnail", fallback = { Portrait(null, person.name.ifBlank { "?" }, size, Republic.Blue) })
 }
 
 @Composable

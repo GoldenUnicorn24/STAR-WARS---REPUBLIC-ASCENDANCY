@@ -34,6 +34,14 @@ internal fun CustodyFile(world: WorldState, model: CampaignViewModel, open: (Det
                 Text(if (r.personId != null) r.name else "${number(r.men.toLong())} Angehörige · ${r.name}", style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
                 Caption("${world.system(r.systemId).name} · seit ${duration(world.hour - r.hour)}" + (r.keeperId?.let { world.peopleById[it]?.name }?.let { " · verantwortlich: $it" }.orEmpty()) + if (r.dueHour != null) " · Überstellung läuft" else if (r.negotiation != null) " · Teil eines Austauschs" else "")
                 val obstacle = CustodyDesk.releasable(world, world.playerId, r)
+                r.log.takeLast(2).forEach { Caption(it) }
+                val talk = CustodyDesk.interviewable(world, world.playerId, r)
+                if (r.personId != null && r.dueHour == null && talk != Rejection.AUTHORITY) PremiumSecondaryButton("Gespräch führen", { model.submitNaval({}) { id, actor -> SocietyOrder.Interview(id, actor, r.id) } }, Modifier.fillMaxWidth().testTag("custody_talk"), icon = Glyphs.Article, enabled = talk == null && !model.busy,
+                    disabledReason = when (talk) { null -> null; Rejection.NOT_PRESENT -> "Dafür musst du auf ${world.system(r.systemId).name} sein."; Rejection.COOLDOWN -> "Das nächste Gespräch ist in ${duration((r.talkHour!! + CustodyDesk.TALK_PAUSE - world.hour).coerceAtLeast(1))} möglich."; else -> rejectionText(talk) })
+                if (obstacle == null && r.personId != null) remember(world, r.id) { CustodyDesk.destinations(world, r) }.let { places ->
+                    if (places.isNotEmpty()) Disclosure("Überstellen", "Dauert drei Tage", "custody_move_${r.id.value}") { FilterLine(places.take(6).map { it.name }, "") { name -> model.submitNaval({}) { id, actor -> SocietyOrder.Relocate(id, actor, r.id, places.first { it.name == name }.id) } } }
+                }
+                if (r.personId != null) FileLink("Personenakte", "Werdegang und Befinden", Glyphs.Badge, Republic.Muted) { open(Detail(DetailKind.PERSON, r.personId!!)) }
                 if (obstacle == null) PremiumSecondaryButton("Freilassen", { model.submitNaval({}) { id, actor -> SocietyOrder.Free(id, actor, r.id) } }, Modifier.fillMaxWidth(), icon = Glyphs.Handshake, enabled = !model.busy)
                 else if (obstacle == Rejection.AUTHORITY) Caption("Über die Freilassung entscheidet die verantwortliche Führung.")
             }

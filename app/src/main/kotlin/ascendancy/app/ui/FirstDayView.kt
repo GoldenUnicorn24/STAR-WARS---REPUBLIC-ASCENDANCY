@@ -154,6 +154,7 @@ private fun link(entry: DayPlanner.Entry): Detail = when (entry.source) {
     DayPlanner.Source.SCHOOL -> Detail(DetailKind.TRAINING, entry.subject)
     DayPlanner.Source.GROUND -> Detail(DetailKind.GROUND_OP, entry.subject)
     DayPlanner.Source.OPERATION -> Detail(DetailKind.OPERATION, entry.subject)
+    DayPlanner.Source.STAFF -> Detail(DetailKind.STAFF_TASK, entry.subject)
     DayPlanner.Source.DUTY -> Detail(DetailKind.ORGANIZATION, entry.subject)
 }
 

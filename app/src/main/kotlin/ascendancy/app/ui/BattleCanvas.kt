@@ -250,6 +250,8 @@ internal fun Battlefield(
         }
         // Far out a ship is a mark of its class and side, all of them at once. A picture of a few pixels would only look like the wrong ship.
         val marks = camera.scale * 1_450 < MARKS * px
+        // With few ships every one of them carries its name.
+        val few = session.units.count { it.active && !it.squadron } <= 8
         clipRect {
             // Orders & firing-sector arcs: rendered beneath ships so hulls stay crisp.
             session.units.filter { it.id in selected && it.active }.forEach { unit ->
@@ -276,6 +278,16 @@ internal fun Battlefield(
                 if (selected.size == 1 || layers.targets || unit.order == TacticalOrderKind.MOVE) drawLine(goal.second.copy(alpha = 0.4f), at, goal.first, 0.75f * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * px, 7 * px)))
                 if (unit.order == TacticalOrderKind.MOVE) drawCircle(goal.second, 5 * px, goal.first, style = Stroke(1.5f * px))
                 else reticle(goal.first, 15 * px, goal.second, px)
+            }
+            // One ship selected and nothing to attack yet: the nearest enemy, and whether the main guns reach it.
+            session.units.singleOrNull { it.id in selected && it.active && !it.squadron }?.takeIf { selected.size == 1 && it.order != TacticalOrderKind.ATTACK && inspectedHardpoint == null }?.let { unit ->
+                val from = places[unit.id] ?: return@let
+                val foe = poses.filter { it.unit.attacker != unit.attacker && it.unit.active && !it.unit.squadron }.minByOrNull { hypot(it.x - from.x, it.y - from.y) } ?: return@let
+                val near = hypot(foe.x - from.x, foe.y - from.y) <= (if (unit.weapons.isEmpty()) unit.range else WeaponCatalog.of(unit.classId).mainRange)
+                val a = place(from.x, from.y); val b = place(foe.x, foe.y)
+                drawLine((if (near) Republic.Mint else Republic.Amber).copy(alpha = 0.35f), a, b, 0.75f * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2 * px, 8 * px)))
+                val note = text.measure(if (near) "In Reichweite" else "Außer Reichweite", TextStyle(color = if (near) Republic.Mint else Republic.Amber, fontSize = 12.sp), maxLines = 1)
+                drawText(note, topLeft = Offset(((a.x + b.x) / 2 + 8 * px).coerceIn(4 * px, maxOf(4 * px, size.width - note.size.width - 4 * px)), (a.y + b.y) / 2 - note.size.height / 2))
             }
             if (layers.targets) session.units.filter { it.active && !it.docked && it.id !in selected && it.target != null }.forEach { unit ->
                 val from = places[unit.id] ?: return@forEach
@@ -365,7 +377,7 @@ internal fun Battlefield(
                         meter(Offset(at.x - bar / 2, low + 4 * px), bar, unit.hullPct, conditionColor(unit.hullPct), px)
                     }
                     side(Offset(at.x - bar / 2 - 6 * px, low + 3.5f * px), foe, tint, px)
-                    if (unit.id in selected || camera.scale * 1_450 > 70 * px) {
+                    if (unit.id in selected || few || camera.scale * 1_450 > 70 * px) {
                         val name = text.measure(unit.name, TextStyle(color = Republic.Paper.copy(alpha = 0.85f), fontSize = 12.sp), maxLines = 1)
                         drawText(name, topLeft = Offset(at.x - name.size.width / 2, low + 9 * px))
                     }
@@ -422,7 +434,7 @@ private fun TacticalSession.withOrders(latest: TacticalSession) = copy(units = u
     latest.unitsById[unit.id]?.let { unit.copy(order = it.order, target = it.target, goalX = it.goalX, goalY = it.goalY) } ?: unit })
 
 /** Nose to stern in pixels. Small ships keep a readable size when the view is far out. The rules do not know about it. */
-private fun shipLength(unit: TacticalUnit, scale: Float, px: Float) = (UnitSize.of(unit.classId) * scale).coerceAtLeast(if (unit.squadron) 11 * px else 25 * px + UnitSize.of(unit.classId) * 0.008f * px)
+private fun shipLength(unit: TacticalUnit, scale: Float, px: Float) = (UnitSize.of(unit.classId) * scale).coerceAtLeast(if (unit.squadron) 12 * px else 32 * px + UnitSize.of(unit.classId) * 0.008f * px)
 
 private fun DrawScope.along(at: Offset, turn: Float, forward: Float, side: Float): Offset {
     val angle = Math.toRadians(turn - 90.0)

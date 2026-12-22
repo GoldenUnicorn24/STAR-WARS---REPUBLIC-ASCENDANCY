@@ -72,6 +72,9 @@ data class CustodyRecord(
     val preparedHour: Long? = null,
     val supportHour: Long? = null,
     val offerHour: Long? = null,
+    /** Destination of a transfer inside the own area. */
+    val transferTo: EntityId? = null,
+    val talkHour: Long? = null,
     val log: List<String> = emptyList(),
 ) {
     val open get() = status.open

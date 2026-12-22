@@ -57,6 +57,9 @@ sealed interface SocietyOrder : Order {
     data class Negotiate(override val id: EntityId, override val actor: EntityId, val record: EntityId, val kind: NegotiationKind) : SocietyOrder
     /** Lets somebody go who is held by the own side. */
     data class Free(override val id: EntityId, override val actor: EntityId, val record: EntityId) : SocietyOrder
+    /** A formal talk with somebody the own side holds. Nobody has to answer. */
+    data class Interview(override val id: EntityId, override val actor: EntityId, val record: EntityId) : SocietyOrder
+    data class Relocate(override val id: EntityId, override val actor: EntityId, val record: EntityId, val system: EntityId) : SocietyOrder
     data class Interact(override val id: EntityId, override val actor: EntityId, val other: EntityId, val interaction: Interaction) : SocietyOrder
 }
 
@@ -129,6 +132,8 @@ internal class SocietyChange(private val initial: WorldState, private val order:
             is SocietyOrder.Endure -> return CustodyDesk.endure(world, order)
             is SocietyOrder.Negotiate -> return CustodyDesk.negotiate(world, order)
             is SocietyOrder.Free -> return CustodyDesk.free(world, order)
+            is SocietyOrder.Interview -> return CustodyDesk.interview(world, order)
+            is SocietyOrder.Relocate -> return CustodyDesk.relocate(world, order)
             is SocietyOrder.Revoke -> return RoutineDesk.revoke(world, order)
             is SocietyOrder.Travel -> when (val trip = TravelRules.quote(world, actor.id, order.destination)) {
                 is Quote.Blocked -> trip.reason

@@ -102,6 +102,13 @@ private fun pressScale(interactionSource: MutableInteractionSource, enabled: Boo
     return animated
 }
 
+/** True while an order is being saved. Buttons rest for that moment but keep their look, because nothing is wrong with them. */
+val LocalWorking = compositionLocalOf { false }
+
+/** Quiet text buttons keep their color while the game is only saving. */
+@Composable
+fun quietColors(): ButtonColors = ButtonDefaults.textButtonColors(disabledContentColor = if (LocalWorking.current) Republic.Blue else Republic.Subtle)
+
 /**
  * 1/10 RepublicOS 5.0 — Primary CTA.
  * Flat accent surface, press-scale animation,
@@ -119,13 +126,14 @@ fun PremiumPrimaryButton(
     cooldownMs: Long = 320L,
 ) {
     val active = enabled && state != ButtonVisualState.LOADING
+    val shown = enabled || disabledReason == null && LocalWorking.current
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction, active)
     val safeClick = rememberDebouncedAction(cooldownMs = cooldownMs, onClick = onClick)
 
     val fill by animateColorAsState(
         targetValue = when {
-            !enabled -> Republic.Raised
+            !shown -> Republic.Raised
             state == ButtonVisualState.SUCCESS -> Republic.Mint
             state == ButtonVisualState.ERROR -> Republic.Red
             else -> Republic.Blue
@@ -133,7 +141,7 @@ fun PremiumPrimaryButton(
         animationSpec = republicMotion(150),
         label = "PrimaryFill",
     )
-    val contentColor = if (enabled) Republic.Oled else Republic.Subtle
+    val contentColor = if (shown) Republic.Oled else Republic.Subtle
     val showReason = !enabled && !disabledReason.isNullOrBlank()
 
     val buttonBox: @Composable (Modifier) -> Unit = { boxModifier ->
@@ -143,7 +151,7 @@ fun PremiumPrimaryButton(
                 .heightIn(min = 48.dp)
                 .scale(scale)
                 .cut(Republic.SmallPlate)
-                .background(if (enabled) Brush.verticalGradient(listOf(lerp(fill, Color.White, 0.06f), fill, lerp(fill, Color.Black, 0.14f))) else SolidColor(fill))
+                .background(if (shown) Brush.verticalGradient(listOf(lerp(fill, Color.White, 0.06f), fill, lerp(fill, Color.Black, 0.14f))) else SolidColor(fill))
                 .clickable(
                     enabled = active,
                     role = Role.Button,
@@ -216,18 +224,19 @@ fun PremiumSecondaryButton(
     horizontalPadding: Dp = 12.dp,
 ) {
     val active = enabled && state != ButtonVisualState.LOADING
+    val shown = enabled || disabledReason == null && LocalWorking.current
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction, active)
     val safeClick = rememberDebouncedAction(cooldownMs = cooldownMs, onClick = onClick)
 
     val textColor = when {
-        !enabled -> Republic.Subtle
+        !shown -> Republic.Subtle
         state == ButtonVisualState.SUCCESS -> Republic.Mint
         state == ButtonVisualState.ERROR -> Republic.Red
         else -> Republic.Paper
     }
     val iconColor = when {
-        !enabled -> Republic.Subtle
+        !shown -> Republic.Subtle
         state == ButtonVisualState.SUCCESS -> Republic.Mint
         state == ButtonVisualState.ERROR -> Republic.Red
         else -> accent
@@ -240,7 +249,7 @@ fun PremiumSecondaryButton(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .scale(scale)
-                .plate(if (enabled) Republic.Raised else Republic.Base, Republic.SmallPlate, if (enabled) Republic.Line else Republic.Hairline)
+                .plate(if (shown) Republic.Raised else Republic.Base, Republic.SmallPlate, if (shown) Republic.Line else Republic.Hairline)
                 .clickable(
                     enabled = active,
                     role = Role.Button,

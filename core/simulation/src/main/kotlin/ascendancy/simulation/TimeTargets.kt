@@ -33,7 +33,8 @@ object TimeTargets {
         val service = w.servicePlan.open.filter { it.end > w.hour }.minByOrNull { it.end }?.let { Target(Kind.EVENT, if (w.hour >= it.hour) "Bis zum Ende des Dienstes" else "Gemeinsamen Dienst antreten", "${it.kind.label} · ${w.peopleById[it.personId]?.name.orEmpty()}", it.end) }
         val held = w.jointOperations.filter { it.open && it.commanderId == w.playerId && it.goalHour != null && it.phase != OperationPhase.RETURN }
             .map { Target(Kind.EVENT, "Bis zum Abschluss der Operation", it.name, it.goalHour!! + JointOperation.HOLD) }.filter { it.hour > w.hour }.minByOrNull { it.hour }
-        val known = listOfNotNull(arrival, completion, duty, offer, landing, date, service, held).sortedBy { it.hour }
+        val staff = w.staffTasks.filter { it.running && it.question == null }.mapNotNull { t -> t.untilHour?.takeIf { it > w.hour }?.let { Target(Kind.EVENT, if (t.phase == StaffPhase.PREPARING) "Bis zum Aufbruch" else "Bis zum Abschluss", "${t.kind.label} · ${w.system(t.targetId).name}", it) } }.minByOrNull { it.hour }
+        val known = listOfNotNull(arrival, completion, duty, offer, landing, date, service, held, staff).sortedBy { it.hour }
         if (known.isEmpty()) return listOf(Target(Kind.DAY, "Einen Tag weiter", if (w.responsibilities(w.playerId).any { it.military }) "Bis zur nächsten Zuteilung" else "Bis morgen", Finance.nextAllocation(w)))
         return known.filter { it.hour - w.hour <= FARTHEST }
     }

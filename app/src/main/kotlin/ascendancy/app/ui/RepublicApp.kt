@@ -49,7 +49,7 @@ internal enum class Destination(val title: String, val icon: ImageVector) {
 internal enum class DetailKind {
     FLEET, SHIP, SYSTEM, PERSON, YARD, REPORT, COURSE, BUILD, LEDGER,
     BODY, ORGANIZATION, ORGANIZATIONS, POSITION, CHRONICLE, EVENT,
-    FORMATION, TRAINING, BATTLE, GROUND_OP, CHAT, CUSTODY, OPERATION, OPERATION_PLAN, MANDATES, MANDATE_PLAN, FRONT, STORY, QUARTERS, QUARTERS_CHATS, CANON_REGISTER, PLAN,
+    FORMATION, TRAINING, BATTLE, GROUND_OP, CHAT, CUSTODY, OPERATION, OPERATION_PLAN, MANDATES, MANDATE_PLAN, FRONT, STORY, QUARTERS, QUARTERS_CHATS, CANON_REGISTER, PLAN, STAFF_TASK, STAFF_PLAN,
 }
 
 private val recordKinds = setOf(
@@ -191,6 +191,7 @@ fun RepublicApp(model: CampaignViewModel) {
     CompositionLocalProvider(
         LocalRepublicMotionEnabled provides model.animationsEnabled,
         LocalRepublicHapticsEnabled provides model.haptics,
+        LocalWorking provides model.busy,
         LocalPressSound provides { model.audio.ui(ascendancy.app.audio.UiSound.TAP) },
         LocalQuickActionOpener provides { target ->
             if (model.haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress)

@@ -30,12 +30,14 @@ import ascendancy.simulation.*
 @Composable
 internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, go: (Destination) -> Unit, open: (Detail) -> Unit) {
     val matters = remember(world) { Agenda.of(world) }
+    CompositionLocalProvider(LocalPagePlace provides world.player.locationId.takeUnless { world.travelling(world.playerId) }) {
     val content: LazyListScope.() -> Unit = {
         matters.forEachIndexed { index, matter ->
             // The state of the own fleets follows below in any case. A second card saying the same would only push it down.
             if (index > 0 && matter == Agenda.Matter.SITUATION && world.fleets.any { world.canCommand(world.playerId, it) } && world.corridor.status != CorridorStatus.DISRUPTED) return@forEachIndexed
             item(key = "matter_$matter") { MatterCard(world, matter, index == 0, model, open) }
         }
+        item(key = "next") { NextUp(world, model, open) }
         // Switched on it stands right below the leading matter. Only offered, it waits below the own command.
         val guided = world.service.guide.mode == GuideMode.ON
         if (guided) item(key = "guide") { GuideCard(world, model, go, open) }
@@ -46,7 +48,6 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
     val aside: LazyListScope.() -> Unit = {
         if (world.rendezvous.isNotEmpty()) item(key = "dates") { Appointments(world, model, open) }
         item { DailyBrief(world, model, go, open) }
-        item(key = "plan") { PlanPreview(world, open) }
         if (world.scheduledHoloMissions.isNotEmpty()) item(key = "planned_missions") { Column { ScheduledMissionRows(world, open) } }
         item(key = "day") { DayPanel(world, open) }
         item { Requests(world, open) }
@@ -65,6 +66,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
         content()
         aside()
     }
+    }
 }
 
 /** Filled only for the leading matter, so that a page never shows two main buttons. */
@@ -77,7 +79,7 @@ internal fun LeadAction(leads: Boolean, label: String, onClick: () -> Unit, modi
 @Composable
 internal fun MatterPanel(leads: Boolean, place: EntityId?, eyebrow: String, title: String, tint: Color = Republic.Blue, modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit) {
-    val art = place?.let { AssetId(it.value) }?.takeIf { leads && hasArtwork(it) }
+    val art = place?.takeUnless { it == LocalPagePlace.current }?.let { AssetId(it.value) }?.takeIf { leads && hasArtwork(it) }
     Box(modifier.fillMaxWidth().plate(if (leads) Republic.Raised else Republic.Base, edge = if (leads) tint.copy(alpha = 0.55f) else Republic.Edge)) {
         if (art != null) Box(Modifier.fillMaxWidth().height(132.dp)) {
             Artwork(art, Modifier.matchParentSize())
@@ -272,10 +274,14 @@ private fun OwnCommand(world: WorldState, model: CampaignViewModel, go: (Destina
             OsRow("Bodenoperation auf ${world.system(op.systemId).name}", "${op.phase.label} · nächste Phase in ${duration(op.nextPhaseHour - world.hour)}", state = "Läuft", tint = Os.warning,
                 lead = { Icon(Glyphs.Flag, null, Modifier.size(22.dp), tint = Os.warning) }) { open(Detail(DetailKind.GROUND_OP, op.id)) }
         }
+        world.staffTasks.filter { it.open }.forEach { StaffTaskRow(world, it, open) }
         world.jointOperations.filter { it.open && it.commanderId == world.playerId }.forEach { OperationRow(world, it, open) }
         world.custody.count { it.open && it.personId != world.playerId && it.factionId == world.player.factionId && CustodyDesk.answers(world, world.playerId, it) }.let { n ->
             if (n > 0) OsRow("Vermisste und Gefangene", if (n == 1) "Ein offener Fall" else "$n offene Fälle", Modifier.testTag("today_custody"), state = "Ansehen", tint = Os.warning,
                 lead = { Icon(Glyphs.Badge, null, Modifier.size(22.dp), tint = Os.warning) }) { open(Detail(DetailKind.CUSTODY)) }
+        }
+        world.custody.firstOrNull { it.open && it.personId != null && it.keeperId == world.playerId }?.let { held ->
+            OsRow(held.name, "In deinem Gewahrsam · ${world.system(held.systemId).name}", Modifier.testTag("today_held"), state = if (held.dueHour != null) held.status.label else "Zuständig", tint = Os.warning, lead = { PersonPortrait(world, held.personId!!, 44) }) { open(Detail(DetailKind.CUSTODY)) }
         }
         fleets.take(3).forEachIndexed { index, fleet -> if (index == 0) FleetBanner(world, fleet, Modifier.padding(top = Os.s, bottom = Os.xs)) { open(it) } else FleetRow(world, fleet, open) }
         if (fleets.size > 3) Caption("${fleets.size - 3} weitere Verbände im Kommando.")
@@ -417,7 +423,7 @@ private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: Campai
 /** Side actions share lines instead of filling the page, aligned with the text above and still 48 dp high. */
 @Composable
 internal fun QuietAction(label: String, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    TextButton(onClick, modifier.heightIn(min = 48.dp), enabled, contentPadding = PaddingValues(end = 18.dp)) { Text(label) }
+    TextButton(onClick, modifier.heightIn(min = 48.dp), enabled, contentPadding = PaddingValues(end = 18.dp), colors = quietColors()) { Text(label) }
 
 /** A promotion that can be requested now is always visible. Everything else is on the own file. */
 @Composable

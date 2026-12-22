@@ -155,6 +155,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         now != null && now.groundOperations.any { op -> op.startHour == now.hour && op.attackerFactionId != now.player.factionId && GroundEngine.concerns(now, op) } -> "Gegnerische Landung auf ${now.system(now.groundOperations.last { it.startHour == now.hour && it.attackerFactionId != now.player.factionId }.systemId).name}"
         now != null && now.jointOperations.any { op -> op.open && op.question != null && op.commanderId == now.playerId && before?.jointOperations?.find { it.id == op.id }?.question == null } -> "Der Einsatzstab hat eine Rückfrage"
         now != null && now.jointOperations.any { op -> op.commanderId == now.playerId && before?.jointOperations?.find { it.id == op.id }?.phase?.let { it != op.phase } == true } -> now.jointOperations.last { op -> op.commanderId == now.playerId && before?.jointOperations?.find { it.id == op.id }?.phase != op.phase }.let { "${it.name}: ${it.phase.label}" }
+        now != null && before != null && now.staffTasks.any { t -> before.staffTasks.find { it.id == t.id }.let { old -> old != null && (t.question != null && old.question == null || old.running && !t.running) } } ->
+            now.staffTasks.last { t -> before.staffTasks.find { it.id == t.id }.let { old -> old != null && (t.question != null && old.question == null || old.running && !t.running) } }.let { t -> "${t.kind.label} ${now.system(t.targetId).name}: ${if (t.question != null) "Entscheidung nötig" else t.report?.outcome?.label}" }
         now != null && before != null && now.servicePlan.open.size < before.servicePlan.open.size -> now.servicePlan.dates.filter { d -> !d.state.open && before.servicePlan.open.any { it.id == d.id } }.maxByOrNull { it.end }?.let { "${it.kind.label}: ${it.state.label}" } ?: "Gemeinsamer Dienst beendet"
         now != null && EncounterDesk.open(now) != null && before?.let(EncounterDesk::open) == null -> "Eine Begegnung wartet auf Heute"
         now?.service?.active?.let { it.done != before?.service?.active?.done || it.phase != before.service.active?.phase } == true -> "Neuer Stand im Dienstjournal"
@@ -343,6 +345,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                     is ascendancy.simulation.SocietyOrder.Say, is ascendancy.simulation.SocietyOrder.Decide -> notice
                     // Agreed duty shows its new state right where it was changed.
                     is ascendancy.simulation.ServiceOrder -> notice
+                    is ascendancy.simulation.StaffOrder -> event?.effect ?: notice
                     is ascendancy.simulation.SocietyOrder -> event?.effect ?: "Gespeichert"
                     is TacticalOrder -> notice
                     else -> "Auftrag erteilt"

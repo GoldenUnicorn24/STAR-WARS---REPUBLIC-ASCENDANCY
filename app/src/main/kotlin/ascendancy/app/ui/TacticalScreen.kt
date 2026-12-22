@@ -142,7 +142,8 @@ internal fun TacticalScreen(
             quality = if (model.animationsEnabled) guard.level(model.battleQuality) else ascendancy.app.battle.BattleQuality.LOW,
             guard = guard.takeIf { model.autoQuality && model.animationsEnabled },
             sound = model.audio::battle,
-            top = header.toFloat(),
+            // Notices appear right below the header. Ships must not begin under them.
+            top = header + with(density) { 34.dp.toPx() },
             bottom = console + keys,
             modifier = Modifier.fillMaxSize(),
             shown = { shown = it },

@@ -11,6 +11,7 @@ enum class CompanionRole(val label: String, val text: String) {
     FRIEND("Persönliche Bekanntschaft", "Ihr seid befreundet und führt eigene Leben. Alles Weitere ist offen."),
     INDEPENDENT("Spätere Begegnung", "Die Person lebt unabhängig in der Galaxis. Vielleicht kreuzen sich eure Wege."),
     ENEMY("Auf der Gegenseite", "Führt ein Schiff der Separatisten. Kontakt gibt es nur nach einem Gefecht, das beide überstehen."),
+    CAPTIVE("In deinem Gewahrsam", "Offizier der Separatisten, nach einem Gefecht aufgenommen. Du trägst die Verantwortung und entscheidest, wie es weitergeht."),
     NONE("Ohne Begleitfigur", "Du beginnst allein. Bekanntschaften entstehen im Dienst und auf Reisen.");
 
     /** Roles that come with an official assignment on the first day. */
@@ -44,6 +45,7 @@ object CompanionRoles {
         }
         CompanionRole.COLLEAGUE -> if (service(draft) != null) Fit.Yes else Fit.No("An deiner Dienststelle ist kein passender Posten vorgesehen.", CompanionRole.FRIEND)
         CompanionRole.ENEMY -> if (republic(draft)) Fit.Yes else Fit.No("Diese Begegnung gibt es für Figuren der Republik.", CompanionRole.INDEPENDENT)
+        CompanionRole.CAPTIVE -> if (republic(draft) && Encounters.keeps(draft)) Fit.Yes else Fit.No("Für Gefangene ist nur zuständig, wer in der Republik ein Kommando führt.", if (republic(draft)) CompanionRole.ENEMY else CompanionRole.INDEPENDENT)
     }
 
     /** The career that serves in the same unit as the player. The own organization comes first. */
@@ -75,6 +77,7 @@ object CompanionRoles {
             CompanionRole.FRIEND -> old.copy(career = home(draft), rank = null, posting = ServicePosting.INDEPENDENT, meeting = MeetingKind.FRIENDS)
             CompanionRole.INDEPENDENT -> old.copy(career = home(draft), rank = null, posting = ServicePosting.INDEPENDENT, meeting = MeetingKind.CHANCE)
             CompanionRole.ENEMY -> old.copy(career = CompanionCareer.SEPARATIST, rank = "rank.navy.captain", posting = ServicePosting.INDEPENDENT, meeting = MeetingKind.ENEMY)
+            CompanionRole.CAPTIVE -> old.copy(career = CompanionCareer.SEPARATIST, rank = "rank.navy.captain", posting = ServicePosting.INDEPENDENT, meeting = MeetingKind.CAPTIVE)
             CompanionRole.NONE -> old
         }
         return draft.copy(circle = CircleMode.PARTNER, companion = file)
@@ -101,10 +104,21 @@ object CompanionRoles {
         val direct = answer(c.posting) is Encounters.Availability.Yes && c.posting !in setOf(ServicePosting.INDEPENDENT, ServicePosting.OWN_FORCE)
         val meeting = when {
             c.meeting == MeetingKind.BRIEFING && !direct -> if (answer(c.posting) is Encounters.Availability.Later) MeetingKind.PROFESSIONAL else MeetingKind.CHANCE
-            c.meeting == MeetingKind.ENEMY && c.career != CompanionCareer.SEPARATIST -> if (direct) MeetingKind.BRIEFING else MeetingKind.CHANCE
+            c.meeting in setOf(MeetingKind.ENEMY, MeetingKind.CAPTIVE) && c.career != CompanionCareer.SEPARATIST -> if (direct) MeetingKind.BRIEFING else MeetingKind.CHANCE
             else -> c.meeting
         }
         return draft.copy(companion = c.copy(meeting = meeting, directAssignDayOne = direct))
+    }
+
+    /** Name and text of a card for this player. In the navy the deputy is a lieutenant commander, and the card says so instead of promising a Commander. */
+    fun card(draft: OriginDraft, role: CompanionRole): Pair<String, String> {
+        val female = CharacterGrammar.fromGender(draft.companion.gender) == CharacterGender.FEMALE
+        return when {
+            role == CompanionRole.PADAWAN && female -> "Padawanin in deiner Ausbildung" to role.text
+            role == CompanionRole.COMMANDER && StartAge.path(draft) in setOf(LifePath.COMMANDER, LifePath.SECTOR, LifePath.SUPREME, LifePath.WATCH) ->
+                "Stellvertretung in deinem Stab" to "${if (female) "Offizierin" else "Offizier"} der Flotte im Rang Kapitänleutnant, dir offiziell unterstellt. Vom ersten Tag an."
+            else -> role.label to role.text
+        }
     }
 
     /** The role the draft describes at the moment, also for drafts of older versions. */
@@ -113,6 +127,7 @@ object CompanionRoles {
         val c = draft.companion
         return when {
             c.meeting == MeetingKind.ENEMY -> CompanionRole.ENEMY
+            c.meeting == MeetingKind.CAPTIVE -> CompanionRole.CAPTIVE
             c.career == CompanionCareer.JEDI && c.grade.level <= 2 && c.posting in setOf(ServicePosting.SUBORDINATE, ServicePosting.SAME_UNIT, ServicePosting.DEPUTY) && mentor(draft) -> CompanionRole.PADAWAN
             c.posting in setOf(ServicePosting.DEPUTY, ServicePosting.SUBORDINATE, ServicePosting.SHIP, ServicePosting.FORMATION) -> CompanionRole.COMMANDER
             c.posting == ServicePosting.SAME_UNIT -> CompanionRole.COLLEAGUE

@@ -503,8 +503,8 @@ fun <T> republicMotion(duration: Int = 220): FiniteAnimationSpec<T> =
     if (!ValueAnimator.areAnimatorsEnabled() || !LocalRepublicMotionEnabled.current) snap() else tween(duration)
 
 /**
- * Single-row horizontally scrollable tab strip — eliminates multi-row wrapping on 360dp displays
- * and elevated system font sizes while preserving 44dp+ touch targets.
+ * Tabs that are always readable as a whole. One line where the words fit, two or three equal columns where they do not.
+ * Only lists with more than six entries, such as filters, still scroll sideways.
  */
 @Composable
 fun ScrollableTabs(
@@ -515,41 +515,46 @@ fun ScrollableTabs(
     /** Share the width equally so that every tab is fully visible instead of being cut at the screen edge. */
     fit: Boolean = false,
 ) {
-    val scroll = rememberScrollState()
-    val fitted = fit && !largeType()
-    // Fitted tabs share the width in proportion to their label plus a small side padding, so long labels
-    // such as "Beziehungen" are not clipped while short ones keep room. Equal weights clipped long labels.
     val measurer = rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
     val labelStyle = MaterialTheme.typography.labelLarge
-    val fittedPad = 4.dp
-    val labelWidths = if (fitted) options.map { measurer.measure(it, labelStyle, softWrap = false, maxLines = 1).size.width } else emptyList()
-    Row(
-        modifier = if (fitted) modifier.fillMaxWidth() else modifier.fillMaxWidth().horizontalScroll(scroll),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        options.forEach { option ->
-            val active = option == selected
-            Box(
-                modifier = (if (fitted) Modifier.weight(labelWidths[options.indexOf(option)] + with(androidx.compose.ui.platform.LocalDensity.current) { (fittedPad * 2).toPx() }) else Modifier)
-                    .heightIn(min = 48.dp)
-                    .drawBehind {
-                        if (active) {
-                            drawRect(Brush.verticalGradient(listOf(Color.Transparent, Republic.Blue.copy(alpha = 0.13f))))
-                            drawRect(Republic.Blue, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx()))
-                        }
+    val pad = if (fit) 4.dp else 8.dp
+    @Composable fun tab(option: String, slot: Modifier) {
+        val active = option == selected
+        Box(
+            modifier = slot
+                .heightIn(min = 48.dp)
+                .drawBehind {
+                    if (active) {
+                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Republic.Blue.copy(alpha = 0.13f))))
+                        drawRect(Republic.Blue, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx()))
                     }
-                    .selectable(selected = active, role = Role.Tab) { onSelect(option) }
-                    .padding(horizontal = if (fitted) fittedPad else 8.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = option,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (active) Republic.Paper else Republic.Muted,
-                    maxLines = 1,
-                    softWrap = false,
-                )
+                }
+                .selectable(selected = active, role = Role.Tab) { onSelect(option) }
+                .padding(horizontal = pad, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text = option, style = labelStyle, color = if (active) Republic.Paper else Republic.Muted, maxLines = 1, softWrap = false)
+        }
+    }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val side = with(density) { (pad * 2).toPx() }
+        val gap = with(density) { 4.dp.toPx() }
+        val room = with(density) { maxWidth.toPx() }
+        val widths = remember(options, labelStyle, density) { options.map { measurer.measure(it, labelStyle, softWrap = false, maxLines = 1).size.width + side } }
+        val single = widths.sum() + gap * (options.size - 1) <= room
+        val columns = if (single || options.size > 6) options.size else ((options.size + 1) / 2 downTo 2).firstOrNull { widths.max() * it + gap * (it - 1) <= room } ?: 1
+        when {
+            // Few words are not stretched across the page.
+            single -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { options.forEachIndexed { i, option -> tab(option, if (fit || options.size > 3) Modifier.weight(widths[i]) else Modifier) } }
+            options.size > 6 -> Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) { options.forEach { tab(it, Modifier) } }
+            else -> Column(Modifier.fillMaxWidth()) {
+                options.chunked(columns).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        row.forEach { tab(it, Modifier.weight(1f)) }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
             }
         }
     }
