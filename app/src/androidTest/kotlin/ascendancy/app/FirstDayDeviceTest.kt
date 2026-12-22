@@ -3,7 +3,6 @@ package ascendancy.app
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -31,7 +30,7 @@ class FirstDayDeviceTest {
             runBlocking { CampaignRepository(instrumentation.targetContext).apply { writePreference("intro", "done"); writePreference("masterVolume", "0"); close() } }
         }
     }
-    private val compose = createAndroidComposeRule<MainActivity>()
+    private val compose = deviceRule<MainActivity>()
     @get:Rule val chain: RuleChain = RuleChain.outerRule(cleanDb).around(compose)
     /** Survives a new activity, so one look is enough. */
     private val vm by lazy { compose.runOnIdle { ViewModelProvider(compose.activity)[CampaignViewModel::class.java] } }

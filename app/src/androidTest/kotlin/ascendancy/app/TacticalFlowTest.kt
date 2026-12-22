@@ -3,7 +3,6 @@ package ascendancy.app
 import android.util.Log
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -26,7 +25,7 @@ class TacticalFlowTest {
             kotlinx.coroutines.runBlocking { ascendancy.data.CampaignRepository(context).apply { writePreference("intro", "done"); close() } }
         }
     }
-    private val compose = createAndroidComposeRule<MainActivity>()
+    private val compose = deviceRule<MainActivity>()
 
     @get:Rule val chain: RuleChain = RuleChain.outerRule(cleanDb).around(compose)
 
@@ -36,6 +35,8 @@ class TacticalFlowTest {
         tag("templates").performScrollTo().performClick()
         tag("v1.JEDI_GENERAL").performScrollTo().performClick()
         tag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")
+        // The keyboard slides in and pushes the bar with the button. A finger waits until it stands still.
+        androidx.test.espresso.Espresso.closeSoftKeyboard(); compose.waitForIdle(); Thread.sleep(500)
         tag("origins_begin").performClick()
         // The keyboard may still be closing and move the bar with the button. One tap has to be enough all the same.
         compose.waitForIdle()

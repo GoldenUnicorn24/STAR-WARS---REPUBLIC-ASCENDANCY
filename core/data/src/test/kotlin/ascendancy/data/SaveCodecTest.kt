@@ -24,7 +24,10 @@ class SaveCodecTest {
         val next = SaveCodec.decode(SaveCodec.encode(migrated.world))
         assertFalse(next.needsBackup)
         assertEquals(migrated.world, next.world)
-        assertTrue(start.people.filterNot { it.id == start.playerId }.all { it.portrait != null })
+        // A known figure without a cleared picture has none, also inside the save. Before, a pool face was stored there and only hidden.
+        val (known, own) = start.people.filterNot { it.id == start.playerId }.partition { CanonRegister.forPerson(it.id) != null }
+        assertTrue(own.all { it.portrait != null })
+        assertTrue(known.filter { it.portrait != null }.all { it.id.value == "person.mon-mothma" })
     }
 
     @Test

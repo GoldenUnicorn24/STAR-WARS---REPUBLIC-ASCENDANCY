@@ -5,7 +5,6 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -22,7 +21,7 @@ class CampaignFlowTest {
             kotlinx.coroutines.runBlocking { ascendancy.data.CampaignRepository(InstrumentationRegistry.getInstrumentation().targetContext).apply { writePreference("intro", "done"); close() } }
         }
     }
-    private val compose = createAndroidComposeRule<MainActivity>()
+    private val compose = deviceRule<MainActivity>()
 
     @get:Rule val chain: org.junit.rules.RuleChain = org.junit.rules.RuleChain.outerRule(cleanDb).around(compose)
 

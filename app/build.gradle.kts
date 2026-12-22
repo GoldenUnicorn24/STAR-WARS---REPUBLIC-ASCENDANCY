@@ -41,8 +41,8 @@ android {
         applicationId = "com.goldenunicorn24.republicascendancy"
         minSdk = 26
         targetSdk = 35
-        versionCode = 26
-        versionName = "0.8.0"
+        versionCode = 27
+        versionName = "1.0.0"
         manifestPlaceholders["appLabel"] = "@string/app_name"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -68,8 +68,8 @@ android {
         getByName("debug") {
             if (sideBySidePreview.get()) {
                 // Own id per preview version: each test build has a fresh signature and must not collide with an older preview.
-                applicationIdSuffix = ".preview080"
-                manifestPlaceholders["appLabel"] = "Republic Ascendancy 0.8"
+                applicationIdSuffix = ".preview100"
+                manifestPlaceholders["appLabel"] = "Republic Ascendancy 1.0"
             }
         }
         getByName("release") {
@@ -130,6 +130,7 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 }
 
 val verifyReleaseIdentity by tasks.registering {

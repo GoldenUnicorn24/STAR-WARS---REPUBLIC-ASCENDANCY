@@ -2,7 +2,6 @@ package ascendancy.app
 
 import android.graphics.Bitmap
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -41,7 +40,7 @@ class ImmersionV050DeviceTest {
         }
     }
 
-    private val compose = createAndroidComposeRule<MainActivity>()
+    private val compose = deviceRule<MainActivity>()
     @get:Rule val chain: RuleChain = RuleChain.outerRule(cleanDb).around(compose)
 
     @Test fun assignedCompanionQuartersAndPublicHoloContact() {
