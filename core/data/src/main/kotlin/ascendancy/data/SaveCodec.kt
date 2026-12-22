@@ -291,7 +291,8 @@ object SaveCodec {
                     voyage.legs.firstOrNull() == it.systemId && legs.isNotEmpty() &&
                         legs.all { duration -> duration != null } &&
                         voyage.departureHour in 0..world.hour && voyage.arrivalHour > world.hour &&
-                        (voyage.arrivalHour - voyage.departureHour - legs.sumOf { duration -> duration?.toLong() ?: 0L }).let { detour -> detour >= 0 && detour % ascendancy.simulation.Rules.DETOUR == 0L && detour / ascendancy.simulation.Rules.DETOUR < legs.size }
+                        // Whoever has turned back is home after the time already flown, which is never longer than there and back.
+                        (ascendancy.simulation.RouteDesk.back(voyage.legs) && voyage.arrivalHour - voyage.departureHour in 1..10_000 || (voyage.arrivalHour - voyage.departureHour - legs.sumOf { duration -> duration?.toLong() ?: 0L }).let { detour -> detour >= 0 && detour % ascendancy.simulation.Rules.DETOUR == 0L && detour / ascendancy.simulation.Rules.DETOUR < legs.size })
                 } ?: true)
         })
         require(world.ships.all {

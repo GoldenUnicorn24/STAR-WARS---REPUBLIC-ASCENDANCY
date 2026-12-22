@@ -265,7 +265,7 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
                 Text("${(progress * 100).toInt()} %", style = MaterialTheme.typography.labelLarge, color = Republic.Mint)
             }
             Text(
-                transit.legs.joinToString(" → ") { world.system(it).name },
+                if (ascendancy.simulation.RouteDesk.back(transit.legs)) "Rückflug nach ${world.system(transit.legs.last()).name}" else transit.legs.joinToString(" → ") { world.system(it).name },
                 style = MaterialTheme.typography.titleMedium,
                 color = Republic.Paper,
             )
@@ -561,8 +561,8 @@ private fun SystemFile(world: WorldState, system: StarSystem, model: CampaignVie
     system.economy?.let { econ ->
         KeyFigures(listOf(
             Triple("Einwohner*", GalaxyDemographics.formatCompact(econ.population), Os.text),
-            Triple("Sicherheit", ascendancy.simulation.Intel.percent(world, system.id, econ.security), conditionColor(econ.security)),
-            Triple("Infrastruktur", ascendancy.simulation.Intel.percent(world, system.id, econ.infrastructure), conditionColor(econ.infrastructure)),
+            Triple("Sicherheit", ascendancy.simulation.Intel.percent(world, system.id, econ.security, short = true), conditionColor(econ.security)),
+            Triple("Infrastruktur", ascendancy.simulation.Intel.percent(world, system.id, econ.infrastructure, short = true), conditionColor(econ.infrastructure)),
             Triple("Bedeutung", "${system.strategicValue}", Os.text)))
         ascendancy.simulation.Intel.of(world, system.id).let { known -> Text("${known.source.label}, Stand ${timestamp(known.hour)}." + if (known.exact) "" else " Die Werte sind geschätzt.", Modifier.testTag("system_intel"), style = Os.note, color = Os.quiet) }
         Text("* Werte dieses Spiels, keine Kanonangaben.", style = Os.note, color = Os.faint)

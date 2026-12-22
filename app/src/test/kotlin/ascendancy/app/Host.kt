@@ -1,0 +1,25 @@
+package ascendancy.app
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import org.junit.rules.ExternalResource
+import org.robolectric.shadows.ShadowLooper
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/** The test host: a JVM without a phone. Time passes when the test says so. */
+internal object Host {
+    const val PATIENCE = 60_000L
+    fun fresh(): ExternalResource = FreshAppRule()
+    fun idle() = ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS)
+    fun breath(compose: AndroidComposeTestRule<*, *>) = (compose as androidx.compose.ui.test.junit4.ComposeTestRule).breath()
+    /** Pictures of the test host, not of a device. */
+    fun <A : ComponentActivity> shot(compose: AndroidComposeTestRule<*, A>, name: String) {
+        if (System.getProperty("captureQa") != "true") return
+        repeat(6) { Thread.sleep(60); idle(); compose.waitForIdle() }
+        val image = compose.runOnIdle { val root = compose.activity.window.decorView.rootView; Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) } }
+        File(File(System.getProperty("captureQaDir") ?: "build/ui-100").apply { mkdirs() }, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

@@ -19,7 +19,7 @@ object Intel {
         } }
 
     /** A percentage as it is known: exact, or rounded to tens with a word that says so. */
-    fun percent(w: WorldState, system: EntityId, value: Int): String = if (of(w, system).exact) "$value %" else "etwa ${((value + 5) / 10 * 10).coerceAtMost(100)} %"
+    fun percent(w: WorldState, system: EntityId, value: Int, short: Boolean = false): String = if (of(w, system).exact) "$value %" else (if (short) "≈ " else "etwa ") + "${((value + 5) / 10 * 10).coerceAtMost(100)} %"
 }
 
 sealed interface RouteOrder : Order {
@@ -42,7 +42,8 @@ object RouteDesk {
             else -> null
         }
     }
-    private fun back(legs: List<EntityId>) = legs.size == 3 && legs.first() == legs.last()
+    /** There and back again: the sign of a flight that was given up. */
+    fun back(legs: List<EntityId>) = legs.size == 3 && legs.first() == legs.last()
 
     internal fun handle(w: WorldState, order: RouteOrder.TurnBack): OrderResult {
         if (order.actor != w.playerId) return OrderResult.Refused(Rejection.AUTHORITY)

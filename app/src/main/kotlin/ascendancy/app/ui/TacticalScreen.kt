@@ -215,7 +215,7 @@ internal fun TacticalScreen(
                     }
                 }
                 if (chosen.isNotEmpty()) RoundKey(Glyphs.Crosshair, "Auf Auswahl zentrieren", "battle_focus") { view.focus(timeline, chosen, with(density) { 120.dp.toPx() }) }
-                if (model.animationsEnabled) RoundKey(Glyphs.AltRoute, if (view.follow && !view.hands) "Kamera folgt. Ausschalten" else if (view.follow) "Kamera wieder folgen lassen" else "Kamera folgen lassen", "battle_follow", view.follow && !view.hands) {
+                if (model.animationsEnabled) RoundKey(Glyphs.Camera, if (view.follow && !view.hands) "Kamera folgt. Ausschalten" else if (view.follow) "Kamera wieder folgen lassen" else "Kamera folgen lassen", "battle_follow", view.follow && !view.hands) {
                     if (view.follow && !view.hands) model.follow(false) else { view.reset(); model.follow(true) } }
                 RoundKey(Glyphs.Fullscreen, "Gesamtübersicht", "battle_overview") { if (view.follow) model.follow(false); view.reset() }
                 RoundKey(Glyphs.Layers, "Anzeige", "battle_layers", drawer == Drawer.LAYERS) { drawer = if (drawer == Drawer.LAYERS) Drawer.NONE else Drawer.LAYERS }

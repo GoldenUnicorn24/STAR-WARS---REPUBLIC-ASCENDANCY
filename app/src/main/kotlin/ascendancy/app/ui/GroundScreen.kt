@@ -119,8 +119,8 @@ internal fun GroundScreen(world: WorldState, session: GroundSession, model: Camp
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!over) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (wave != null) { BattleKey("Welle landen", "ground_wave", enabled = wave.isEmpty() && !session.finished, tint = Republic.Mint, active = wave.isEmpty(), modifier = Modifier.width(118.dp)) { model.landWave() }; Spacer(Modifier.weight(1f)) }
-                if (chosen.isNotEmpty()) BattleRoundKey(Glyphs.Crosshair, "Auf Auswahl zentrieren", "ground_focus") { view.focus(!session.playerAttacks, header.toFloat(), console + keys, timeline.poses().filter { it.squad.id in chosen }) }
-                if (model.animationsEnabled) BattleRoundKey(Glyphs.AltRoute, if (view.follow && !view.hands) "Kamera folgt. Ausschalten" else if (view.follow) "Kamera wieder folgen lassen" else "Kamera folgen lassen", "ground_follow", view.follow && !view.hands) {
+                if (chosen.isNotEmpty() && !(view.follow && !view.hands)) BattleRoundKey(Glyphs.Crosshair, "Auf Auswahl zentrieren", "ground_focus") { view.focus(!session.playerAttacks, header.toFloat(), console + keys, timeline.poses().filter { it.squad.id in chosen }) }
+                if (model.animationsEnabled) BattleRoundKey(Glyphs.Camera, if (view.follow && !view.hands) "Kamera folgt. Ausschalten" else if (view.follow) "Kamera wieder folgen lassen" else "Kamera folgen lassen", "ground_follow", view.follow && !view.hands) {
                     if (view.follow && !view.hands) model.follow(false) else { view.reset(); model.follow(true) } }
                 BattleRoundKey(Glyphs.Fullscreen, "Ganze Karte", "ground_overview") { if (view.follow) model.follow(false); view.reset() }
                 BattleRoundKey(Glyphs.Layers, "Anzeige", "ground_layers", drawer == GroundDrawer.LAYERS) { drawer = if (drawer == GroundDrawer.LAYERS) GroundDrawer.NONE else GroundDrawer.LAYERS }
@@ -188,7 +188,7 @@ internal fun GroundScreen(world: WorldState, session: GroundSession, model: Camp
                     kind != "retreat" -> "Die Offiziere vor Ort führen dieses Gefecht sofort zu Ende, mit denselben Regeln. Du kannst danach keine Befehle mehr geben."
                     session.goal == GroundGoal.EVACUATE && session.playerAttacks -> "Hinter euch ist kein Weg mehr frei. ${chosen.size} Trupps gehen zum Ausgangspunkt zurück und halten dort."
                     session.playerAttacks && session.lift == 0 -> "Der Orbit ist gesperrt. Die Trupps sammeln sich an der Landezone, niemand holt sie ab."
-                    else -> "${chosen.size} ${if (chosen.size == 1) "Trupp löst sich" else "Trupps lösen sich"} vom Gegner. Wer ankommt, ist in Sicherheit und kehrt nicht in dieses Gefecht zurück."
+                    else -> "${chosen.size} ${if (chosen.size == 1) "Trupp löst sich" else "Trupps lösen sich"} vom Gegner. Wer ankommt, ist in Sicherheit und kehrt nicht in dieses Gefecht zurück. Sind alle zurück, ist der Angriff beendet."
                 }) },
                 confirmButton = { TextButton({ if (kind == "retreat") order(SquadOrder.RETREAT) else { drawer = GroundDrawer.NONE; model.delegateGround() }; confirm = null }, Modifier.testTag("ground_confirm")) { Text("Anordnen") } },
                 dismissButton = { TextButton({ confirm = null }) { Text("Abbrechen") } },

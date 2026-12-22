@@ -551,7 +551,8 @@ internal class GroundField private constructor(private val session: GroundSessio
             session.goal == GroundGoal.RESCUE && squads.any { it.active && it.escort && near(it, GroundBattle.LANDING, 220) } -> end(GroundGrade.SUCCESS, "Die Gefangenen sind in Sicherheit", false)
             session.goal.conquers && held >= GroundSession.HOLD_SEIZE -> end(GroundGrade.SUCCESS, "Die Stellungen sind gesichert", true)
             session.goal == GroundGoal.SUPPORT && held >= GroundSession.HOLD_RELAY -> end(GroundGrade.SUCCESS, "Das Relais ist ausgeschaltet", false)
-            onField == 0 && !aboard -> end(GroundGrade.FAILED, if (brought > 0) "Die Angreifer haben sich zurückgezogen" else "Der Angriff ist zusammengebrochen", false)
+            // Whoever calls everybody back has given up the attack. Troops that still wait on board do not keep an empty field going.
+            onField == 0 && (!aboard || brought > 0) -> end(GroundGrade.FAILED, if (brought > 0) "Die Angreifer haben sich zurückgezogen" else "Der Angriff ist zusammengebrochen", false)
             onField == 0 && attackers.none { it.strength > 0 && it.reserve && session.lift > 0 } -> end(GroundGrade.FAILED, "Der Angriff ist zusammengebrochen", false)
             now >= GroundSession.MAX_TICKS -> {
                 val some = points.any { it.kind != GroundPointKind.ZONE && it.attackers } || freed

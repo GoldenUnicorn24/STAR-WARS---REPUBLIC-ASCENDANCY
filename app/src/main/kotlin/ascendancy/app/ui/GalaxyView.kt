@@ -690,6 +690,13 @@ private fun StarChartMap(
                         val flight = fleet.voyage ?: continue
                         // Enemy courses are only known when they lead into space that the own side holds.
                         if (MilitaryRules.isHostileFaction(world, world.player.factionId, fleet.factionId) && world.system(flight.legs.last()).controllerId != world.player.factionId) continue
+                        if (ascendancy.simulation.RouteDesk.back(flight.legs)) {
+                            // Turned back: from the point where the course was changed straight home.
+                            val home = screen(world.system(flight.legs[0])); val ahead = screen(world.system(flight.legs[1])); val hours = world.routesBySystem[flight.legs[0]].orEmpty().find { it.from == flight.legs[1] || it.to == flight.legs[1] }?.hours ?: 1
+                            val from = home + (ahead - home) * ((flight.arrivalHour - flight.departureHour).toFloat() / hours).coerceIn(0f, 1f); val at = from + (home - from) * ((world.hour - flight.departureHour).toFloat() / (flight.arrivalHour - flight.departureHour)).coerceIn(0f, 1f)
+                            drawLine(Republic.Mint, at, home, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 5.dp.toPx()))); drawCircle(Republic.Mint.copy(alpha = 0.24f), 11.dp.toPx(), at); drawCircle(Republic.Mint, 4.dp.toPx(), at)
+                            continue
+                        }
                         val pairs = flight.legs.zipWithNext()
                         // Detours around held orbits are spread over the whole way.
                         val direct = pairs.sumOf { (from, to) -> world.routesBySystem[from].orEmpty().find { it.from == to || it.to == to }?.hours ?: 0 }.toLong()
