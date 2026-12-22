@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0] · Command & Living Galaxy (Build 25, Speicherformat 16)
+
+- **Stab.** Neuer Bereich unter Kommando. Patrouille, Geleitschutz oder Stellung decken: Einschätzung, Auftrag, Rückfragen unterwegs, Bericht und Nachbesprechung mit echten Folgen.
+- **Eigeninitiative.** Offiziere schlagen selbst Aufträge vor. Ohne deine Bestätigung passiert nichts.
+- **Ziele über mehrere Tage.** Ausbildungsziel für Padawane, Führungsziel für Offiziere, jeweils mit praktischer Aufgabe und Bewertung.
+- **Gewahrsam.** Neue Begegnungsrolle: Du bist für eine gefangene Person verantwortlich.
+- **Ton.** Ruhig, Standard oder Kino mit einem Tippen.
+- **Oberfläche.** Keine abgeschnittenen Reiter in Kommando und Planung, kompakte Startakte, abwechselnde Bilder, erklärte Karte, lesbarere Gefechte.
+- Spielstände aus 0.6.0 und älter laden unverändert.
+
+[Stand, Nachweise und Restplan](docs/V0.7.0_PROGRESS.md) · [Erste Schritte](docs/ANLEITUNG_V0.7.0.md)
+
 ## [0.6.0] · Living Galaxy, erster Tag (Build 24, Speicherformat 16)
 
 - **Ton.** Die rauschenden Umgebungsspuren sind durch ruhige Klänge aus Tönen ersetzt. Der Ort bestimmt den Raum: Brücke, Tempel, Station, Quartier, Oberfläche. Atmosphäre ist bei neuen Installationen aus, gespeicherte Regler bleiben. Jeder Regler hat eine Probe, „Ton zurücksetzen“ stellt die empfohlenen Werte her.

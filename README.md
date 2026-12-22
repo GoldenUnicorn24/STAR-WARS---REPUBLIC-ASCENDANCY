@@ -1,6 +1,6 @@
-# Republic Ascendancy · 0.6.0 in Entwicklung
+# Republic Ascendancy · 0.7.0 in Entwicklung
 
-**0.6.0, Build 24:** Quellstand mit neuem Ton, Begleitrollen, geführtem ersten Tag und Dienstplan. Noch keine signierte APK. [Stand und offene Punkte](docs/V0.6.0_PROGRESS.md) · [Erste Schritte](docs/ANLEITUNG_V0.6.0.md)
+**0.7.0, Build 25:** Quellstand mit Stabsaufträgen, Vorschlägen der Offiziere, mehrtägigen Zielen und überarbeiteter Oberfläche. Noch keine signierte APK. [Stand und Restplan](docs/V0.7.0_PROGRESS.md) · [Erste Schritte](docs/ANLEITUNG_V0.7.0.md)
 
 **Parallel-APK 0.5.0, Build 23** · [APK herunterladen](downloads/Republic-Ascendancy-0.5.0-b23-Parallel.apk) · [Prüfsumme](downloads/Republic-Ascendancy-0.5.0-b23-Parallel.apk.sha256) · [Spielstand aus 0.4.4 übernehmen](docs/V0.5.0_PROGRESS.md#private-apk-und-ausstehende-abnahme)
 

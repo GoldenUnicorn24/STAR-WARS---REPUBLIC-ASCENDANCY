@@ -2,6 +2,15 @@
 
 Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termine. V1.0 ist ein Ausgangspunkt, kein Ende.
 
+## Im Spiel (0.7.0)
+
+- Stabsaufträge mit Führung durch Offiziere, Rückfragen, Bericht und Nachbesprechung
+- Aufträge auf Vorschlag eines Offiziers
+- Ausbildungs- und Führungsziel über mehrere Spieltage
+- Verantwortung für eine gefangene Person ab dem ersten Tag
+
+Als Nächstes: [Restplan in V0.7.0_PROGRESS.md](V0.7.0_PROGRESS.md#restplan). Eine 2.5D-Gefechtsansicht bleibt freiwillig und später.
+
 ## Im Spiel (0.4.0)
 
 - Ein Start mit eigener Geschichte (7 Kapitel, 20 Entscheidungen) oder 13 Vorlagen, darunter Jedi-General, Klonsoldat und Bürger

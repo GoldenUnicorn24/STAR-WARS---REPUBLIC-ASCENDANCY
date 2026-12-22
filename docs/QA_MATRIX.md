@@ -1,5 +1,7 @@
 # QA-Matrix
 
+Die Matrix für 0.7.0 (T01 bis T15) steht in [V0.7.0_PROGRESS.md](V0.7.0_PROGRESS.md#testmatrix).
+
 Die Matrix für 0.6.0 mit CI-Läufen, Nachweisen und offenen Punkten steht in [V0.6.0_PROGRESS.md](V0.6.0_PROGRESS.md#abnahmematrix). Darunter der historische Stand von 0.4.4.
 
 ## ASCENDANCY 0.4.4

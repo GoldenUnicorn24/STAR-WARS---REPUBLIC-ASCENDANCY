@@ -7,3 +7,7 @@
 - **Dienstplan (0.6.0).** Gespeichert werden nur eigene Verabredungen. Reisen, Bau und Einsätze liest der Kalender aus der laufenden Welt. Spielstandformat 16 bleibt, das Feld ist optional.
 - **Umgebungsklang (0.6.0).** Keine breitbandigen Rauschspuren als Dauerklang. `tools/audio/analyze_audio.py --check` setzt die Grenze in der CI durch. Atmosphäre ist nur bei neuen Installationen aus. Gespeicherte Regler ändert kein Update.
 - **Quartierbilder (0.6.0).** Eigene 3D-Modelle aus `tools/art/render_quarters.py`, damit Herkunft und Rechte eindeutig sind.
+- **Stabsauftrag (0.7.0).** Der Auftrag beobachtet nur, was mit dem Verband geschieht. Alle Schritte laufen als gewöhnliche Befehle im Namen der führenden Person, die dafür ein eigenes Mandat braucht.
+- **Vorschläge der Offiziere (0.7.0).** Eine Nachricht bereitet den Befehl nur vor. Die Bestätigung prüft alle Regeln neu. Zurückhaltung gilt für den ganzen Stab, nicht je Person.
+- **Gewahrsam (0.7.0).** Eine gefangene Person ist Verantwortung und keine Begleitung. Dienst und private Annäherung sind ausgeschlossen.
+- **Tonvoreinstellungen (0.7.0).** Sie ändern nie die Gesamtlautstärke. Welche gerade gilt, liest das Spiel aus den Reglern.

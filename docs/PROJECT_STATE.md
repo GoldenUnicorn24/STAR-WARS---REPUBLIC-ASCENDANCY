@@ -1,4 +1,19 @@
-# Projektstand ASCENDANCY 0.6.0
+# Projektstand ASCENDANCY 0.7.0
+
+| Merkmal | Stand |
+| --- | --- |
+| Entwicklungsbranch | `claude/v0.7.0-command-living-galaxy` |
+| Ausgangscommit | `5bb41ee` (`claude/v0.6.0-living-galaxy-premium`) |
+| App-ID, Gradle-Version | `com.goldenunicorn24.republicascendancy`, `0.7.0`, Build `25` |
+| Spielstand | Datenbankschema 1, Spielstandformat 16 mit optionalen Feldern `servicePlan` und `staffTasks`, Transportarchiv 1 |
+| Grafik | 223 geprüfte Laufzeitdateien im Manifest |
+| Letzte signierte Basis | Build 20 / 0.4.4 aus `a65c903`. Für 0.7.0 gibt es keine signierte APK (**SIGNING BLOCKED**). |
+
+[Nachweise und Restplan](V0.7.0_PROGRESS.md) · [Fahrplan](MASTER_ROADMAP.md) · [Entscheidungen](DECISIONS.md) · [QA](QA_MATRIX.md)
+
+---
+
+## Vorheriger Stand 0.6.0
 
 | Merkmal | Stand |
 | --- | --- |
