@@ -34,6 +34,8 @@ internal class BattleView {
     var camera by mutableStateOf<BattleCamera?>(null)
     var busy by mutableStateOf(false)
     var area by mutableStateOf(Size.Zero)
+    /** How much larger than usual the ships are drawn, see [grown]. */
+    var grow = 1f
     private var base: BattleCamera? = null
     private val frames = FrameMeter()
     var meter by mutableStateOf<String?>(null)
@@ -89,7 +91,7 @@ internal data class Layers(
 
 private class Star(val x: Float, val y: Float, val light: Float, val depth: Float)
 
-private val Engine = Color(0xFF8FD0FF)
+private val StarTints = listOf(Color(0xFFCFE0FF).copy(alpha = 0.26f), Color.White.copy(alpha = 0.42f), Color(0xFFFFE7CF).copy(alpha = 0.6f))
 private val Fire = Color(0xFFFFA24A)
 
 @Composable
@@ -172,6 +174,8 @@ internal fun Battlefield(
     val sides = remember(session.battleId) { session.units.associate { it.fleetId to world.fleetsById[it.fleetId]?.factionId?.value } }
     val text = rememberTextMeasurer(cacheSize = 32)
     val stars = remember { kotlin.random.Random(22).let { r -> List(190) { Star(r.nextFloat(), r.nextFloat(), r.nextFloat(), 0.04f + r.nextFloat() * 0.16f) } } }
+    val starGroups = remember { listOf(stars.filter { it.light < 0.45f }, stars.filter { it.light in 0.45f..0.8f }, stars.filter { it.light > 0.8f }) }
+    val grow = remember(session.tick / 20, session.battleId) { grown(session) }.also { view.grow = it }
     val label = "Gefechtskarte. " + session.units.filter { it.active && !it.squadron }.joinToString { "${it.name}: Hülle ${it.hullPct} Prozent" }
 
     Canvas(
@@ -192,7 +196,7 @@ internal fun Battlefield(
                     val px = 1.dp.toPx()
                     return timeline.poses().filter { it.unit.active }
                         .map { it to hypot(camera.screenX(it.x, it.y) - touch.x, camera.screenY(it.x, it.y) - touch.y) }
-                        .filter { (pose, distance) -> distance < if (pose.unit.squadron) 22 * px else maxOf(26 * px, shipLength(pose.unit, camera.scale, px) / 2) }
+                        .filter { (pose, distance) -> distance < if (pose.unit.squadron) 22 * px else maxOf(26 * px, shipLength(pose.unit, camera.scale, px, view.grow) / 2) }
                         .minByOrNull { (pose, distance) -> distance + if (pose.unit.squadron) 10 * px else 0f }?.first?.unit
                 }
                 detectTapGestures(onLongPress = { touch -> under(touch)?.let(hold) }) { touch ->
@@ -204,7 +208,7 @@ internal fun Battlefield(
                     if (singleId != null && currentAllowHpTap && currentLayers.hardpoints) {
                         val pose = timeline.poses().firstOrNull { it.unit.id == singleId && it.unit.active && !it.unit.squadron }
                         if (pose != null) {
-                            val length = shipLength(pose.unit, camera.scale, px)
+                            val length = shipLength(pose.unit, camera.scale, px, view.grow)
                             if (length >= 34 * px) {
                                 val profile = WeaponCatalog.of(pose.unit.classId)
                                 val aspect = currentSprites[pose.unit.classId]?.aspect ?: profile.aspect
@@ -228,14 +232,17 @@ internal fun Battlefield(
         val camera = view.current(session, top, bottom)
         val px = 1.dp.toPx()
         val clock = timeline.clock
-        stars.forEach { star ->
-            // Near stars move more than far ones when the view is dragged.
-            if (quality == BattleQuality.LOW && star.light < 0.5f) return@forEach
-            val x = (((star.x * size.width - camera.centerX * camera.scale * star.depth) % size.width) + size.width) % size.width
-            val y = (((star.y * size.height + camera.centerX * camera.scale * star.depth) % size.height) + size.height) % size.height
-            // In front of the planet there are none.
-            val veil = 0.25f + 0.75f * ((y / size.height - 0.3f) / 0.3f).coerceIn(0f, 1f)
-            drawCircle((if (star.depth > 0.14f) Color(0xFFFFE7CF) else if (star.depth < 0.08f) Color(0xFFCFE0FF) else Color.White).copy(alpha = (0.12f + star.light * 0.5f) * veil), (0.4f + star.light * 0.9f) * px * 0.7f, Offset(x, y))
+        // Three calls for all of them. One circle for each star was a large part of the time a slow device needed.
+        for ((k, group) in starGroups.withIndex()) {
+            if (quality == BattleQuality.LOW && k == 0) continue
+            val points = ArrayList<Offset>(group.size)
+            for (star in group) {
+                val x = (((star.x * size.width - camera.centerX * camera.scale * star.depth) % size.width) + size.width) % size.width
+                val y = (((star.y * size.height + camera.centerX * camera.scale * star.depth) % size.height) + size.height) % size.height
+                // In front of the planet there are hardly any.
+                if (y > size.height * (0.22f + 0.24f * star.light)) points += Offset(x, y)
+            }
+            drawPoints(points, PointMode.Points, StarTints[k], (0.9f + k * 0.55f) * px, StrokeCap.Round)
         }
         val poses = timeline.poses()
         val places = poses.associateBy { it.unit.id }
@@ -262,7 +269,7 @@ internal fun Battlefield(
                 val profile = WeaponCatalog.of(unit.classId)
                 val activeHp = if (singleShip && inspectedHardpoint != null) profile.byId[inspectedHardpoint] else null
                 if (activeHp != null) {
-                    val length = shipLength(unit, camera.scale, px)
+                    val length = shipLength(unit, camera.scale, px, grow)
                     val aspect = sprites[unit.classId]?.aspect ?: profile.aspect
                     val origin = hardpointOffset(at, turn, length, aspect, activeHp)
                     drawHardpointSector(origin, turn, activeHp.range * camera.scale, activeHp, px)
@@ -298,12 +305,25 @@ internal fun Battlefield(
                 val pose = places[unit.id]?.takeIf { it.unit.destroyed } ?: return@forEach
                 val since = timeline.losses[unit.id]?.let { clock - it } ?: 1_000f
                 val at = place(pose.x, pose.y)
-                val length = shipLength(unit, camera.scale, px)
+                val length = shipLength(unit, camera.scale, px, grow)
                 // The hull breaks up inside the explosion instead of vanishing.
                 sprites[unit.classId]?.takeIf { since < 9f }?.let { sprite(it, at, camera.rotation(pose.headingX, pose.headingY), length, 1f - since / 9f, charred(8)) }
                 wreck(vfx, at, length, unit.id.value.hashCode(), since, clock, px, quality)
             }
-            poses.filter { it.unit.active }.sortedBy { it.unit.squadron }.forEach { pose ->
+            // The gap between the fleets says something: how far it is, and from where the guns reach.
+            if (!marks && selected.size != 1 && timeline.flights.isEmpty() && !session.finished) approach(poses, session.playerAttacks)?.let { (mine, foe, gap) ->
+                val a = place(mine.x, mine.y); val b = place(foe.x, foe.y); val reach = if (mine.unit.weapons.isEmpty()) mine.unit.range else WeaponCatalog.of(mine.unit.classId).mainRange
+                if (gap > reach) {
+                    val note = text.measure("Abstand ${distance(gap)} · Feuer ab ${distance(reach.toFloat())}", GapStyle, maxLines = 1)
+                    val middle = (a + b) / 2f; val dash = PathEffect.dashPathEffect(floatArrayOf(2 * px, 7 * px))
+                    val x = (middle.x - note.size.width / 2).coerceIn(6 * px, maxOf(6 * px, size.width - note.size.width - 6 * px)); val y = middle.y - note.size.height / 2
+                    drawLine(Republic.Muted.copy(alpha = 0.35f), a, b, 0.9f * px, pathEffect = dash)
+                    drawRoundRect(Republic.Oled.copy(alpha = 0.78f), Offset(x - 8 * px, y - 4 * px), Size(note.size.width + 16 * px, note.size.height + 8 * px), androidx.compose.ui.geometry.CornerRadius(6 * px))
+                    drawText(note, topLeft = Offset(x, y))
+                }
+            }
+            val tags = ArrayList<Tag>()
+            poses.filter { it.unit.active }.sortedWith(compareBy({ it.unit.squadron }, { it.unit.id !in selected })).forEach { pose ->
                 val unit = pose.unit
                 val at = place(pose.x, pose.y)
                 val turn = camera.rotation(pose.headingX, pose.headingY)
@@ -320,7 +340,7 @@ internal fun Battlefield(
                     else wing(vfx, unit, at, turn, tint, picture, loading, camera.scale, px, pose.speed > 1f, close, clock, quality, tone(unit.fleetId, unit.attacker), timeline.launches[unit.id]?.let { clock - it } ?: 1_000f)
                     if (unit.id in selected) drawCircle(Republic.Paper.copy(alpha = 0.8f), 17 * px, at, style = Stroke(1.25f * px))
                 } else {
-                    val length = shipLength(unit, camera.scale, px)
+                    val length = shipLength(unit, camera.scale, px, grow)
                     val broad = picture?.aspect ?: WeaponCatalog.of(unit.classId).aspect
                     if (marks) {
                         shipMark(unit.classId, at, turn, tint, unit.hullPct, px)
@@ -378,11 +398,25 @@ internal fun Battlefield(
                     }
                     side(Offset(at.x - bar / 2 - 6 * px, low + 3.5f * px), foe, tint, px)
                     if (unit.id in selected || few || camera.scale * 1_450 > 70 * px) {
-                        val name = text.measure(unit.name, TextStyle(color = Republic.Paper.copy(alpha = 0.85f), fontSize = 12.sp), maxLines = 1)
-                        drawText(name, topLeft = Offset(at.x - name.size.width / 2, low + 9 * px))
+                        val name = text.measure(unit.name, NameStyle, maxLines = 1)
+                        val left = (at.x - name.size.width / 2).coerceIn(4 * px, maxOf(4 * px, size.width - name.size.width - 4 * px))
+                        // Two ships side by side: the second name goes one line lower. A third one waits until there is room.
+                        for (line in 0..1) {
+                            val y = low + 9 * px + line * name.size.height
+                            val tag = Tag(left - 3 * px, y, left + name.size.width + 3 * px, y + name.size.height)
+                            if (tags.none { it.meets(tag) }) { tags += tag; drawText(name, topLeft = Offset(left, y)); break }
+                        }
                     }
                 }
             }
+            if (marks) for ((fleet, group) in poses.filter { it.unit.active && !it.unit.squadron }.groupBy { it.unit.fleetId }) {
+                val name = world.fleetsById[fleet]?.name ?: continue
+                val points = group.map { place(it.x, it.y) }; val foe = group[0].unit.attacker != session.playerAttacks
+                val note = text.measure("$name · ${group.size}", NameStyle, maxLines = 1); val x = (points.map { it.x }.average().toFloat() - note.size.width / 2).coerceIn(4 * px, maxOf(4 * px, size.width - note.size.width - 4 * px))
+                val y = if (foe) points.minOf { it.y } - 16 * px - note.size.height else points.maxOf { it.y } + 16 * px
+                val tag = Tag(x, y, x + note.size.width, y + note.size.height); if (tags.none { it.meets(tag) }) { tags += tag; drawText(note, topLeft = Offset(x, y)) }
+            }
+            if (view.moved) outside(poses.filter { it.unit.active && !it.unit.squadron && it.unit.attacker != session.playerAttacks }.map { place(it.x, it.y) }, top, bottom, px)
             timeline.bolts.forEach { bolt ->
                 val part = bolt.progress(clock) ?: return@forEach
                 if (vfx != null) drawBolt(vfx, bolt, part, tone(bolt.fleetId, bolt.attacker), ::place, px)
@@ -399,7 +433,7 @@ internal fun Battlefield(
                 if (flight.fromSquadron) from += Offset((flight.salvo.id * 7 % 9 - 4) * 2.6f * px * zoom, (flight.salvo.id * 5 % 7 - 3) * 2.6f * px * zoom)
                 if (maxOf(from.x, to.x) < 0 || maxOf(from.y, to.y) < 0 || minOf(from.x, to.x) > size.width || minOf(from.y, to.y) > size.height) return@forEach
                 // With very many salvos only stray light is left out, never a salvo.
-                energyVolley(vfx, flight, part, from, to, goal?.unit?.let { shipLength(it, camera.scale, px) } ?: (22 * px), tone(flight.fleetId, flight.attacker), clock, px, zoom, quality, many)
+                energyVolley(vfx, flight, part, from, to, goal?.unit?.let { shipLength(it, camera.scale, px, grow) } ?: (22 * px), tone(flight.fleetId, flight.attacker), clock, px, zoom, quality, many)
             }
             if (vfx != null) timeline.effects.forEach { effect ->
                 val age = effect.age(clock) ?: return@forEach
@@ -414,7 +448,7 @@ internal fun Battlefield(
                     val home = squad.carrierId?.let(places::get)?.let { place(it.x, it.y) } ?: at
                     val from = place(effect.fromX, effect.fromY); val line = home - from
                     val turn = if (line.getDistance() < 1f) 0f else Math.toDegrees(kotlin.math.atan2(line.y, line.x).toDouble()).toFloat() + 90f
-                    val reach = shipLength(squad, camera.scale, px)
+                    val reach = shipLength(squad, camera.scale, px, grow)
                     repeat(3) { i ->
                         val p = (age * 1.35f - i * 0.16f).coerceIn(0f, 1f); if (p >= 1f) return@repeat
                         val spot = from + line * p + along(Offset.Zero, turn, 0f, (i - 1) * reach * 0.9f * (1f - p)); val craft = reach * (1f - 0.6f * p)
@@ -422,7 +456,7 @@ internal fun Battlefield(
                     }
                     return@forEach
                 }
-                energyImpact(vfx, effect, age, at, place(effect.fromX, effect.fromY), unit?.let { shipLength(it, camera.scale, px) } ?: (24 * px),
+                energyImpact(vfx, effect, age, at, place(effect.fromX, effect.fromY), unit?.let { shipLength(it, camera.scale, px, grow) } ?: (24 * px),
                     unit?.let { sprites[it.classId]?.aspect ?: WeaponCatalog.of(it.classId).aspect } ?: 0.5f, pose?.let { camera.rotation(it.headingX, it.headingY) } ?: 0f, px, quality, unit?.let { tone(it.fleetId, it.attacker) } ?: BoltTone.BLUE)
             }
         }
@@ -434,7 +468,41 @@ private fun TacticalSession.withOrders(latest: TacticalSession) = copy(units = u
     latest.unitsById[unit.id]?.let { unit.copy(order = it.order, target = it.target, goalX = it.goalX, goalY = it.goalY) } ?: unit })
 
 /** Nose to stern in pixels. Small ships keep a readable size when the view is far out. The rules do not know about it. */
-private fun shipLength(unit: TacticalUnit, scale: Float, px: Float) = (UnitSize.of(unit.classId) * scale).coerceAtLeast(if (unit.squadron) 12 * px else 32 * px + UnitSize.of(unit.classId) * 0.008f * px)
+private fun shipLength(unit: TacticalUnit, scale: Float, px: Float, grow: Float = 1f) = (UnitSize.of(unit.classId) * scale).coerceAtLeast(if (unit.squadron) 12 * px else (32 * px + UnitSize.of(unit.classId) * 0.008f * px) * grow)
+
+/** A few ships are the whole battle and may be large. Many have to stay apart. */
+private fun grown(session: TacticalSession) = when (session.units.count { it.active && !it.squadron }) { in 0..4 -> 1.5f; in 5..8 -> 1.25f; else -> 1f }
+
+private class Tag(val left: Float, val top: Float, val right: Float, val bottom: Float) { fun meets(o: Tag) = left < o.right && o.left < right && top < o.bottom && o.top < bottom }
+
+private val NameStyle = TextStyle(color = Republic.Paper.copy(alpha = 0.85f), fontSize = 12.sp)
+private val GapStyle = TextStyle(color = Republic.Paper.copy(alpha = 0.9f), fontSize = 13.sp)
+
+/** One unit of the battlefield is a metre. */
+private fun distance(units: Float) = "%.1f km".format(java.util.Locale.GERMAN, units / 1_000f)
+
+/** The two ships of different sides that are closest to each other. */
+private fun approach(poses: List<UnitPose>, playerAttacks: Boolean): Triple<UnitPose, UnitPose, Float>? {
+    val ships = poses.filter { it.unit.active && !it.unit.squadron }
+    var best: Triple<UnitPose, UnitPose, Float>? = null
+    for (a in ships) if (a.unit.attacker == playerAttacks) for (b in ships) if (b.unit.attacker != playerAttacks) { val d = hypot(a.x - b.x, a.y - b.y); if (best == null || d < best!!.third) best = Triple(a, b, d) }
+    return best
+}
+
+/** Small arrows on the edge show where enemies are that the view does not contain. */
+private fun DrawScope.outside(foes: List<Offset>, top: Float, bottom: Float, px: Float) {
+    val left = 14 * px; val right = size.width - 14 * px; val high = top + 4 * px; val low = size.height - bottom - 14 * px
+    val seen = HashSet<Int>()
+    for (p in foes) {
+        if (p.x in 0f..size.width && p.y in top..size.height - bottom) continue
+        val at = Offset(p.x.coerceIn(left, right), p.y.coerceIn(high, maxOf(high, low)))
+        // One arrow for a whole group in the same direction.
+        if (!seen.add((at.x / (34 * px)).toInt() * 1_000 + (at.y / (34 * px)).toInt())) continue
+        val turn = Math.toDegrees(kotlin.math.atan2(p.y - at.y, p.x - at.x).toDouble()).toFloat() + 90f
+        val path = Path().apply { along(at, turn, 7 * px, 0f).let { moveTo(it.x, it.y) }; along(at, turn, -5 * px, 6 * px).let { lineTo(it.x, it.y) }; along(at, turn, -2 * px, 0f).let { lineTo(it.x, it.y) }; along(at, turn, -5 * px, -6 * px).let { lineTo(it.x, it.y) }; close() }
+        drawPath(path, Republic.Oled.copy(alpha = 0.7f), style = Stroke(3 * px)); drawPath(path, Republic.Red)
+    }
+}
 
 private fun DrawScope.along(at: Offset, turn: Float, forward: Float, side: Float): Offset {
     val angle = Math.toRadians(turn - 90.0)

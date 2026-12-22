@@ -25,7 +25,7 @@ private val Machine = Kit(Color(0xFF9C7F5C), Color(0xFFD9BE94), true)
 private val Steel = Kit(Color(0xFF59616C), Color(0xFF98A3B0), true)
 private val Iron = Color(0xFF20242B)
 
-internal fun DrawScope.troops(pose: GroundPose, at: Offset, heading: Float, aim: Float?, scale: Float, px: Float, mine: Boolean, chosen: Boolean, clock: Float, quality: BattleQuality, picture: TacticalSprite? = null) {
+internal fun DrawScope.troops(pose: GroundPose, at: Offset, heading: Float, aim: Float?, scale: Float, px: Float, mine: Boolean, chosen: Boolean, clock: Float, quality: BattleQuality, picture: TacticalSprite? = null, near: Boolean = true) {
     val squad = pose.squad
     val profile = SquadCatalog.of(squad.type)
     val name = squad.type.value.substringAfter('.')
@@ -63,10 +63,12 @@ internal fun DrawScope.troops(pose: GroundPose, at: Offset, heading: Float, aim:
         drawArc(Color(0xFFD6EEFF).copy(alpha = 0.55f * left), sheen, 50f, false, at - Offset(bubble, bubble), Size(bubble * 2, bubble * 2), style = Stroke(1.4f * px, cap = StrokeCap.Round))
         drawCircle(Color(0xFF9FD4FF).copy(alpha = 0.22f + 0.3f * left), bubble, at, style = Stroke(px))
     }
-    // Strength below the squad. What needs attention stands above it.
+    // Strength below the squad, as soon as it is no longer full. What needs attention stands above it.
+    if (chosen || near || squad.percent < 95) {
     val wide = unit * 0.86f; val bar = at + Offset(-wide / 2, unit * 0.66f)
     drawRoundRect(Republic.Oled.copy(alpha = 0.78f), bar - Offset(px, px), Size(wide + 2 * px, 4.5f * px), CornerRadius(2 * px))
     drawRoundRect(if (squad.percent > 60) Republic.Mint else if (squad.percent > 30) Republic.Amber else Republic.Red, bar, Size(wide * squad.percent / 100f, 2.5f * px), CornerRadius(px))
+    }
     val head = at - Offset(0f, unit * 0.76f)
     if (squad.shaken) { for (i in 0..1) drawPath(Path().apply { val y = head.y - 5 * px + i * 5 * px; moveTo(head.x - 5 * px, y); lineTo(head.x, y + 4 * px); lineTo(head.x + 5 * px, y) }, Republic.Amber, style = Stroke(1.75f * px, cap = StrokeCap.Round)) }
     else if (squad.escort) { drawCircle(Republic.Oled, 7 * px, head); drawCircle(Republic.Mint, 7 * px, head, style = Stroke(1.5f * px)); drawCircle(Republic.Mint, 2.2f * px, head - Offset(0f, 2 * px)); drawArc(Republic.Mint, 180f, 180f, true, head + Offset(-3.5f * px, 1.5f * px), Size(7 * px, 6 * px)) }
@@ -76,9 +78,10 @@ internal fun DrawScope.troops(pose: GroundPose, at: Offset, heading: Float, aim:
 /** The mark on the ground: whose squad it is, by shape first and by color second, and whether it is chosen. */
 private fun DrawScope.ground(at: Offset, unit: Float, tint: Color, mine: Boolean, chosen: Boolean, px: Float) {
     val r = unit * 0.60f
-    if (mine) { drawCircle(tint.copy(alpha = 0.16f), r, at); drawCircle(tint.copy(alpha = 0.6f), r, at, style = Stroke(px)) }
+    // A soft plate. Only the chosen squads carry a ring, otherwise a dozen of them become a net of circles.
+    if (mine) drawCircle(Brush.radialGradient(0f to tint.copy(alpha = 0.34f), 0.7f to tint.copy(alpha = 0.22f), 1f to tint.copy(alpha = 0f), center = at, radius = r * 1.12f), r * 1.12f, at)
     else { val d = r * 1.16f; val path = Path().apply { moveTo(at.x, at.y - d); lineTo(at.x + d, at.y); lineTo(at.x, at.y + d); lineTo(at.x - d, at.y); close() }
-        drawPath(path, tint.copy(alpha = 0.16f)); drawPath(path, tint.copy(alpha = 0.65f), style = Stroke(px)) }
+        drawPath(path, tint.copy(alpha = 0.20f)); drawPath(path, tint.copy(alpha = 0.42f), style = Stroke(px)) }
     if (chosen) repeat(4) { i -> drawArc(Republic.Paper, i * 90f + 20f, 50f, false, at - Offset(r * 1.16f, r * 1.16f), Size(r * 2.32f, r * 2.32f), style = Stroke(1.9f * px, cap = StrokeCap.Round)) }
 }
 

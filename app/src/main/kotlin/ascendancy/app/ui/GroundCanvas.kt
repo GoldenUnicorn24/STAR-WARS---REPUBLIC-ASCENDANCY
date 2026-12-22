@@ -107,7 +107,10 @@ internal fun GroundField(
     // The ground is painted once and then only moved. Finer where the device has room for it.
     val tile = when (quality) { BattleQuality.LOW -> 20; BattleQuality.MEDIUM -> 32; BattleQuality.HIGH -> 44 }
     var map by remember(session.operationId) { mutableStateOf<ImageBitmap?>(null) }
+    // The country goes on beyond the field of the rules: the same ground, dark and out of focus. Nobody can go there.
+    var around by remember(session.operationId, session.biome) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(session.operationId, session.biome, session.tiles, tile) {
+        if (around == null) around = withContext(Dispatchers.Default) { GroundMapImage.surroundings(session) }
         map = withContext(Dispatchers.Default) { GroundMapImage.render(session, GroundMapImage.FIRST) }
         map = withContext(Dispatchers.Default) { GroundMapImage.render(session, tile) }
     }
@@ -153,14 +156,21 @@ internal fun GroundField(
         fun place(x: Int, y: Int) = place(x.toFloat(), y.toFloat())
         val s = camera.scale
         val poses = timeline.stands()
+        // Fewer marks when the whole field is in view, all of them close up.
+        val near = s * 125f > 25 * px
         clipRect {
+            around?.let { picture ->
+                val wide = GroundCamera.WIDTH * s * GroundMapImage.BEYOND; val high = GroundCamera.HEIGHT * s * GroundMapImage.BEYOND
+                val middle = place(GroundCamera.WIDTH / 2, GroundCamera.HEIGHT / 2)
+                rotate(if (flip) 180f else 0f, middle) { drawImage(picture, IntOffset.Zero, IntSize(picture.width, picture.height), IntOffset((middle.x - wide / 2).toInt(), (middle.y - high / 2).toInt()), IntSize(wide.toInt(), high.toInt()), filterQuality = FilterQuality.Low) }
+            }
             map?.let { picture ->
                 val size = Size(GroundCamera.WIDTH * s, GroundCamera.HEIGHT * s)
                 val corner = Offset(minOf(camera.screenX(0f), camera.screenX(GroundCamera.WIDTH)), minOf(camera.screenY(0f), camera.screenY(GroundCamera.HEIGHT)))
                 rotate(if (flip) 180f else 0f, corner + Offset(size.width / 2, size.height / 2)) {
                     drawImage(picture, IntOffset.Zero, IntSize(picture.width, picture.height), IntOffset(corner.x.toInt(), corner.y.toInt()), IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Medium)
                 }
-                drawRect(Republic.Line.copy(alpha = 0.7f), corner, size, style = Stroke(px))
+                drawRect(Republic.Paper.copy(alpha = 0.22f), corner, size, style = Stroke(px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(9 * px, 7 * px))))
             }
             if (layers.terrain) for (y in 0 until GroundSession.HEIGHT) for (x in 0 until GroundSession.WIDTH) {
                 val cover = session.terrain(x, y).cover
@@ -194,7 +204,7 @@ internal fun GroundField(
                 val at = place(pose.x, pose.y)
                 if (at.x < -60 * px || at.y < -60 * px || at.x > size.width + 60 * px || at.y > size.height + 60 * px) return@forEach
                 val aim = pose.squad.target?.let { id -> poses.find { it.squad.id == id } }?.let { foe -> val to = place(foe.x, foe.y); Math.toDegrees(kotlin.math.atan2(to.y - at.y, to.x - at.x).toDouble()).toFloat() }
-                troops(pose, at, camera.heading(pose.heading), aim, s, px, pose.squad.attacker == session.playerAttacks, pose.squad.id in selected, clock, quality, sprites[pose.squad.type])
+                troops(pose, at, camera.heading(pose.heading), aim, s, px, pose.squad.attacker == session.playerAttacks, pose.squad.id in selected, clock, quality, sprites[pose.squad.type], near)
             }
             for (shot in timeline.shots) {
                 val span = (shot.arrival - shot.launched).coerceAtLeast(1)
@@ -234,8 +244,8 @@ private fun DrawScope.marker(point: GroundPoint, at: Offset, reach: Float, playe
     val zone = point.kind == GroundPointKind.ZONE
     val mine = if (playerAttacks) point.hold else -point.hold
     val color = if (zone) Republic.Mint else if (point.contested) Republic.Amber else if (mine > 0) Republic.Navy else Republic.Red
-    drawCircle(color.copy(alpha = 0.10f), reach, at)
-    drawCircle(color.copy(alpha = 0.45f), reach, at, style = Stroke(px, pathEffect = if (zone) PathEffect.dashPathEffect(floatArrayOf(7 * px, 5 * px)) else null))
+    drawCircle(Brush.radialGradient(0f to color.copy(alpha = 0.03f), 0.75f to color.copy(alpha = 0.07f), 1f to color.copy(alpha = 0.20f), center = at, radius = reach.coerceAtLeast(1f)), reach, at)
+    drawCircle(color.copy(alpha = 0.30f), reach, at, style = Stroke(px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(7 * px, 5 * px))))
     if (!zone) drawArc(color, -90f, 360f * kotlin.math.abs(point.hold) / 1_000f, false, at - Offset(reach, reach), Size(reach * 2, reach * 2), style = Stroke(2.5f * px, cap = StrokeCap.Round))
     val pole = at - Offset(0f, 20 * px)
     drawLine(Republic.Paper, at + Offset(0f, 2 * px), pole, 1.75f * px, StrokeCap.Round)

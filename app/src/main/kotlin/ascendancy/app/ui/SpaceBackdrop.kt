@@ -4,16 +4,12 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
-import ascendancy.app.art.Artwork
 import ascendancy.app.art.hasArtwork
 import ascendancy.app.battle.Pixels
 import ascendancy.app.battle.VfxPixels
@@ -49,8 +45,12 @@ internal fun BoxScope.SpaceBackdrop(system: EntityId, view: BattleView) {
     val photo = key in fromOrbit && hasArtwork(art)
     var sky by remember(key) { mutableStateOf<ImageBitmap?>(null) }
     var globe by remember(key) { mutableStateOf<ImageBitmap?>(null) }
+    var planet by remember(key) { mutableStateOf<ImageBitmap?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val path = ascendancy.app.art.currentArtCatalog().path(art, "hero")
     LaunchedEffect(key, photo) {
         sky = withContext(Dispatchers.Default) { image(VfxPixels.sky(key.hashCode())) }
+        if (photo && path != null) planet = withContext(Dispatchers.IO) { thinned(context, path) }
         if (!photo) globe = withContext(Dispatchers.Default) { val (land, sea) = globes[key] ?: (0xFF8C96A4 to 0xFF4A5666); image(VfxPixels.globe(key.hashCode(), land.toInt(), sea.toInt())) }
     }
     // Read while drawing only: dragging the view composes nothing.
@@ -65,25 +65,27 @@ internal fun BoxScope.SpaceBackdrop(system: EntityId, view: BattleView) {
             drawImage(it, IntOffset.Zero, IntSize(it.width, it.height), IntOffset((at.x + p.x).toInt(), (at.y + p.y).toInt()), IntSize(d.toInt(), d.toInt()), alpha = 0.62f, filterQuality = FilterQuality.Medium)
         }
     }
-    if (photo) BoxWithConstraints(Modifier.matchParentSize().clipToBounds()) {
-        val upright = maxHeight > maxWidth
-        // On an upright screen the picture is larger than the screen and shows the limb of the planet in the upper half.
-        val wide = if (upright) maxWidth * 1.8f else maxWidth * 1.06f
-        Box(Modifier.align(Alignment.TopEnd).requiredSize(wide, wide * 9f / 16f).offsetRight(wide - maxWidth).graphicsLayer {
-            val p = shift(size.width, size.height, 0.05f); translationX = p.x; translationY = p.y
-            // The picture thins out towards the bottom and the left, so that the computed sky goes on without a seam.
-            alpha = 0.6f; compositingStrategy = CompositingStrategy.Offscreen
-        }) {
-            Artwork(art, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-            Canvas(Modifier.matchParentSize()) {
-                drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.85f), 0.3f to Color.Black, 0.6f to Color.Black.copy(alpha = 0.7f), 1f to Color.Transparent), blendMode = BlendMode.DstIn)
-                drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.3f to Color.Black), blendMode = BlendMode.DstIn)
-            }
-        }
-    }
+    // The world is thinned out once and kept as one picture. A layer of its own for the mask would cost a whole screen in every frame.
+    planet?.let { world -> Canvas(Modifier.matchParentSize().clipToBounds()) {
+        val wide = if (size.height > size.width) size.width * 1.8f else size.width * 1.06f; val high = wide * 9f / 16f
+        val p = shift(size.width, size.height, 0.05f)
+        drawImage(world, IntOffset.Zero, IntSize(world.width, world.height), IntOffset((size.width - wide + p.x).toInt(), p.y.toInt()), IntSize(wide.toInt(), high.toInt()), filterQuality = FilterQuality.Low)
+    } }
     // The player's own half stays calm: their ships are there and the orders are given there.
     Canvas(Modifier.matchParentSize()) { drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Republic.Oled.copy(alpha = 0.25f), 1f to Republic.Oled.copy(alpha = 0.75f))) }
 }
 
-/** A child wider than its parent keeps its right edge on the parent's right edge. */
-private fun Modifier.offsetRight(over: androidx.compose.ui.unit.Dp) = offset(x = if (over > 0.dp) over / -2 else 0.dp)
+/** The picture of the world with its fading edges, half the size of the original. The sky is computed, so it goes on without a seam. */
+private fun thinned(context: android.content.Context, path: String): ImageBitmap? = runCatching {
+    val source = context.assets.open(path).use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 1 }) } ?: return null
+    val w = 1_120; val h = 630
+    val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val canvas = android.graphics.Canvas(out); val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+    canvas.drawBitmap(source, null, android.graphics.Rect(0, 0, w, h), paint.apply { alpha = 153 }); source.recycle()
+    val mask = android.graphics.Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) }
+    fun black(alpha: Float) = (alpha * 255).toInt() shl 24
+    mask.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(black(0.85f), black(1f), black(0.7f), 0), floatArrayOf(0f, 0.3f, 0.6f, 1f), android.graphics.Shader.TileMode.CLAMP)
+    canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), mask)
+    mask.shader = android.graphics.LinearGradient(0f, 0f, w * 0.3f, 0f, 0, black(1f), android.graphics.Shader.TileMode.CLAMP)
+    canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), mask)
+    out.asImageBitmap()
+}.getOrNull()
