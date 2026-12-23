@@ -18,7 +18,7 @@ abstract class DayOneFlow : UiFlow(null) {
         figure("JEDI_GENERAL"); choose("COMMANDER"); person("Mira", "Voss"); preview("commander", "Mira"); launch()
         assertEquals(PositionKind.DEPUTY, ServicePosts.current(world, mira)?.kind)
         firstDay("Mira Voss", "commander"); atWork("Mira Voss")
-        val before = saveLeaveAndLoad("Kommandantin"); same(before); atWork("Mira Voss"); shot("tag-commander-geladen")
+        planned("commander"); val before = saveLeaveAndLoad("Kommandantin"); same(before); atWork("Mira Voss"); shot("tag-commander-geladen"); told(before)
     }
 
     /** Somebody without an office has nobody to command. The wish is called a wish, and no document claims anything else. */
@@ -34,8 +34,8 @@ abstract class DayOneFlow : UiFlow(null) {
         figure("JEDI_GENERAL"); choose("PADAWAN"); person("Lina", "Vale", "17"); preview("padawan", "Lina"); launch()
         assertEquals("Jedi-Rat", world.officialAssignments.single().assigningInstitution)
         firstDay("Lina Vale", "padawan"); atWork("Lina Vale")
-        val done = world.mentorRelationships.single().plan.sumOf { it.completedSessions }
-        val before = saveLeaveAndLoad("Padawan"); same(before); atWork("Lina Vale")
+        planned("padawan"); val done = world.mentorRelationships.single().plan.sumOf { it.completedSessions }
+        val before = saveLeaveAndLoad("Padawan"); same(before); atWork("Lina Vale"); told(before)
         assertEquals(done, world.mentorRelationships.single().plan.sumOf { it.completedSessions })
     }
 
@@ -63,7 +63,7 @@ abstract class DayOneFlow : UiFlow(null) {
 
     @Test fun nobodyMeansNobody() {
         figure("JEDI_GENERAL"); choose("NONE"); assertFalse(seen("companion_form")); waitFor { seen("day_one_0") }; shot("tag-allein"); launch()
-        assertNull(world.peopleById[mira]); assertFalse(seen("first_day")); firstWork(); assertNull(world.peopleById[mira])
+        assertNull(world.peopleById[mira]); assertFalse(seen("first_day")); planned("allein"); firstWork(); assertNull(world.peopleById[mira])
         val before = saveLeaveAndLoad("Allein"); same(before); assertEquals(before.service, world.service)
     }
 
@@ -86,6 +86,20 @@ abstract class DayOneFlow : UiFlow(null) {
         tap("first_duty_0"); settle { true }; repeat(6) { if (world.servicePlan.firstDay?.step == FirstDayStep.SERVICE) { tap("first_day_go"); settle { true } } }
         tag("first_day_result"); assertTrue(world.servicePlan.dates.single().let { !it.state.open && !it.report.isNullOrBlank() }); shot("tag-$shots-bilanz"); tap("first_day_close"); settle { world.servicePlan.firstDay?.step == FirstDayStep.CLOSED }
         assertFalse(seen("first_day"))
+    }
+    /** The day after the introduction: something is offered, its preview says what it changes, it is entered, the clock goes there, and the page tells what came of it. */
+    private fun planned(shots: String) {
+        tab("nav_TODAY"); settle { true }; val offer = DayBoard.of(world).duties.firstOrNull() ?: throw AssertionError("Der Tag bietet nichts an: ${DayBoard.of(world)}"); val row = "offer_${offer.kind!!.name}"; val known = world.servicePlan.dates.size
+        listed("next_up"); tag(row).performScrollTo(); shot("tag-$shots-angebote"); tap(row); assertTrue(content("offer_preview"), offer.effects.first() in content("offer_preview")); tag("offer_take").performScrollTo(); shot("tag-$shots-angebot"); tap("offer_take"); settle { world.servicePlan.dates.size == known + 1 }
+        val date = world.servicePlan.dates.last(); assertEquals(offer.kind, date.kind); assertEquals(offer.person, date.personId); assertEquals(offer.hour, date.hour)
+        repeat(12) { if (world.servicePlan.dates.first { it.id == date.id }.state.open) { listed("next_up"); tap("time_jump"); settle { true } } }
+        val held = world.servicePlan.dates.first { it.id == date.id }; assertFalse("$held", held.state.open); assertNotNull("$held", held.reaction); listed("next_up"); tag("day_outcome").performScrollTo(); assertTrue(content("day_outcome"), held.reaction!! in content("day_outcome")); shot("tag-$shots-ergebnis")
+        assertEquals("nur einmal", 1, world.servicePlan.dates.count { it.id == date.id }); assertTrue(DayBoard.of(world).duties.none { it.key == offer.key })
+    }
+    /** The way of the two so far, once, and the same after loading. */
+    private fun told(before: WorldState) {
+        assertEquals(before.story, world.story); assertEquals(1, world.story.entries.count { it.key == "assigned.${mira.value}" }); assertEquals(1, world.story.entries.count { it.key == "shared.${mira.value}" })
+        tab("nav_PROFILE"); settle { true }; listed("story"); assertTrue(content("story"), "tritt an deine Seite" in content("story") || "Der erste Dienst mit" in content("story")); shot("tag-geschichte")
     }
     /** Who was sent stands under Kommando with name and post, exactly once in the chronicle, and can be written to. */
     private fun atWork(name: String) {

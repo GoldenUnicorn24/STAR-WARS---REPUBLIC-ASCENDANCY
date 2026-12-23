@@ -113,9 +113,13 @@ object HomeDesk {
         }
     }
 
+    private val ASK = listOf("Hast du Lust?", "Haben Sie Lust?")
+    /** Whom the player has already asked today. The answer stands, asking again the same evening would not change it. */
+    fun asked(w: WorldState): List<EntityId> = w.chats.filter { c -> c.kind == ChatKind.DIRECT && c.messages.any { m -> m.author == w.playerId && m.hour / 24 == w.hour / 24 && ASK.any { m.text.endsWith(it) } } }.mapNotNull { c -> c.members.firstOrNull { it != w.playerId } }
+
     private fun invite(w: WorldState, o: HomeOrder.Invite): OrderResult {
         if (inviteBlock(w, o.person, o.activity, o.hour) != null) return OrderResult.Refused(Rejection.INVALID)
-        val asked = ChatDesk.written(w, o.person, w.playerId, "${ChatDesk.moment(w, o.hour).replaceFirstChar(Char::uppercase)}: ${o.activity.noun}. ${if (ChatDesk.familiar(w, o.person)) "Hast du Lust?" else "Haben Sie Lust?"}")
+        val asked = ChatDesk.written(w, o.person, w.playerId, "${ChatDesk.moment(w, o.hour).replaceFirstChar(Char::uppercase)}: ${o.activity.noun}. ${if (ChatDesk.familiar(w, o.person)) ASK.first() else ASK.last()}")
         return OrderResult.Applied(when (val r = reply(w, o.person, o.activity, o.hour)) {
             is Reply.Yes -> date(ChatDesk.written(asked, o.person, o.person, polite(w, o.person, r.said)), o.person, o.activity, o.hour)
             is Reply.Instead -> ChatDesk.written(asked, o.person, o.person, polite(w, o.person, r.said), ChatProposal(ProposalKind.MEETING, "${r.activity.label} · ${ChatDesk.moment(w, r.hour)} · ${w.system(w.player.locationId).name}",

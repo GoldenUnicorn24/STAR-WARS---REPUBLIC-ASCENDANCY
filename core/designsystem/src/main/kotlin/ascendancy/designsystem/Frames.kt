@@ -73,7 +73,9 @@ fun DayLine(slots: List<Slot>, modifier: Modifier = Modifier, end: (@Composable 
     val large = largeType()
     slots.forEachIndexed { i, s ->
         val tint = s.tint ?: if (s.now) Republic.Blue else Republic.Subtle; val last = i == slots.lastIndex && end == null
-        Row(Modifier.fillMaxWidth().then(if (s.open != null) Modifier.clickable(role = Role.Button, onClick = s.open) else Modifier).testTag(s.tag).heightIn(min = 56.dp).drawBehind {
+        // What unfolds below an entry has buttons of its own. Then only the entry itself is a button, or everything would be read out as one.
+        val touch = (if (s.open != null) Modifier.clickable(role = Role.Button, onClick = s.open) else Modifier).testTag(s.tag); val apart = s.extra != null
+        Row(Modifier.fillMaxWidth().then(if (apart) Modifier else touch).heightIn(min = 56.dp).drawBehind {
             val x = (if (large) 6.dp else 60.dp).toPx(); val y = 18.dp.toPx()
             if (i > 0) drawLine(Republic.Line, Offset(x, 0f), Offset(x, y - 8.dp.toPx()), 1.dp.toPx())
             if (!last) drawLine(Republic.Line, Offset(x, y + 8.dp.toPx()), Offset(x, size.height), 1.dp.toPx())
@@ -81,9 +83,11 @@ fun DayLine(slots: List<Slot>, modifier: Modifier = Modifier, end: (@Composable 
         }.padding(vertical = Os.s)) {
             if (!large) Text(s.time, Modifier.width(48.dp), style = MaterialTheme.typography.labelLarge, color = if (s.now) Republic.Blue else Republic.Muted, maxLines = 1)
             Column(Modifier.weight(1f).padding(start = Os.xl)) {
-                if (large) Text(s.time, style = MaterialTheme.typography.labelLarge, color = if (s.now) Republic.Blue else Republic.Muted)
-                Text(s.title, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-                if (s.note != null) Text(s.note, style = Os.note, color = Os.quiet)
+                Column(Modifier.fillMaxWidth().then(if (apart) touch.heightIn(min = 48.dp) else Modifier)) {
+                    if (large) Text(s.time, style = MaterialTheme.typography.labelLarge, color = if (s.now) Republic.Blue else Republic.Muted)
+                    Text(s.title, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
+                    if (s.note != null) Text(s.note, style = Os.note, color = Os.quiet)
+                }
                 s.extra?.invoke()
             }
         }

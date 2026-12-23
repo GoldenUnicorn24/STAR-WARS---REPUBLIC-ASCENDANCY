@@ -101,6 +101,7 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                 HomeDesk.aspiration(world, person.id)?.takeIf { it.open && outgoingToPerson != null }?.let { AimRow(world, it, model) }
             }
             AssignmentRows(world, person.id, open)
+            if (!isPlayer) SharedWay(world, person.id, open)
 
             PostingSection(world, person, model)
 

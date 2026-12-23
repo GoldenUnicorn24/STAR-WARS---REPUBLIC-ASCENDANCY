@@ -174,16 +174,21 @@ private fun Long.clock() = "${(this % 24).toString().padStart(2, '0')}:00"
 @Composable
 internal fun PlanPreview(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit, count: Int = 4, title: String = "Dein Tag", only: Set<DayPlanner.Source>? = null) {
     val entries = remember(world, only) { DayPlanner.entries(world, 48).filter { (only == null || it.source in only) && (it.source != DayPlanner.Source.TALE || it.hour - world.hour <= 24) } }
-    val shown = entries.take(count)
+    val shown = entries.take(count); val board = remember(world, only) { if (only == null) DayBoard.of(world) else null }; var picked by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.testTag("plan_preview")) {
         OsSection(title, action = if (only == null) "Dienstplan" else null) { open(Detail(DetailKind.PLAN)) }
-        if (shown.isEmpty()) Caption(if (only == null) "In den nächsten 48 Stunden steht nichts Festes an." else "Zurzeit ist nichts verabredet.", Modifier.padding(bottom = Os.s))
-        DayLine(shown.map { e ->
+        if (only == null) OutcomeCard(world, open)
+        val offers = board?.let { it.duties + listOfNotNull(it.leisure) }.orEmpty()
+        if (shown.isEmpty() && offers.isEmpty()) Caption(if (only == null) "In den nächsten 48 Stunden steht nichts Festes an." else "Zurzeit ist nichts verabredet.", Modifier.padding(bottom = Os.s))
+        val fixed = shown.map { e ->
             val day = e.hour / 24 - world.hour / 24; val running = e.end != null && world.hour >= e.hour; val date = world.rendezvous.find { it.id == e.date }
-            Slot(if (running) "Jetzt" else if (day == 0L) e.hour.clock() else if (day == 1L) "Morgen" else "In ${day} T.", e.title, listOfNotNull(e.hour.clock().takeIf { day > 0 }, e.note).joinToString(" · ") + if (e.state != null && e.state != "Läuft") " · ${e.state}" else "",
+            e.hour to Slot(if (running) "Jetzt" else if (day == 0L) e.hour.clock() else if (day == 1L) "Morgen" else "In ${day} T.", e.title, listOfNotNull(e.hour.clock().takeIf { day > 0 }, e.note).joinToString(" · ") + if (e.state != null && e.state != "Läuft") " · ${e.state}" else "",
                 "plan_${e.source.name}", now = running, tint = when { e.state == "Frist" -> Republic.Amber; e.source == DayPlanner.Source.PRIVATE -> Republic.Rose; e.source == DayPlanner.Source.SERVICE -> Republic.Blue; else -> null },
                 extra = date?.let { { AppointmentActions(world, it, model) } }) { open(link(e)) }
-        })
+        }
+        DayLine((fixed + offers.map { o -> o.hour to offerSlot(world, o, picked == o.key, model) { picked = if (picked == o.key) null else o.key } }).sortedBy { it.first }.map { it.second })
+        board?.answer?.let { id -> world.peopleById[id]?.let { p -> OsRow("${p.name.substringBefore(' ')} hat geantwortet", "Ein eigener Vorschlag wartet auf dein Ja.", Modifier.testTag("day_answer"), state = "Lesen", tint = Os.action, lead = { PersonPortrait(world, p.id, 40) }) { open(Detail(DetailKind.CHAT, Chats.direct(p.id))) } } }
+        board?.hint?.let { hint -> Column(Modifier.testTag("day_hint")) { Caption(hint, Modifier.padding(vertical = Os.s)); board.about?.let { id -> world.peopleById[id]?.let { p -> QuietAction("Akte von ${p.name.substringBefore(' ')}", true) { open(Detail(DetailKind.PERSON, id)) } } } } }
         if (entries.size > shown.size) Caption("${entries.size - shown.size} weitere Einträge im Dienstplan.")
         if (only == null) TimeJump(world, model)
     }
@@ -194,7 +199,7 @@ private fun BalanceLines(world: WorldState, open: (Detail) -> Unit, except: Enti
     val balance = remember(world) { DayPlanner.balance(world) }
     val dates = balance.dates.filter { it.id != except }
     if (dates.isEmpty() && balance.events.isEmpty()) return Caption("Sonst ist heute in deinem Umfeld nichts Wichtiges geschehen.")
-    dates.forEach { date -> Text("${date.kind.label} · ${date.state.label}", style = MaterialTheme.typography.titleSmall, color = Os.text); date.report?.let { Caption(it) } }
+    dates.forEach { date -> Text("${date.kind.label} · ${date.state.label}", style = MaterialTheme.typography.titleSmall, color = Os.text); date.report?.let { Caption(it) }; date.reaction?.let { said -> Caption("${world.peopleById[date.personId]?.name?.substringBefore(' ').orEmpty()}: „$said“") } }
     balance.events.forEachIndexed { index, entry ->
         TimelineEntryRow(timestamp(entry.event.hour), entry.near.label, eventKindColor(entry.event.kind), entry.event.effect,
             entry.event.cause.takeIf { it.isNotBlank() && it != entry.event.effect }, index == balance.events.lastIndex, onClick = { open(Detail(DetailKind.EVENT, entry.event.id)) })
@@ -240,9 +245,9 @@ internal fun PlanFile(world: WorldState, chosen: EntityId?, model: CampaignViewM
 /** Person, kind, time. The button says what is in the way before it is pressed, with the same check the order goes through. */
 @Composable
 private fun Planner(world: WorldState, chosen: EntityId?, model: CampaignViewModel) {
-    val partners = remember(world) { ServiceDesk.partners(world) }
+    val partners = remember(world) { ServiceDesk.people(world) }
     OsSection("Gemeinsamen Dienst ansetzen")
-    if (partners.isEmpty()) return Caption("Dafür brauchst du jemanden in deinem Dienst: eine Person in Ausbildung, in deinem Stab oder an derselben Dienststelle.")
+    if (partners.isEmpty()) return Caption("Hier ist gerade niemand, mit dem du Dienst hättest.")
     var who by rememberSaveable { mutableStateOf(chosen?.value ?: partners.first().id.value) }
     val person = partners.find { it.id.value == who } ?: partners.first()
     // Several people share a first name now and then. The full name keeps every chip unique.

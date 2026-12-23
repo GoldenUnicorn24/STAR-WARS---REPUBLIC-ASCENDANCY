@@ -123,6 +123,14 @@ internal fun StoryPanel(world: WorldState, open: (Detail) -> Unit) {
     }
 }
 
+/** The pages of the own story somebody else is on: the day they came, the first duty, a trial, an evening. */
+@Composable
+internal fun SharedWay(world: WorldState, person: EntityId, open: (Detail) -> Unit) {
+    val entries = remember(world, person) { world.story.entries.filter { person in it.people }.asReversed().take(4) }
+    if (entries.isEmpty()) return
+    Column(Modifier.testTag("shared_way")) { OsSection("Euer Weg"); StoryLines(world, entries, open) }
+}
+
 @Composable
 internal fun StoryFile(world: WorldState, open: (Detail) -> Unit) {
     var kind by remember { mutableStateOf<StoryKind?>(null) }

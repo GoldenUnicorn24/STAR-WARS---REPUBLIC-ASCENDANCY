@@ -15,7 +15,7 @@ object DayBoard {
         fun order(id: EntityId, actor: EntityId): Order = if (kind != null) ServiceOrder.Plan(id, actor, person, kind, hour, focus) else HomeOrder.Invite(id, actor, person, leisure!!, hour)
     }
     /** [hint] takes the place of an offer that cannot be made, and says what helps. [about] is the person it speaks of. */
-    data class Board(val duties: List<Offer>, val leisure: Offer?, val hint: String?, val about: EntityId? = null) { val empty get() = duties.isEmpty() && leisure == null && hint == null }
+    data class Board(val duties: List<Offer>, val leisure: Offer?, val hint: String?, val about: EntityId? = null, /** Somebody has answered with an idea of their own, and it still waits. */ val answer: EntityId? = null) { val empty get() = duties.isEmpty() && leisure == null && hint == null }
 
     private fun day(hour: Long) = hour / GalacticCalendar.DAY
     private fun counted(w: WorldState) = w.servicePlan.dates.count { it.state !in setOf(ServiceDateState.CANCELLED, ServiceDateState.MISSED) && (it.state.open || day(it.end) == day(w.hour)) }
@@ -26,12 +26,13 @@ object DayBoard {
         val full = counted(w) >= DUTIES; val duties = if (full) emptyList() else duties(w).take(DUTIES - counted(w)); val leisure = leisure(w)
         val side = w.officialAssignments.lastOrNull { it.companionId in w.peopleById }?.companionId?.let { w.peopleById.getValue(it) }
         val away = side?.takeIf { !w.together(w.playerId, it.id) }
+        val answer = w.chats.filter { it.kind == ChatKind.DIRECT }.firstOrNull { c -> c.messages.lastOrNull { it.proposal != null }?.let { m -> m.author != w.playerId && m.proposal!!.state == ProposalState.OPEN && m.proposal!!.kind == ProposalKind.MEETING && w.hour - m.hour < 24 && (m.proposal!!.hour ?: 0) > w.hour } == true }?.members?.firstOrNull { it != w.playerId }
         return when {
             away != null && duties.none { it.person == away.id } -> Board(duties, leisure, "${away.name} ist ${if (w.travelling(away.id)) "unterwegs" else "auf ${w.system(away.locationId).name}"}. Gemeinsamer Dienst geht wieder, sobald ihr am selben Ort seid.", away.id)
             duties.isEmpty() && full && w.servicePlan.open.isEmpty() -> Board(duties, leisure, "Für heute ist genug getan. Morgen steht hier Neues.")
             duties.isEmpty() && !full && leisure == null -> Board(duties, leisure, "Heute hat hier niemand Zeit für dich. Über den Dienstplan kannst du selbst etwas ansetzen.")
             else -> Board(duties, leisure, null)
-        }
+        }.copy(answer = answer)
     }
 
     // ---- duty --------------------------------------------------------------------------------------------------------
@@ -99,8 +100,8 @@ object DayBoard {
     // ---- a free hour -------------------------------------------------------------------------------------------------
 
     private fun leisure(w: WorldState): Offer? {
-        if (w.rendezvous.isNotEmpty() || w.home.moments.any { day(it.hour) == day(w.hour) }) return null
-        val circle = w.relationshipsByPerson[w.playerId].orEmpty().mapNotNull { r -> w.peopleById[r.to]?.takeIf { it.id !in w.hidden && it.id !in w.unmet && w.home.distance[it.id]?.let { h -> h > w.hour } != true } }.filter { p -> w.bondWith(p.id)?.let { it.sympathy >= 14 || ChatDesk.friend(w, p.id) } == true && p.condition.stress < 75 }.distinct()
+        val asked = HomeDesk.asked(w); if (asked.size >= 2 || w.rendezvous.isNotEmpty() || w.home.moments.any { day(it.hour) == day(w.hour) }) return null
+        val circle = w.relationshipsByPerson[w.playerId].orEmpty().mapNotNull { r -> w.peopleById[r.to]?.takeIf { it.id !in w.hidden && it.id !in w.unmet && w.home.distance[it.id]?.let { h -> h > w.hour } != true } }.filter { p -> p.id !in asked && w.bondWith(p.id)?.let { it.sympathy >= 14 || ChatDesk.friend(w, p.id) } == true && p.condition.stress < 75 }.distinct()
         val sorted = circle.sortedWith(compareByDescending<Person> { p -> (w.bondWith(p.id)?.sympathy ?: 0) + (if (ChatDesk.partner(w, p.id)) 40 else 0) - (if (w.home.moments.lastOrNull()?.personId == p.id) 30 else 0) }.thenBy { it.id.value })
         for (p in sorted) {
             val activity = HomeDesk.wish(w, p); val hour = NpcDay.nextFree(w, p, w.hour + 2)?.takeIf { it - w.hour <= 40 && it % 24 in 9..21 } ?: continue
