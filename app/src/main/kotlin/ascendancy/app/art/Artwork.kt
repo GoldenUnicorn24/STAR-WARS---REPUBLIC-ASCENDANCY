@@ -1,5 +1,6 @@
 package ascendancy.app.art
 
+import ascendancy.app.ui.aside
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.LruCache
@@ -286,7 +287,7 @@ fun Artwork(
 
     LaunchedEffect(path) {
         if (bitmap != null) return@LaunchedEffect
-        val decoded = withContext(Dispatchers.IO) {
+        val decoded = aside(Dispatchers.IO) {
             ArtworkMemoryCache.get(path) ?: try {
                 context.assets.open(path).use { stream ->
                     BitmapFactory.decodeStream(stream)?.asImageBitmap()?.also { ArtworkMemoryCache.put(path, it) }

@@ -17,7 +17,6 @@ import ascendancy.app.battle.VfxPixels
 import ascendancy.designsystem.Republic
 import ascendancy.model.*
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** World pictures that show the planet from orbit. The others are landscapes, and no fleet fights in front of a landscape. */
 private val fromOrbit = setOf("alderaan", "anaxes", "bespin", "bothawui", "brentaal", "celanon", "chandrila", "christophsis", "columex", "concord-dawn", "corellia", "coruscant",
@@ -50,9 +49,9 @@ internal fun BoxScope.SpaceBackdrop(system: EntityId, view: BattleView) {
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val path = ascendancy.app.art.currentArtCatalog().path(art, "hero")
     LaunchedEffect(key, photo) {
-        sky = withContext(Dispatchers.Default) { image(VfxPixels.sky(key.hashCode())) }
-        if (photo && path != null) planet = withContext(Dispatchers.IO) { thinned(context, path) }
-        if (!photo) globe = withContext(Dispatchers.Default) { val (land, sea) = globes[key] ?: (0xFF8C96A4 to 0xFF4A5666); image(VfxPixels.globe(key.hashCode(), land.toInt(), sea.toInt())) }
+        sky = aside(Dispatchers.Default) { image(VfxPixels.sky(key.hashCode())) }
+        if (photo && path != null) planet = aside(Dispatchers.IO) { thinned(context, path) }
+        if (!photo) globe = aside(Dispatchers.Default) { val (land, sea) = globes[key] ?: (0xFF8C96A4 to 0xFF4A5666); image(VfxPixels.globe(key.hashCode(), land.toInt(), sea.toInt())) }
     }
     // Read while drawing only: dragging the view composes nothing.
     fun shift(width: Float, height: Float, depth: Float) = view.drift().let { Offset((it.x * depth).coerceIn(-width * 0.1f, width * 0.1f), (it.y * depth).coerceIn(-height * 0.06f, height * 0.06f)) }

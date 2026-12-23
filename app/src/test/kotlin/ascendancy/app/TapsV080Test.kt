@@ -50,9 +50,9 @@ class TapsV080Test {
             if (index < steps.lastIndex) { compose.breath(); compose.onAllNodes(m).onFirst().performClick(); settle { true } } }
         // The last one is the control itself: it is counted, not pressed.
         println("TIPPWEG | $name | ${steps.size} | ${if (scrolled) "mit Wischen" else "ohne Wischen"}")
-// While one page gives way to the other, neither the bar nor the arrow may be there for a moment. The test used to give up after six looks without waiting.
-        val today = hasTestTag("nav_TODAY"); val arrow = hasContentDescription("Zurück")
-        compose.waitUntil(20_000) { idle(); if (!seen(today) && seen(arrow)) runCatching { compose.onAllNodes(arrow).onFirst().performClick() }; seen(today) }; compose.waitForIdle()
+        // While one page gives way to the other, neither the bar nor the way out may be there for a moment. A page is left by its arrow, the large map by its own button.
+        val today = hasTestTag("nav_TODAY"); val out = hasContentDescription("Zurück") or hasTestTag("exit_full_map")
+        compose.waitUntil(20_000) { idle(); if (!seen(today) && seen(out)) runCatching { compose.onAllNodes(out).onFirst().performClick() }; seen(today) }; compose.waitForIdle()
         return steps.size to scrolled
     }
 

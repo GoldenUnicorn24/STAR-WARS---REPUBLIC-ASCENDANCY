@@ -519,7 +519,7 @@ private fun StarChartMap(
     val disc by produceDisc()
     val sides = remember(world.systems) { world.systems.map { it.controllerId } }
     var influence by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-    LaunchedEffect(sides) { influence = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Influence.image(world) } }
+    LaunchedEffect(sides) { influence = aside(kotlinx.coroutines.Dispatchers.Default) { Influence.image(world) } }
 
     val hostileFactions = remember(world) {
         world.factions.filter { it.allegiance == Allegiance.SEPARATIST }.map { it.id }.toSet()

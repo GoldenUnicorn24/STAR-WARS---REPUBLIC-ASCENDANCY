@@ -1,5 +1,6 @@
 package ascendancy.app.battle
 
+import ascendancy.app.ui.aside
 import android.graphics.Bitmap
 import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
@@ -10,7 +11,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import ascendancy.model.WeaponType
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -43,7 +43,7 @@ class BattleVfx private constructor(
         }
         @Volatile private var ready: BattleVfx? = null
 
-        @Composable fun remembered(): BattleVfx? = produceState(ready) { if (value == null) value = withContext(Dispatchers.Default) { shared } }.value
+        @Composable fun remembered(): BattleVfx? = produceState(ready) { if (value == null) value = aside(Dispatchers.Default) { shared } }.value
     }
 }
 

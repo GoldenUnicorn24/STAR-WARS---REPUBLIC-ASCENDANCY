@@ -1,5 +1,6 @@
 package ascendancy.app.battle
 
+import ascendancy.app.ui.aside
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -69,7 +70,7 @@ internal fun rememberTacticalSprites(classes: Set<EntityId>): Map<EntityId, Tact
     val catalog = currentArtCatalog()
     val paths = remember(classes, catalog) { classes.mapNotNull { id -> SpriteCatalog.path(catalog, id)?.let { id to it } }.toMap() }
     val loaded = remember(paths) { mutableStateMapOf<EntityId, TacticalSprite?>().apply { paths.keys.forEach { put(it, null) } } }
-    LaunchedEffect(paths) { paths.forEach { (id, path) -> SpriteLoader.load(context.applicationContext, path)?.let { loaded[id] = it } } }
+    LaunchedEffect(paths) { paths.forEach { (id, path) -> aside(Dispatchers.IO) { SpriteLoader.load(context.applicationContext, path) }?.let { loaded[id] = it } } }
     return loaded
 }
 

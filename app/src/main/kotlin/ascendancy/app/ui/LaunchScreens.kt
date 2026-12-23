@@ -69,7 +69,6 @@ import ascendancy.app.art.hasArtwork
 import ascendancy.designsystem.*
 import ascendancy.model.*
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.util.Base64
 
 @Composable
@@ -421,7 +420,7 @@ internal fun Portrait(
     val key = portrait?.let { UploadKey(personId, it) }
     var bitmap by remember(key) { mutableStateOf(key?.let { uploads.get(it) }) }
     LaunchedEffect(key) {
-        if (key != null && bitmap == null) bitmap = withContext(Dispatchers.IO) { decodeUpload(key) }
+        if (key != null && bitmap == null) bitmap = aside(Dispatchers.IO) { decodeUpload(key) }
     }
     val ringModifier = Modifier
         .size(size.dp)
@@ -463,7 +462,7 @@ internal fun FullBodyImage(image: CommanderPortrait, name: String, modifier: Mod
     val key = remember(image) { UploadKey(null, image) }
     var pixels by remember(key) { mutableStateOf(uploads.get(key)) }
     LaunchedEffect(key) {
-        if (pixels == null) pixels = withContext(Dispatchers.IO) { decodeUpload(key) }
+        if (pixels == null) pixels = aside(Dispatchers.IO) { decodeUpload(key) }
     }
     pixels?.let { Image(it, "Ganzkörperbild von $name", modifier.aspectRatio(2f / 3f).clip(Republic.Corner), contentScale = ContentScale.Fit) }
 }

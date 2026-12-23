@@ -96,7 +96,7 @@ internal fun WorldDisc(system: StarSystem, size: Dp, modifier: Modifier = Modifi
     val assets = LocalContext.current.assets
     var picture by remember(path) { mutableStateOf(discs.get(path)) }
     LaunchedEffect(path) {
-        if (picture == null) picture = withContext(Dispatchers.IO) {
+        if (picture == null) picture = aside(Dispatchers.IO) {
             discs.get(path) ?: try { assets.open(path).use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 8 }) }?.asImageBitmap()?.also { discs.put(path, it) } } catch (_: java.io.IOException) { null }
         }
     }

@@ -29,7 +29,6 @@ import ascendancy.app.battle.*
 import ascendancy.designsystem.Republic
 import ascendancy.model.*
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlin.math.hypot
 
 /** What the player did to the view. Null camera: the whole map fits by itself. */
@@ -133,9 +132,9 @@ internal fun GroundField(
     // The country goes on beyond the field of the rules: the same ground, dark and out of focus. Nobody can go there.
     var around by remember(session.operationId, session.biome) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(session.operationId, session.biome, session.tiles, tile) {
-        if (around == null) around = withContext(Dispatchers.Default) { GroundMapImage.surroundings(session) }
-        map = withContext(Dispatchers.Default) { GroundMapImage.render(session, GroundMapImage.FIRST) }
-        map = withContext(Dispatchers.Default) { GroundMapImage.render(session, tile) }
+        if (around == null) around = aside(Dispatchers.Default) { GroundMapImage.surroundings(session) }
+        map = aside(Dispatchers.Default) { GroundMapImage.render(session, GroundMapImage.FIRST) }
+        map = aside(Dispatchers.Default) { GroundMapImage.render(session, tile) }
     }
     val vfx = BattleVfx.remembered()
     // Reviewed top views of troops are used as soon as they are delivered. Until then there are none and the drawn figures stand in.
