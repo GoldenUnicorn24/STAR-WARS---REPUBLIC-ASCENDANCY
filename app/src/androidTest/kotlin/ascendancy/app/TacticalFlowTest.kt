@@ -76,17 +76,17 @@ class TacticalFlowTest {
         }
         tag("battle_pause").performClick()
         compose.runOnUiThread { android.view.Choreographer.getInstance().postFrameCallback(counter) }
-        val start = System.nanoTime()
+        val start = System.nanoTime(); val work = android.os.Process.getElapsedCpuTime()
         val firstTick = vm.battle.value!!.tick
         compose.waitUntil(60_000) { vm.battle.value!!.tick >= firstTick + 150 }
-        val seconds = (System.nanoTime() - start) / 1e9
+        val seconds = (System.nanoTime() - start) / 1e9; val cpu = (android.os.Process.getElapsedCpuTime() - work) / 10.0 / seconds
         // A running battle draws every frame, so there is no idle moment to wait for.
         // The list of frames belongs to the main thread. It is copied there, while no frame can be added.
         val taken = compose.runOnUiThread { vm.playBattle(0); frames.toList() }
         val session = vm.battle.value!!
         val gaps = taken.zipWithNext { a, b -> (b - a) / 1e6 }.sorted()
-        Log.i("RepublicOS", "BATTLE_PROFILE units=${session.units.size} ticks=${session.tick - firstTick} seconds=%.1f frames=${taken.size} fps=%.1f p95_ms=%.1f"
-            .format(seconds, taken.size / seconds, gaps.getOrElse(gaps.size * 95 / 100) { 0.0 }))
+        Log.i("RepublicOS", "BATTLE_PROFILE units=${session.units.size} ticks=${session.tick - firstTick} seconds=%.1f frames=${taken.size} fps=%.1f p50_ms=%.1f p95_ms=%.1f p99_ms=%.1f cpu_pct=%.0f"
+            .format(seconds, taken.size / seconds, gaps.getOrElse(gaps.size / 2) { 0.0 }, gaps.getOrElse(gaps.size * 95 / 100) { 0.0 }, gaps.getOrElse(gaps.size * 99 / 100) { 0.0 }, cpu))
         assertTrue(session.units.filter { it.commanded && !it.squadron }.any { it.x > 3_000 })
         assertEquals("the battle does not turn the phone", orientation, compose.activity.resources.configuration.orientation)
         // The group is still selected from the first order.

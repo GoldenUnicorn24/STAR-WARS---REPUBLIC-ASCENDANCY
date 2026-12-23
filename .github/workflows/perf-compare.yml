@@ -28,6 +28,8 @@ jobs:
           mkdir -p apks
           grep -v '^#' tools/qa/PERF | while read -r name ref; do
             git worktree add -q --detach "../m-$name" "$ref"
+            # The same measuring code in both versions. It uses nothing that the older one does not have.
+            for probe in TacticalFlowTest GroundDeviceTest SpeedProbeTest; do cp "app/src/androidTest/kotlin/ascendancy/app/$probe.kt" "../m-$name/app/src/androidTest/kotlin/ascendancy/app/"; done
             (cd "../m-$name" && chmod +x gradlew && ./gradlew --no-daemon --no-parallel --max-workers=2 -q -Pkotlin.compiler.execution.strategy=in-process :app:assembleDebug :app:assembleDebugAndroidTest </dev/null)
             cp "../m-$name/app/build/outputs/apk/debug/app-debug.apk" "apks/$name.apk"
             cp "../m-$name/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "apks/$name-test.apk"
@@ -51,10 +53,12 @@ jobs:
               adb uninstall $P >/dev/null 2>&1 || true; adb uninstall $P.test >/dev/null 2>&1 || true
               adb install -r -t "apks/$name.apk" >/dev/null; adb install -r -t "apks/$name-test.apk" >/dev/null
               for start in 1 2 3; do adb shell am force-stop $P; sleep 2; echo "START | $name | $round | $(adb shell am start -W -n $P/ascendancy.app.MainActivity | grep TotalTime | tr -d '\r')" | tee -a out/result.txt; sleep 3; done
+              for start in 1 2 3; do adb shell input keyevent KEYCODE_HOME; sleep 2; echo "WARM | $name | $round | $(adb shell am start -W -n $P/ascendancy.app.MainActivity | grep TotalTime | tr -d '\r')" | tee -a out/result.txt; sleep 2; done
               echo "MEM | $name | $round | $(adb shell dumpsys meminfo $P | grep -m1 'TOTAL PSS' | tr -d '\r')" | tee -a out/result.txt
               adb shell am force-stop $P; adb logcat -c
               for class in TacticalFlowTest GroundDeviceTest; do adb shell am instrument -w -e class ascendancy.app.$class $P.test/androidx.test.runner.AndroidJUnitRunner | tail -3; done
-              adb logcat -d | grep -oE "(BATTLE|GROUND)_PROFILE.*" | sed "s/^/$name | $round | /" | tee -a out/result.txt
+              adb shell am instrument -w -e probe 1 -e class ascendancy.app.SpeedProbeTest $P.test/androidx.test.runner.AndroidJUnitRunner | tail -3
+              adb logcat -d | grep -oE "(BATTLE|GROUND|YEAR)_PROFILE.*" | sed "s/^/$name | $round | /" | tee -a out/result.txt
             done
           done
           cat out/result.txt

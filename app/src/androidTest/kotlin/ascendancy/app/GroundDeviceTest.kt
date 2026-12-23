@@ -85,16 +85,16 @@ class GroundDeviceTest {
         val counter = object : android.view.Choreographer.FrameCallback {
             override fun doFrame(time: Long) { frames += time; if (model.battleSpeed > 0) android.view.Choreographer.getInstance().postFrameCallback(this) }
         }
-        val first = model.ground.value!!.tick; val start = System.nanoTime()
+        val first = model.ground.value!!.tick; val start = System.nanoTime(); val work = android.os.Process.getElapsedCpuTime()
         compose.runOnUiThread { model.playBattle(1); android.view.Choreographer.getInstance().postFrameCallback(counter) }
         compose.waitUntil(60_000) { model.ground.value!!.let { it.finished || it.tick >= first + 120 } }
-        val seconds = (System.nanoTime() - start) / 1e9
+        val seconds = (System.nanoTime() - start) / 1e9; val cpu = (android.os.Process.getElapsedCpuTime() - work) / 10.0 / seconds
         val taken = compose.runOnUiThread { model.playBattle(0); frames.toList() }
         settle()
         val session = model.ground.value!!
         val gaps = taken.zipWithNext { a, b -> (b - a) / 1e6 }.sorted()
-        Log.i("RepublicOS", "GROUND_PROFILE squads=${session.squads.size} ticks=${session.tick - first} seconds=%.1f frames=${taken.size} fps=%.1f p50_ms=%.1f p95_ms=%.1f"
-            .format(seconds, taken.size / seconds, gaps.getOrElse(gaps.size / 2) { 0.0 }, gaps.getOrElse(gaps.size * 95 / 100) { 0.0 }))
+        Log.i("RepublicOS", "GROUND_PROFILE squads=${session.squads.size} ticks=${session.tick - first} seconds=%.1f frames=${taken.size} fps=%.1f p50_ms=%.1f p95_ms=%.1f p99_ms=%.1f cpu_pct=%.0f"
+            .format(seconds, taken.size / seconds, gaps.getOrElse(gaps.size / 2) { 0.0 }, gaps.getOrElse(gaps.size * 95 / 100) { 0.0 }, gaps.getOrElse(gaps.size * 99 / 100) { 0.0 }, cpu))
         // The system rebuilds the page in the middle of the fight.
         compose.activityRule.scenario.recreate()
         node("ground_screen"); settle()
