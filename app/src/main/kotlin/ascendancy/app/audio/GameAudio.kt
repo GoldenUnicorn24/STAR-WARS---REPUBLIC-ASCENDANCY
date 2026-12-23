@@ -70,6 +70,9 @@ class GameAudio(private val context: Context) {
     private var trial: Scene? = null
     private var wanted: Pair<String, Float>? = null
     private val endTrial = Runnable { trial = null; syncLoops() }
+    /** When the own sound was last cut off, and the second question after it. */
+    private var ended = -ECHO
+    private val again = Runnable { if (!silent) { syncLoops(); prepare() } }
     private var listening = false
     private var active = false
     private var share = 1f
@@ -113,8 +116,12 @@ class GameAudio(private val context: Context) {
         if (silent) return false
         if (request != null) return true
         val sound = manager ?: return true
-        // Respect audio that was already playing when the game opened.
-        if (sound.isMusicActive) return false
+        // Respect audio that was already playing when the game opened. The system also counts the game's own music for a moment after it
+        // has ended. Whoever switches the sound off and on again at once would otherwise stay in silence, so it is asked again shortly after.
+        if (sound.isMusicActive) {
+            if (SystemClock.uptimeMillis() - ended < ECHO) { handler.removeCallbacks(again); handler.postDelayed(again, AGAIN) }
+            return false
+        }
         val fresh = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setOnAudioFocusChangeListener(focus, handler)
             .setAudioAttributes(attributes(AudioAttributes.CONTENT_TYPE_MUSIC))
@@ -339,6 +346,8 @@ class GameAudio(private val context: Context) {
     }
 
     private fun hush() {
+        if (openPlayers > 0 || pool != null) ended = SystemClock.uptimeMillis()
+        handler.removeCallbacks(again)
         reader.stop()
         talking = false
         handler.removeCallbacks(endTrial)
@@ -405,6 +414,8 @@ class GameAudio(private val context: Context) {
         val USUAL = SoundLevels()
         private const val FADE = 320L
         private const val TRIAL = 9_000L
+        private const val ECHO = 5_000L
+        private const val AGAIN = 400L
 
         private val FADE_OUT: VolumeShaper.Configuration = VolumeShaper.Configuration.Builder()
             .setDuration(FADE).setCurve(floatArrayOf(0f, 1f), floatArrayOf(1f, 0f)).build()

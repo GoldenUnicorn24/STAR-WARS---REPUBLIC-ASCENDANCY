@@ -87,4 +87,19 @@ class SoundPathV110Test {
             println("MESSWERT | TON | 2000 Wechsel, ${made.size} Spieler angelegt, alle freigegeben, höchstens $most zugleich")
         } finally { ShadowMediaPlayer.setCreateListener(null) }
     }
+
+    /** Android counts the game's own music for a moment after it has ended. Switching off and on again at once must not end in silence, and another app still comes first. */
+    @Test fun offAndOnAgainBringsTheMusicBack() {
+        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(20_000, 5) }
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>(); val system = shadowOf(context.getSystemService(android.media.AudioManager::class.java))
+        fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms))
+        val audio = GameAudio(context); audio.foreground(true); audio.volumes(60, 60, 40, 0); audio.music(Track.CAMPAIGN); pass(500); assertTrue(audio.status(), audio.playing)
+        audio.volumes(60, 60, 40, 0, master = 0); assertFalse(audio.playing); system.setIsMusicActive(true)
+        audio.volumes(60, 60, 40, 0, master = 100); assertFalse("the system still reports music", audio.playing)
+        pass(1_000); assertFalse(audio.playing); system.setIsMusicActive(false); pass(500); assertTrue("back by itself: ${audio.status()}", audio.playing); assertEquals(1, audio.openPlayers)
+        // The same from the background, and with another app that really plays: the game stays silent and stops asking.
+        audio.foreground(false); system.setIsMusicActive(true); audio.foreground(true); pass(20_000); assertFalse("another app comes first", audio.playing)
+        system.setIsMusicActive(false); pass(5_000); assertFalse("nothing starts by itself long after", audio.playing)
+        audio.release(); assertEquals(0, audio.openPlayers)
+    }
 }
