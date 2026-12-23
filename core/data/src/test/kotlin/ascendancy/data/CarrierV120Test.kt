@@ -31,7 +31,8 @@ class CarrierV120Test {
 
     /** The same money for a line with a carrier and for one without, against the same opponent. A mixed line has to be a choice, and must not be the better one everywhere. */
     @Test fun theSameMoneyWithAndWithout() {
-        fun line(k: String, money: Long) = Skirmish.Side(List((money / price(k)).toInt().coerceAtLeast(1)) { k }); val mixed = mutableMapOf<String, Int>(); val plain = mutableMapOf<String, Int>()
+        fun line(k: String, money: Long) = Skirmish.Side(List((money / price(k)).toInt().coerceAtLeast(1)) { k })
+        val mixed = mutableMapOf<String, Int>(); val plain = mutableMapOf<String, Int>()
         for ((k, escort, foes) in listOf(Triple("venator", "arquitens", droids), Triple("lucrehulk", "munificent", navy), Triple("providence", "munificent", navy))) {
             println("MESSWERT | TRÄGER | $k: Rumpf ${price(k)}, Hangar ${p(k).hangar}, ${full(k).size} Staffeln für ${full(k).sumOf(::craft)}; $escort ${price(escort)}")
             for (more in listOf(0, 2)) { val with = Skirmish.Side(List(1) { k } + List(more) { escort }, full(k)); val without = line(escort, cost(with)); val factor = cost(with) / cost(foes).toDouble(); val foe = Skirmish.Side(foes.hulls + List(((factor - 1) * foes.hulls.size).toInt().coerceAtLeast(0)) { foes.hulls.first() })
