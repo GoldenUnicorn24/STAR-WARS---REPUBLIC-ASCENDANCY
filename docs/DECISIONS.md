@@ -15,3 +15,9 @@
 - **Eigene Bilder (0.8.0).** Porträts und Szenen entstehen aus eigenen 3D-Szenen und dem CC0-Grundkörper von MakeHuman. Kein Bilddienst, keine fremden Vorlagen.
 - **Ahsoka Tano ist 16 (0.8.0).** Die Quelle nennt 14. Im Spiel tut niemand unter 16 Dienst.
 - **Tonvoreinstellungen (0.7.0).** Sie ändern nie die Gesamtlautstärke. Welche gerade gilt, liest das Spiel aus den Reglern.
+- **Der Ausschuss hat eigenes Geld (1.0.0).** Beschlüsse zahlen aus seinem Haushalt, nie aus dem Dienstkonto. Eine Stimme gibt kein Kommando, und wer ein Kommando führt, dessen Stimme ruht.
+- **Bekannte Figuren sitzen in keinem Ausschuss (1.0.0).** Sonst hätte das Spiel ihnen Meinungen und Stimmen erfunden.
+- **Eine Geschichte beginnt nie grundlos (1.0.0).** Jede hat eine Ursache in der Welt und ändert die Welt. Höchstens eine unaufgeforderte Nachricht am Tag bei „Selten“, alle Quellen zusammen gezählt.
+- **Offline-Verständnis ist Ähnlichkeitssuche (1.0.0).** Kein Sprachmodell. Unter der Schwelle fragt die Figur nach, statt zu raten.
+- **Umkehren kostet Zeit, kein Geld zurück (1.0.0).** Der Rückweg dauert so lange wie der bisherige Flug, der Treibstoff ist weg.
+- **Die Kamera folgt nur auf Wunsch (1.0.0).** Sie liest das Gefecht und schreibt nie hinein.

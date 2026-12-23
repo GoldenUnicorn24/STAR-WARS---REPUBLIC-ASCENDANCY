@@ -1,4 +1,21 @@
-# Projektstand ASCENDANCY 0.8.0
+# Projektstand ASCENDANCY 1.0.0
+
+| Merkmal | Stand |
+| --- | --- |
+| Entwicklungsbranch | `claude/v1.0.0-the-living-galaxy` |
+| Ausgangscommit | `0050343` (`codex/v0.8.0-retro-portrait-refresh`, Grafik auf 0.8.0) |
+| App-ID, Gradle-Version | `com.goldenunicorn24.republicascendancy`, `1.0.0`, Build `27` |
+| Spielstand | Datenbankschema 1, Spielstandformat 16 mit neuen optionalen Feldern `council`, `tales`, `visited`, `succession`, `systemNotes`, Transportarchiv 1 |
+| Grafik | 298 geprüfte Laufzeitdateien, keine neue in 1.0.0. [Inventar](ART_INVENTORY.csv), [Prüfung der 32 erneuerten](V1.0_ART_CHECK.csv) |
+| Letzte signierte Basis | Build 20 / 0.4.4 aus `a65c903`. Für 1.0.0 gibt es keine signierte APK (**SIGNING BLOCKED**). |
+
+Wo der neue Code liegt: `Council.kt`, `Tales.kt`, `Succession.kt` im Modell; `CouncilDesk.kt`, `TaleDesk.kt`, `TaleBook.kt`, `SuccessionDesk.kt`, `Intel.kt`, `ai/Phrasebook.kt` in der Simulation; `CouncilViews.kt`, `TaleViews.kt`, `SuccessionViews.kt`, `battle/CameraGuide.kt` in der App. Abläufe, die auf dem Prüfrechner und auf Android laufen, stehen in `app/src/sharedTest`.
+
+[Restliste](V1.0.0_PROGRESS.md) · [Anforderungen](V1.0_REQUIREMENTS_MATRIX.md) · [Testbericht](V1.0_TEST_REPORT.md) · [Oberfläche](V1.0_UX_AUDIT.md) · [Kanonprüfung](V1.0_LORE_CHECK.md) · [Fahrplan](MASTER_ROADMAP.md) · [Entscheidungen](DECISIONS.md)
+
+---
+
+## Vorheriger Stand 0.8.0
 
 | Merkmal | Stand |
 | --- | --- |

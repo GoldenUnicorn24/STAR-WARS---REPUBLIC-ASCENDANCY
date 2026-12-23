@@ -251,7 +251,7 @@ object ChatDesk {
                 val named = r.person?.let { w.peopleById[it]?.name } ?: r.system?.let { w.system(it).name } ?: r.ship?.let { id -> w.ships.find { it.id == id }?.name } ?: r.fleet?.let { w.fleetsById[it]?.name }
                 if (named != null && misses(w, chat) == 0) say("unknown.about", "what" to named) else say(Talk.fallback(chat.messages.lastOrNull { it.author == w.playerId }?.text.orEmpty(), misses(w, chat)))
             }
-            Intent.CLARIFY -> say("clarify", "what" to r.options.mapNotNull { id -> w.peopleById[id]?.let { it.name + " (" + it.duty + ")" } ?: w.ships.find { it.id == id }?.name }.joinToString(" oder "))
+            Intent.CLARIFY -> if (r.options.isEmpty()) say("clarify.none") else say("clarify", "what" to r.options.mapNotNull { id -> w.peopleById[id]?.let { it.name + " (" + it.duty + ")" } ?: w.ships.find { it.id == id }?.name }.joinToString(" oder "))
             Intent.GREETING -> if (partner(w, p.id)) say("greeting.partner") else say("greeting")
             Intent.FAREWELL -> say("farewell")
             Intent.WELLBEING -> say(when { c.health < 70 -> "well.hurt"; c.morale < 40 -> "well.low"; c.stress >= 50 -> "well.tired"; else -> "well.good" })

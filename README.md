@@ -1,6 +1,6 @@
-# Republic Ascendancy · 0.8.0 in Entwicklung
+# Republic Ascendancy · 1.0.0 in Erprobung
 
-**0.8.0, Build 26:** Quellstand mit neuen Bildern, Anliegen, zwei weiteren Stabsaufträgen, besserem Gespräch und flüssigerem Raumgefecht. Noch keine signierte APK. [Stand und Restplan](docs/V0.8.0_PROGRESS.md) · [Erste Schritte](docs/ANLEITUNG_V0.8.0.md)
+**1.0.0, Build 27:** Testfassung mit Politik und Abkommen, achtzehn Geschichten, vollständigen Laufbahnen, neuer Karte und folgender Kamera. Noch keine signierte APK und keine Messung auf einem Telefon. [Stand und Restliste](docs/V1.0.0_PROGRESS.md) · [Testbericht](docs/V1.0_TEST_REPORT.md)
 
 **Parallel-APK 0.5.0, Build 23** · [APK herunterladen](downloads/Republic-Ascendancy-0.5.0-b23-Parallel.apk) · [Prüfsumme](downloads/Republic-Ascendancy-0.5.0-b23-Parallel.apk.sha256) · [Spielstand aus 0.4.4 übernehmen](docs/V0.5.0_PROGRESS.md#private-apk-und-ausstehende-abnahme)
 

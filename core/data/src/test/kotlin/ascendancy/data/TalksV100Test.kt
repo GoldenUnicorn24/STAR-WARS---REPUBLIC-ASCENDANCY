@@ -78,4 +78,11 @@ class TalksV100Test {
         println("GESPRÄCH30 | ERGEBNIS $good von ${talks.size}: $wrong")
         assertTrue("$good $wrong", good >= 29)
     }
+
+    /** Found while reading the measured replies: a question without a name in it, a polite form that is none, a date with two full stops. */
+    @Test fun repliesAreWholeSentences() {
+        val w = OpeningScenario.create(LifePath.COMMANDER.draft().copy(name = "Ari Sol").commander()); val p = w.people.first { it.id.value == "person.vey" }; val doubled = Regex("(?<!\\.)\\.\\.(?!\\.)")
+        for (key in Voices.keys) for (familiar in listOf(false, true)) repeat(4) { n -> val text = Voices.say(key, p, familiar, n * 7_919L, mapOf("what" to "Ilyra Vey", "date" to "3.10.", "note" to "29", "name" to "Ari"))
+            assertFalse("$key: $text", doubled.containsMatchIn(text)); assertFalse("$key: $text", "Erzähl Sie" in text) }
+    }
 }

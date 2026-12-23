@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.0.0] · The Living Galaxy (Build 27, Speicherformat 16)
+
+- **Politik und Diplomatie.** Ein Ausschuss mit echten Personen: Petition, Antrag, Gespräche, Abstimmung, Umsetzung und Folgen. Handel, Versorgung und örtliche Waffenruhe werden verhandelt, mit Gegenangebot, Laufzeit und Kündigung.
+- **Geschichten.** Achtzehn Handlungen mit mehreren Kapiteln und mindestens zwei Enden: vier große, elf persönliche, drei auf Reisen.
+- **Laufbahnen.** Jeder der vierzehn Wege hat einen frühen, mittleren und späten Schritt. Neu ist der Einstieg im Ausschussdienst.
+- **Karte.** Frontlinie, eigener Standort, geplanter Weg, Umkehren unterwegs, eigene Notizen, Angaben mit Quelle und Alter, gemerkte Ebenen.
+- **Gefecht.** Die Kamera folgt auf Wunsch, eine Handbewegung geht immer vor. Schnelle Auswahl von Schiffsgruppen.
+- **Werft und Kontakte.** Schnellauftrag in zwei Berührungen, Kontaktfilter nach Erreichbarkeit, Seite, Beziehung, Rolle und Ort.
+- **Gespräche.** Unbekannte Sätze werden über Ähnlichkeit verstanden, alles auf dem Gerät.
+- **Bilder.** 40 weitere Bilder und 32 erneuerte Porträts aus dem Grafikstand von ChatGPT, in jeder Laufbahn andere Menschen.
+- **Behoben.** Ein Bodenangriff lief bis zu acht Minuten weiter, obwohl alle zurückgerufen waren. Ein Angriff auf einen leeren Orbit blieb für immer offen. Eine zweifelnde Frage konnte einen Befehl vorbereiten. Zwei unaufgeforderte Nachrichten an einem Tag trotz „Selten“. Absturz bei Seitenwechseln auf Android.
+- Spielstände aus 0.4.4 bis 0.8.0 laden, geprüft mit Ständen, die diese Versionen selbst geschrieben haben.
+
+[Stand und Restliste](docs/V1.0.0_PROGRESS.md) · [Testbericht](docs/V1.0_TEST_REPORT.md) · [Erste Schritte](docs/ANLEITUNG_V1.0.0.md)
+
 ## [0.8.0] · Galactic Immersion (Build 26, Speicherformat 16)
 
 - **Bilder.** 27 neue Porträts und acht neue Szenen, eigene 3D-Arbeit. Höchstens fünf Figuren teilen sich ein Gesicht, vorher bis zu 24. Eigene Gesichter lassen sich beim Anlegen und in der Personalakte wählen.

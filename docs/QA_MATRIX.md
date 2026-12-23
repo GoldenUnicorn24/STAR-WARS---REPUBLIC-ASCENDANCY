@@ -1,5 +1,7 @@
 # QA-Matrix
 
+Die Matrix für 1.0.0 (Q01 bis Q32) steht in [V1.0_TEST_REPORT.md](V1.0_TEST_REPORT.md#matrix-q01-bis-q32), alle Anforderungen in [V1.0_REQUIREMENTS_MATRIX.md](V1.0_REQUIREMENTS_MATRIX.md).
+
 Die Matrix für 0.8.0 (T01 bis T18) steht in [V0.8.0_PROGRESS.md](V0.8.0_PROGRESS.md#testmatrix).
 
 Die Matrix für 0.7.0 (T01 bis T15) steht in [V0.7.0_PROGRESS.md](V0.7.0_PROGRESS.md#testmatrix).

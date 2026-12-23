@@ -74,6 +74,7 @@ object Voices {
         "unknown" to Lines(listOf("Das habe ich nicht verstanden. {Magst du|Mögen Sie} es anders sagen?", "Ich bin nicht sicher, was {du meinst|Sie meinen}. Geht es um mich, um die Lage oder um ein Treffen?"), listOf("Nicht verstanden. Bitte klarer.", "Unklar. Ich unternehme nichts, bis ich weiß, was gemeint ist."), listOf("Das kann ich nicht einordnen. Es passiert deshalb auch nichts.", "Ich verstehe nicht ganz. {Frag|Fragen Sie} gern nach Lage, Status oder einem Rat.")),
         "unknown.about" to Lines(all = listOf("Was {möchtest du|möchten Sie} über %what% wissen? Wo, wer oder wie es steht?", "%what%? Dazu kann ich etwas sagen, aber ich habe die Frage nicht verstanden.")),
         "unknown.again" to Lines(all = listOf("Wir reden aneinander vorbei. {Frag|Fragen Sie} mich nach meinem Tag, nach einem Treffen, nach jemandem, den wir kennen, oder nach der Lage.", "Ich komme nicht mit. Versuchen wir es mit einem Thema: Dienst, Freizeit, ein Einsatz oder eine Person?")),
+        "clarify.none" to Lines(all = listOf("Was genau soll ich noch einmal sagen?", "Worum geht es {dir|Ihnen}? Ein Stichwort reicht mir.")),
         "clarify" to Lines(all = listOf("Wen {meinst du|meinen Sie}: %what%?", "Da gibt es mehrere. %what%?")),
         "about.whom" to Lines(all = listOf("Um wen geht es? Ein Name würde helfen.", "Von wem {redest du|reden Sie} gerade?")),
         "plans" to Lines(all = listOf("%plan% Und bei {dir|Ihnen}?", "%plan%", "Lass mich überlegen. %plan%")),
@@ -197,7 +198,7 @@ object Voices {
         val own = when (tone(person)) { Tone.WARM -> lines.warm; Tone.BRISK -> lines.brisk; Tone.CALM -> lines.calm }.ifEmpty { lines.all }.ifEmpty { lines.calm + lines.warm + lines.brisk }
         fun fill(raw: String): String {
             val formed = Regex("\\{([^|{}]*)\\|([^{}]*)\\}").replace(raw) { if (familiar) it.groupValues[1] else it.groupValues[2] }
-            return facts.entries.fold(formed) { text, (name, value) -> text.replace("%$name%", value) }.replaceFirstChar { it.uppercase() }.let { text -> Regex("(?<!\\d)([.!?] )(\\p{Ll})").replace(text) { m -> m.groupValues[1] + m.groupValues[2].uppercase() } }
+            return facts.entries.fold(formed) { text, (name, value) -> text.replace("%$name%", value) }.replace(Regex("(?<!\\.)\\.\\.(?!\\.)"), ".").replaceFirstChar { it.uppercase() }.let { text -> Regex("(?<!\\d)([.!?] )(\\p{Ll})").replace(text) { m -> m.groupValues[1] + m.groupValues[2].uppercase() } }
         }
         // The same sentence about another place is still the same sentence.
         fun used(raw: String): Int { val shape = Regex(fill(FACT.replace(raw, MARK)).split(MARK).joinToString(".*") { Regex.escape(it) }, RegexOption.IGNORE_CASE); return recent.indexOfLast(shape::matches) }

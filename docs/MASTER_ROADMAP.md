@@ -2,6 +2,16 @@
 
 Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termine. V1.0 ist ein Ausgangspunkt, kein Ende.
 
+## Im Spiel (1.0.0, Testfassung)
+
+- Ausschuss, Anträge, Abstimmungen und Abkommen
+- Achtzehn Geschichten in Kapiteln
+- Später Schritt für jeden Weg, Einstieg in die Politik
+- Karte mit Front, Umkehr, Notizen und datierten Angaben
+- Kamera, die auf Wunsch folgt
+
+Bis zur Freigabe fehlen: signierte APK und Upgrade-Probe, Messung und Hörprobe auf einem Telefon. Danach denkbar: automatische Tagesplanung mit Vorschau, eigene Szenen für die Geschichten, 2.5D als Versuch. [Restliste](V1.0.0_PROGRESS.md#restliste).
+
 ## Im Spiel (0.8.0)
 
 - Anliegen für Republik, Jedi, Separatisten und Zivile, dazu zwei persönliche
