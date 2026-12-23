@@ -479,8 +479,8 @@ internal fun Battlefield(
 private fun TacticalSession.withOrders(latest: TacticalSession) = copy(units = units.map { unit ->
     latest.unitsById[unit.id]?.let { unit.copy(order = it.order, target = it.target, goalX = it.goalX, goalY = it.goalY) } ?: unit })
 
-/** Nose to stern in pixels. Small ships keep a readable size when the view is far out. The rules do not know about it. */
-private fun shipLength(unit: TacticalUnit, scale: Float, px: Float, grow: Float = 1f) = (UnitSize.of(unit.classId) * scale).coerceAtLeast(if (unit.squadron) 12 * px else (32 * px + UnitSize.of(unit.classId) * 0.008f * px) * grow)
+/** Nose to stern in pixels. Small ships keep a readable size when the view is far out; a freighter stays smaller than the warships that guard it. The rules do not know about it. */
+private fun shipLength(unit: TacticalUnit, scale: Float, px: Float, grow: Float = 1f) = (UnitSize.of(unit.classId) * scale).coerceAtLeast(if (unit.squadron) 12 * px else if (unit.ward) 22 * px else (32 * px + UnitSize.of(unit.classId) * 0.008f * px) * grow)
 
 /** A few ships are the whole battle and may be large. Many have to stay apart. */
 private fun grown(session: TacticalSession) = when (session.units.count { it.active && !it.squadron }) { in 0..4 -> 1.5f; in 5..8 -> 1.25f; else -> 1f }

@@ -31,14 +31,14 @@ object BattleTasks {
     }
     private fun cargo(e: LocalEconomy, percent: Int) = Resources(0, (e.stock.alloy * percent / 100).coerceIn(20, 120), (e.stock.fuel * percent / 100).coerceIn(20, 120))
 
-    /** The freighters of a led battle. They cross behind the line of their own side. */
+    /** The freighters of a led battle. They cross behind the line of their own side, in two staggered rows, so that none hides another. The last one starts where it always did. */
     internal fun wards(b: SpaceBattle, playerAttacks: Boolean, width: Int, height: Int, edge: Int, scale: Int): List<TacticalUnit> {
         val t = b.task ?: return emptyList(); if (t.kind == BattleTaskKind.HOLD) return emptyList()
         val attacker = if (t.kind == BattleTaskKind.CONVOY) playerAttacks else !playerAttacks
         val fleet = (if (attacker) b.attackerFleetIds else b.defenderFleetIds).minBy { it.value }
         val rear = (edge * 45 / 100).coerceAtLeast(700); val x = if (attacker) rear else width - rear
         val top = height * 10 / 100; val goal = height * 92 / 100; val speed = ((goal - top) / t.ticks + 1).coerceAtLeast(4)
-        return (0 until t.ships).map { i -> TacticalUnit(EntityId("ward.${b.id.value}.$i"), fleet, FREIGHTER, "Frachter ${i + 1}", attacker, false, x = x + (i % 2) * 620 * (if (attacker) -1 else 1), y = (top + 240 - i * 250).coerceAtLeast(120),
+        return (0 until t.ships).map { i -> TacticalUnit(EntityId("ward.${b.id.value}.$i"), fleet, FREIGHTER, "Frachter ${i + 1}", attacker, false, x = x + (i % 2) * 620 * (if (attacker) -1 else 1), y = (top + 900 - i * 470).coerceAtLeast(120),
             hull = 620 * scale, hullMax = 620 * scale, shields = 90 * scale, shieldsMax = 90 * scale, damage = 0, range = 0, speed = speed, reload = 0, canJump = true, headingX = 0, headingY = 100, heading = 900, turn = 24,
             order = TacticalOrderKind.MOVE, goalX = x, goalY = goal, ward = true) }
     }
