@@ -132,6 +132,7 @@ internal object TalkLines {
         "talk.travel" to l("Mit %fleet% etwa %when% bis %place%, dazu %stock% Treibstoff.", "%place% liegt %when% entfernt. Verbrauch: %stock% Treibstoff."),
         "talk.travel.here" to l("Wir liegen doch schon über %place%.", "Gar nicht lange, wir sind vor Ort."),
         "talk.abort.none" to l("Es ist nichts vorbereitet, was ich stoppen müsste.", "Kein offener Befehl. Ohne {deine|Ihre} Bestätigung läuft ohnehin nichts."),
+        "talk.strongest" to l("Die %ship%, %class%. Hülle %hull% Prozent. Wenn es hart wird, steht sie vorn.", "%ship%. Als %class% trägt sie die schwersten Geschütze im Verband, Hülle %hull% Prozent."),
         "talk.worst" to l("%ship%: Hülle %hull%, Vorrat %stock% Prozent. Damit würde ich anfangen.", "Am ehesten %ship%, Hülle %hull% Prozent, Vorrat %stock% Prozent."),
         "talk.worst.fine" to l("Keines steht schlecht da. Am unteren Ende liegt %ship% mit Hülle %hull% und Vorrat %stock% Prozent.", "Da muss ich suchen. %ship% hat Hülle %hull%, Vorrat %stock% Prozent. Das ist in Ordnung."),
         "talk.ships" to l("%place% hat %stock% freie Plätze, auf dem Dienstkonto liegen %note% Credits. Den Bau {gibst du|geben Sie} in der Werft frei.", "Dann bauen: %place%, %stock% Plätze frei, %note% Credits verfügbar."),

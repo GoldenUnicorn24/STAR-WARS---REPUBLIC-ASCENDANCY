@@ -75,6 +75,7 @@ internal object Talk {
         Theme("against", "was * dagegen|risiko|risiken|haken|gefahr" to 12, "wie * gefaehrlich|riskant" to 11),
         Theme("travel", "wie * lange|weit|schnell * bis|nach|dahin|dorthin|brauchen|hin" to 11, "flugzeit|reisezeit|anflug" to 11, "wie lange * dauert" to 8),
         Theme("abort", "brechen|brich|abbrechen|abbruch|stoppen|stopp|halt! * ab|das|es|befehl" to 11, "doch nicht!" to 9, "befehl * zurueck|aufgehoben" to 12),
+        Theme("strongest", "welches|welche|was * schiff|schiffe|kreuzer * staerkste|staerksten|kampfstaerkste|kampfstaerksten" to 14, "staerkstes|kampfstaerkstes * schiff" to 13),
         Theme("worst", "welches|welche|was * sorgen|kummer|probleme" to 13, "welches|welche|wer|was * schlechtesten|schlimmsten|schwersten|schwaechste|meisten * dran|beschaedigt|getroffen|schiff" to 13, "schwaechste|sorgenkind" to 11),
         Theme("ships", "brauche|brauchen|benoetige|will|mehr * schiffe|truppen|soldaten|staffeln" to 9, "flotte * vergroessern|verstaerken|ausbauen" to 11),
         Theme("whom", "wen|wer|wem * fragen|wenden|zustaendig|entscheidet|ansprechen|genehmigt" to 11),
@@ -202,6 +203,7 @@ internal object Talk {
                 val open = chat.messages.lastOrNull { it.proposal?.state == ProposalState.OPEN }
                 if (open == null) plain("abort.none") else say("order.dropped", emptyArray()).copy(change = { x -> ChatDesk.drop(x, chat.id, open.id) })
             }
+            "strongest" -> ships.maxByOrNull { WeaponCatalog.of(it.hullId).length.toLong() * it.condition }?.takeIf { staff }?.let { s -> plain("strongest", "ship" to s.name, "class" to (w.hullsById[s.hullId]?.name ?: "Kriegsschiff"), "hull" to "${s.condition}") } ?: plain("notmine")
             "worst" -> ships.minByOrNull { minOf(it.condition, it.stock) }?.takeIf { staff }?.let { s -> plain(if (s.condition > 90 && s.stock > 90) "worst.fine" else "worst", "ship" to s.name, "hull" to "${s.condition}", "stock" to "${s.stock}") } ?: plain("notmine")
             "ships" -> w.shipyards.filter { w.canCommission(w.playerId, it) && w.autonomous(it.organizationId) == null }.maxByOrNull { it.slots - w.activeOrdersAt(it.id).size }?.let { y ->
                 plain("ships", "place" to y.name, "stock" to "${(y.slots - w.activeOrdersAt(y.id).size).coerceAtLeast(0)}", "note" to "${w.account.balance.credits}") } ?: plain("ships.none")

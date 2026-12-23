@@ -84,7 +84,7 @@ O	Wer führt die Lanze?	Seit wann macht er das?	WHEN,ABOUT,MORE	-	-	kein
 O	Wer führt die Lanze?	Ist er gut?	OPINION,JUDGE	-	-	kein
 O	Wie ist die Lage bei Umbara?	Können wir da etwas tun?	ADVICE,WHO_CAN,FRONT,PRIORITY	-	-	kein
 O	Wie viele Schiffe haben wir?	Ist das genug?	TALK:ready,OPINION,ADVICE,SUPPLY	-	-	kein
-O	Wie viele Schiffe haben wir?	Welches davon ist das beste?	STATUS,TALK:best,TALK:ships,OPINION,TALK:strong	-	-	kein
+O	Wie viele Schiffe haben wir?	Welches davon ist das beste?	TALK:strongest,STATUS,TALK:best,TALK:ships,OPINION,TALK:strong	-	-	kein
 F	Wie war dein Tag?	Was ist denn passiert?	MORE,WHY,NEWS,WELLBEING	-	-	kein
 F	Wie war dein Tag?	Erzähl mir mehr	MORE	-	-	kein
 F	Mir geht es nicht gut	Ich weiß auch nicht warum	WORRY,COMFORT,MORE,ACK	-	-	kein

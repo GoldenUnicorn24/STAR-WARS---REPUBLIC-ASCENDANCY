@@ -59,7 +59,7 @@ internal object FollowUp {
         // "Kannst du auch eher?" is about the appointment that was just spoken of.
         if (chat.topic in dating && Regex("\\b(?:frueher|eher|spaeter)\\b").containsMatchIn(s) && Regex("\\b(?:geht|ginge|kannst|koennen|koennten|koenntest|passt|lieber|auch|schon|stunden?)\\b").containsMatchIn(s)) return Reading(Intent.POSTPONE, moment = Lexicon.moment(text, w.hour))
         if (!asks && PersonTalk.unwell(before) && Regex("^ (?:und |aber |ach )*(?:(?:ich )?weiss|keine ahnung|ich verstehe)\\b.*\\b(?:warum|wieso|weshalb|woher|wovon|wovor|nicht)\\b").containsMatchIn(s)) return Reading(Intent.WORRY)
-        if (asks && strength.containsMatchIn(Intents.plain(before)) && Regex("^ (?:und |aber )*(?:welche[srn]?|was) (?:davon |von (?:ihnen|denen) )?(?:ist|sind) (?:davon )?(?:das|die|der|am) (?:beste|besten|staerkste|staerksten|groesste|groessten)(?: davon)? $").containsMatchIn(s)) return Reading(Intent.TALK, theme = "strong")
+        if (asks && strength.containsMatchIn(Intents.plain(before)) && Regex("^ (?:und |aber )*(?:welche[srn]?|was) (?:davon |von (?:ihnen|denen) )?(?:ist|sind) (?:davon )?(?:das|die|der|am) (?:beste|besten|staerkste|staerksten|groesste|groessten)(?: davon)? $").containsMatchIn(s)) return Reading(Intent.TALK, theme = "strongest")
         if (after.containsMatchIn(s) || fallsThrough.containsMatchIn(s)) return Reading(Intent.MORE)
         if (asks && Regex("^ (?:und |aber )*(?:wofuer|wozu|fuer was)(?: denn| genau| eigentlich)* $").containsMatchIn(s)) return Reading(Intent.WHY)
         // "Seit drei Tagen schon" adds to what was said and is no date for anything.
