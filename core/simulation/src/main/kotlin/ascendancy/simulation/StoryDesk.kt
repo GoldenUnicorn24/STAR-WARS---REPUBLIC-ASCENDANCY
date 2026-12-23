@@ -51,6 +51,12 @@ object StoryDesk {
         }
         if (w.service.successes > 0) tell("duty.first", w.hour, StoryKind.DUTY, "Dein erster erfüllter Auftrag", if (w.service.successes == 1) w.service.last.ifBlank { w.service.active?.title ?: "Der erste Auftrag ist abgeschlossen." } else "${w.service.successes} Aufträge sind erfüllt.", w.service.active?.system)
         if (w.service.qualified) tell("duty.qualified", w.hour, StoryKind.DUTY, "Bewährt im Dienst", "Nach ${w.service.successes} erfüllten Aufträgen vertraut man dir eigene Einsätze an.")
+        // Who was officially assigned, what the own students have learned, and the evenings nobody forgets.
+        for (a in w.officialAssignments) w.peopleById[a.companionId]?.let { p -> if (!first || w.hour <= 48) tell("assigned.${p.id.value}", (a.assignedDay * 24L).coerceIn(0, w.hour), StoryKind.CAREER, "${p.name} tritt an deine Seite", "Zugeteilt: ${CharacterGrammar.title(a.role, CharacterGrammar.fromGender(p.gender.ifBlank { p.pronouns }))}. Erteilt von ${a.assigningInstitution}.", p.locationId, setOf(p.id), a.id) else known += "assigned.${p.id.value}" }
+        for (m in w.mentorRelationships.filter { it.mentorId == me }) for (step in m.plan.filter { it.completed }) w.peopleById[m.studentId]?.let { p -> val key = "lesson.${p.id.value}.${step.focus.name}"
+            if (first && w.hour > 48) known += key else tell(key, w.hour, StoryKind.DUTY, "${p.name} beherrscht ${step.focus.label}", "Alle ${step.requiredSessions} Lektionen sind gehalten.", null, setOf(p.id), m.id) }
+        for (m in w.home.moments.filter { it.hour > before.until && it.mood == MomentMood.SPECIAL && it.activity != null }) if ((before.entries + found).none { it.kind == StoryKind.BOND && m.personId in it.people && m.hour - it.hour < 14 * 24 })
+            w.peopleById[m.personId]?.let { p -> tell("moment.${p.id.value}.${m.hour}", m.hour, StoryKind.BOND, "Ein Abend mit ${p.name}", m.note, m.systemId, setOf(p.id)) }
         // People: what they have become to the player, and seeing them again after a long time.
         val bonds = before.bonds.toMutableMap(); val seen = before.seen.toMutableMap()
         for (r in w.relationshipsByPerson[me].orEmpty()) {
@@ -74,9 +80,24 @@ object StoryDesk {
                 seen[r.to] = w.hour
             }
         }
-        var list = (before.entries + found).sortedBy { it.hour }
-        // When the book is full, ordinary victories make room first. Beginnings, people and turning points stay.
+        val list = fitted(before.entries + found)
+        return w.copy(story = LifeStory(list, w.hour, bonds, seen, old + known.filter { it.startsWith("assigned.") || it.startsWith("lesson.") }.filter { k -> list.none { it.key == k } }))
+    }
+
+    /** When the book is full, ordinary victories make room first. Beginnings, people and turning points stay. */
+    private fun fitted(entries: List<StoryEntry>): List<StoryEntry> { var list = entries.sortedBy { it.hour }
         while (list.size > LifeStory.LIMIT) list = list - (list.firstOrNull { it.kind == StoryKind.BATTLE && !it.key.startsWith("battle.victory") } ?: list[1])
-        return w.copy(story = LifeStory(list, w.hour, bonds, seen, old))
+        return list }
+
+    /** Shared duty that belongs into the story: the first time with somebody, and a trial that was passed. Written down in the hour it happens, and once. */
+    internal fun shared(w: WorldState, date: ServiceDate): WorldState {
+        val p = w.peopleById[date.personId] ?: return w; val good = date.state == ServiceDateState.SUCCESS || date.state == ServiceDateState.PARTIAL
+        val earlier = w.servicePlan.dates.any { it.id != date.id && it.personId == p.id && it.state in setOf(ServiceDateState.SUCCESS, ServiceDateState.PARTIAL, ServiceDateState.FAILURE) } || w.mentoringLog.count { it.mentorId == w.playerId && it.studentId == p.id } > 1
+        val entry = when {
+            date.kind == ServiceDateKind.TRIAL && good -> StoryEntry("trial.${p.id.value}", w.hour, StoryKind.DUTY, "${p.name} besteht die Prüfung", date.report.orEmpty(), date.systemId, setOf(p.id))
+            !earlier && date.state != ServiceDateState.MISSED -> StoryEntry("shared.${p.id.value}", w.hour, StoryKind.DUTY, "Der erste Dienst mit ${p.name}", listOfNotNull(date.report, date.reaction?.let { "„$it“" }).joinToString(" "), date.systemId, setOf(p.id))
+            else -> null
+        } ?: return w
+        return if (w.story.entries.any { it.key == entry.key } || entry.key in w.story.before) w else w.copy(story = w.story.copy(entries = fitted(w.story.entries + entry)))
     }
 }

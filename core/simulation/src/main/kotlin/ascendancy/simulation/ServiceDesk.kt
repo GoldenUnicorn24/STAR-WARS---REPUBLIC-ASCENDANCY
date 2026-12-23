@@ -53,12 +53,48 @@ object ServiceDesk {
 
     fun unitName(w: WorldState, unit: EntityId?) = w.formationsById[unit]?.name ?: w.fleetsById[unit]?.name
 
+    /** People at the same place the player knows and does not teach. Whoever has no staff practises with them. */
+    fun colleagues(w: WorldState): List<Person> = w.relationshipsByPerson[w.playerId].orEmpty().sortedWith(compareByDescending<Relationship> { it.trust + it.respect }.thenBy { it.to.value })
+        .mapNotNull { w.peopleById[it.to] }.filter { p -> p.id !in w.unmet && p.id !in w.hidden && p.id !in w.captivity && student(w, p.id) == null && w.together(w.playerId, p.id) && w.membershipsByPerson[p.id].orEmpty().isNotEmpty() }.distinct().take(8)
+    /** The organisation both serve in. */
+    fun sameHouse(w: WorldState, person: EntityId): Organization? { val own = w.membershipsByPerson[w.playerId].orEmpty().map { it.organizationId }.toSet(); return w.membershipsByPerson[person].orEmpty().firstOrNull { it.organizationId in own }?.let { w.organizationsById[it.organizationId] } }
+    /** Whose word counts before a vote. */
+    private fun voices(w: WorldState) = if (w.council.seat == CouncilSeat.NONE) emptyList() else w.council.members.mapNotNull { w.peopleById[it.personId] }.filter { it.id != w.playerId && it.id !in w.captivity }
+    /** Everybody there is some shared duty with, the own people first. */
+    fun people(w: WorldState): List<Person> = (partners(w) + ChatDesk.supervisors(w) + colleagues(w) + voices(w)).distinct().filter { kinds(w, it.id).isNotEmpty() }
+
+    /** The ships at this place that lack something, and the depot that can help. */
+    fun needy(w: WorldState): Fleet? = w.fleets.filter { w.attended(it) && it.voyage == null && it.systemId == w.player.locationId && !w.inBattle(it) && w.system(it.systemId).controllerId == w.player.factionId }
+        .filter { f -> w.warships(f.id).any { it.stock < 96 } }.minWithOrNull(compareBy({ f -> w.warships(f.id).minOf { it.stock } }, { it.id.value }))
+    data class Filling(val ships: Map<EntityId, Int>, val alloy: Long, val fuel: Long)
+    /** What the lists would bring: at most [gain] points for every ship, and never more than the depot holds. */
+    fun filling(w: WorldState, fleet: EntityId, gain: Int): Filling {
+        val stock = w.system(w.fleet(fleet).systemId).economy?.stock ?: return Filling(emptyMap(), 0, 0)
+        val want = w.warships(fleet).associate { it.id to (100 - it.stock).coerceIn(0, gain) }.filterValues { it > 0 }; val points = want.values.sum(); if (points == 0) return Filling(emptyMap(), 0, 0)
+        val part = minOf(100L, stock.fuel * 100 * 4 / points, stock.alloy * 100 * 8 / points).toInt()
+        val given = want.mapValues { it.value * part / 100 }.filterValues { it > 0 }; val sum = given.values.sum()
+        return Filling(given, (sum + 7L) / 8, (sum + 3L) / 4)
+    }
+    /** Not only a date ago: how long some duty needs before it is worth its hours again. */
+    private fun pause(kind: ServiceDateKind) = when (kind) { ServiceDateKind.COUNSEL -> 5 * 24L; ServiceDateKind.OUTREACH -> 3 * 24L; ServiceDateKind.EXERCISE, ServiceDateKind.STORES, ServiceDateKind.SHIFT -> 2 * 24L; else -> 24L }
+    /** A talk about the own work also works over a distance, everything else needs both at one place. */
+    fun remote(kind: ServiceDateKind) = kind == ServiceDateKind.COUNSEL || kind == ServiceDateKind.OUTREACH
+
     fun kinds(w: WorldState, person: EntityId): List<ServiceDateKind> = ServiceDateKind.entries.filter { allowed(w, person, it) == null }
 
     /** Why this duty does not exist between the two. Null if it does. */
     fun allowed(w: WorldState, person: EntityId, kind: ServiceDateKind): Rejection? {
+        when (kind) {
+            ServiceDateKind.COUNSEL -> return if (ChatDesk.supervisors(w).any { it.id == person }) null else Rejection.RELATIONSHIP_REQUIRED
+            ServiceDateKind.EXERCISE -> return if (colleagues(w).any { it.id == person }) null else Rejection.RELATIONSHIP_REQUIRED
+            ServiceDateKind.SHIFT -> return if (colleagues(w).any { it.id == person && sameHouse(w, person) != null }) null else Rejection.RELATIONSHIP_REQUIRED
+            ServiceDateKind.OUTREACH -> return if (voices(w).any { it.id == person }) null else Rejection.AUTHORITY
+            else -> Unit
+        }
         if (partners(w).none { it.id == person }) return Rejection.RELATIONSHIP_REQUIRED
         return when (kind) {
+            ServiceDateKind.STORES -> if (needy(w) != null) null else Rejection.AUTHORITY
+            ServiceDateKind.COUNSEL, ServiceDateKind.EXERCISE, ServiceDateKind.OUTREACH, ServiceDateKind.SHIFT -> null
             ServiceDateKind.LESSON -> if (student(w, person) != null) null else Rejection.QUALIFICATIONS
             ServiceDateKind.MEDITATION -> if (jedi(w, person) && jedi(w, w.playerId)) null else Rejection.QUALIFICATIONS
             ServiceDateKind.BRIEFING -> if (offices(w, w.playerId).isNotEmpty()) null else Rejection.AUTHORITY
@@ -88,16 +124,19 @@ object ServiceDesk {
             if (last != Long.MIN_VALUE && end - last < LivingCompanionsDesk.MENTORING_COOLDOWN_HOURS) return Rejection.COOLDOWN
             if (w.servicePlan.open.any { it.id != except && it.kind == kind && it.personId == person && kotlin.math.abs(it.hour - hour) < LivingCompanionsDesk.MENTORING_COOLDOWN_HOURS }) return Rejection.COOLDOWN
         } else if (kind == ServiceDateKind.TRIAL && PathDesk.of(w, person)?.let { hour < it.stepHour + 24 } == true) return Rejection.COOLDOWN
-        else if (w.servicePlan.dates.any { it.id != except && it.kind == kind && it.personId == person && it.state !in setOf(ServiceDateState.CANCELLED, ServiceDateState.MISSED) && kotlin.math.abs(it.hour - hour) < 24 }) return Rejection.COOLDOWN
-        return if (present(w, person)) null else Rejection.NOT_PRESENT
+        else if (w.servicePlan.dates.any { it.id != except && it.kind == kind && it.personId == person && it.state !in setOf(ServiceDateState.CANCELLED, ServiceDateState.MISSED) && kotlin.math.abs(it.hour - hour) < pause(kind) }) return Rejection.COOLDOWN
+        return if (present(w, person, kind)) null else Rejection.NOT_PRESENT
     }
 
-    private fun present(w: WorldState, person: EntityId) = person !in w.captivity && w.playerId !in w.captivity && w.together(w.playerId, person)
+    private fun present(w: WorldState, person: EntityId, kind: ServiceDateKind) = person !in w.captivity && w.playerId !in w.captivity && (w.together(w.playerId, person) || remote(kind))
 
     fun mayHandOver(w: WorldState, date: ServiceDate): Boolean {
         if (date.state != ServiceDateState.PLANNED || date.kind !in setOf(ServiceDateKind.INSPECTION, ServiceDateKind.PERSONNEL)) return false
         return w.formationsById[date.unitId]?.let { w.canCommandGround(date.personId, it) } ?: w.fleetsById[date.unitId]?.let { w.canCommand(date.personId, it) } ?: false
     }
+
+    /** What two people practise: what the other one does best among the things service asks for. */
+    fun practised(w: WorldState, person: Person): Skill = listOf(Skill.COMBAT, Skill.TACTICS, Skill.DISCIPLINE, Skill.LEADERSHIP, Skill.ADMINISTRATION, Skill.DIPLOMACY).maxWithOrNull(compareBy<Skill>({ person.skills[it] }, { -it.ordinal }))!!
 
     // ---- orders ----------------------------------------------------------------------------------------------------
 
@@ -113,7 +152,7 @@ object ServiceDesk {
             is ServiceOrder.Plan -> {
                 check(w, order.person, order.kind, order.hour)?.let { return no(it) }
                 val focus = if (order.kind != ServiceDateKind.LESSON) null else order.focus ?: student(w, order.person)?.plan?.firstOrNull { !it.completed }?.focus ?: MentoringFocus.DISCIPLINE
-                val unit = if (order.kind == ServiceDateKind.INSPECTION || order.kind == ServiceDateKind.PERSONNEL) unit(w, order.person) else null
+                val unit = if (order.kind == ServiceDateKind.INSPECTION || order.kind == ServiceDateKind.PERSONNEL) unit(w, order.person) else if (order.kind == ServiceDateKind.STORES) needy(w)?.id else null
                 val date = ServiceDate(EntityId("servicedate.run.${w.nextId}"), order.kind, order.person, order.hour, w.player.locationId, focus, unit)
                 val first = if (day?.step == FirstDayStep.PLANNING && day.personId == order.person) day.copy(step = FirstDayStep.SERVICE, dateId = date.id) else day
                 val finished = plan.dates.filterNot { it.state.open }.takeLast(ServicePlan.KEEP)
@@ -150,11 +189,11 @@ object ServiceDesk {
                     people = w.people.map { if (it.id == person.id) it.remembering(CharacterMemory(w.hour, w.playerId, EventKind.APPOINTMENT, 6, w.player.locationId, "Dienstantritt bei ${w.player.name}")) else it },
                     servicePlan = plan.copy(firstDay = day.copy(step = FirstDayStep.PLANNING, welcome = order.welcome)),
                 )
-                OrderResult.Applied(met.recordEvent(EventKind.PERSONNEL_RECORD, order.id, "Dienstantritt", "${Arrival.titled(w, person)} tritt den Dienst bei ${w.player.name} an", setOf(w.playerId, person.id), systemId = w.player.locationId))
+                OrderResult.Applied(met.recordEvent(EventKind.PERSONNEL_RECORD, order.id, "Dienstantritt", "${Arrival.titled(w, person)} tritt den Dienst bei ${w.player.name} an", setOf(w.playerId, person.id), systemId = w.player.locationId).let(StoryDesk::day))
             }
             is ServiceOrder.CloseDay -> if (day == null || day.step == FirstDayStep.CLOSED) no(Rejection.INVALID)
                 // The first goal follows from the first day. Leaving the introduction early does not take it away.
-                else OrderResult.Applied(w.copy(servicePlan = plan.copy(firstDay = day.copy(step = FirstDayStep.CLOSED))).let { if (PathDesk.mayBegin(it, day.personId)) PathDesk.begin(it, day.personId) else it })
+                else OrderResult.Applied(w.copy(servicePlan = plan.copy(firstDay = day.copy(step = FirstDayStep.CLOSED))).let { if (PathDesk.mayBegin(it, day.personId)) PathDesk.begin(it, day.personId) else it }.let(StoryDesk::day))
             is ServiceOrder.BeginPath -> if (!PathDesk.mayBegin(w, order.person)) no(Rejection.COOLDOWN) else OrderResult.Applied(PathDesk.begin(w, order.person))
             is ServiceOrder.Assess -> PathDesk.assess(w, order.person, order.verdict)
         }
@@ -195,11 +234,12 @@ object ServiceDesk {
         val unit = date.unitId
         return when {
             person.id in w.captivity || !alone && w.playerId in w.captivity -> "Gefangenschaft"
-            !alone && !w.together(w.playerId, person.id) -> "Ihr wart nicht am selben Ort."
+            !alone && !remote(date.kind) && !w.together(w.playerId, person.id) -> "Ihr wart nicht am selben Ort."
             alone && w.travelling(person.id) -> "${person.name} war unterwegs."
             unit != null && (w.formationsById[unit]?.systemId ?: w.fleetsById[unit]?.systemId) != person.locationId -> "${unitName(w, unit) ?: "Der Verband"} war nicht vor Ort."
             unit != null && (w.fleetsById[unit]?.voyage != null || w.activeGroundOpFor(unit) != null) -> "${unitName(w, unit)} war im Einsatz."
             alone && !mayHandOver(w, date.copy(state = ServiceDateState.PLANNED)) -> "Das Mandat dafür ist erloschen."
+            date.kind == ServiceDateKind.STORES && allowed(w, person.id, date.kind) == Rejection.AUTHORITY -> "Es fehlte an nichts mehr. Die Listen konnten warten."
             allowed(w, person.id, date.kind) != null -> "Der gemeinsame Dienst besteht nicht mehr."
             person.condition.stress >= STRAINED -> "${person.name} ist überlastet und braucht Ruhe."
             else -> null
@@ -241,7 +281,8 @@ object ServiceDesk {
                         val step = taught.world.mentorRelationships.firstOrNull { it.mentorId == w.playerId && it.studentId == person.id }?.plan?.firstOrNull { it.focus == focus }
                         val text = of(result, "${person.name} löst die praktische Aufgabe selbstständig.", "${person.name} braucht zwei Anläufe und deine Hilfe.", "") +
                             (step?.let { " ${focus.label}: ${it.completedSessions} von ${it.requiredSessions} Lektionen." } ?: " ${focus.label} geübt.")
-                        close(taught.world.strain(person.id, 0, of(result, 2, 0, 0), of(result, 2, 1, 0)), date, result, text)
+                        val shut = close(taught.world.strain(person.id, 0, of(result, 2, 0, 0), of(result, 2, 1, 0)), date, result, text)
+                        val said = Reactions.after(w, date, result); StoryDesk.shared(remembered(shut, date, result, EventKind.TRAINING).copy(servicePlan = shut.servicePlan.copy(dates = shut.servicePlan.dates.map { if (it.id == date.id) it.copy(reaction = said) else it })), date.copy(state = result, report = text, reaction = said))
                     }
                     else -> finished(w.strain(person.id, 8, -2).bond(person.id, 1, 0, 0), date, result, EventKind.TRAINING,
                         "${person.name} scheitert an der praktischen Aufgabe (${focus.label}). Die Lektion wird wiederholt.")
@@ -257,6 +298,44 @@ object ServiceDesk {
             ServiceDateKind.BRIEFING -> {
                 val facts = facts(w)
                 finished(w.strain(person.id, 1, 0, 1).bond(person.id, 3, 1, 3), date, ServiceDateState.SUCCESS, EventKind.PERSONNEL_RECORD, "Lagebesprechung mit ${person.name}. $facts")
+            }
+            ServiceDateKind.COUNSEL -> {
+                val work = w.membershipsByPerson[w.playerId].orEmpty().maxByOrNull { w.ranksById[it.rankId]?.level ?: 0 }?.assessment ?: 50
+                val result = if (work >= 58) ServiceDateState.SUCCESS else if (work >= 38) ServiceDateState.PARTIAL else ServiceDateState.FAILURE
+                val next = Milestones.missing(w)?.let { " $it" }.orEmpty()
+                finished(w.assessed(of(result, 2, 1, 1)).formed(w.playerId, morale = of(result, 3, 1, -2), experience = of(result, 1, 2, 3)).bond(person.id, of(result, 2, 1, 1), of(result, 1, 0, 0), of(result, 2, 1, 0)), date, result, EventKind.PERSONNEL_RECORD,
+                    of(result, "${person.name} ist mit deiner Arbeit zufrieden und hält es in der Akte fest.", "${person.name} nennt, was gut lief, und was noch fehlt.", "${person.name} spricht Mängel offen an. Unangenehm, aber brauchbar.") + next)
+            }
+            ServiceDateKind.EXERCISE -> {
+                val skill = practised(w, person); val result = outcome(w, date, person, skill, w.player.skills[skill] / 6)
+                val fresh = w.servicePlan.dates.count { it.id != date.id && it.kind == date.kind && it.state != ServiceDateState.CANCELLED && it.state != ServiceDateState.MISSED && w.hour - it.end < 7 * 24 } < 2
+                val gain = if (result == ServiceDateState.SUCCESS && fresh) 1 else 0; val before = w.player.skills[skill]
+                val next = w.skilled(w.playerId, skill, gain).formed(w.playerId, stress = 3, experience = of(result, 2, 1, 1)).strain(person.id, 3, of(result, 1, 0, 0), of(result, 2, 1, 1)).bond(person.id, of(result, 2, 1, 0), of(result, 1, 1, 0), of(result, 1, 1, 0))
+                finished(next, date, result, EventKind.TRAINING, of(result, "Mit ${person.name} sitzt am Ende jeder Griff.", "Mit ${person.name} klappt die Hälfte. Der Rest bleibt für das nächste Mal.", "Mit ${person.name} will heute nichts gelingen. Auch das gehört dazu.") +
+                    (if (next.player.skills[skill] > before) " ${skill.label} $before → ${next.player.skills[skill]}." else if (!fresh) " Zum dritten Mal in einer Woche bringt es nichts Neues." else " ${skill.label} geübt."))
+            }
+            ServiceDateKind.SHIFT -> {
+                val house = sameHouse(w, person.id)?.name ?: "Dienst"; val score = (w.player.skills[Skill.DISCIPLINE] + person.skills[Skill.DISCIPLINE]) / 2 - w.player.condition.stress / 5 + Random(w.seed xor date.id.value.hashCode() * 5_381L xor date.hour).nextInt(-12, 13)
+                val result = if (score >= 42) ServiceDateState.SUCCESS else if (score >= 24) ServiceDateState.PARTIAL else ServiceDateState.FAILURE
+                // A good shift is noticed, but not every one of them.
+                val noticed = result == ServiceDateState.SUCCESS && w.servicePlan.dates.none { it.id != date.id && it.kind == date.kind && it.state == ServiceDateState.SUCCESS && w.hour - it.end < 5 * 24 }
+                finished(w.assessed(if (noticed) 1 else 0).formed(w.playerId, stress = 5, experience = of(result, 3, 2, 1)).strain(person.id, 4, of(result, 1, 0, -1), of(result, 2, 1, 1)).bond(person.id, of(result, 2, 1, 0), of(result, 2, 1, 0), of(result, 1, 1, 0)), date, result, EventKind.PERSONNEL_RECORD,
+                    "$house: " + of(result, "Vier Stunden mit ${person.name}, und alles läuft.", "Vier Stunden mit ${person.name}. Einiges bleibt für die Ablösung liegen.", "Vier Stunden mit ${person.name}, und nichts greift ineinander.") + if (noticed) " Der Dienst wird in deiner Akte vermerkt." else "")
+            }
+            ServiceDateKind.STORES -> {
+                val fleet = date.unitId?.let { w.fleetsById[it] } ?: return close(w, date, ServiceDateState.MISSED, "Der Verband war nicht vor Ort.")
+                val result = outcome(w, date, person, Skill.ADMINISTRATION, support + 10); val low = w.warships(fleet.id).minOfOrNull { it.stock } ?: 100
+                val fill = filling(w, fleet.id, of(result, 18, 10, 5)); val add: (Int, Int) -> Int = { value, more -> (value + more).coerceAtMost(100) }
+                val next = w.copy(ships = w.ships.map { s -> fill.ships[s.id]?.let { n -> s.copy(systems = s.systems.copy(supply = add(s.systems.supply, n), ammo = add(s.systems.ammo, n), fuel = add(s.systems.fuel, n))) } ?: s }).stocked(fleet.systemId, -fill.alloy, -fill.fuel)
+                finished(next.strain(person.id, 2, 0, of(result, 2, 1, 1)).bond(person.id, of(result, 2, 1, 0), 0, of(result, 2, 1, 0)), date, if (fill.ships.isEmpty()) ServiceDateState.PARTIAL else result, EventKind.READINESS,
+                    if (fill.ships.isEmpty()) "${fleet.name}: Das Lager von ${w.system(fleet.systemId).name} gibt nichts her. Der Bedarf ist jetzt wenigstens gemeldet."
+                    else "${fleet.name}: niedrigster Vorrat $low → ${next.warships(fleet.id).minOf { it.stock }} %. Aus dem Lager von ${w.system(fleet.systemId).name}: ${fill.fuel} Treibstoff, ${fill.alloy} Legierung.")
+            }
+            ServiceDateKind.OUTREACH -> {
+                val luck = Random(w.seed xor date.id.value.hashCode() * 6_151L xor date.hour).nextInt(-12, 13); val score = w.player.skills[Skill.DIPLOMACY] + (w.bondWith(person.id)?.respect ?: 0) / 4 + luck
+                val result = if (score >= 50) ServiceDateState.SUCCESS else if (score >= 30) ServiceDateState.PARTIAL else ServiceDateState.FAILURE; val before = w.council.influence; val next = w.heard(of(result, 2, 1, 0))
+                finished(next.formed(w.playerId, stress = 2, experience = 1).bond(person.id, of(result, 2, 1, 0), of(result, 1, 0, 0), of(result, 2, 1, -1)), date, result, EventKind.PERSONNEL_RECORD, of(result, "${person.name} hört zu und sagt zu, sich für dich umzuhören.", "${person.name} bleibt höflich und lässt vieles offen.", "${person.name} hat die Meinung schon mitgebracht.") +
+                    if (next.council.influence > before) " Einfluss $before → ${next.council.influence}." else " Der Einfluss bleibt bei $before.")
             }
             ServiceDateKind.INSPECTION, ServiceDateKind.PERSONNEL -> {
                 val inspection = date.kind == ServiceDateKind.INSPECTION
@@ -284,10 +363,17 @@ object ServiceDesk {
         }
     }
 
+    private fun remembered(w: WorldState, date: ServiceDate, result: ServiceDateState, kind: EventKind) = if (result == ServiceDateState.FAILURE) w else w.copy(people = w.people.map { p -> if (p.id != date.personId) p else
+        p.remembering(CharacterMemory(w.hour, w.playerId, kind, if (result == ServiceDateState.SUCCESS) 3 else 1, p.locationId, "${date.kind.label} mit ${w.player.name}")) })
+
     /** Closes the date, writes it down once, and lets the person report if they were alone. */
     private fun finished(w: WorldState, date: ServiceDate, result: ServiceDateState, kind: EventKind, report: String): WorldState {
-        val closed = close(w, date, result, report).recordEvent(kind, date.id, date.kind.label, report, setOf(w.playerId, date.personId), systemId = w.peopleById[date.personId]?.locationId)
-        return if (date.state != ServiceDateState.DELEGATED) closed else ChatDesk.reported(closed, date.personId, "Bericht zu „${date.kind.label}“. $report", date.id)
+        val together = date.state != ServiceDateState.DELEGATED
+        // What two people have done together is remembered by both: as a line in the plan and as a memory of the other one.
+        val said = if (!together) null else Reactions.after(w, date, result); val known = if (together) remembered(w, date, result, kind) else w
+        val shut = close(known, date, result, report); val told = shut.copy(servicePlan = shut.servicePlan.copy(dates = shut.servicePlan.dates.map { if (it.id == date.id) it.copy(reaction = said) else it }))
+        val closed = StoryDesk.shared(told, told.servicePlan.dates.first { it.id == date.id }).recordEvent(kind, date.id, date.kind.label, report, setOf(w.playerId, date.personId), systemId = w.peopleById[date.personId]?.locationId)
+        return if (together) closed else ChatDesk.reported(closed, date.personId, "Bericht zu „${date.kind.label}“. $report", date.id)
     }
 
     /** One sentence about the real situation of the own command. */

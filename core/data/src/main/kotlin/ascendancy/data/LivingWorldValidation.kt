@@ -214,7 +214,7 @@ internal fun validateLivingWorld(world: WorldState) {
     require(world.rendezvous.all { it.personId in people && it.systemId in systems && it.hour > now })
     require(world.servicePlan.let { plan ->
         plan.open.size <= ServicePlan.OPEN && plan.dates.size <= ServicePlan.KEEP + ServicePlan.OPEN * 2 && plan.dates.all { d ->
-            d.personId in people && d.personId != world.playerId && d.systemId in systems && d.moves in 0..ServicePlan.MOVES && (d.report?.length ?: 0) <= 400 && (!d.state.open || d.end > now)
+            d.personId in people && d.personId != world.playerId && d.systemId in systems && d.moves in 0..ServicePlan.MOVES && (d.report?.length ?: 0) <= 400 && (d.reaction?.length ?: 0) <= 240 && (!d.state.open || d.end > now)
         } && plan.firstDay.let { it == null || it.personId in people && (it.step == FirstDayStep.SERVICE) == (it.dateId != null && it.step != FirstDayStep.REVIEW && it.step != FirstDayStep.CLOSED) }
     }) { "Ungültiger Dienstplan." }
     require(world.servicePlan.paths.let { list -> list.size <= ServicePlan.PATHS && list.distinctBy { it.personId }.size == list.size && list.all { it.personId in people && it.step in it.kind.steps && it.startHour in 0..now && it.stepHour in it.startHour..now && it.log.size <= 12 } }) { "Ungültiges Ausbildungsziel." }

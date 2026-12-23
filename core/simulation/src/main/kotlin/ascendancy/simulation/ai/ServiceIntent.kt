@@ -14,6 +14,8 @@ internal object ServiceIntent {
     private val refuses = Regex("\\b(?:nicht|kein(?:e|en|er|es)?|niemals|nie|absagen|streich(?:e|en)?|faellt|fallen|entfaellt|ausfallen)\\b")
     private val asksAbout = Regex("\\b(?:wie (?:lief|laeuft|war|ist|geht)|was (?:hast|haben|bringt|lerne)|warum|wieso|wann war|hat dir|hat ihnen|was (?:ueben|trainieren|machen|lernen))\\b")
     private val words = listOf(
+        ServiceDateKind.COUNSEL to Regex("\\b(?:dienstgespraech\\w*|beurteilungsgespraech\\w*|gespraech ueber meine (?:arbeit|leistung|laufbahn|zukunft))\\b"),
+        ServiceDateKind.STORES to Regex("\\b(?:vorraete|lagerlisten|lager|bestaende) (?:\\w+ )?(?:durchgehen|pruefen|zaehlen|sichten)\\b|\\b(?:inventur|bestandsaufnahme)\\b"),
         ServiceDateKind.MEDITATION to Regex("\\b(?:meditier\\w*|meditation)\\b"),
         ServiceDateKind.INSPECTION to Regex("\\b(?:inspizier\\w*|inspektion|(?:truppe|truppen|verband|regiment|ausruestung|bereitschaft|einsatzbereitschaft) (?:pruefen|ansehen|abnehmen)|truppenbesuch)\\b"),
         ServiceDateKind.PERSONNEL to Regex("\\b(?:personalgespraech\\w*|gespraeche? mit (?:der truppe|den truppen|dem personal|den soldaten))\\b"),
@@ -36,7 +38,7 @@ internal object ServiceIntent {
         val order = Regex("^ (?:morgen|uebermorgen|heute|am \\w+|um \\w+)\\b.*\\b(?:inspektion|lagebesprechung|besprechung|meditation|lektion|taktikstunde|training)(?: bitte)? $").containsMatchIn(plain) && !text.trimEnd().endsWith('?')
         val short = order || plain.trim().split(' ').size <= 6 && Lexicon.moment(text, world.hour) != Moment() && (text.trimEnd().endsWith('?') && !Regex("^ (?:hast|haben|bist|sind|warst|wie|was|wann|wo|wer|war|ist|hat)\\b").containsMatchIn(plain) || refuses.containsMatchIn(plain))
         if (asksAbout.containsMatchIn(plain) || !asks.containsMatchIn(plain) && !planned && !short) return null
-        if (ServiceDesk.partners(world).none { it.id == person }) return null
+        if (ServiceDesk.partners(world).none { it.id == person } && ServiceDesk.allowed(world, person, named) != null) return null
         // Somebody of the staff has no lessons with the player. For them training means the troops.
         val kind = if (named == ServiceDateKind.LESSON && ServiceDesk.allowed(world, person, named) != null && ServiceDesk.allowed(world, person, ServiceDateKind.INSPECTION) == null) ServiceDateKind.INSPECTION else named
         return Wish(kind, subjects.firstOrNull { it.second.containsMatchIn(plain) }?.first.takeIf { kind == ServiceDateKind.LESSON }, refuses.containsMatchIn(plain))

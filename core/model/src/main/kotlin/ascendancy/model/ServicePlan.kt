@@ -10,7 +10,12 @@ enum class ServiceDateKind(val label: String, val hours: Int, val text: String) 
     BRIEFING("Lagebesprechung", 1, "Lage, Erwartungen und offene Fragen. Stärkt Vertrauen und Respekt."),
     INSPECTION("Verband inspizieren", 4, "Ausrüstung und Bereitschaft eines Verbands prüfen."),
     PERSONNEL("Personalgespräche", 3, "Mit der Truppe sprechen und Sorgen aufnehmen. Hebt die Moral."),
-    TRIAL("Praktische Prüfung", 4, "Eine Aufgabe ohne Anleitung. Du beobachtest und greifst nur ein, wenn es nötig ist.");
+    TRIAL("Praktische Prüfung", 4, "Eine Aufgabe ohne Anleitung. Du beobachtest und greifst nur ein, wenn es nötig ist."),
+    COUNSEL("Dienstgespräch", 1, "Deine Arbeit, offen besprochen. Geht auch über das Holonet."),
+    EXERCISE("Gemeinsame Übung", 2, "Zusammen üben, was im Dienst gebraucht wird."),
+    STORES("Vorräte durchgehen", 3, "Listen, Lager, Laderaum. Füllt den Verband aus dem Lager vor Ort auf."),
+    OUTREACH("Gespräch vor der Sitzung", 2, "Zuhören, bevor abgestimmt wird. Stärkt deinen Einfluss im Ausschuss."),
+    SHIFT("Gemeinsame Schicht", 4, "Ein gewöhnlicher Dienst, nur zu zweit. Wer ihn gut macht, fällt auf.");
 }
 
 @Serializable
@@ -35,6 +40,8 @@ data class ServiceDate(
     val state: ServiceDateState = ServiceDateState.PLANNED,
     val moves: Int = 0,
     val report: String? = null,
+    /** What the other one says about it afterwards. Null while it is open, when it did not take place, and in older saves. */
+    val reaction: String? = null,
 ) {
     val end get() = hour + kind.hours
 }
