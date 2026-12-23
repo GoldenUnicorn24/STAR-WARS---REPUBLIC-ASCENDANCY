@@ -1,0 +1,14 @@
+Prioritaet;Art-ID;Motiv;Format;Stelle im Spiel;Jetziger Ersatz;Einbau
+1;scene.council-separatist;Leerer Verhandlungssaal, kühles Metall, Bronzelicht;1600x900 WebP;Ausschuss der Separatisten;scene.council;ID ist im Code angeschlossen
+1;scene.council-neutral;Schlichter Ratssaal einer Handelswelt, Sandstein, offene Bögen;1600x900 WebP;Ausschuss neutraler Welten;scene.council;ID ist im Code angeschlossen
+1;scene.treaty;Zwei leere Pulte mit Dokumenten, Hologramm einer Handelsroute;1600x900 WebP;Akte eines Abkommens;scene.council;ID ist im Code angeschlossen
+1;scene.tale-arc;Frachthafen bei Nacht, gestapelte Behälter, halb entladener Transporter;1600x900 WebP;Große Handlungen;scene.briefing;ID ist im Code angeschlossen
+1;scene.tale-personal;Aussichtsdeck mit zwei leeren Sitzen, Sterne, warmes Licht;1600x900 WebP;Persönliche Geschichten;Bild des Ortes;ID ist im Code angeschlossen
+1;scene.tale-signal;Treibende unbekannte Station im Streulicht eines Nebels;1600x900 WebP;Reiseereignisse;scene.bridge;ID ist im Code angeschlossen
+2;scene.home-room;Kleines Zimmer, ein Bett, ein Fenster zur Stadt, eine Lampe;1600x900 WebP;Privatleben: Zimmer zur Untermiete;scene.quarters-civil;ID ist im Code angeschlossen
+2;scene.home-apartment;Helle Wohnung für zwei, Küchenzeile, großer Tisch;1600x900 WebP;Privatleben: Eigene Wohnung;scene.quarters-civil;ID ist im Code angeschlossen
+2;scene.home-house;Haus am Hang, Garten, Abendlicht, Terrasse;1600x900 WebP;Privatleben: Haus mit Garten;scene.quarters-civil;ID ist im Code angeschlossen
+2;scene.evening-out;Kleines Lokal mit gedecktem Tisch für zwei am Fenster;1600x900 WebP;Einladungen und Erinnerungen;Porträt der Person;Zuordnung nötig
+3;ship.freighter;Unbewaffneter Frachter von oben, eigener Entwurf, freigestellt;1024x1024 WebP mit Transparenz;Raumgefecht: Konvoi, Räumung, Abfangen;ship.cr90;Zuordnung in BattleTasks nötig
+3;scene.convoy;Frachterkolonne vor einem Planeten, zwei Begleitschiffe aus der Ferne;1600x900 WebP;Einsatz Konvoi;scene.orbit;Zuordnung nötig
+3;scene.depot;Vorratslager mit offenen Toren, verladebereite Behälter;1600x900 WebP;Einsatz Räumung;scene.dockyard;Zuordnung nötig

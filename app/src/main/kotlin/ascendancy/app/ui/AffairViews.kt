@@ -18,6 +18,13 @@ import ascendancy.model.*
 import ascendancy.simulation.*
 
 /** Own pictures of duty, each for the situation it shows. */
+/** A picture that has been ordered but not delivered. The moment the file is in the package it is shown, until then an existing one that fits. The list is docs/V1.1_ART_BRIEFING.md. */
+@Composable
+internal fun ordered(id: String, instead: AssetId?): AssetId? = AssetId(id).let { if (ascendancy.app.art.hasArtwork(it)) it else instead }
+
+@Composable
+internal fun councilArt(world: WorldState): AssetId? = when (world.playerFaction.allegiance) { Allegiance.SEPARATIST -> ordered("scene.council-separatist", SceneArt.Council); Allegiance.NEUTRAL -> ordered("scene.council-neutral", SceneArt.Council); else -> SceneArt.Council }
+
 internal object SceneArt {
     val Arrival = AssetId("scene.arrival"); val Council = AssetId("scene.council"); val Briefing = AssetId("scene.briefing"); val Bridge = AssetId("scene.bridge")
     val Hangar = AssetId("scene.hangar"); val Dockyard = AssetId("scene.dockyard"); val Ground = AssetId("scene.ground"); val Orbit = AssetId("scene.orbit")

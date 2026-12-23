@@ -80,7 +80,7 @@ internal fun QuartersFile(world: WorldState, model: CampaignViewModel, open: (De
     Column(Modifier.fillMaxWidth().testTag("quarters"), verticalArrangement = Arrangement.spacedBy(Os.l)) {
         Focus(if (home.residence != null && HomeDesk.atHome(world)) "Zuhause · ${world.system(player.locationId).name}" else "Unterkunft · ${world.system(player.locationId).name}", room.name, Modifier.bleed(top = Os.l), height = 268.dp,
             // Always a room, never the view from orbit. A cabin without its own picture shows the general one.
-            media = { Artwork(roomArt(room.kind), Modifier.matchParentSize()) }) {
+            media = { Artwork(home.residence?.takeIf { HomeDesk.atHome(world) }?.let { ordered("scene.home-${it.kind.name.lowercase()}", null) } ?: roomArt(room.kind), Modifier.matchParentSize()) }) {
             Text(listOfNotNull(when { player.condition.stress >= 70 -> "Du bist erschöpft."; player.condition.stress >= 40 -> "Der Dienst steckt dir in den Knochen."; else -> "Du bist ausgeruht." },
                 lives?.let { "Du wohnst hier mit ${it.name.substringBefore(' ')}." }, home.residence?.takeIf { it.owing }?.let { "Die Miete ist überfällig." }, mood?.takeIf { it.feeling == NpcDay.Feeling.WORRIED }?.why?.replaceFirstChar { it.uppercase() }).joinToString(" "), style = MaterialTheme.typography.bodyLarge, color = Os.text)
             LeadAction(part.isEmpty(), "Ausruhen", { model.submit { id, actor -> SocietyOrder.Rest(id, actor) } }, Modifier.fillMaxWidth().testTag("quarters_rest"), enabled = !model.busy && block == null)

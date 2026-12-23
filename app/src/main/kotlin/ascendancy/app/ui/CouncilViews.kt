@@ -73,7 +73,7 @@ private fun TreatyRow(world: WorldState, t: Treaty, open: (Detail) -> Unit) = Os
 @Composable
 internal fun CouncilFile(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
     val c = world.council; val full = Modifier.fillMaxWidth()
-    Stage(world.playerFaction.name, CouncilDesk.title(world), Modifier.bleed(top = 16.dp).testTag("council_file"), "Du: ${c.seat.label}", height = 200.dp, tint = Republic.Metal, media = { SceneBackdrop(SceneArt.Council, null, Republic.Metal) })
+    Stage(world.playerFaction.name, CouncilDesk.title(world), Modifier.bleed(top = 16.dp).testTag("council_file"), "Du: ${c.seat.label}", height = 200.dp, tint = Republic.Metal, media = { SceneBackdrop(councilArt(world), null, Republic.Metal) })
     if (c.members.isEmpty()) { EmptyStatePanel(Glyphs.Handshake, "Noch nicht zusammengetreten", "Der Ausschuss wird um Mitternacht besetzt. Danach kannst du hier Petitionen einbringen."); return }
     KeyFigures(listOf(Triple("Einfluss", "${c.influence}", Os.text), Triple("Durchgesetzt", "${c.passed}", Os.text), Triple("Haushalt", number(c.fund), Os.text)), Modifier.testTag("council_figures"))
     c.offer?.let { seat ->
@@ -111,7 +111,7 @@ internal fun CouncilFile(world: WorldState, model: CampaignViewModel, open: (Det
 @Composable
 internal fun MotionFile(world: WorldState, m: Motion, model: CampaignViewModel, open: (Detail) -> Unit) {
     val full = Modifier.fillMaxWidth(); val place = world.system(m.placeId)
-    Stage("${if (m.petition) "Petition" else "Antrag"} · ${m.step.label}", m.kind.label, Modifier.bleed(top = 16.dp).testTag("motion_file"), place.name, height = 188.dp, tint = m.tint(), media = { SceneBackdrop(if (m.kind == MotionKind.TREATY) SceneArt.Council else null, world.placeArt(m.placeId), m.tint()) })
+    Stage("${if (m.petition) "Petition" else "Antrag"} · ${m.step.label}", m.kind.label, Modifier.bleed(top = 16.dp).testTag("motion_file"), place.name, height = 188.dp, tint = m.tint(), media = { SceneBackdrop(if (m.kind == MotionKind.TREATY) ordered("scene.treaty", SceneArt.Council) else null, world.placeArt(m.placeId), m.tint()) })
     Text(m.reason, style = MaterialTheme.typography.bodyLarge, color = Os.text)
     MotionPath(world, m)
     if (m.kind != MotionKind.TREATY) { FactLine("Umfang", "${m.scale.label}, ${number(m.credits)} Credits"); FactLine("Eingebracht von", if (m.sponsorId == world.playerId) "Dir" else world.peopleById[m.sponsorId]?.name.orEmpty()) }
@@ -198,7 +198,7 @@ private fun MemberStance(world: WorldState, m: Motion, member: CouncilMember, mo
 internal fun MotionPlanner(world: WorldState, wanted: EntityId?, model: CampaignViewModel, close: () -> Unit) {
     var kindName by rememberSaveable { mutableStateOf(MotionKind.SUPPLY.name) }; var scaleName by rememberSaveable { mutableStateOf(MotionScale.SMALL.name) }; var placeId by rememberSaveable { mutableStateOf(wanted?.value) }
     val kind = MotionKind.valueOf(kindName); val scale = MotionScale.valueOf(scaleName); val voice = CouncilDesk.voice(world)
-    Stage(CouncilDesk.title(world), if (voice) "Antrag stellen" else "Petition einbringen", Modifier.bleed(top = 16.dp).testTag("motion_planner"), "Vorhaben, System und Umfang", height = 168.dp, media = { SceneBackdrop(SceneArt.Council, null, Republic.Metal) })
+    Stage(CouncilDesk.title(world), if (voice) "Antrag stellen" else "Petition einbringen", Modifier.bleed(top = 16.dp).testTag("motion_planner"), "Vorhaben, System und Umfang", height = 168.dp, media = { SceneBackdrop(councilArt(world), null, Republic.Metal) })
     val places = remember(world, kind) { CouncilDesk.places(world, kind) }
     val shown = (listOfNotNull(wanted?.let { world.systemsById[it] }?.takeIf { it.economy != null && it.controllerId == world.player.factionId }) + places).distinct().take(6)
     if (shown.isEmpty() || world.council.members.isEmpty()) { EmptyStatePanel(Glyphs.Handshake, "Zurzeit nicht möglich", "Der Ausschuss ist noch nicht besetzt oder deine Seite verwaltet kein System."); return }
@@ -231,7 +231,7 @@ internal fun MotionPlanner(world: WorldState, wanted: EntityId?, model: Campaign
 @Composable
 internal fun TreatyFile(world: WorldState, t: Treaty, model: CampaignViewModel, open: (Detail) -> Unit) {
     val full = Modifier.fillMaxWidth(); val partner = world.factions.first { it.id == t.partnerId }
-    Stage("Abkommen · ${t.step.label}", t.kind.label, Modifier.bleed(top = 16.dp).testTag("treaty_file"), partner.name, height = 188.dp, tint = t.tint(), media = { SceneBackdrop(SceneArt.Council, world.placeArt(t.placeId), t.tint()) })
+    Stage("Abkommen · ${t.step.label}", t.kind.label, Modifier.bleed(top = 16.dp).testTag("treaty_file"), partner.name, height = 188.dp, tint = t.tint(), media = { SceneBackdrop(ordered("scene.treaty", SceneArt.Council), world.placeArt(t.placeId), t.tint()) })
     Text(t.kind.text, style = MaterialTheme.typography.bodyLarge, color = Os.text)
     world.peopleById[t.envoyId]?.let { p -> OsRow(p.name, "Verhandelt für die Gegenseite: ${partner.name}", Modifier.testTag("treaty_envoy"), lead = { PersonPortrait(world, p.id, 48) }) { open(Detail(DetailKind.PERSON, p.id)) } }
     if (t.end != null) Column(full.plate().padding(Os.l), verticalArrangement = Arrangement.spacedBy(Os.xs)) { Eyebrow("ERGEBNIS", t.tint()); Text(t.end!!.label, style = Os.title, color = Os.text); Text("${t.result}.", Modifier.testTag("treaty_result"), style = Os.body, color = Os.text) }
@@ -250,7 +250,7 @@ internal fun TreatyFile(world: WorldState, t: Treaty, model: CampaignViewModel, 
 @Composable
 internal fun TreatyPlanner(world: WorldState, model: CampaignViewModel, close: () -> Unit) {
     val kinds = TreatyKind.entries.filter { k -> CouncilDesk.partners(world, k).any { CouncilDesk.pairs(world, k, it.id).isNotEmpty() } }
-    Stage(CouncilDesk.title(world), "Verhandeln", Modifier.bleed(top = 16.dp).testTag("treaty_planner"), "Gegenstand, Partner und Bedingungen", height = 168.dp, media = { SceneBackdrop(SceneArt.Council, null, Republic.Metal) })
+    Stage(CouncilDesk.title(world), "Verhandeln", Modifier.bleed(top = 16.dp).testTag("treaty_planner"), "Gegenstand, Partner und Bedingungen", height = 168.dp, media = { SceneBackdrop(councilArt(world), null, Republic.Metal) })
     if (kinds.isEmpty()) { EmptyStatePanel(Glyphs.Handshake, "Keine Verhandlung möglich", "Dafür müssten eigene Systeme an Systeme einer anderen Seite grenzen."); return }
     var kindName by rememberSaveable { mutableStateOf(kinds.first().name) }; var partnerId by rememberSaveable { mutableStateOf<String?>(null) }; var pairName by rememberSaveable { mutableStateOf<String?>(null) }
     var days by rememberSaveable { mutableStateOf(CouncilDesk.TERMS.first()) }; var gift by rememberSaveable { mutableStateOf(0L) }

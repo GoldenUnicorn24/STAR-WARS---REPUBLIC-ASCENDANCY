@@ -21,7 +21,10 @@ internal fun Tale.tint(): Color = when { open && asks -> Os.warning; open -> Os.
 private fun TaleGroup.tint(): Color = when (this) { TaleGroup.ARC -> Republic.Amber; TaleGroup.PERSONAL -> Republic.Mint; TaleGroup.JOURNEY -> Republic.Periwinkle }
 private fun Tale.word(world: WorldState) = if (!open) ending else if (asks) "Noch ${duration((untilHour - world.hour).coerceAtLeast(1))}" else "Läuft"
 /** The picture of the situation. Private things show the place, never a scene of duty. */
-private fun art(world: WorldState, t: Tale): AssetId? = when (t.kind) { TaleKind.DEPOTS -> SceneArt.Hangar; TaleKind.UNREST -> if (t.chapter == "tisch") SceneArt.Council else world.placeArt(t.placeId); TaleKind.RIFT -> SceneArt.Briefing; TaleKind.REBUILD -> world.placeArt(t.placeId); TaleKind.SIGNAL, TaleKind.BEACON -> SceneArt.Bridge; TaleKind.YARDS -> SceneArt.Dockyard; TaleKind.CORRIDOR, TaleKind.WRECKS -> SceneArt.Orbit; TaleKind.INQUIRY -> SceneArt.Council; TaleKind.PASSENGERS -> SceneArt.Hangar; else -> world.placeArt(if (t.kind == TaleKind.OFFER) t.placeId else world.peopleById[t.personId]?.locationId ?: t.placeId) }
+@Composable
+private fun art(world: WorldState, t: Tale): AssetId? = usual(world, t).let { usual -> when (t.kind.group) { TaleGroup.JOURNEY -> ordered("scene.tale-signal", usual); TaleGroup.PERSONAL -> ordered("scene.tale-personal", usual)
+    TaleGroup.ARC -> if (t.kind == TaleKind.DEPOTS || t.kind == TaleKind.CORRIDOR) ordered("scene.tale-arc", usual) else usual } }
+private fun usual(world: WorldState, t: Tale): AssetId? = when (t.kind) { TaleKind.DEPOTS -> SceneArt.Hangar; TaleKind.UNREST -> if (t.chapter == "tisch") SceneArt.Council else world.placeArt(t.placeId); TaleKind.RIFT -> SceneArt.Briefing; TaleKind.REBUILD -> world.placeArt(t.placeId); TaleKind.SIGNAL, TaleKind.BEACON -> SceneArt.Bridge; TaleKind.YARDS -> SceneArt.Dockyard; TaleKind.CORRIDOR, TaleKind.WRECKS -> SceneArt.Orbit; TaleKind.INQUIRY -> SceneArt.Council; TaleKind.PASSENGERS -> SceneArt.Hangar; else -> world.placeArt(if (t.kind == TaleKind.OFFER) t.placeId else world.peopleById[t.personId]?.locationId ?: t.placeId) }
 
 @Composable
 internal fun TaleCard(world: WorldState, leads: Boolean, open: (Detail) -> Unit) {
