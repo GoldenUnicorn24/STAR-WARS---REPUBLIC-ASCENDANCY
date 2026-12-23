@@ -385,7 +385,8 @@ class IntegratedUiTest {
     private fun open(vararg path: String) {
         compose.waitUntil(20_000) { compose.onAllNodes(hasTestTag("new_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         val model = vm
-        compose.waitUntil(15_000) { model.art.count() >= 88 }
+        // The register of pictures arrives through the main thread, which nobody drives while only a number is looked at.
+        compose.waitUntil(15_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); model.art.count() >= 88 }
         tag("new_campaign").performScrollTo().performClick()
         path.forEach { tag(it).performScrollTo().performClick() }
         compose.waitForIdle()

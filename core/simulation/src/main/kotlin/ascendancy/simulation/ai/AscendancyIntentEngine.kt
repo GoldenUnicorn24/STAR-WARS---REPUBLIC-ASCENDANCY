@@ -21,7 +21,16 @@ object AscendancyIntentEngine {
     /** Reads the table of sentences ahead of time, on a thread that nobody waits for. */
     fun prepare() = Phrasebook.prepare()
 
-    fun read(world: WorldState, chat: Chat, text: String): List<Reading> = understood(world, chat, text).map { r -> FactTalk.complete(evening(dated(r, text), text), text) }
+    fun read(world: WorldState, chat: Chat, text: String): List<Reading> = both(world, chat, text) ?: complete(understood(world, chat, text), text)
+    private fun complete(readings: List<Reading>, text: String) = readings.map { r -> FactTalk.complete(evening(dated(r, text), text), text) }
+
+    /** Two whole questions in one sentence. Only if both are understood and neither has anything to do with an order or an appointment. */
+    private fun both(world: WorldState, chat: Chat, text: String): List<Reading>? {
+        val (a, b) = Pointers.two(text) ?: return null
+        val first = complete(understood(world, chat, a), a).singleOrNull() ?: return null; val second = complete(understood(world, chat, b), b).singleOrNull() ?: return null
+        val plain = listOf(first, second).none { it.intent in setOf(Intent.UNKNOWN, Intent.CLARIFY, Intent.MEET, Intent.POSTPONE, Intent.CANCEL) || it.intent.official || it.service != null || it.actionBlock != null }
+        return if (plain && (first.intent != second.intent || first.theme != second.theme || first.fact != second.fact)) listOf(first, second) else null
+    }
 
     /** "Hast du heute Abend Zeit?" asks for an appointment, "Wann hast du heute frei?" only for the hour. */
     private fun dated(r: Reading, text: String): Reading =
@@ -39,6 +48,7 @@ object AscendancyIntentEngine {
             return listOf(Reading(Intent.MEET, moment = Lexicon.moment(text, world.hour), service = wish.kind, focus = wish.focus,
                 actionBlock = "Verstanden. Ich trage nichts ein.".takeIf { wish.refused }))
         }
+        Pointers.find(world, chat, text)?.let { return listOf(it) }
         FollowUp.find(world, chat, text)?.let { return listOf(it) }
         HomeTalk.find(world, chat, text)?.let { return listOf(it) }
         FactTalk.find(world, chat, text)?.let { return listOf(it) }

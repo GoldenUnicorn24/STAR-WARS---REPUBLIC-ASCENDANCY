@@ -86,6 +86,7 @@ internal object FactTalk {
             Fact.OWNER -> r.system?.let { owner(w, it) }
             Fact.WORLD -> r.system?.let { world(w, it) }
             Fact.CHANCE -> r.system?.let { FollowUp.chance(w, it, own) }
+            Fact.MEANT -> Pointers.answer(w, chat, p, r)
             Fact.FIGHTS -> fights(w)
             Fact.LOST -> lost(w)
             Fact.ACCOUNT -> if (!staff && ChatDesk.supervisors(w).none { it.id == p.id }) null else Stockroom.of(w).let { s -> "${n(w.account.balance.credits)} Credits, ${n(w.account.balance.alloy)} Legierung und ${n(w.account.balance.fuel)} Treibstoff im Dienstkonto." + (s.warning?.let { " Achtung: $it." } ?: s.lines.first().daily.let { if (it >= 0) " Es kommt mehr herein, als hinausgeht." else " Pro Tag gehen etwa ${n(-it)} Credits hinaus." }) }

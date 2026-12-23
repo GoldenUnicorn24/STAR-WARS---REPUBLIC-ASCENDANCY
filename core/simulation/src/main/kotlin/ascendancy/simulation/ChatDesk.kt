@@ -207,7 +207,9 @@ object ChatDesk {
         val context = ChatContext(last.system ?: kept.system, last.person ?: kept.person, last.ship ?: if (last.person != null) null else kept.ship, last.fleet ?: kept.fleet, kept.operation,
             asked = if (last.intent == Intent.CLARIFY) (last.about ?: Intent.WHERE).name else null, options = if (last.intent == Intent.CLARIFY) last.options else emptyList(),
             depth = if (last.intent == Intent.MORE) kept.depth + 1 else if (last.intent in CARRIED) kept.depth else 0, hour = w.hour, theme = if (last.intent == Intent.TALK && last.theme !in LIGHT) last.theme else if (lead == Intent.TALK.name) kept.theme else null, misses = if (last.intent == Intent.UNKNOWN) misses(w, chat) + 1 else 0)
-        return add(w, chatId, author, answers.joinToString(" ") { it.text }, answers.firstNotNullOfOrNull { it.proposal }, answers.firstNotNullOfOrNull { it.cause },
+        // "Und dir?" is asked at the end and not between two answers.
+        val spoken = answers.mapIndexed { i, a -> if (i < answers.lastIndex) a.text.replace(Regex(" (?:Und|Und bei) (?:dir|Ihnen)\\?$"), "") else a.text }
+        return add(w, chatId, author, spoken.joinToString(" "), answers.firstNotNullOfOrNull { it.proposal }, answers.firstNotNullOfOrNull { it.cause },
             // Says which message is answered when it is no longer the one right above.
             answers = message.takeIf { id -> chat.messages.find { it.id == id }?.let { q -> w.hour - q.hour >= 2 } == true || chat.messages.any { it.id > id } }) { it.copy(topic = lead, subject = last.system?.value ?: it.subject, context = context) }
     }

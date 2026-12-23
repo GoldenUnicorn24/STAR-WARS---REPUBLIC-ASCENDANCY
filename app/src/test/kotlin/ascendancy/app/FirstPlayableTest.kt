@@ -170,7 +170,7 @@ class FirstPlayableTest {
 
         // The second mission is a choice again, not the end of a chain.
         compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
-        compose.waitUntil(20_000) { idle(); compose.onAllNodesWithTag("duty_accept").fetchSemanticsNodes().isNotEmpty() }
+        settle { DutyDesk.offers(world).isNotEmpty() }; find("duty_accept")
         assertTrue("${DutyDesk.offers(world).map { it.title }}", DutyDesk.offers(world).size >= 3)
         press("duty_choices")
         capture("88-auswahl")
@@ -182,8 +182,15 @@ class FirstPlayableTest {
         ascendancy.data.SaveCodec.validate(world)
     }
 
+    private fun find(tag: String) { quiet()
+        if (compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()) runCatching { compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag(tag)) }
+        wait(hasTestTag(tag), "offer")
+    }
+
     private fun mission() {
-        wait(hasTestTag("duty_accept"), "offer")
+        settle { DutyDesk.offers(world).isNotEmpty() }
+        // Every campaign has its own seed. With a chance meeting and an affair on the same day the offer lies further down the page.
+        find("duty_accept")
         if (DutyDesk.offers(world).first().kind != DutyKind.STRIKE) { press("duty_choices"); press("offer_STRIKE") }
         press("duty_briefing"); compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
         capture("85-briefing")

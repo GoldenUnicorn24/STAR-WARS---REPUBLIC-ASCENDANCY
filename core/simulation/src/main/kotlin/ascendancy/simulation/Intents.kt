@@ -24,7 +24,7 @@ enum class Intent(val official: Boolean = false) {
 }
 
 /** A thing that can be looked up, see [ascendancy.simulation.ai.FactTalk]. The [Intent] says what the question is about, this says which figure answers it. */
-enum class Fact { CLOCK, SHIPS, TROOPS, WINGS, PLACE, OWNER, WORLD, FIGHTS, LOST, ACCOUNT, AFFORD, YARD, STAFF, CHIEF, AIM, ENEMY, CHANCE }
+enum class Fact { CLOCK, SHIPS, TROOPS, WINGS, PLACE, OWNER, WORLD, FIGHTS, LOST, ACCOUNT, AFFORD, YARD, STAFF, CHIEF, AIM, ENEMY, CHANCE, MEANT }
 
 /** The meaning of one message together with everything in the world it names. */
 data class Reading(val intent: Intent, val system: EntityId? = null, val fleet: EntityId? = null, val ship: EntityId? = null, val person: EntityId? = null, val mission: MissionKind? = null,
