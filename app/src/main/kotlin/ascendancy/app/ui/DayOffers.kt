@@ -5,10 +5,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ascendancy.app.CampaignViewModel
 import ascendancy.app.art.Artwork
@@ -16,15 +21,32 @@ import ascendancy.designsystem.*
 import ascendancy.model.*
 import ascendancy.simulation.*
 
-/** What the day offers, inside the line of the day: an open circle, the hour, why today. A touch shows with whom, where, what it costs and what it changes, and only then the one button. */
-internal fun offerSlot(world: WorldState, offer: DayBoard.Offer, opened: Boolean, model: CampaignViewModel, toggle: () -> Unit) = Slot(
-    time = (offer.hour / 24 - world.hour / 24).let { if (it == 0L) "${(offer.hour % 24).toString().padStart(2, '0')}:00" else if (it == 1L) "Morgen" else "In $it T." },
-    title = offer.title, note = offer.reason, tag = "offer_${offer.kind?.name ?: "PRIVAT"}", tint = if (offer.kind == null) Republic.Rose else Republic.Blue, soft = true, open = toggle,
-    extra = { if (opened) OfferPreview(world, offer, model) else Text(if (offer.kind == null) "Vorschlag · Ansehen" else "Möglich · Ansehen", style = Os.note, color = Os.action) })
+/**
+ * What the day offers, side by side in one short strip: the hour and the matter. The first page has to show the own command without scrolling, so nothing unfolds by itself. A touch opens
+ * the preview below: why today, with whom, where, what it costs and what it changes, and only then the one button.
+ */
+@Composable
+internal fun OfferStrip(world: WorldState, offers: List<DayBoard.Offer>, model: CampaignViewModel) {
+    if (offers.isEmpty()) return
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }; val open = offers.find { it.key == picked }
+    fun time(o: DayBoard.Offer) = (o.hour / 24 - world.hour / 24).let { d -> (if (d == 0L) "" else if (d == 1L) "Morgen " else "In $d T. ") + "${(o.hour % 24).toString().padStart(2, '0')}:00" }
+    val cell: @Composable (DayBoard.Offer, Modifier) -> Unit = { o, m -> val here = o.key == picked; val tint = if (o.kind == null) Republic.Rose else Republic.Blue
+        Column(m.clickable(role = Role.Button, onClickLabel = if (here) "Vorschlag schließen" else "Vorschlag ansehen") { picked = if (here) null else o.key }.semantics { selected = here }.testTag("offer_${o.kind?.name ?: "PRIVAT"}")
+            .drawBehind { drawLine(if (here) tint else Republic.Line, Offset(0f, 0f), Offset(size.width, 0f), (if (here) 2.dp else 1.dp).toPx()) }.heightIn(min = 60.dp).padding(top = Os.s, bottom = Os.xs)) {
+            Text(time(o), style = MaterialTheme.typography.labelMedium, color = tint)
+            Text(if (o.kind == null) o.title.replace(" mit ", " mit\u00A0") else o.kind!!.label, style = MaterialTheme.typography.titleSmall, color = Os.text)
+        } }
+    Column(Modifier.fillMaxWidth().testTag("day_offers").animateContentSize()) {
+        Text("Möglich, wenn du willst", style = Os.note, color = Os.quiet)
+        if (largeType()) offers.forEach { cell(it, Modifier.fillMaxWidth()) } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Os.m)) { offers.forEach { cell(it, Modifier.weight(1f)) } }
+        if (open != null) OfferPreview(world, open, model)
+    }
+}
 
 @Composable
 private fun OfferPreview(world: WorldState, offer: DayBoard.Offer, model: CampaignViewModel) = Column(Modifier.fillMaxWidth().padding(top = Os.s).testTag("offer_preview"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
     val person = world.peopleById[offer.person] ?: return@Column
+    Text(offer.title, style = MaterialTheme.typography.titleMedium, color = Os.text); Text(offer.reason, style = Os.body, color = Os.quiet)
     if (offer.leisure == Leisure.MEAL) ordered("scene.evening-out", null)?.let { Artwork(it, Modifier.fillMaxWidth().height(104.dp).testTag("offer_art")) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
         PersonPortrait(world, person.id, 44)

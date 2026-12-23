@@ -41,6 +41,8 @@ import ascendancy.app.CampaignViewModel
 import ascendancy.app.battle.BattleTimeline
 import ascendancy.designsystem.*
 import ascendancy.model.*
+import ascendancy.simulation.BattleTasks
+import ascendancy.simulation.BattleWatch
 import ascendancy.simulation.TacticalEngine
 
 private enum class Aim(val hint: String) {

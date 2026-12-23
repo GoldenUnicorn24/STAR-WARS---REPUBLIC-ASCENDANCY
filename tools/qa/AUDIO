@@ -1,3 +1,3 @@
-# Name and commit of every version whose real output is recorded, the most important first. A change of this file starts the recording. Sixth attempt: the emulator writes its sound card into a file.
+# Name and commit of every version whose real output is recorded, the most important first. A change of this file starts the recording. Seventh attempt: the emulator writes its sound card into a file, and the version builds.
 v120 HEAD
 v100 67675cb

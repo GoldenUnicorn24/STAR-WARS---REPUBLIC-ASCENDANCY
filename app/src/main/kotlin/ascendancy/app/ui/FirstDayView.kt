@@ -174,7 +174,7 @@ private fun Long.clock() = "${(this % 24).toString().padStart(2, '0')}:00"
 @Composable
 internal fun PlanPreview(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit, count: Int = 4, title: String = "Dein Tag", only: Set<DayPlanner.Source>? = null) {
     val entries = remember(world, only) { DayPlanner.entries(world, 48).filter { (only == null || it.source in only) && (it.source != DayPlanner.Source.TALE || it.hour - world.hour <= 24) } }
-    val shown = entries.take(count); val board = remember(world, only) { if (only == null) DayBoard.of(world) else null }; var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    val shown = entries.take(count); val board = remember(world, only) { if (only == null) DayBoard.of(world) else null }
     Column(Modifier.testTag("plan_preview")) {
         OsSection(title, action = if (only == null) "Dienstplan" else null) { open(Detail(DetailKind.PLAN)) }
         if (only == null) OutcomeCard(world, open)
@@ -182,11 +182,12 @@ internal fun PlanPreview(world: WorldState, model: CampaignViewModel, open: (Det
         if (shown.isEmpty() && offers.isEmpty()) Caption(if (only == null) "In den nächsten 48 Stunden steht nichts Festes an." else "Zurzeit ist nichts verabredet.", Modifier.padding(bottom = Os.s))
         val fixed = shown.map { e ->
             val day = e.hour / 24 - world.hour / 24; val running = e.end != null && world.hour >= e.hour; val date = world.rendezvous.find { it.id == e.date }
-            e.hour to Slot(if (running) "Jetzt" else if (day == 0L) e.hour.clock() else if (day == 1L) "Morgen" else "In ${day} T.", e.title, listOfNotNull(e.hour.clock().takeIf { day > 0 }, e.note).joinToString(" · ") + if (e.state != null && e.state != "Läuft") " · ${e.state}" else "",
+            Slot(if (running) "Jetzt" else if (day == 0L) e.hour.clock() else if (day == 1L) "Morgen" else "In ${day} T.", e.title, listOfNotNull(e.hour.clock().takeIf { day > 0 }, e.note).joinToString(" · ") + if (e.state != null && e.state != "Läuft") " · ${e.state}" else "",
                 "plan_${e.source.name}", now = running, tint = when { e.state == "Frist" -> Republic.Amber; e.source == DayPlanner.Source.PRIVATE -> Republic.Rose; e.source == DayPlanner.Source.SERVICE -> Republic.Blue; else -> null },
                 extra = date?.let { { AppointmentActions(world, it, model) } }) { open(link(e)) }
         }
-        DayLine((fixed + offers.map { o -> o.hour to offerSlot(world, o, picked == o.key, model) { picked = if (picked == o.key) null else o.key } }).sortedBy { it.first }.map { it.second })
+        DayLine(fixed)
+        OfferStrip(world, offers, model)
         board?.answer?.let { id -> world.peopleById[id]?.let { p -> OsRow("${p.name.substringBefore(' ')} hat geantwortet", "Ein eigener Vorschlag wartet auf dein Ja.", Modifier.testTag("day_answer"), state = "Lesen", tint = Os.action, lead = { PersonPortrait(world, p.id, 40) }) { open(Detail(DetailKind.CHAT, Chats.direct(p.id))) } } }
         board?.hint?.let { hint -> Column(Modifier.testTag("day_hint")) { Caption(hint, Modifier.padding(vertical = Os.s)); board.about?.let { id -> world.peopleById[id]?.let { p -> QuietAction("Akte von ${p.name.substringBefore(' ')}", true) { open(Detail(DetailKind.PERSON, id)) } } } } }
         if (entries.size > shown.size) Caption("${entries.size - shown.size} weitere Einträge im Dienstplan.")
