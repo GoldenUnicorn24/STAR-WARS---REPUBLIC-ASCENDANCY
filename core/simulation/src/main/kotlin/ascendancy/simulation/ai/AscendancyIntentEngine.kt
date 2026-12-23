@@ -29,7 +29,12 @@ object AscendancyIntentEngine {
         val dated = world.rendezvous.any { it.personId in chat.members } || chat.topic == Intent.MEET.name || chat.topic == Intent.POSTPONE.name
         if (whole.intent !in setOf(Intent.MEET, Intent.POSTPONE, Intent.AVAILABLE, Intent.CANCEL, Intent.NO, Intent.PLANS, Intent.UNKNOWN, Intent.YES)) return null
         return listOf(Reading(if (world.rendezvous.any { it.personId in chat.members }) Intent.POSTPONE else if (dated || whole.intent != Intent.UNKNOWN) Intent.MEET else return null, moment = moment, what = Lexicon.activity(text))) }
-    private fun complete(readings: List<Reading>, text: String) = readings.map { r -> FactTalk.complete(evening(dated(r, text), text), text) }
+    private fun complete(readings: List<Reading>, text: String) = readings.map { r -> FactTalk.complete(evening(dated(r, text), text), text).let { if (it.intent == Intent.POSTPONE) it.copy(shift = shift(text)) else it } }
+
+    /** "Geht auch zwei Stunden früher?": the hours and the direction. Without a number it is two. */
+    private fun shift(text: String): Int? { val s = Intents.plain(text)
+        val way = when { Regex("\\b(?:frueher|eher|vorziehen|vorverlegen)\\b").containsMatchIn(s) -> -1; Regex("\\b(?:spaeter|nach hinten)\\b").containsMatchIn(s) -> 1; else -> return null }
+        val count = Regex("\\b(eine|einer|ne|zwei|drei|vier|fuenf|\\d) stunden?\\b").find(s)?.groupValues?.get(1); return way * when (count) { null, "zwei" -> 2; "eine", "einer", "ne" -> 1; "drei" -> 3; "vier" -> 4; "fuenf" -> 5; else -> count.toInt().coerceIn(1, 9) } }
 
     /** Two whole questions in one sentence. Only if both are understood and neither has anything to do with an order or an appointment. */
     private fun both(world: WorldState, chat: Chat, text: String): List<Reading>? {

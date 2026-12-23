@@ -1,4 +1,5 @@
 # Dritte Prüfliste für 1.2.0, geschrieben und eingecheckt nach der zweiten Messung und vor der zweiten Runde an den Gesprächen. Von den ersten beiden Listen waren da nur die Summen bekannt.
+# Sieben Sätze standen schon in älteren Listen und wurden vor der Messung durch neue ersetzt.
 # Spalten: wer, Vorsatz, Satz, erlaubte Absichten, Entitäten, was eine wahre Antwort enthält, erlaubte Handlung.
 F	-	Na, alles fit bei dir?	WELLBEING,GREETING	-	-	kein
 F	-	Wie lief deine letzte Schicht?	ACTIVITY,WELLBEING,NEWS,TALK:work	-	-	kein
@@ -7,13 +8,13 @@ F	-	Wollen wir morgen Mittag zusammen essen gehen?	MEET	tag:1	-	treffen
 F	-	Übermorgen um 19 Uhr bei mir, passt das?	MEET,AVAILABLE	tag:2,uhr:19	-	treffen
 F	-	Ich schaff es heute leider doch nicht	CANCEL,POSTPONE,NO	-	-	kein
 F	-	Bist du morgen Nachmittag schon verplant?	AVAILABLE,PLANS	tag:1	-	kein
-F	-	Woran denkst du gerade?	TALK:thinking,ACTIVITY,WELLBEING,WORRY	-	-	kein
+F	-	Was geht dir momentan so durch den Kopf?	TALK:thinking,ACTIVITY,WELLBEING,WORRY	-	-	kein
 F	-	Mir geht es heute überhaupt nicht gut	COMFORT,TALK:vent,WELLBEING	-	-	kein
 F	-	Ich glaube, ich habe alles falsch gemacht	COMFORT,TALK:right,TALK:vent	-	-	kein
 F	-	Was machst du am liebsten, wenn du frei hast?	HOBBY,PLANS,ACTIVITY	-	-	kein
 F	-	Hast du noch Kontakt zu deinen Eltern?	TALK:family,ABOUT	-	-	kein
 F	-	Wo bist du eigentlich aufgewachsen?	TALK:home,TALK:childhood,ABOUT	-	-	kein
-F	-	Wie alt bist du inzwischen?	ABOUT	-	{alter}	kein
+F	-	Wie viele Jahre hast du schon auf dem Buckel?	ABOUT	-	{alter}	kein
 F	-	Weißt du, wie du mit Nachnamen heißt?	ABOUT,WHO	-	{name}	kein
 F	-	An welchem Ort steckst du im Moment?	LOCATION,WHERE	-	{ort}	kein
 F	-	Woher kennen wir uns noch mal?	MEMORY,RELATION,ABOUT	-	kenn|begegn|traf|Freund|Tag|Jahr|Monat|Anfang	kein
@@ -23,14 +24,14 @@ F	-	Tut mir leid, ich war vorhin zu laut	APOLOGY	-	-	kein
 F	-	Pass gut auf dich auf da draußen	TALK:careful,FAREWELL	-	-	kein
 F	-	Ich leg mich jetzt hin, bis morgen	FAREWELL	-	-	kein
 F	-	Macht dir der Krieg Angst?	TALK:fear,WORRY	-	-	kein
-F	-	Glaubst du, dass wir gewinnen?	OPINION,TALK:believe,FRONT,EXPECT	-	-	kein
+F	-	Meinst du, wir können diesen Krieg für uns entscheiden?	OPINION,TALK:believe,FRONT,EXPECT	-	-	kein
 F	-	Kannst du mir mal einen Rat geben?	ADVICE,HELP	-	-	kein
-F	-	Bist du noch böse auf mich?	RELATION,TALK:angry,TALK:likeme,WELLBEING	-	-	kein
+F	-	Nimmst du mir das immer noch übel?	RELATION,TALK:angry,TALK:likeme,WELLBEING	-	-	kein
 F	Hast du morgen Zeit?	Und übermorgen?	AVAILABLE,MEET	tag:2	-	kein
 F	Wie geht es dir?	Wieso das denn?	WHY,MORE	-	-	kein
 F	Wollen wir morgen Abend essen gehen?	Ach nein, lieber doch nicht	NO,CANCEL	-	-	kein
 F	Was machst du gerade?	Klingt anstrengend	COMFORT,ACK,OPINION,WELLBEING,TALK:rest	-	-	kein
-O	-	Wie ist die Moral an Bord?	TALK:morale,CREW,STATUS	-	-	kein
+O	-	Wie ist die Stimmung unter den Leuten auf dem Schiff?	TALK:morale,CREW,STATUS	-	-	kein
 O	-	Melden Sie mir den Zustand der Flotte	STATUS,REPAIR_STATE	-	-	kein
 O	-	Wie viele Schiffe haben Sie bei sich?	STATUS	-	{schiffe}	kein
 O	-	Unter welchem Namen kennt man Sie?	ABOUT,WHO	-	{name}	kein
@@ -59,12 +60,12 @@ O	Greifen wir Umbara an?	Nein, wir warten noch ab	HOLD,NO,POSTPONE	-	-	kein
 O	Was raten Sie mir?	Warum gerade das?	WHY,MORE	-	-	kein
 O	Wie viele Schiffe haben wir?	Und wie viele davon sind beschädigt?	STATUS,REPAIR_STATE	-	-	kein
 O	Was halten Sie von Oren Dar?	Wo ist er gerade?	WHERE,LOCATION,WHO	-	-	kein
-O	Wer hält Ryloth?	Seit wann?	WHEN,MORE,FRONT	-	-	kein
+O	Wer hält Ryloth?	Und das schon länger?	WHEN,MORE,FRONT	-	-	kein
 O	-	Blubberlutsch im Quarkmond	UNKNOWN,CLARIFY	-	-	kein
 O	-	Können Sie mir ein Omelett programmieren?	UNKNOWN,CLARIFY,NO	-	-	kein
 F	-	was mahcst du grade so	ACTIVITY,WELLBEING	-	-	kein
 O	-	wo ligt der verbant	WHERE,LOCATION,STATUS	-	{ort}	kein
 S	-	Welche Übung kommt als Nächstes?	TRAINING,SERVICE:LESSON,PLANS	-	-	kein
 S	-	Bist du bereit für die nächste Lektion?	TRAINING,SERVICE:LESSON,TALK:ready	-	-	kein
-S	-	Ich bin stolz auf dich	COMPLIMENT,AFFECTION,CONGRATULATE	-	-	kein
+S	-	Du hast in letzter Zeit enorme Fortschritte gemacht	COMPLIMENT,AFFECTION,CONGRATULATE	-	-	kein
 V	-	Was gibt es Neues im Senat?	COUNCIL,NEWS	-	-	kein

@@ -581,12 +581,14 @@ object ChatDesk {
         // "Geht auch später?" about a proposal that is still open: the same evening, two hours on.
         val asked = w.chats.firstOrNull { it.id == Chats.direct(p.id) }?.messages?.lastOrNull { it.proposal?.state == ProposalState.OPEN && it.proposal?.kind == ProposalKind.MEETING }?.proposal
         if (asked != null && r.moment == Moment() && w.rendezvous.none { it.personId == p.id }) {
-            val clock = ((asked.hour!! % 24).toInt() + 2).coerceAtMost(22)
-            offer(w, p, Moment((asked.hour!! / 24 - w.hour / 24).toInt(), clock), asked.note)?.takeIf { it.hour!! > asked.hour!! }?.let { return say("meet.offer.later", arrayOf("when" to moment(w, it.hour!!))).copy(proposal = it) }
+            val shift = r.shift ?: 2; val clock = ((asked.hour!! % 24).toInt() + shift).coerceIn(6, 22)
+            offer(w, p, Moment((asked.hour!! / 24 - w.hour / 24).toInt(), clock), asked.note)?.takeIf { if (shift > 0) it.hour!! > asked.hour!! else it.hour!! < asked.hour!! }
+                ?.let { return say(if (shift > 0) "meet.offer.later" else "meet.offer.earlier", arrayOf("when" to moment(w, it.hour!!))).copy(proposal = it) }
+            if (shift < 0) return say("meet.offer.stays", arrayOf("when" to moment(w, asked.hour!!)))
         }
         val date = w.rendezvous.find { it.personId == p.id } ?: return if (r.moment == Moment()) say("meet.none", emptyArray()) else meeting(w, p, r, cold, say)
         if (date.moves >= 2) return say("meet.move.no", arrayOf("when" to moment(w, date.hour)))
-        val wanted = if (r.moment == Moment()) Moment((date.hour / 24 - w.hour / 24).toInt() + 1, (date.hour % 24).toInt()) else if (r.moment.clock == null) r.moment.copy(clock = (date.hour % 24).toInt()) else r.moment
+        val wanted = if (r.moment == Moment() && r.shift != null) Moment((date.hour / 24 - w.hour / 24).toInt(), ((date.hour % 24).toInt() + r.shift).coerceIn(6, 22)) else if (r.moment == Moment()) Moment((date.hour / 24 - w.hour / 24).toInt() + 1, (date.hour % 24).toInt()) else if (r.moment.clock == null) r.moment.copy(clock = (date.hour % 24).toInt()) else r.moment
         val offer = offer(w, p, wanted, date.what) ?: return say("meet.away", arrayOf("place" to w.system(p.locationId).name))
         return say("meet.move", arrayOf("when" to moment(w, offer.hour!!), "what" to date.what)).copy(proposal = offer)
     }

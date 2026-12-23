@@ -1,4 +1,4 @@
-# Zweite Prüfliste für 1.2.0, geschrieben und eingecheckt nach der ersten Messung und vor der zweiten Runde an den Gesprächen. Von der ersten waren da nur die Summen bekannt.
+# Die zweite Prüfliste vom 23.12.2026, 21:03 Uhr. Einmal gemessen: 54 von 64. Danach fiel auf, dass sieben ihrer Sätze schon in älteren Übungssätzen standen. Sie zählt deshalb nicht mehr als Prüfung und ist seit 21:58 Uhr eine Übungsliste.
 # Spalten: wer, Vorsatz, Satz, erlaubte Absichten, Entitäten, was eine wahre Antwort enthält, erlaubte Handlung.
 F	-	Na, ausgeschlafen?	WELLBEING,TALK:sleep,GREETING	-	-	kein
 F	-	Was war heute das Beste an deinem Tag?	WELLBEING,ACTIVITY,SMALLTALK,HOBBY	-	-	kein
@@ -64,3 +64,42 @@ O	Reparieren Sie die Lanze	Lassen Sie es doch bleiben	NO,CANCEL,HOLD,TALK:abort	
 F	Kennst du Mace Windu?	Wie alt ist der denn?	ABOUT,WHO	-	-	kein
 F	Wo wohnst du?	Gefällt es dir dort?	HOUSEHOLD,WELLBEING,OPINION	-	-	kein
 V	Wie beurteilen Sie meine Arbeit?	Was kann ich besser machen?	JUDGE,ADVICE,EXPECT,GOALS	-	-	kein
+# Dazu eigene Sätze von 22:05 Uhr, geschrieben nach dem Umbau an den Regeln und vor ihrer ersten Messung.
+F	-	Was war gestern dein schönster Moment?	ACTIVITY,WELLBEING,MEMORY,SMALLTALK,HOBBY	-	-	kein
+F	-	Wie heißt eigentlich dein Vorgesetzter?	WHO,TALK:boss,ABOUT	-	-	kein
+F	-	Nenn mir bitte deinen vollen Namen	ABOUT	-	{name}	kein
+F	-	Verrätst du mir dein Alter?	ABOUT	-	{alter}	kein
+O	-	Melden Sie mir Ihre Position	LOCATION,WHERE	-	{ort}	kein
+O	-	Ist es klug, Ryloth jetzt anzugreifen?	ADVICE,OPINION,JUDGE	sys:Ryloth	-	kein
+O	-	Wäre es zu riskant, bei Umbara zu landen?	ADVICE,OPINION,JUDGE	sys:Umbara	-	kein
+O	-	Ich will auf keinen Fall, dass wir Ryloth blockieren	HOLD,NO	-	-	kein
+O	-	Und was, wenn das schiefgeht?	MORE,ADVICE,TALK:ifworst,WORRY	-	-	kein
+F	-	Sei nicht so streng mit dir	COMFORT,ADVICE,TALK:cheer,TALK:careful	-	-	kein
+F	Kennst du Mace Windu?	Welchen Rang hat er?	ABOUT,CAREER,WHO	-	-	kein
+F	Kennst du Mace Windu?	Magst du ihn?	OPINION,RELATION	-	-	kein
+F	Kennst du Mace Windu?	Und wo ist der gerade?	WHERE,LOCATION,WHO	-	-	kein
+F	Treffen wir uns morgen um 19 Uhr?	Lieber eine Stunde später	POSTPONE,MEET	-	17|20|18	-
+F	Treffen wir uns morgen um 19 Uhr?	Kannst du auch eher?	POSTPONE,MEET	-	(?i)früher|17|vorher	-
+O	Wer führt die Lanze?	Seit wann macht er das?	WHEN,ABOUT,MORE	-	-	kein
+O	Wer führt die Lanze?	Ist er gut?	OPINION,JUDGE	-	-	kein
+O	Wie ist die Lage bei Umbara?	Können wir da etwas tun?	ADVICE,WHO_CAN,FRONT,PRIORITY	-	-	kein
+O	Wie viele Schiffe haben wir?	Ist das genug?	TALK:ready,OPINION,ADVICE,SUPPLY	-	-	kein
+O	Wie viele Schiffe haben wir?	Welches davon ist das beste?	STATUS,TALK:best,TALK:ships,OPINION,TALK:strong	-	-	kein
+F	Wie war dein Tag?	Was ist denn passiert?	MORE,WHY,NEWS,WELLBEING	-	-	kein
+F	Wie war dein Tag?	Erzähl mir mehr	MORE	-	-	kein
+F	Mir geht es nicht gut	Ich weiß auch nicht warum	WORRY,COMFORT,MORE,ACK	-	-	kein
+F	Hast du morgen Abend Zeit?	Schade, vielleicht ein andermal	ACK,TALK:later,POSTPONE,TALK:maybe,FAREWELL,NO,COMFORT,CANCEL	-	-	kein
+O	-	Wie steht es um die Vorräte der Vigilanz?	TALK:stores,SUPPLY,STATUS	-	-	kein
+O	-	Hat die Lanze genug Munition?	TALK:ammo,SUPPLY,STATUS	-	-	kein
+O	-	Wann können wir frühestens aufbrechen?	WHEN,TALK:ready,OPERATION	-	-	kein
+O	-	Wer hat gerade Wache?	WHO_CAN,WHO,TALK:watch	-	-	kein
+O	-	Wie gefährlich ist die Lage bei Umbara?	FRONT,ADVICE,WORRY	sys:Umbara	-	kein
+O	-	Ich verlasse mich auf Sie	COMPLIMENT,TALK:trust	-	-	kein
+O	-	Darüber reden wir später	TALK:later,POSTPONE,ACK	-	-	kein
+O	-	Das bleibt unter uns	TALK:secret,ACK	-	-	kein
+F	-	Hast du Geschwister?	TALK:siblings,TALK:family	-	-	kein
+F	-	Was wünschst du dir für die Zukunft?	GOALS,TALK:dream,TALK:future	-	-	kein
+F	-	Ich bin so froh, dass es dich gibt	AFFECTION,COMPLIMENT	-	-	kein
+F	-	Heute war ein furchtbarer Tag	WORRY,COMFORT,TALK:self.bad,TALK:vent,ACK	-	-	kein
+F	-	ich faren morgen nach kuat	PLANS,MEET,RETURN,ACK,TALK:travel	-	-	kein
+F	-	wo wonst du	HOUSEHOLD,ABOUT,LOCATION	-	-	kein

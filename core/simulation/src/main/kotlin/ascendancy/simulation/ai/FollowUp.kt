@@ -9,10 +9,11 @@ import ascendancy.simulation.*
  */
 internal object FollowUp {
     private const val HOURS = 96L
+    private val dating = setOf(Intent.MEET.name, Intent.POSTPONE.name, Intent.AVAILABLE.name)
     private val again = Regex("^ (?:und |aber |also |ja )*(?:was ist |wie ist es |wie sieht es |wie steht es )?(?:mit |bei |auf |in |ueber |um |fuer )?(?:der |die |das |dem |den )?[a-z0-9' -]{2,24}(?: aus)? $")
     private val win = Regex("\\b(?:gewinnen|siegen|schaffen|bestehen|durchkommen|durchhalten|ueberlegen|chance|chancen|aussichten?)\\b")
     private val there = Regex("\\b(?:dort|da|das|es|dagegen|sie)\\b")
-    private val enough = Regex("^ (?:und |aber |also |denn )*(?:reichen?|genuegen?|langt|langen) (?:sie|das|die|es|der|er)\\b")
+    private val enough = Regex("^ (?:und |aber |also |denn )*(?:reichen?|genuegen?|langt|langen) (?:sie|das|die|es|der|er)\\b|^ (?:und |aber |also |denn )*(?:ist|sind|waere) (?:das|die|es|sie) (?:denn |dann |ueberhaupt )*(?:genug|genuegend|ausreichend|zu wenig|viel|wenig)\\b")
     private val stores = Regex("\\b(?:vorrat|vorraete[n]?|treibstoff|munition|nachschub|lager)\\b"); private val strength = Regex("\\b(?:schiffe?|truppen?|kraefte|soldaten|staffeln?|leute)\\b"); private val money = Regex("\\b(?:geld|credits|mittel|guthaben|budget)\\b")
     private val why = Regex("^ (?:und |aber |ja )*(?:warum|wieso|weshalb|wie kommst du|wie kommen sie) (?:gerade|ausgerechnet|genau|denn|eigentlich|auf)?\\b.*\\b(?:dies\\w*|den|der|die|das|ihn|er|sie)\\b")
     private val after = Regex("^ (?:und |aber |ja )*(?:danach|dann|was dann|was danach|was kommt (?:dann|danach)|wie geht es (?:dann|danach) weiter|was wird (?:daraus|dann|danach)(?: werden)?) $")
@@ -26,6 +27,10 @@ internal object FollowUp {
     private val ruledOut = Regex("^ (?:bitte |nein )*(?:verleg\\w*|flieg\\w*|schick\\w*|entsend\\w*|setz\\w*|bring\\w*|brech\\w*)\\b.*\\b(?:nicht|niemanden|keine\\w*)\\b.*\\bnach\\b")
     private val whatIf = Regex("^ (?:und |aber )*was (?:passiert|waere|geschieht|ist|droht)(?: denn)? wenn wir\\b")
 
+    private val best = Regex("\\bwas war (?:heute |gestern |bisher |diese woche |bei dir |fuer dich |denn )*(?:das|dein|ihr|der) (?:beste|schoenste|schlimmste|lustigste|spannendste|anstrengendste|hoehepunkt)\\b")
+    private val worthIt = Regex("\\b(?:lohnt (?:es )?sich|(?:ist|waere) es (?:klug|sinnvoll|ratsam|vernuenftig|richtig|zu riskant|zu frueh)|macht es sinn|sollten wir es wagen)\\b.*\\b(?:an(?:zu)?greifen|angriff|zu landen|landung|zu erobern|eroberung|einzunehmen|zu blockieren|blockade)\\b")
+    private val fallsThrough = Regex("^ (?:und |aber |ja )*(?:was )?(?:ist )?wenn (?:das|es|er|der plan|wir)(?: \\w+)? (?:nicht (?:klappt|funktioniert|geht|gelingt|reicht|schaffen)|schiefgeht|schief geht|scheitert?|misslingt|fehlschlaegt|danebengeht) $")
+
     /** Short everyday sentences with one meaning, whoever says them and whenever. */
     private fun fixed(w: WorldState, text: String, s: String): Reading? {
         val asks = text.trimEnd().endsWith('?')
@@ -38,6 +43,8 @@ internal object FollowUp {
             asks && failures.containsMatchIn(s) -> Reading(Intent.STATUS, fact = Fact.SHIPS)
             // The place that was ruled out is named again, so that nobody has to wonder which order was meant.
             !asks && ruledOut.containsMatchIn(s) -> Intents.read(w, text, null).system?.let { Reading(Intent.NO, system = it, actionBlock = "Verstanden. Nach ${w.system(it).name} bricht kein Verband auf.") }
+            asks && best.containsMatchIn(s) -> Reading(Intent.ACTIVITY)
+            asks && worthIt.containsMatchIn(s) -> Intents.read(w, text, null).system?.let { Reading(Intent.ADVICE, system = it, fact = Fact.CHANCE) }
             asks && whatIf.containsMatchIn(s) -> Intents.read(w, text, null).system?.let { Reading(Intent.ADVICE, system = it, fact = Fact.CHANCE) }
             else -> null
         }
@@ -49,7 +56,11 @@ internal object FollowUp {
         if (count > 7) return null
         val before = chat.messages.lastOrNull { it.author == w.playerId && w.hour - it.hour <= HOURS }?.text ?: return null
         val context = if (w.hour - chat.context.hour <= HOURS) chat.context else ChatContext(); val asks = text.trimEnd().endsWith('?')
-        if (after.containsMatchIn(s)) return Reading(Intent.MORE)
+        // "Kannst du auch eher?" is about the appointment that was just spoken of.
+        if (chat.topic in dating && Regex("\\b(?:frueher|eher|spaeter)\\b").containsMatchIn(s) && Regex("\\b(?:geht|ginge|kannst|koennen|koennten|koenntest|passt|lieber|auch|schon|stunden?)\\b").containsMatchIn(s)) return Reading(Intent.POSTPONE, moment = Lexicon.moment(text, w.hour))
+        if (!asks && PersonTalk.unwell(before) && Regex("^ (?:und |aber |ach )*(?:(?:ich )?weiss|keine ahnung|ich verstehe)\\b.*\\b(?:warum|wieso|weshalb|woher|wovon|wovor|nicht)\\b").containsMatchIn(s)) return Reading(Intent.WORRY)
+        if (asks && strength.containsMatchIn(Intents.plain(before)) && Regex("^ (?:und |aber )*(?:welche[srn]?|was) (?:davon |von (?:ihnen|denen) )?(?:ist|sind) (?:davon )?(?:das|die|der|am) (?:beste|besten|staerkste|staerksten|groesste|groessten)(?: davon)? $").containsMatchIn(s)) return Reading(Intent.TALK, theme = "strong")
+        if (after.containsMatchIn(s) || fallsThrough.containsMatchIn(s)) return Reading(Intent.MORE)
         if (asks && Regex("^ (?:und |aber )*(?:wofuer|wozu|fuer was)(?: denn| genau| eigentlich)* $").containsMatchIn(s)) return Reading(Intent.WHY)
         // "Seit drei Tagen schon" adds to what was said and is no date for anything.
         if (!asks && Regex("^ (?:und |ach |schon |eigentlich )*seit (?!wann)").containsMatchIn(s) && Lexicon.moment(text, w.hour).clock == null) return Reading(if (chat.topic == Intent.WORRY.name || PersonTalk.unwell(before)) Intent.WORRY else Intent.MORE)

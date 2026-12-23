@@ -20,13 +20,16 @@ internal object Spelling {
     /** Short words that are often glued to the one before. */
     private val tails = listOf("dir", "du", "mir", "ihnen", "sie", "es", "ihr", "dich", "mich", "heute", "morgen")
     private val shortened = mapOf("gehts" to "geht es", "laeufts" to "laeuft es", "gibts" to "gibt es", "passts" to "passt es", "klappts" to "klappt es", "stehts" to "steht es")
+    /** The h that is not heard: "füren", "wonen". Only these verbs; elsewhere the missing letter could be another word. */
+    private val unheard = Regex("^(ver|er|an|aus|mit|aufge|ange)?(fuer|far|won|nem|fel|zael)(en|e|st|t|te|ten)$")
     private val spoken = mapOf("heut" to "heute", "morgn" to "morgen", "nochma" to "nochmal", "vllt" to "vielleicht", "bisschn" to "bisschen")
 
     fun mend(w: WorldState, text: String): String {
         val names by lazy { (w.people.flatMap { it.name.split(' ') } + w.systems.flatMap { it.name.split(' ') } + w.ships.flatMap { it.name.split(' ') } + w.fleets.flatMap { it.name.split(' ') } + w.organizations.flatMap { it.name.split(' ') } + w.factions.flatMap { it.name.split(' ') }).mapTo(HashSet()) { Intents.plain(it).trim() } }
         return Regex("\\p{L}+").replace(text) { m -> val word = Intents.plain(m.value).trim()
             val short = tails.firstNotNullOfOrNull { t -> word.removeSuffix(t).takeIf { it != word }?.let { shortened[it] }?.let { "$it $t" } } ?: spoken[word]
-            if (short != null) short else if (word.length < 4 || Phrasebook.knows(word) || word in shortened || Concepts.of(word).isNotEmpty() || Intents.covers(word) || !Phrasebook.odd(word) || word in real || word in names) m.value else (known(word) ?: glued(word) ?: m.value) }
+            val h = if (Phrasebook.knows(word)) null else unheard.find(word)?.let { m -> m.groupValues[1] + m.groupValues[2].dropLast(1) + "h" + m.groupValues[2].last() + m.groupValues[3] }?.takeIf { Phrasebook.knows(it) }
+            if (short != null) short else if (h != null) h else if (word.length < 4 || Phrasebook.knows(word) || word in shortened || Concepts.of(word).isNotEmpty() || Intents.covers(word) || !Phrasebook.odd(word) || word in real || word in names) m.value else (known(word) ?: glued(word) ?: m.value) }
     }
 
     private fun known(word: String): String? {
