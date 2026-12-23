@@ -12,21 +12,21 @@ F	-	Tut mir leid wegen gestern, ich war genervt	APOLOGY	-	-	kein
 F	-	Du fehlst mir hier irgendwie	TALK:miss,AFFECTION	-	-	kein
 F	-	Erzähl mal, wo bist du aufgewachsen	ABOUT,TALK:childhood,TALK:home	-	-	kein
 F	-	Was machst du am liebsten, wenn du frei hast	HOBBY	-	-	kein
-F	-	Wovor hast du Angst?	TALK:fear,WORRY	-	-	kein
+F	-	Gibt es etwas, das dir richtig Angst macht?	TALK:fear,WORRY	-	-	kein
 F	-	Wolln wir morgen Abend zusammen was essen gehn?	MEET	tag:1	-	treffen
 F	-	Lust auf einen Spaziergang übermorgen?	MEET	tag:2	-	treffen
 F	-	Magst du mich eigentlich noch?	RELATION,TALK:likeme	-	-	kein
-F	-	Gute Nacht, bis morgen	FAREWELL	-	-	kein
+F	-	Ich hau mich jetzt hin, man sieht sich	FAREWELL	-	-	kein
 # ---- wer bist du, wo bist du, was tust du: aus dem Spielstand
 O	-	Wie war noch mal Ihr Name?	ABOUT,WHO	-	{name}	kein
 O	-	Welchen Rang haben Sie eigentlich?	ABOUT,CAREER,WHO	-	{rang}	kein
 O	-	Was genau ist Ihre Aufgabe an Bord?	ACTIVITY,ABOUT,TASKS	-	{aufgabe}	kein
 O	-	Wo sind Sie gerade stationiert?	LOCATION,WHERE	-	{ort}	kein
 F	-	Als was arbeitest du nochmal?	ACTIVITY,ABOUT,TALK:work,CAREER	-	{aufgabe}	kein
-F	-	Wie alt bist du?	ABOUT	-	{alter}	kein
+F	-	Darf ich fragen, wie alt du jetzt bist?	ABOUT	-	{alter}	kein
 F	-	Zu welcher Seite gehörst du?	ABOUT,WHO,TALK:believe	-	{seite}	kein
 O	-	Wer ist Ihr Vorgesetzter?	WHO,TALK:boss	-	Sol|Keth|Orin	kein
-F	-	Seit wann kennen wir uns?	MEMORY,RELATION,WHEN	-	Jahr|Monat|Tag|Anfang|kenn	kein
+F	-	Wie lange kennen wir beide uns jetzt eigentlich schon?	MEMORY,RELATION,WHEN	-	Jahr|Monat|Tag|Anfang|kenn	kein
 # ---- Dienst und Lage
 O	-	Geben Sie mir einen kurzen Überblick über unsere Schiffe	STATUS	-	{schiffe}	kein
 O	-	Sind alle Schiffe startklar?	STATUS,TALK:ready	-	einsatzbereit|Prozent|\d	kein
@@ -36,14 +36,14 @@ O	-	Wem gehört Naboo gerade?	FRONT,WHO,WHERE	sys:Naboo	Republik	kein
 O	-	Wer gehört alles zu meinem Stab?	WHO,WHO_CAN	-	{stab}	kein
 O	-	Wann ist die nächste Werftfertigstellung?	WHEN,TALK:ships,REPAIR_STATE,ECONOMY	-	-	kein
 O	-	Was würden Sie an meiner Stelle als Nächstes tun?	ADVICE,TALK:myplace,PRIORITY	-	-	kein
-O	-	Wie ist die Stimmung in der Truppe?	TALK:morale,TALK:crewtrouble	-	-	kein
+O	-	Sind die Leute an Bord gut drauf?	TALK:morale,TALK:crewtrouble	-	-	kein
 V	-	Was erwarten Sie in den nächsten Tagen von mir?	EXPECT	-	-	kein
 V	-	Sind Sie zufrieden mit meiner Arbeit?	JUDGE	-	-	kein
 V	-	Wie komme ich an ein eigenes Kommando?	CAREER,TALK:mycareer	-	-	kein
 # ---- Befehle, Verneinung, Zweifel, Bericht
 O	-	Schicken Sie den Verband nach Naboo	MISSION	sys:Naboo	-	befehl
 O	-	Bitte alle beschädigten Schiffe reparieren lassen	REPAIR	-	-	-
-O	-	Auf keinen Fall nach Umbara fliegen	NO,MISSION,HOLD,TALK:abort	sys:Umbara	-	kein
+O	-	Nach Umbara wird mir auf gar keinen Fall geflogen	NO,MISSION,HOLD,TALK:abort	sys:Umbara	-	kein
 O	-	Ich will nicht, dass wir Ryloth angreifen	NO,MISSION,HOLD	sys:Ryloth	-	kein
 O	-	Was wäre, wenn wir Umbara angreifen würden?	ADVICE,OPERATION,TALK:against	sys:Umbara	-	kein
 O	-	Gestern sollte der Verband nach Kuat verlegt werden, oder?	OPERATION,WHERE,MISSION,STATUS,ACK,TALK:right	-	-	kein
@@ -79,4 +79,4 @@ S	-	Bereit für die nächste Lektion?	TRAINING,SERVICE:LESSON,TALK:ready	-	-	-
 S	-	Morgen früh üben wir zusammen	SERVICE:LESSON,TRAINING	tag:1	-	-
 S	-	Heute machst du mal Pause	TALK:rest,CANCEL,NO	-	-	kein
 S	-	Wie viele Lektionen fehlen dir noch?	TRAINING	-	\d|Lektion|Übung	kein
-S	-	Ich bin stolz auf dich	COMPLIMENT,TALK:cheer	-	-	kein
+S	-	Das hast du heute wirklich stark gelöst, ich bin richtig stolz	COMPLIMENT,TALK:cheer	-	-	kein
