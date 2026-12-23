@@ -7,7 +7,7 @@ import org.junit.Test
 import java.util.zip.GZIPInputStream
 
 /**
- * Saves of 0.4.4 (the last signed build), 0.5.0, 0.6.0, 0.7.0 and 0.8.0, each written by the code of that version itself. Every one of them is opened, loses nothing,
+ * Saves of 0.4.4 (the last signed build), 0.5.0, 0.6.0, 0.7.0, 0.8.0 and 1.0.0, each written by the code of that version itself. Every one of them is opened, loses nothing,
  * goes on for three months and knows what is new in 1.0.0. The files come from tools/legacy/WriteReleaseSaves.kt.
  */
 class ReleaseSavesV100Test {
@@ -17,7 +17,7 @@ class ReleaseSavesV100Test {
     private fun bytes(name: String) = GZIPInputStream(checkNotNull(javaClass.classLoader!!.getResourceAsStream("legacy/$name-campaign.json.gz")) { name }).use { it.readBytes() }
 
     @Test fun everyReleasedVersionGoesOn() {
-        for (name in listOf("v044", "v050", "v060", "v070", "v080")) {
+        for (name in listOf("v044", "v050", "v060", "v070", "v080", "v100")) {
             val raw = bytes(name); val text = raw.decodeToString().replace("\\\"", "\""); val opened = SaveCodec.decode(raw); var w = opened.world; SaveCodec.validate(w); val mira = Encounters.companion; val fleet = EntityId("fleet.first"); val chat = Chats.direct(mira)
             // What the old file says about the own life is what the new version shows.
             assertEquals(name, "Ari Sol", w.player.name); assertEquals("Mira Vale", w.peopleById.getValue(mira).name); assertTrue("$name: die Beziehung bleibt", w.relationshipsByPerson[w.playerId].orEmpty().any { it.to == mira })
@@ -28,6 +28,9 @@ class ReleaseSavesV100Test {
             SaveCodec.validate(w); if (open != null) assertNotEquals("$name: der Flug ist angekommen", open.id, w.fleet(fleet).voyage?.id); for ((person, face) in faces) assertEquals("$name: ${person.value} behält das Gesicht", face, w.peopleById.getValue(person).portrait)
             assertTrue("$name: kennt den Ausschuss", w.council.members.isNotEmpty() || CouncilDesk.convene(w).council.members.isNotEmpty())
             w = w.copy(council = CouncilDesk.convene(w).council); val need = CouncilDesk.places(w, MotionKind.INFRASTRUCTURE).firstOrNull(); if (need != null && CouncilDesk.check(w, CouncilDesk.draft(w, MotionKind.INFRASTRUCTURE, need.id, MotionScale.SMALL)) == null) w = w.run(CouncilOrder.Propose(id(), w.playerId, MotionKind.INFRASTRUCTURE, need.id, MotionScale.SMALL))
+            // What 1.1 has added works in an old campaign too: a day for everybody, a place to live, an aim for every side, a price list that is valid again.
+            assertTrue("$name: Tagesablauf", w.people.filter { it.id != w.playerId && it.id !in w.hidden }.take(20).all { NpcDay.now(w, it.id) != null }); assertTrue(w.factions.filter { it.allegiance != Allegiance.NEUTRAL }.all { Strategy.of(w, it.id).facts.isNotEmpty() })
+            if (HomeDesk.block(w, HomeKind.ROOM) == null) { w = w.run(HomeOrder.Move(id(), w.playerId, HomeKind.ROOM)); assertEquals(HomeKind.ROOM, w.home.residence?.kind); assertEquals(w.home, SaveCodec.decode(SaveCodec.encode(w)).world.home) }
             println("MESSWERT | MIGRATION $name | Format ${Regex("\"version\":(\\d+)").find(text)?.groupValues?.get(1)} | Tag ${start / 24} → ${w.hour / 24} | Schiffe ${ships.size} | Nachrichten ${told.size} | Geschichten ${w.tales.size} | Anträge ${w.council.motions.size}")
         }
     }
