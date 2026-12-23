@@ -289,7 +289,6 @@ object MilitaryRules {
     fun embarkFormation(world: WorldState, actor: EntityId, formationId: EntityId, fleetId: EntityId): Rejection? {
         val formation = world.formationsById[formationId] ?: return Rejection.INVALID
         val fleet = world.fleetsById[fleetId] ?: return Rejection.INVALID
-        if (formation.totalElements <= 0) return Rejection.INVALID
         if (formation.garrison) return Rejection.GARRISON
         if (formation.factionId != fleet.factionId) return Rejection.AUTHORITY
         // Both sides have to agree: a fleet captain alone cannot take troops along, nor troops seize a fleet.

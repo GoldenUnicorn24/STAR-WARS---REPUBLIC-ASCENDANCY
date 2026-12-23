@@ -16,7 +16,8 @@ class SimulationTest {
     fun shipyardDebitsOnceAndAddsShipOnlyAtCompletion() {
         val order = Order.Commission(EntityId("cmd.001"), start.playerId, yard, cruiser)
         val paid = apply(start, order)
-        assertEquals(Resources(9_200, 170, 180), paid.account.balance)
+        // 14.000 less the price of an Arquitens, which costs 5.600 and 105 since the balance of 1.1.0.
+        assertEquals(Resources(8_400, 155, 180), paid.account.balance)
         assertEquals(48, paid.orders.single().readyHour)
         assertEquals(OrderResult.AlreadyApplied, Simulation.dispatch(paid, order))
         assertEquals(1, paid.ledger.size)
@@ -29,7 +30,7 @@ class SimulationTest {
         assertEquals(cruiser, ship.hullId)
         assertEquals(fleet, ship.fleetId)
         assertEquals(DispatchKind.COMMISSIONED, after.dispatches.last().kind)
-        assertEquals(9_920, after.account.balance.credits)
+        assertEquals(9_120, after.account.balance.credits)
     }
 
     @Test

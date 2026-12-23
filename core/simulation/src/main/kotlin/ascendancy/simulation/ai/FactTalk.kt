@@ -13,7 +13,7 @@ internal object FactTalk {
     private val rules: List<Triple<Fact, Intent, Regex>> = listOf(
         Triple(Fact.CLOCK, Intent.WHEN, Regex("\\b(?:welcher tag|welchen tag|welches datum|den wievielten|der wievielte|wie spaet|wie viel uhr|wieviel uhr)\\b.*\\b(?:ist|haben|heute|es)\\b")),
         Triple(Fact.LOST, Intent.FRONT, Regex("\\b(?:welche|wie viele) (?:systeme|welten|planeten|gebiete)\\b.*\\b(?:verloren|gewonnen|erobert|zurueckerobert|zurueckgewonnen|zurueckgeholt|eingebuesst)\\b")),
-        Triple(Fact.FIGHTS, Intent.FRONT, Regex("\\bwo (?:wird|werden|toben|laufen|gibt es|sind|finden)\\b.*\\b(?:gekaempft|kaempfe|gefechte|schlachten|angegriffen|gefochten)\\b|\\b(?:welche|wie viele) (?:systeme|welten|planeten|gebiete)\\b.*\\b(?:bedroht|gefahr|umkaempft|blockiert|belagert|gefaehrdet|angegriffen)\\b|\\bwo (?:brennt es|ist es) (?:gerade |zurzeit )?(?:am gefaehrlichsten|an der front|am schlimmsten)\\b")),
+        Triple(Fact.FIGHTS, Intent.FRONT, Regex("\\bwo (?:greift|schlaegt|wird|steht|kaempft) (?:der feind|der gegner|die konfoederation)\\b|\\bwo (?:wird|werden|toben|laufen|gibt es|sind|finden)\\b.*\\b(?:gekaempft|kaempfe|gefechte|schlachten|angegriffen|gefochten)\\b|\\b(?:welche|wie viele) (?:systeme|welten|planeten|gebiete)\\b.*\\b(?:bedroht|gefahr|umkaempft|blockiert|belagert|gefaehrdet|angegriffen)\\b|\\bwo (?:brennt es|ist es) (?:gerade |zurzeit )?(?:am gefaehrlichsten|an der front|am schlimmsten)\\b")),
         Triple(Fact.OWNER, Intent.FRONT, Regex("\\bwem gehoert\\b|\\bwer (?:haelt|kontrolliert|beherrscht|besitzt|regiert|hat die kontrolle ueber|sitzt auf|hat)\\b|\\b(?:gehoert|ist|bleibt|haben wir)\\b.*\\b(?:zu uns|uns|in unserer hand|noch frei|republikanisch|unter unserer kontrolle|verloren|gefallen)\\b")),
         Triple(Fact.CHIEF, Intent.WHO, Regex("\\bwer (?:fuehrt|kommandiert|befehligt|leitet|hat das kommando|hat das sagen)\\b.*\\b(?:regiment|truppen?|verband|flotte|schiffe?|geschwader|garnison|einheit)\\b|\\bwer (?:ist|war) (?:der |die )?(?:kommandant|kommandantin|kapitaen|befehlshaber|befehlshaberin)\\b")),
         Triple(Fact.STAFF, Intent.WHO, Regex("\\bwer (?:sitzt|ist|gehoert|arbeitet|dient|ist alles|gehoert alles)\\b.*\\b(?:im stab|zum stab|in meinem stab|meinem stab|zu meinem stab)\\b|\\bwen habe? ich im stab\\b")),
@@ -23,7 +23,7 @@ internal object FactTalk {
         Triple(Fact.YARD, Intent.REPAIR_STATE, Regex("\\bwas (?:wird|baut|bauen|liegt|ist|haben wir)\\b.*\\b(?:werft|im bau|gebaut|auf kiel)\\b|\\bwann (?:ist|wird|kommt|sind)\\b.*\\b(?:neubau|neue schiff|neuen schiffe|neue kreuzer|neue fregatte|naechste schiff)\\b|\\bworan (?:baut|arbeitet) die werft\\b|\\bsind .*\\bwerftplaetze\\b|\\bfreie werftplaetze\\b")),
         Triple(Fact.AFFORD, Intent.TALK, Regex("\\b(?:schiff|schiffe|kreuzer|fregatte|korvette|zerstoerer|neubau|staffel|venator|arquitens|acclamator)\\b.*\\b(?:leisten|bezahlen|bezahlbar|drin|finanzieren)\\b|\\b(?:reicht|reichen) (?:das geld|die credits|unsere mittel|die mittel|unser guthaben) fuer\\b")),
         Triple(Fact.ACCOUNT, Intent.ECONOMY, Regex("\\bwie viele? (?:geld|credits|mittel|guthaben|legierung)\\b|\\b(?:kontostand|dienstkonto|finanzen|guthaben|kassenstand)\\b|\\b(?:in der kasse|auf dem konto)\\b")),
-        Triple(Fact.ENEMY, Intent.FRONT, Regex("\\bwas (?:hat|haben|plant|planen|macht|machen|tut|tun|will|wollen|treibt|unternimmt)\\b.*\\b(?:feind|gegner|separatisten|konfoederation|andere seite|gegenseite|dooku)\\b|\\bwo (?:greift|schlaegt|wird) (?:der feind|der gegner|die konfoederation)\\b")),
+        Triple(Fact.ENEMY, Intent.FRONT, Regex("\\bwas (?:hat|haben|plant|planen|macht|machen|tut|tun|will|wollen|treibt|unternimmt)\\b.*\\b(?:feind|gegner|separatisten|konfoederation|andere seite|gegenseite|dooku)\\b")),
         Triple(Fact.AIM, Intent.FRONT, Regex("\\b(?:welches|was ist|was sind|wie lautet)\\b.*\\b(?:unser|unsere|wir|das) ?(?:ziel|ziele|strategie|verfolgen)?\\b.*\\b(?:ziel|ziele|strategie|verfolgen)\\b|\\bwelche strategie\\b|\\bwelches ziel (?:verfolgen|haben)\\b")),
     )
     private val look = Regex("\\b(?:lage|lagebericht|aussieht|sieht es|steht es|ist los|passiert|zustand)\\b")
@@ -85,6 +85,7 @@ internal object FactTalk {
             Fact.PLACE -> place(w, p, own)
             Fact.OWNER -> r.system?.let { owner(w, it) }
             Fact.WORLD -> r.system?.let { world(w, it) }
+            Fact.CHANCE -> r.system?.let { FollowUp.chance(w, it, own) }
             Fact.FIGHTS -> fights(w)
             Fact.LOST -> lost(w)
             Fact.ACCOUNT -> if (!staff && ChatDesk.supervisors(w).none { it.id == p.id }) null else Stockroom.of(w).let { s -> "${n(w.account.balance.credits)} Credits, ${n(w.account.balance.alloy)} Legierung und ${n(w.account.balance.fuel)} Treibstoff im Dienstkonto." + (s.warning?.let { " Achtung: $it." } ?: s.lines.first().daily.let { if (it >= 0) " Es kommt mehr herein, als hinausgeht." else " Pro Tag gehen etwa ${n(-it)} Credits hinaus." }) }

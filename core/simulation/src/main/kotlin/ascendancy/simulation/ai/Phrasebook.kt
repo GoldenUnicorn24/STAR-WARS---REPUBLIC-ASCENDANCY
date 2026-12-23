@@ -91,6 +91,14 @@ internal object Phrasebook {
     fun find(text: String, favourite: Map<String, Double> = emptyMap()): Hit? { val all = ranked(text, favourite); val best = all.firstOrNull() ?: return null; return Hit(best.first, best.second, best.second - (all.getOrNull(1)?.second ?: -1.0)) }
     internal fun top(text: String): String = ranked(text).take(4).joinToString(" ") { "%s=%.2f".format(java.util.Locale.ROOT, it.first, it.second) }
 
+    private val small = ("der ein kein mein dein unser ich du dir mir mich wir uns es er man ist war sind bist hast habe hat haben wird werden wurde kann kannst will willst soll sollen sollte muss musst darf wie was wer wo wann warum " +
+        "welche welcher welches wieso nicht nie und oder aber auf aus mit von zu zum zur nach bei fuer an am im in um ueber unter vor seit bis als wenn dass ob sich noch mehr sehr heute morgen gestern leider jetzt hier dort da dann alles etwas nichts diese dieser dieses weg").split(' ').toSet() + fill
+    /** Nothing of what the sentence is about has ever been heard of: a banana, a towel, a green sky. Then it is better to say so than to guess. */
+    fun strange(text: String): Boolean {
+        val content = words(text).filter { it !in small && it.length > 2 }; if (content.isEmpty()) return false
+        return content.none { "w:$it" in table.number || it.length > 5 && "s:${stem(it)}" in table.number || Concepts.of(it).isNotEmpty() }
+    }
+
     /** "Wie weit ist es nach Ryloth?" and the same question about Naboo are one sentence. */
     fun unnamed(w: ascendancy.model.WorldState, text: String): String {
         var s = Intents.plain(text)

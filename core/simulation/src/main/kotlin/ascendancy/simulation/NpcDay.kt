@@ -32,6 +32,9 @@ object NpcDay {
         return listOf(first, second, last)
     }
 
+    /** What a free hour of this day is spent with. */
+    internal fun liked(w: WorldState, p: Person) = interests(p)[hash(p, (w.hour / 24).toInt()) % 3]
+
     private fun fleet(w: WorldState, p: Person) = w.ships.find { it.commanderId == p.id }?.let { w.fleetsById[it.fleetId] } ?: w.fleetsById[p.aboard]
 
     /** True when nothing they know of today speaks against this hour. */
@@ -68,8 +71,7 @@ object NpcDay {
         if (w.hour < r.wake) return Now(Part.DUTY, "bereitet den ersten Tag vor", today + r.to, free)
         if (h < r.wake || h >= r.sleep) return Now(Part.SLEEP, "schläft", if (h >= r.sleep) today + 24 + r.wake else today + r.wake, free)
         if (free(w, p, w.hour)) {
-            val liked = interests(p)[(hash(p, (w.hour / 24).toInt())) % 3]
-            return Now(Part.FREE, liked.alone, if (day(w.hour) == r.off || h >= r.to) today + r.sleep else today + r.from, w.hour)
+            return Now(Part.FREE, liked(w, p).alone, if (day(w.hour) == r.off || h >= r.to) today + r.sleep else today + r.from, w.hour)
         }
         return Now(Part.DUTY, work(w, p, fleet), if (day(w.hour) == r.off || h >= r.to) null else today + r.to, free)
     }

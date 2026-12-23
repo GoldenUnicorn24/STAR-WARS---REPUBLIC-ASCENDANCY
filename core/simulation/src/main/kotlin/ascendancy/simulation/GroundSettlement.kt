@@ -76,10 +76,11 @@ internal object GroundSettlement {
                 systemId = op.systemId,
                 embarkedFleetId = when {
                     !attacker -> f.embarkedFleetId
-                    conquered || units.isEmpty() -> null
+                    conquered -> null
                     op.goal == GroundGoal.EVACUATE -> carrier
                     // The fleet that brought them is gone. They hold out somewhere on the ground.
                     session.lift == 0 -> null
+                    // Staff and wounded of a regiment that has lost everything go back aboard. Until 1.0 they stayed on the enemy world and could never be filled up again.
                     else -> f.embarkedFleetId
                 },
             )

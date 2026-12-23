@@ -194,7 +194,9 @@ object ChatDesk {
         // In a group one subject is enough for one person.
         for (reading in if (chat.kind == ChatKind.DIRECT) readings else readings.take(1)) {
             w = weigh(w, chat, person, reading.intent)
-            val one = answer(w, chat, person, reading)
+            val one = answer(w, chat, person, reading).let { a -> // Who is asked for the same figure twice says so, and does not read the same line again.
+                val said = chat.messages.filter { it.author == author }.takeLast(8).map { it.text }
+                if (a.proposal != null || said.none { it == a.text }) a else Answer((if (said.any { it.startsWith("Wie gesagt: ") }) "Es bleibt dabei: " else "Wie gesagt: ") + a.text, a.proposal, a.cause, a.change) }
             one.change?.let { w = it(w) }
             if (answers.none { it.text == one.text }) answers += one
         }
@@ -257,7 +259,7 @@ object ChatDesk {
             Intent.CLARIFY -> if (r.options.isEmpty()) say("clarify.none") else say("clarify", "what" to r.options.mapNotNull { id -> w.peopleById[id]?.let { it.name + " (" + it.duty + ")" } ?: w.ships.find { it.id == id }?.name }.joinToString(" oder "))
             Intent.GREETING -> if (partner(w, p.id)) say("greeting.partner") else say("greeting")
             Intent.FAREWELL -> say("farewell")
-            Intent.WELLBEING -> say(when { c.health < 70 -> "well.hurt"; c.morale < 40 -> "well.low"; c.stress >= 50 -> "well.tired"; else -> "well.good" })
+            Intent.WELLBEING -> Answer(DayWords.keys(w, p).joinToString(" ") { (key, facts) -> speak(w, chat.id, p, key, facts) })
             Intent.THANKS -> say("thanks")
             Intent.APOLOGY -> say(if (hurt(w, p)) "apology.ok" else "apology.none")
             Intent.COMPLIMENT -> say("compliment")
@@ -289,7 +291,7 @@ object ChatDesk {
             Intent.MORE -> more(w, chat, p, ::say)
             Intent.ACK -> say("ack")
             Intent.LOCATION -> location(w, p).let { (key, place) -> say(key, "place" to place) }
-            Intent.ACTIVITY -> say("duty", "duty" to p.duty)
+            Intent.ACTIVITY -> Answer(listOfNotNull(DayWords.day(w, p), "duty" to mapOf("duty" to p.duty)).joinToString(" ") { (key, facts) -> speak(w, chat.id, p, key, facts) })
             Intent.STATUS -> status(w, p, r, ::say)
             Intent.FRONT -> say("front", "front" to front(w))
             Intent.NEWS -> news(w)?.let { e -> say("news", "news" to sentence(e.effect)).copy(cause = e.id) } ?: say("news.none")

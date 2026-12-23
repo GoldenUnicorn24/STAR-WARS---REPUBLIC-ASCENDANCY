@@ -19,7 +19,7 @@ object Voices {
 
     internal class Lines(val warm: List<String> = emptyList(), val brisk: List<String> = emptyList(), val calm: List<String> = emptyList(), val all: List<String> = emptyList(), val ordered: Boolean = false)
 
-    private val bank: Map<String, Lines> = TalkLines.bank + mapOf(
+    private val bank: Map<String, Lines> = TalkLines.bank + DayWords.bank + mapOf(
         "service.offer" to Lines(all = listOf("%what%, %when%. Das passt. {Bestätigst du|Bestätigen Sie}, dann steht es im Dienstplan.", "Gern. %what% %when%. Ich brauche nur {dein|Ihr} Ja.")),
         "service.other" to Lines(all = listOf("Zu dieser Zeit geht es nicht. %what% ginge %when%. Ist das recht?", "Da steht schon etwas an. Mein Vorschlag: %what%, %when%.")),
         "service.accepted" to Lines(all = listOf("Eingetragen. Wir sehen uns %when%.", "Steht im Dienstplan: %when%.")),
@@ -178,7 +178,10 @@ object Voices {
         "own.aim.stuck" to Lines(all = listOf("Ich komme nicht weiter. %what%, das klang im Kopf viel leichter.", "Seit Wochen bleibt mir keine Stunde für das, was ich eigentlich wollte: %what%.")),
         "own.aim.half" to Lines(all = listOf("Ich glaube, ich schaffe es wirklich: %what%. Die Hälfte liegt hinter mir.", "Kleine Neuigkeit von mir: %what%, das geht voran.")),
         "own.stress" to Lines(all = listOf("Man merkt {dir|Ihnen} an, dass es viel ist. {Nimm|Nehmen Sie} {dir|sich} einen Abend. Das ist kein Vorwurf.", "{Du klingst|Sie klingen} erschöpft in den Meldungen. {Achte|Achten Sie} auf {dich|sich}.")),
-        "staff.ready" to Lines(all = listOf("%fleet% meldet Bereitschaft: %ships%, Vorrat ab %stock% Prozent. Wir warten auf {deine|Ihre} Befehle.")),
+        "staff.ready" to Lines(
+            listOf("Alle an Bord, alle gespannt: %fleet% ist bereit, %ships%, Vorrat ab %stock% Prozent. Schön, dass {du da bist|Sie da sind}.", "%fleet% steht bereit. %ships%, Vorrat ab %stock% Prozent. Die Leute freuen sich auf {dich|Sie}, auch wenn es keiner zugibt."),
+            listOf("%fleet% meldet Bereitschaft: %ships%, Vorrat ab %stock% Prozent. Wir warten auf {deine|Ihre} Befehle.", "%fleet%: %ships%, Vorrat ab %stock% Prozent, keine Ausfälle. {Du kannst|Sie können} über uns verfügen."),
+            listOf("Ich habe heute früh jede Station selbst geprüft. %fleet% ist bereit: %ships%, Vorrat ab %stock% Prozent.", "%fleet% liegt ruhig und vollzählig: %ships%, Vorrat ab %stock% Prozent. Wann immer {du willst|Sie wollen}.")),
         "staff.task" to Lines(listOf("Bei %place% liegt die Sicherheit nur noch bei %security% Prozent. Ich würde mich gern darum kümmern: %what% mit %fleet%. {Lässt du|Lassen Sie} mich machen?"),
             listOf("%place% ist mit %security% Prozent Sicherheit unser schwächster Punkt. Vorschlag: %what% mit %fleet%, unter meiner Führung.", "Lage %place%: Sicherheit %security% Prozent. %fleet% ist frei. Ich schlage vor: %what%."),
             listOf("%fleet% liegt still, und bei %place% ist die Sicherheit auf %security% Prozent gefallen. %what%, ich führe. Einverstanden?")),
@@ -191,7 +194,10 @@ object Voices {
         "leader.help" to Lines(all = listOf("%command% an {dich|Sie}: Der Gegner hält den Orbit von %place%, und meine Kräfte reichen nicht. Jedes Schiff hilft.")),
         "leader.won" to Lines(all = listOf("Zur Kenntnis: %note%.", "%command% meldet: %note%.")),
         "leader.lost" to Lines(all = listOf("Keine gute Nachricht: %note%.", "%command% meldet einen Rückschlag: %note%.")),
-        "supervisor.offer" to Lines(all = listOf("In der Dienststelle liegt ein Auftrag bereit. Ich würde mich freuen, wenn {du ihn übernimmst|Sie ihn übernehmen}.", "Es gibt Arbeit für {dich|Sie}. Der Auftrag liegt im Dienstjournal.")),
+        "supervisor.offer" to Lines(
+            listOf("In der Dienststelle liegt ein Auftrag bereit. Ich würde mich freuen, wenn {du ihn übernimmst|Sie ihn übernehmen}.", "Ich habe da etwas, bei dem ich an {dich|Sie} gedacht habe. Es liegt im Dienstjournal."),
+            listOf("Es gibt Arbeit für {dich|Sie}. Der Auftrag liegt im Dienstjournal.", "Neuer Auftrag, liegt im Dienstjournal. Ansehen, entscheiden, melden."),
+            listOf("Im Dienstjournal wartet ein Auftrag. {Lies|Lesen Sie} ihn in Ruhe, bevor {du zusagst|Sie zusagen}.", "Ein neuer Auftrag ist da. {Er passt zu dir|Er passt zu Ihnen}, glaube ich.")),
         "supervisor.good" to Lines(all = listOf("Der Abschluss von „%duty%“ ist hier positiv aufgefallen. Weiter so.", "„%duty%“ ist sauber erledigt. Danke.")),
         "supervisor.bad" to Lines(all = listOf("„%duty%“ lief nicht, wie wir gehofft hatten. Wir sprechen über die Ursachen, nicht über Schuld.")),
     )

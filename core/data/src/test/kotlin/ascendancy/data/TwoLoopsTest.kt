@@ -24,7 +24,13 @@ class TwoLoopsTest {
         while (!s.finished) {
             val own = s.squads.filter { it.commanded && it.active }
             val goal = s.points.filter { it.kind != GroundPointKind.ZONE && it.attackers != s.playerAttacks }.minByOrNull { g -> own.minOfOrNull { (it.x - g.x) * (it.x - g.x) + (it.y - g.y) * (it.y - g.y) } ?: 0 }
-            if (own.isNotEmpty() && goal != null && turns++ % 4 == 0) (GroundBattle.command(p.w, s, GroundCommand(p.w.playerId, own.map { it.id }.toSet(), SquadOrder.MOVE, goal.x, goal.y)) as? Quote.Available)?.let { s = it.value }
+            // On contact everybody fires at the same enemy, the one closest to breaking. Otherwise on to the next open goal.
+            val enemy = s.squads.filter { it.active && it.attacker != s.playerAttacks && it.id in s.visible }.minWithOrNull(compareBy({ it.strength }, { it.id }))
+            if (own.isNotEmpty() && turns++ % 4 == 0) {
+                val command = if (enemy != null) GroundCommand(p.w.playerId, own.map { it.id }.toSet(), SquadOrder.ATTACK, target = enemy.id)
+                    else goal?.let { GroundCommand(p.w.playerId, own.map { o -> o.id }.toSet(), SquadOrder.MOVE, it.x, it.y) }
+                (command?.let { GroundBattle.command(p.w, s, it) } as? Quote.Available)?.let { s = it.value }
+            }
             s = GroundBattle.land(GroundBattle.advance(s, 50))
             // Saved and read in the middle of the fight.
             if (turns % 8 == 0) s = SaveCodec.decode(SaveCodec.encode(p.w.copy(ground = s))).world.ground!!
@@ -87,7 +93,15 @@ class TwoLoopsTest {
             val report = checkNotNull(op().report) { "$waves ${op().log} ${p.last}" }
             results += report
             println("MESSWERT | KREISLAUF ${round + 1} | Tag ${p.w.hour / 24} | ${op().name}: ${report.outcome}, ${report.cause} | $waves | Schiffe verloren ${report.shipsLost}, Trupps ${report.elementsLost} | Kosten ${report.spent.credits} Cr, Zuweisung ${report.reward.credits} Cr | Konto ${p.w.account.balance.credits}")
-            // Back home: repair, crews and fresh troops, all of it for money and time.
+            // Back home: repair, crews and fresh troops, all of it for money and time. After a lost landing the ships really have to fly there first, and the regiment rests.
+            if (report.outcome != OperationOutcome.SUCCESS) {
+                p.order(Order.Move(p.id(), p.w.playerId, fleet, p.w.facilitiesById.getValue(tipoca).systemId))
+                var way = 0
+                while (p.w.fleetsById[fleet]?.voyage != null && way++ < 40) day(p, start)
+                p.order(MilitaryOrder.DisembarkFormation(p.id(), p.w.playerId, exp))
+                repeat(4) { p.order(MilitaryOrder.TrainGroundUnit(p.id(), p.w.playerId, tipoca, EntityId("unit.clone-p1"), exp)) }
+                while (p.w.formationsById.getValue(exp).morale < 60 && way++ < 80) day(p, start)
+            }
             for (ship in p.w.fleets.filter { p.w.canCommand(p.w.playerId, it) }.flatMap { p.w.shipsByFleet[it.id].orEmpty() }) {
                 val place = p.w.fleet(ship.fleetId)
                 val yard = p.w.shipyards.firstOrNull { it.systemId == place.systemId && it.factionId == place.factionId }?.id

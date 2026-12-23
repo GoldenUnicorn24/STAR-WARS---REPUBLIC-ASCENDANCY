@@ -478,6 +478,8 @@ internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel, o
     DisposableEffect(chat.id) { onDispose { model.audio.stopSpeech() } }
     val list = rememberLazyListState()
     val messages = chat.messages.asReversed()
+    // The table that helps to understand messages is read before the first one is sent.
+    LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ascendancy.simulation.ai.AscendancyIntentEngine.prepare() } }
     LaunchedEffect(chat.last?.id) {
         if (chat.unread > 0) model.desk { HoloDesk.seen(it, chat.id) }
         list.scrollToItem(0)

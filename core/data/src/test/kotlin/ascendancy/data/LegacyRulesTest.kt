@@ -7,15 +7,17 @@ import org.junit.Test
 
 /** Builds a battle exactly as 0.3.4.1 did. Used to prove that a battle already running ends under the rules it began with. */
 internal object LegacyBattle {
+    /** The figures of the classes at that time. 1.1.0 changed them for new battles; the units of a battle that is running carry their own. */
+    private val old = mapOf("hull.venator" to (86 to 90), "hull.arquitens" to (40 to 40), "hull.cr90" to (23 to 25))
     fun begin(world: WorldState, battle: SpaceBattle, actor: EntityId): TacticalSession {
         val playerAttacks = battle.attackerFactionId == world.player.factionId
         val units = buildList {
             for ((attacker, fleetIds) in listOf(true to battle.attackerFleetIds, false to battle.defenderFleetIds)) {
-                val ships = world.ships.filter { it.fleetId in fleetIds }.sortedWith(compareByDescending<Ship> { it.profile.strength }.thenBy { it.id.value })
+                val ships = world.ships.filter { it.fleetId in fleetIds }.sortedWith(compareByDescending<Ship> { old[it.hullId.value]?.first ?: it.profile.strength }.thenBy { it.id.value })
                 ships.forEachIndexed { index, ship ->
                     val fleet = world.fleet(ship.fleetId)
                     val tactics = TacticalCatalog.ship(ship.hullId)
-                    val profile = ship.profile
+                    val profile = old[ship.hullId.value]?.let { (strength, shields) -> ship.profile.copy(strength = strength, shields = shields) } ?: ship.profile
                     val hullMax = 400 + profile.strength * 22
                     val shieldsMax = profile.shields * 12
                     val row = (index + 1) / 2 * if (index % 2 == 0) 1 else -1

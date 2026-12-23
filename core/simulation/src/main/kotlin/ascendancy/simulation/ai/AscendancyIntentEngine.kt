@@ -15,12 +15,17 @@ object AscendancyIntentEngine {
     /** Verbs that only mean a movement when a system is named. */
     private val sending = Regex("^ (?:bitte )?(?:bring(?:e|en|t)?|setz(?:e|en|t)?|schick(?:e|en|t)?|entsend(?:e|en|et)?|steuer[ent]*|fuehr(?:e|en|t)?) .*\\b(?:nach|kurs auf|gen) ")
     private val inheritedDestination = Regex("""\b(dort|dahin|dorthin)\b""")
+    private val motion = Regex("\\b(?:vorschlag|antrag|antraege|ausschuss|abstimmung|votum|stimme|entwurf)\\b")
     private val systemMention = Regex("\\b(?:nach|bei|vor|auf)\\b")
 
     /** Reads the table of sentences ahead of time, on a thread that nobody waits for. */
     fun prepare() = Phrasebook.prepare()
 
-    fun read(world: WorldState, chat: Chat, text: String): List<Reading> = understood(world, chat, text).map { r -> FactTalk.complete(evening(r, text), text) }
+    fun read(world: WorldState, chat: Chat, text: String): List<Reading> = understood(world, chat, text).map { r -> FactTalk.complete(evening(dated(r, text), text), text) }
+
+    /** "Hast du heute Abend Zeit?" asks for an appointment, "Wann hast du heute frei?" only for the hour. */
+    private fun dated(r: Reading, text: String): Reading =
+        if (r.intent == Intent.AVAILABLE && r.moment != Moment() && Intents.plain(text).let { s -> Regex("\\b(?:zeit|lust|luft)\\b").containsMatchIn(s) && !Regex("^ (?:und |ab |bis |seit )?(?:wann|wie lange|um wie)\\b").containsMatchIn(s) }) r.copy(intent = Intent.MEET) else r
 
     /** Friends who meet "um sieben" mean the evening, unless somebody says otherwise. */
     private fun evening(r: Reading, text: String): Reading {
@@ -34,30 +39,35 @@ object AscendancyIntentEngine {
             return listOf(Reading(Intent.MEET, moment = Lexicon.moment(text, world.hour), service = wish.kind, focus = wish.focus,
                 actionBlock = "Verstanden. Ich trage nichts ein.".takeIf { wish.refused }))
         }
+        FollowUp.find(world, chat, text)?.let { return listOf(it) }
         HomeTalk.find(world, chat, text)?.let { return listOf(it) }
         FactTalk.find(world, chat, text)?.let { return listOf(it) }
         DutyTalk.find(world, chat, text)?.let { return listOf(it) }
         OrderForm.find(world, chat, text)?.let { return listOf(annotate(world, text, Intents.plain(text), it)) }
         val form = OrderForm.of(text)
+        // "Bereite die Flotte vor. Wir brechen morgen nicht auf." is an order and a no: the order is known and blocked.
+        val mixed = form == OrderForm.Form.REFUSAL && text.trim().trimEnd('.', '!').count { it in ".!;" } > 0; val ordered = form == OrderForm.Form.ORDER || mixed
         val readings = Dialogue.understand(world, chat, text)
         val words = Intents.plain(text)
         val fleetDeparture = prepare.containsMatchIn(words) && departure.containsMatchIn(words)
-        val leading = if (form == OrderForm.Form.ORDER && !readings.first().intent.official && (fleetDeparture ||
+        val leading = if (ordered && !readings.first().intent.official && (fleetDeparture ||
                 readings.first().intent == Intent.UNKNOWN && movement.containsMatchIn(words) && !text.trimEnd().endsWith('?'))) {
             val entities = Intents.read(world, text, chat.topic)
             val remembered = chat.context.system?.takeIf {
                 world.hour - chat.context.hour <= 96 && it in world.systemsById && inheritedDestination.containsMatchIn(words)
             }
             listOf(entities.copy(intent = Intent.MISSION, mission = MissionKind.DEFEND, system = entities.system ?: remembered))
-        } else if (form == OrderForm.Form.ORDER && readings.size == 1 && readings.first().intent == Intent.UNKNOWN && sending.containsMatchIn(words) && !text.trimEnd().endsWith('?') && readings.first().system != null)
+        } else if (ordered && readings.size == 1 && readings.first().intent == Intent.UNKNOWN && sending.containsMatchIn(words) && !text.trimEnd().endsWith('?') && readings.first().system != null)
             listOf(readings.first().copy(intent = Intent.MISSION, mission = MissionKind.DEFEND))
         else if (readings.size == 1) listOf(weighed(world, chat, text, words, readings.first(), form)) else whole(world, text, readings)
 
         return leading.map { reading ->
+            // Support for a motion is a vote and no fleet.
+            if (reading.intent == Intent.REINFORCE && reading.system == null && motion.containsMatchIn(words)) return@map reading.copy(intent = Intent.COUNCIL, mission = null, theme = null)
             if (reading.intent == Intent.MEET && (" jedi rat " in words || " jedirat " in words)) reading.copy(what = "Jedi-Rat")
             else if (!reading.intent.official) reading
             // A report, a memory, a doubt or a condition holds the words of an order and is none.
-            else if (form != OrderForm.Form.ORDER) OrderForm.instead(reading, form, text)
+            else if (!ordered) OrderForm.instead(reading, form, text)
             // One sentence that only asks. Whatever word of an order is in it, nothing is prepared.
             else if (leading.size == 1 && text.trimEnd().endsWith('?') && text.count { it in ".!?" } == 1 && DutyTalk.onlyAsks(text)) reading.copy(intent = Intent.ADVICE, mission = null)
             else annotate(world, text, words, reading)
@@ -75,8 +85,10 @@ object AscendancyIntentEngine {
         // "Und dir?", "Warum?", "Dort auch?" live from what was said before.
         if (known && (alone.intent != reading.intent || alone.theme != reading.theme) || known && count <= 2 || !known && count == 1 && !question && chat.topic != null) return reading
         val rule = if (!known) emptyMap() else mapOf((if (reading.intent == Intent.TALK) "TALK:${reading.theme}" else reading.intent.name) to RULE)
-        val hit = Phrasebook.find(Phrasebook.unnamed(world, text), rule) ?: return reading
-        if (hit.score < NOTHING) return reading
+        val plain = Phrasebook.unnamed(world, text); val hit = Phrasebook.find(plain, rule) ?: return reading
+        // Calling something off needs something that was agreed: "Mein Handtuch ist leider weg" is no cancellation.
+        val loose = hit.label in setOf("CANCEL", "POSTPONE") && world.rendezvous.none { it.personId in chat.members } && world.servicePlan.open.none { it.personId in chat.members }
+        if (hit.score < NOTHING || !known && (hit.score < STRANGE || loose) && Phrasebook.strange(plain)) return reading
         if (hit.label.startsWith("TALK:")) return hit.label.removePrefix("TALK:").let { theme -> when (theme) { reading.theme -> reading; "losses" -> reading.copy(intent = Intent.OUTCOME, theme = null); "handle" -> if (Regex("\\b(?:sie|du|dich)\\b").containsMatchIn(words)) reading.copy(intent = Intent.TALK, theme = theme) else reading.copy(intent = Intent.ACK, theme = null); in Talk.ids -> reading.copy(intent = Intent.TALK, theme = theme); else -> reading } }
         val intent = Intent.entries.first { it.name == hit.label }
         if (intent == reading.intent) return reading
@@ -94,9 +106,13 @@ object AscendancyIntentEngine {
         val intent = if (theme != null) Intent.TALK else Intent.entries.first { it.name == hit.label }
         return if (intent.official) parts else listOf(parts.first().copy(intent = intent, theme = theme, person = parts.firstNotNullOfOrNull { it.person }, system = parts.firstNotNullOfOrNull { it.system }))
     }
+    /** What a sentence means without any conversation around it. Never an order. */
+    internal fun simple(world: WorldState, text: String): Reading? = Phrasebook.find(Phrasebook.unnamed(world, text), emptyMap())?.takeIf { it.score >= NOTHING }?.label?.let { label ->
+        if (label.startsWith("TALK:")) Reading(Intent.TALK, theme = label.removePrefix("TALK:")).takeIf { it.theme in Talk.ids } else Intent.entries.firstOrNull { it.name == label && !it.official }?.let { Reading(it) } }
     private const val WHOLE = -0.35
     private const val RULE = 0.4
     private const val NOTHING = -0.85
+    private const val STRANGE = -0.3
     private const val SURE = -0.2
 
     private fun annotate(world: WorldState, text: String, words: String, reading: Reading): Reading {
@@ -123,6 +139,6 @@ object AscendancyIntentEngine {
             reading.intent == Intent.REINFORCE && target == null -> "Für welches System ist die Verstärkung gedacht?"
             else -> null
         }
-        return reading.copy(system = target, actionBlock = block, executeHour = hour?.takeIf { it > world.hour })
+        return reading.copy(system = target, moment = if (reading.moment == Moment()) whenRequested else reading.moment, actionBlock = block, executeHour = hour?.takeIf { it > world.hour })
     }
 }

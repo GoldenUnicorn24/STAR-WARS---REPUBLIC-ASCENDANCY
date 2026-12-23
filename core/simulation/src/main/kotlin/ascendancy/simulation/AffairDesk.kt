@@ -322,10 +322,20 @@ object AffairDesk {
         val known = ChatDesk.contacts(w).filter { it.id !in w.captivity && !ChatDesk.viaDirectory(w, it.id) }
         fun near(p: Person): List<StarSystem> = w.systems.filter { s -> s.economy?.let { it.shortage || it.infrastructure < POOR || it.security < UNSAFE } == true && !MilitaryRules.isHostileFaction(w, w.player.factionId, s.controllerId) && s.id !in visited(w) &&
             (s.id == p.origin || s.id == p.locationId || (Rules.shortestPath(w, p.factionId, p.locationId, s.id)?.hours ?: 999) <= NEAR) }
-        val (p, place) = known.take(8).flatMap { p -> near(p).map { p to it } }
-            .minWithOrNull(compareBy({ it.second.economy!!.let { e -> e.infrastructure + e.security } }, { it.first.id.value })) ?: return null
+        // The own home and the own neighbourhood come first, then need. Which of several similar cases it is differs from campaign to campaign.
+        fun need(place: StarSystem) = place.economy!!.let { e -> e.infrastructure + e.security }
+        val cases = known.take(8).flatMap { p -> near(p).map { p to it } }.sortedWith(compareBy({ need(it.second) }, { it.first.id.value }, { it.second.id.value }))
+        val worst = cases.firstOrNull()?.let { need(it.second) } ?: return null
+        val (p, place) = cases.filter { need(it.second) <= worst + 25 }.let { close -> close.filter { it.second.id == it.first.origin || it.second.id == it.first.locationId }.ifEmpty { close } }.let { it[Math.floorMod(w.seed xor w.hour * 31, it.size.toLong()).toInt()] }
         return new(w, AffairKind.AID, p.id, place.id, figures(place) + ".") to
-            "Ich schreibe wegen ${place.name}" + (if (place.id == p.origin) ", dort komme ich her" else if (place.id == p.locationId) ", hier bei mir" else "") + ". ${figures(place).substringAfter(": ")}: Dort fehlt es am Nötigsten. {Kannst du|Können Sie} helfen, auf welche Art auch immer?"
+            run {
+                val tie = if (place.id == p.origin) ", dort komme ich her" else if (place.id == p.locationId) ", hier bei mir" else ""; val seen = figures(place).substringAfter(": ")
+                when (Voices.tone(p)) {
+                    Tone.WARM -> "Ich schreibe wegen ${place.name}$tie. $seen: Dort fehlt es am Nötigsten. {Kannst du|Können Sie} helfen, auf welche Art auch immer?"
+                    Tone.BRISK -> "Kurz und ehrlich: ${place.name}$tie, braucht Hilfe. $seen. {Hast du|Haben Sie} Zeit, Geld oder jemanden, der beides hat?"
+                    Tone.CALM -> "Mir geht ${place.name} nicht aus dem Kopf$tie. $seen. Ich will nicht drängen. Aber wenn {du etwas tun kannst|Sie etwas tun können}, wäre jetzt die Zeit."
+                }
+            }
     }
     private fun visited(w: WorldState) = w.affairs.filter { w.hour - it.startHour < 45 * 24 }.map { it.placeId }.toSet()
 
