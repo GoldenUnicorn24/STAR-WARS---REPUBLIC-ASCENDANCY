@@ -138,6 +138,30 @@ class ArtCatalogResolutionTest {
     }
 
     @Test
+    fun v110ArtHandoffContainsAllNewScenesAndDistinctFreighterSprite() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val catalog = ArtCatalog.fromManifestJson(ctx.assets.open("art/manifest.json").bufferedReader().use { it.readText() })
+        val scenes = listOf("council-separatist", "council-neutral", "treaty", "tale-arc", "tale-personal", "tale-signal",
+            "home-room", "home-apartment", "home-house", "evening-out", "convoy", "depot")
+        for (scene in scenes) {
+            val meta = checkNotNull(catalog.meta(AssetId("scene.$scene"), "hero"))
+            assertEquals(1600, meta.width)
+            assertEquals(900, meta.height)
+        }
+        val classId = EntityId("hull.cr90")
+        val freighter = ascendancy.app.battle.SpriteCatalog.visualClass(classId, true)
+        val regular = ascendancy.app.battle.SpriteCatalog.visualClass(classId, false)
+        assertEquals(classId, regular)
+        assertEquals(AssetId("ship.freighter"), ascendancy.app.battle.SpriteCatalog.asset(freighter))
+        assertEquals(AssetId("ship.cr90"), ascendancy.app.battle.SpriteCatalog.asset(regular))
+        assertEquals("ships/freighter-tactical.webp", ascendancy.app.battle.SpriteCatalog.path(catalog, freighter))
+        assertEquals("ships/cr90-tactical.webp", ascendancy.app.battle.SpriteCatalog.path(catalog, regular))
+        assertEquals("scene.convoy", ascendancy.app.ui.taskScene(BattleTaskKind.CONVOY))
+        assertEquals("scene.convoy", ascendancy.app.ui.taskScene(BattleTaskKind.INTERCEPT))
+        assertEquals("scene.depot", ascendancy.app.ui.taskScene(BattleTaskKind.HOLD))
+    }
+
+    @Test
     fun loadsRealV031RuntimeManifestAndResolvesMoonsUnitsAndOrganizations() {
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val json = ctx.assets.open("art/manifest.json").bufferedReader().use { it.readText() }

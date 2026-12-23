@@ -112,7 +112,9 @@ internal fun MomentMood.tint() = when (this) { MomentMood.SPECIAL -> Republic.Ro
 /** One evening: with whom, where, how it was, and the sentence that is left of it. */
 @Composable
 internal fun MomentRow(world: WorldState, m: SharedMoment, open: (Detail) -> Unit) = Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { open(Detail(DetailKind.PERSON, m.personId)) }.testTag("moment_${m.hour}").padding(vertical = Os.m), horizontalArrangement = Arrangement.spacedBy(Os.m)) {
-    PersonPortrait(world, m.personId, 44)
+    val mealArt = if (m.activity == Leisure.MEAL) ordered("scene.evening-out", null) else null
+    if (mealArt != null) Artwork(mealArt, Modifier.width(72.dp).aspectRatio(16f / 9f).testTag("moment_meal_art"))
+    else PersonPortrait(world, m.personId, 44)
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(m.note, style = MaterialTheme.typography.bodyLarge, color = Os.text)
         Text(listOfNotNull(world.peopleById[m.personId]?.name?.substringBefore(' '), m.activity?.label, world.systemsById[m.systemId]?.name, galacticDate(m.hour)).joinToString(" · "), style = Os.note, color = Os.quiet)
@@ -135,7 +137,11 @@ internal fun InvitePanel(world: WorldState, model: CampaignViewModel, person: En
         Caption(if (known.isEmpty()) "Was ${guest.name.substringBefore(' ')} mag, findest du heraus, wenn ihr Zeit miteinander verbringt." else "${guest.name.substringBefore(' ')} mag: ${known.joinToString { it.label }}.")
         var what by rememberSaveable(who) { mutableStateOf(options.first().name) }; val leisure = options.find { it.name == what } ?: options.first()
         FilterLine(options.map { it.label }, leisure.label) { label -> what = options.first { it.label == label }.name }
-        Text(leisure.text + if (leisure.cost > 0) " Kostet dich ${leisure.cost} Credits." else " Kostet nichts.", style = Os.body, color = Os.quiet)
+        val mealArt = if (leisure == Leisure.MEAL) ordered("scene.evening-out", null) else null
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.s)) {
+            if (mealArt != null) Artwork(mealArt, Modifier.width(80.dp).aspectRatio(16f / 9f).testTag("invite_meal_art"))
+            Text(leisure.text + if (leisure.cost > 0) " Kostet dich ${leisure.cost} Credits." else " Kostet nichts.", Modifier.weight(1f), style = Os.body, color = Os.quiet)
+        }
         val today = world.hour / 24 * 24; val times = remember(world, who) { (listOf(today + 19, today + 24 + 19, today + 48 + 14, today + 72 + 19) + listOfNotNull(NpcDay.nextFree(world, guest, world.hour + 2))).filter { it >= world.hour + 1 }.distinct().sorted().take(4) }
         var at by rememberSaveable(who) { mutableStateOf(0) }; val hour = times.getOrElse(at) { times.first() }
         FilterLine(times.map { ChatDesk.moment(world, it) }, ChatDesk.moment(world, hour)) { label -> at = times.indexOfFirst { ChatDesk.moment(world, it) == label } }

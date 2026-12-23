@@ -25,7 +25,14 @@ import kotlinx.coroutines.withContext
 object SpriteCatalog {
     fun length(classId: EntityId) = UnitSize.of(classId)
 
-    fun asset(classId: EntityId): AssetId? = NavalCatalog.profiles[classId]?.hull?.artwork ?: SquadronCatalog.specs[classId]?.artwork ?: GroundUnitCatalog.specs[classId]?.artwork
+    // Civilian cargo objectives reuse a combat class internally. Keep its physics and
+    // save identity intact; only the sprite lookup uses a distinct visual key.
+    private val freightVisual = EntityId("visual.freighter")
+    fun visualClass(classId: EntityId, ward: Boolean): EntityId = if (ward) freightVisual else classId
+    fun visualClass(unit: TacticalUnit): EntityId = visualClass(unit.classId, unit.ward)
+
+    fun asset(classId: EntityId): AssetId? = if (classId == freightVisual) AssetId("ship.freighter")
+        else NavalCatalog.profiles[classId]?.hull?.artwork ?: SquadronCatalog.specs[classId]?.artwork ?: GroundUnitCatalog.specs[classId]?.artwork
 
     /** Only a reviewed top view counts. A perspective picture must never stand in for it. */
     fun path(catalog: ArtCatalog, classId: EntityId): String? = asset(classId)?.let { catalog.meta(it, "tactical") }?.takeIf { it.type == "ship" || it.type == "unit" }?.path

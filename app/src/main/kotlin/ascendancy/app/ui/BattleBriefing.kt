@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import ascendancy.app.art.Artwork
 import ascendancy.designsystem.*
 import ascendancy.model.*
 import ascendancy.simulation.*
@@ -52,6 +53,11 @@ internal fun briefing(w: WorldState, session: TacticalSession): Briefing? {
 
 private object UnitWeight { fun of(id: EntityId) = WeaponCatalog.of(id).length }
 
+internal fun taskScene(kind: BattleTaskKind): String = when (kind) {
+    BattleTaskKind.HOLD -> "scene.depot"
+    BattleTaskKind.CONVOY, BattleTaskKind.INTERCEPT -> "scene.convoy"
+}
+
 @Composable
 internal fun BriefingCard(world: WorldState, session: TacticalSession, modifier: Modifier, begin: () -> Unit, close: () -> Unit) {
     val text = remember(session.battleId) { briefing(world, session) } ?: return
@@ -59,7 +65,11 @@ internal fun BriefingCard(world: WorldState, session: TacticalSession, modifier:
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Os.s)) {
             Overline("Lage über ${world.system(session.systemId).name}")
             Text(text.aim, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = Os.text)
-            session.task?.let { t -> Column(Modifier.testTag("briefing_task")) { Text(t.kind.label, style = MaterialTheme.typography.titleSmall, color = Republic.Metal); Text(text.task.orEmpty(), style = Os.body, color = Os.text) } }
+            session.task?.let { t -> Column(Modifier.testTag("briefing_task"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
+                ordered(taskScene(t.kind), null)?.let { Artwork(it, Modifier.fillMaxWidth().height(80.dp).testTag("briefing_task_art")) }
+                Text(t.kind.label, style = MaterialTheme.typography.titleSmall, color = Republic.Metal)
+                Text(text.task.orEmpty(), style = Os.body, color = Os.text)
+            } }
             FactLine("Eigene Seite", text.own); FactLine("Gegner", text.foe); FactLine("Aussicht laut Stab", text.odds)
             text.risks.forEach { Text(it, style = Os.body, color = Os.warning) }
         }

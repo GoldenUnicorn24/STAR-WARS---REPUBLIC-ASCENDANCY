@@ -187,7 +187,7 @@ internal fun Battlefield(
         view.busy = false
     }
     val vfx = BattleVfx.remembered()
-    val sprites = rememberTacticalSprites(remember(session.battleId, session.units.size) { session.units.map { it.classId }.toSet() })
+    val sprites = rememberTacticalSprites(remember(session.battleId, session.units.size) { session.units.map { SpriteCatalog.visualClass(it) }.toSet() })
     val currentSprites by rememberUpdatedState(sprites)
     val sides = remember(session.battleId) { session.units.associate { it.fleetId to world.fleetsById[it.fleetId]?.factionId?.value } }
     val text = rememberTextMeasurer(cacheSize = 32)
@@ -227,7 +227,7 @@ internal fun Battlefield(
                             val length = shipLength(pose.unit, camera.scale, px, view.grow)
                             if (length >= 34 * px) {
                                 val profile = WeaponCatalog.of(pose.unit.classId)
-                                val aspect = currentSprites[pose.unit.classId]?.aspect ?: profile.aspect
+                                val aspect = currentSprites[SpriteCatalog.visualClass(pose.unit)]?.aspect ?: profile.aspect
                                 val center = Offset(camera.screenX(pose.x, pose.y), camera.screenY(pose.x, pose.y))
                                 val turn = camera.rotation(pose.headingX, pose.headingY)
                                 val hit = hitTestHardpoint(touch, center, turn, length, aspect, profile.hardpoints, maxOf(14 * px, length * 0.14f))
@@ -274,7 +274,7 @@ internal fun Battlefield(
                 val activeHp = if (singleShip && inspectedHardpoint != null) profile.byId[inspectedHardpoint] else null
                 if (activeHp != null) {
                     val length = shipLength(unit, camera.scale, px, grow)
-                    val aspect = sprites[unit.classId]?.aspect ?: profile.aspect
+                    val aspect = sprites[SpriteCatalog.visualClass(unit)]?.aspect ?: profile.aspect
                     val origin = hardpointOffset(at, turn, length, aspect, activeHp)
                     drawHardpointSector(origin, turn, activeHp.range * camera.scale, activeHp, px)
                 } else if (layers.ranges) {
@@ -311,7 +311,7 @@ internal fun Battlefield(
                 val at = place(pose.x, pose.y)
                 val length = shipLength(unit, camera.scale, px, grow)
                 // The hull breaks up inside the explosion instead of vanishing.
-                sprites[unit.classId]?.takeIf { since < 9f }?.let { sprite(it, at, camera.rotation(pose.headingX, pose.headingY), length, 1f - since / 9f, charred(8)) }
+                sprites[SpriteCatalog.visualClass(unit)]?.takeIf { since < 9f }?.let { sprite(it, at, camera.rotation(pose.headingX, pose.headingY), length, 1f - since / 9f, charred(8)) }
                 wreck(vfx, at, length, unit.id.value.hashCode(), since, clock, px, quality)
             }
             // The gap between the fleets says something: how far it is, and from where the guns reach.
@@ -337,8 +337,8 @@ internal fun Battlefield(
                 val turn = camera.rotation(pose.headingX, pose.headingY)
                 val foe = unit.attacker != session.playerAttacks
                 val tint = if (foe) Republic.Red else if (unit.commanded) Republic.Navy else Republic.Mint
-                val picture = sprites[unit.classId]
-                val loading = unit.classId in sprites && picture == null
+                val picture = sprites[SpriteCatalog.visualClass(unit)]
+                val loading = SpriteCatalog.visualClass(unit) in sprites && picture == null
                 // Outside the picture nothing needs to be drawn. The rules do not care.
                 if (at.x < -60 * px || at.y < -60 * px || at.x > size.width + 60 * px || at.y > size.height + 60 * px) return@forEach
                 if (unit.squadron) {
@@ -469,7 +469,7 @@ internal fun Battlefield(
                     return@forEach
                 }
                 energyImpact(vfx, effect, age, at, place(effect.fromX, effect.fromY), unit?.let { shipLength(it, camera.scale, px, grow) } ?: (24 * px),
-                    unit?.let { sprites[it.classId]?.aspect ?: WeaponCatalog.of(it.classId).aspect } ?: 0.5f, pose?.let { camera.rotation(it.headingX, it.headingY) } ?: 0f, px, quality, unit?.let { tone(it.fleetId, it.attacker) } ?: BoltTone.BLUE)
+                    unit?.let { sprites[SpriteCatalog.visualClass(it)]?.aspect ?: WeaponCatalog.of(it.classId).aspect } ?: 0.5f, pose?.let { camera.rotation(it.headingX, it.headingY) } ?: 0f, px, quality, unit?.let { tone(it.fleetId, it.attacker) } ?: BoltTone.BLUE)
             }
         }
     }
