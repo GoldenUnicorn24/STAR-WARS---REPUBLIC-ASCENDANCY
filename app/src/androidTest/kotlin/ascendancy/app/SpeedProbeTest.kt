@@ -5,7 +5,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import ascendancy.data.SaveCodec
 import ascendancy.model.*
-import ascendancy.simulation.OpeningScenario
 import ascendancy.simulation.Simulation
 import org.junit.Assume.assumeTrue
 import org.junit.Test
