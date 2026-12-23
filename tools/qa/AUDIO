@@ -1,4 +1,4 @@
-# Name and commit of every version whose real output is recorded, the most important first. A change of this file starts the recording. Fourth attempt: the model is looked up before the main thread is asked.
+# Name and commit of every version whose real output is recorded, the most important first. A change of this file starts the recording. Fifth attempt: the emulator could not reach the recorder, two drivers are tried.
 v120 HEAD
 v110 f24b7cd
 v100 67675cb

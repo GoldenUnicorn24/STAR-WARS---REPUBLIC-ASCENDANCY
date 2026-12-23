@@ -30,6 +30,7 @@ class AudioTourDeviceTest : SpaceFlow(2, 1, "ton") {
         tag("battle_pause").performClick(); part("nur-effekte-gefecht", 14); compose.runOnUiThread { vm.playBattle(0) }; Thread.sleep(800)
         mix(); tag("battle_pause").performClick(); part("standard-gefecht", 14); compose.runOnUiThread { vm.playBattle(0) }; Thread.sleep(800)
         mix(master = 0); part("stumm-gefecht", 5); mix()
+        tag("battle_leave").performClick(); compose.waitUntil(60_000) { compose.onAllNodesWithTag("nav_TODAY").fetchSemanticsNodes().isNotEmpty() }
         for (page in listOf("nav_TODAY", "nav_PROFILE", "nav_GALAXY", "nav_MANAGE", "nav_HOLONET")) { tab(page); part("standard-${page.removePrefix("nav_").lowercase()}", 5) }
         tab("nav_PROFILE"); mix(music = 0, effects = 0, ui = 0, air = 100); part("nur-raum-person", 9)
         mix(music = 0, effects = 0, ui = 0, air = 0); part("alle-regler-null", 5); mix()

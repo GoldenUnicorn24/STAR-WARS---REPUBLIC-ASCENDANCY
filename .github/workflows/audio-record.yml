@@ -35,15 +35,23 @@ jobs:
           ls -l apks
       - name: Record
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq pulseaudio pulseaudio-utils sox >/dev/null
-          export XDG_RUNTIME_DIR="$RUNNER_TEMP/run"; mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+          sudo apt-get update -qq && sudo apt-get install -y -qq pulseaudio pulseaudio-utils libpulse0 libasound2-plugins sox >/dev/null
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/run"; mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"; mkdir -p ~/.config/pulse; head -c 256 /dev/urandom > ~/.config/pulse/cookie
+          printf 'pcm.!default { type pulse }\nctl.!default { type pulse }\n' > ~/.asoundrc
           pulseaudio --start --exit-idle-time=-1 --log-target=file:out/pulse.log; sleep 2
           pactl load-module module-null-sink sink_name=rec rate=48000 channels=2 format=s16le; pactl set-default-sink rec; pactl info | tail -8
+          pactl load-module module-native-protocol-unix auth-anonymous=1 socket=/tmp/rec.sock; export PULSE_SERVER=unix:/tmp/rec.sock; pactl info | head -3
           export PATH="${ANDROID_HOME}/platform-tools:${PATH}" ANDROID_AVD_HOME="$RUNNER_TEMP/avd"; mkdir -p "$ANDROID_AVD_HOME"
           echo no | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --name snd --path "$ANDROID_AVD_HOME/snd.avd" --package "system-images;android-34;google_apis;x86_64"
           printf 'hw.audioOutput=yes\nhw.audioInput=no\n' >> "$ANDROID_AVD_HOME/snd.avd/config.ini"
           sudo chmod a+rw /dev/kvm || true
-          QEMU_AUDIO_DRV=pa QEMU_PA_SINK=rec "${ANDROID_HOME}/emulator/emulator" -avd snd -no-window -audio pa -no-snapshot -no-boot-anim -gpu guest -feature -Vulkan -memory 2048 -cores 2 > out/boot.log 2>&1 &
+          # The emulator brings its own drivers. Which one reaches the recorder is tried out, and the recording is only worth something with one that does.
+          for driver in pa alsa; do
+            QEMU_AUDIO_DRV=$driver "${ANDROID_HOME}/emulator/emulator" -avd snd -no-window -audio $driver -no-snapshot -no-boot-anim -gpu guest -feature -Vulkan -memory 2048 -cores 2 > "out/boot-$driver.log" 2>&1 & EMU=$!
+            sleep 25; echo "DRIVER | $driver | $(grep -ci "could not init" "out/boot-$driver.log")" | tee -a out/result.txt
+            if ! grep -qi "could not init" "out/boot-$driver.log"; then break; fi
+            [ $driver = alsa ] || { adb emu kill || true; sleep 5; kill $EMU 2>/dev/null || true; sleep 5; }
+          done
           trap 'adb emu kill || true' EXIT
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'
           adb shell wm size 720x1600; adb shell wm density 320; adb shell cmd media_session volume --stream 3 --set 15 || true; adb shell media volume --stream 3 --set 15 || true
