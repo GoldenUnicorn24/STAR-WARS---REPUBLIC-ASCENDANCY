@@ -25,7 +25,8 @@ internal fun TimeJump(world: WorldState, model: CampaignViewModel, kind: TimeTar
 @Composable
 internal fun TimeButton(world: WorldState, model: CampaignViewModel, target: TimeTargets.Target, modifier: Modifier = Modifier.fillMaxWidth(), done: () -> Unit = {}) = Column {
     SecondaryAction("${target.label} · ${duration(target.hour - world.hour)}", { model.skipTo(target.hour); done() }, modifier, Glyphs.FastForward, !model.busy)
-    Text("${target.detail} · ${timestamp(target.hour)}", Modifier.padding(start = 2.dp, top = 2.dp), style = Os.note, color = Os.quiet)
+    // On a short screen the button alone has to do, the clock above says the rest.
+    if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 780) Text("${target.detail} · ${timestamp(target.hour)}", Modifier.padding(start = 2.dp, top = 2.dp), style = Os.note, color = Os.quiet)
 }
 
 /** One line: what is there, what comes next. The complete account is one touch further. */

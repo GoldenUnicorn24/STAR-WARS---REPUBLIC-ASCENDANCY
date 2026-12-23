@@ -378,7 +378,8 @@ class CommandCenterTest {
 
     @Test @Config(sdk = [34], qualifiers = "w360dp-h740dp-xhdpi")
     fun smallPhoneShowsTheNextActionAtOnce() {
-        start()
+        start(); capture("61-360dp-beginn")
+        println("MESSWERT | BEDIENUNG | 360 × 740 | " + listOf("duty_accept", "duty_briefing", "next_up", "day_offers", "time_jump", "own_command", "nav_TODAY").joinToString { tag -> "$tag ${compose.onAllNodesWithTag(tag).fetchSemanticsNodes().map { it.boundsInRoot.let { b -> "${(b.top / 2).toInt()}-${(b.bottom / 2).toInt()} dp" } }}" })
         compose.onNodeWithTag("duty_accept").assertIsDisplayed()
         compose.onNodeWithText("Unter deinem Kommando").assertIsDisplayed()
         walk("61-360dp")

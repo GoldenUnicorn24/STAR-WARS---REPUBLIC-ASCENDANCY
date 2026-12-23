@@ -176,9 +176,9 @@ internal fun PlanPreview(world: WorldState, model: CampaignViewModel, open: (Det
     val entries = remember(world, only) { DayPlanner.entries(world, 48).filter { (only == null || it.source in only) && (it.source != DayPlanner.Source.TALE || it.hour - world.hour <= 24) } }
     val shown = entries.take(count); val board = remember(world, only) { if (only == null) DayBoard.of(world) else null }
     Column(Modifier.testTag("plan_preview")) {
-        OsSection(title, action = if (only == null) "Dienstplan" else null) { open(Detail(DetailKind.PLAN)) }
-        if (only == null) OutcomeCard(world, open)
         val offers = board?.let { it.duties + listOfNotNull(it.leisure) }.orEmpty()
+        OsSection(title, note = when (offers.size) { 0 -> null; 1 -> "Ein Vorschlag"; else -> "${offers.size} Vorschläge" }, action = if (only == null) "Dienstplan" else null) { open(Detail(DetailKind.PLAN)) }
+        if (only == null) OutcomeCard(world, open)
         if (shown.isEmpty() && offers.isEmpty()) Caption(if (only == null) "In den nächsten 48 Stunden steht nichts Festes an." else "Zurzeit ist nichts verabredet.", Modifier.padding(bottom = Os.s))
         val fixed = shown.map { e ->
             val day = e.hour / 24 - world.hour / 24; val running = e.end != null && world.hour >= e.hour; val date = world.rendezvous.find { it.id == e.date }

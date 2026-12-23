@@ -12,8 +12,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import ascendancy.app.CampaignViewModel
 import ascendancy.app.art.Artwork
@@ -31,16 +33,22 @@ internal fun OfferStrip(world: WorldState, offers: List<DayBoard.Offer>, model: 
     var picked by rememberSaveable { mutableStateOf<String?>(null) }; val open = offers.find { it.key == picked }
     fun time(o: DayBoard.Offer) = (o.hour / 24 - world.hour / 24).let { d -> (if (d == 0L) "" else if (d == 1L) "Morgen " else "In $d T. ") + "${(o.hour % 24).toString().padStart(2, '0')}:00" }
     val cell: @Composable (DayBoard.Offer, Modifier) -> Unit = { o, m -> val here = o.key == picked; val tint = if (o.kind == null) Republic.Rose else Republic.Blue
-        Column(m.clickable(role = Role.Button, onClickLabel = if (here) "Vorschlag schließen" else "Vorschlag ansehen") { picked = if (here) null else o.key }.semantics { selected = here }.testTag("offer_${o.kind?.name ?: "PRIVAT"}")
-            .drawBehind { drawLine(if (here) tint else Republic.Line, Offset(0f, 0f), Offset(size.width, 0f), (if (here) 2.dp else 1.dp).toPx()) }.heightIn(min = 60.dp).padding(top = Os.s, bottom = Os.xs)) {
+        Column(m.clickable(role = Role.Button, onClickLabel = if (here) "Vorschlag schließen" else "Vorschlag ansehen") { picked = if (here) null else o.key }.semantics { selected = here; stateDescription = "Vorschlag" }.testTag("offer_${o.kind?.name ?: "PRIVAT"}")
+            .drawBehind { drawLine(if (here) tint else Republic.Line, Offset(0f, 0f), Offset(size.width, 0f), (if (here) 2.dp else 1.dp).toPx()) }.heightIn(min = 56.dp).padding(top = Os.s, bottom = Os.xs)) {
             Text(time(o), style = MaterialTheme.typography.labelMedium, color = tint)
-            Text(if (o.kind == null) o.title.replace(" mit ", " mit\u00A0") else o.kind!!.label, style = MaterialTheme.typography.titleSmall, color = Os.text)
+            Text(short(o), Modifier.semantics { contentDescription = o.title }, style = MaterialTheme.typography.labelLarge, color = Os.text)
         } }
-    Column(Modifier.fillMaxWidth().testTag("day_offers").animateContentSize()) {
-        Text("Möglich, wenn du willst", style = Os.note, color = Os.quiet)
+    Column(Modifier.fillMaxWidth().testTag("day_offers").animateContentSize().padding(bottom = Os.s)) {
         if (largeType()) offers.forEach { cell(it, Modifier.fillMaxWidth()) } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Os.m)) { offers.forEach { cell(it, Modifier.weight(1f)) } }
         if (open != null) OfferPreview(world, open, model)
     }
+}
+
+/** Broken where the word allows it. Three columns on a small phone leave no room for a long German noun. */
+private fun short(o: DayBoard.Offer) = when (o.kind) {
+    ServiceDateKind.BRIEFING -> "Lage-\nbesprechung"; ServiceDateKind.PERSONNEL -> "Personal-\ngespräche"; ServiceDateKind.LESSON -> "Ausbildungs-\nstunde"; ServiceDateKind.COUNSEL -> "Dienst-\ngespräch"; ServiceDateKind.MEDITATION -> "Gemeinsame\nMeditation"
+    ServiceDateKind.INSPECTION -> "Verband\ninspizieren"; ServiceDateKind.EXERCISE -> "Gemeinsame\nÜbung"; ServiceDateKind.SHIFT -> "Gemeinsame\nSchicht"; ServiceDateKind.STORES -> "Vorräte\ndurchgehen"; ServiceDateKind.OUTREACH -> "Vor der\nSitzung"; ServiceDateKind.TRIAL -> "Praktische\nPrüfung"
+    null -> when (o.leisure!!) { Leisure.GAME -> "Partie\nspielen"; Leisure.SPORT -> "Zusammen\ntrainieren"; Leisure.WORKBENCH -> "Etwas\nbauen"; Leisure.READ -> "Zusammen\nlesen"; Leisure.WALK -> "Spazieren\ngehen"; else -> o.leisure!!.label }
 }
 
 @Composable

@@ -82,7 +82,7 @@ internal fun MatterPanel(leads: Boolean, place: EntityId?, eyebrow: String, titl
     scene: AssetId? = null, content: @Composable ColumnScope.() -> Unit) {
     if (!leads) return Waiting(eyebrow, title, modifier, tint, content)
     val head = LocalFocusTop.current; val art = scene?.takeIf { hasArtwork(it) } ?: place?.let { AssetId(it.value) }?.takeIf { hasArtwork(it) } ?: LocalPagePlace.current?.let { AssetId(it.value) }?.takeIf { hasArtwork(it) }
-    Focus(eyebrow, title, modifier.bleed(top = if (head != null) Os.l else 0.dp), tint, height = if (head != null) 336.dp else 216.dp, top = head?.let { { it() } }, media = { PlaceBackdrop(art, tint) }) {
+    Focus(eyebrow, title, modifier.bleed(top = if (head != null) Os.l else 0.dp), tint, height = if (head == null) 216.dp else if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 780) 200.dp else 336.dp, top = head?.let { { it() } }, media = { PlaceBackdrop(art, tint) }) {
         // Everything after the headline is one block with even distances.
         CompositionLocalProvider(LocalFocusTop provides null) { content() } }
 }
