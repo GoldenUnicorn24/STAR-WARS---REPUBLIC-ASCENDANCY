@@ -1,4 +1,4 @@
-# Name and commit of every version whose real output is recorded, the most important first. A change of this file starts the recording. Third attempt: one version that fails does not stop the others.
+# Name and commit of every version whose real output is recorded, the most important first. A change of this file starts the recording. Fourth attempt: the model is looked up before the main thread is asked.
 v120 HEAD
 v110 f24b7cd
 v100 67675cb

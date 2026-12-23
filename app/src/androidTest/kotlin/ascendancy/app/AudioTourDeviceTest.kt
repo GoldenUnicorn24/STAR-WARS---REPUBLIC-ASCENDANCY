@@ -18,7 +18,7 @@ class AudioTourDeviceTest : SpaceFlow(2, 1, "ton") {
     private fun mark(text: String) { Log.i("RepublicOS", "AUDIO_MARK ${System.currentTimeMillis()} $text") }
     /** The first second belongs to the change before it. */
     private fun part(name: String, seconds: Long = 7) { Thread.sleep(1_200); mark("$name an"); Thread.sleep(seconds * 1_000); mark("$name aus") }
-    private fun mix(master: Int = 100, music: Int = 35, effects: Int = 70, ui: Int = 40, air: Int = 0) = compose.runOnIdle { vm.volumes(music = music, effects = effects, ui = ui, air = air, master = master) }
+    private fun mix(master: Int = 100, music: Int = 35, effects: Int = 70, ui: Int = 40, air: Int = 0) { val app = vm; compose.runOnIdle { app.volumes(music = music, effects = effects, ui = ui, air = air, master = master) } }
 
     @Test fun everyPlaceIsRecorded() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("audio") == "1")

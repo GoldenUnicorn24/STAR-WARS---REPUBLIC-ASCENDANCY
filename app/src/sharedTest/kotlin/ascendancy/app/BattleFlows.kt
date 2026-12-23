@@ -20,7 +20,7 @@ internal object TestSpace {
         val drop = base.shipsByFleet.getValue(fleet.id).filter { it.hullId != Logistics.TENDER }.drop(own).map { it.id }.toSet()
         var w = base.copy(ships = base.ships.filterNot { it.id in drop } + more(fleet.id, own, true) + more(enemy.id, foes, false), squadrons = base.squadrons.filterNot { it.carrierShipId in drop })
         w = TestGround.apply(w, SocietyOrder.Board(EntityId("cmd.flow-board"), w.playerId, fleet.id)); w = TestGround.apply(w, MilitaryOrder.IssueMission(EntityId("cmd.flow-attack"), w.playerId, fleet.id, MissionKind.ATTACK, place))
-        while (w.battles.none { fleet.id in it.attackerFleetIds }) { check(w.hour < 500) { "The enemy has left before the fleet arrived" }; w = Simulation.advance(w, 24).world }
+        while (w.battles.none { fleet.id in it.attackerFleetIds }) { check(w.hour < 2_400) { "The enemy has left and has not come back" }; w = Simulation.advance(w, 24).world }
         return w
     }
 }
