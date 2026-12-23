@@ -191,13 +191,17 @@ object CouncilDesk {
             c.motions.any { it.open && it.placeId == m.placeId && it.kind == m.kind } -> "Dazu liegt bereits ein Antrag vor."
             c.motions.count { it.step == MotionStep.PREPARING } >= Council.OPEN -> "Die Tagesordnung ist voll."
             c.motions.count { it.step == MotionStep.PREPARING && (it.petition || it.sponsorId == w.playerId) && it.kind != MotionKind.TREATY } >= 1 -> "Du hast bereits einen Antrag in Vorbereitung."
-            c.motions.filter { (it.petition || it.sponsorId == w.playerId) && it.kind != MotionKind.TREATY }.maxOfOrNull { it.startHour }?.let { w.hour - it < OWN_REST * 24 } == true -> "Der Ausschuss nimmt von dir alle $OWN_REST Tage einen Antrag an. Der nächste ist in ${(OWN_REST * 24 - (w.hour - c.motions.filter { it.petition || it.sponsorId == w.playerId }.maxOf { it.startHour }) + 23) / 24} Tagen möglich."
+            !changed(w, m) && c.motions.filter { (it.petition || it.sponsorId == w.playerId) && it.kind != MotionKind.TREATY }.maxOfOrNull { it.startHour }?.let { w.hour - it < OWN_REST * 24 } == true -> "Der Ausschuss nimmt von dir alle $OWN_REST Tage einen Antrag an. Der nächste ist in ${(OWN_REST * 24 - (w.hour - c.motions.filter { it.petition || it.sponsorId == w.playerId }.maxOf { it.startHour }) + 23) / 24} Tagen möglich."
             m.credits > c.fund -> "Der Haushalt reicht dafür nicht. Frei sind ${c.fund} Credits."
-            c.motions.any { !it.open && it.end == MotionEnd.REJECTED && it.placeId == m.placeId && it.kind == m.kind && w.hour - it.endHour!! < Council.REST * 24L } -> "Der Ausschuss hat das vor Kurzem abgelehnt und nimmt es noch nicht wieder an."
+            c.motions.any { !it.open && it.end == MotionEnd.REJECTED && it.placeId == m.placeId && it.kind == m.kind && (it.scale == MotionScale.SMALL || m.scale == MotionScale.FULL) && w.hour - it.endHour!! < Council.REST * 24L } -> "Der Ausschuss hat das vor Kurzem abgelehnt und nimmt es noch nicht wieder an."
             m.petition && stance(w, m, c.members.firstOrNull { it.personId == m.sponsorId } ?: return "Niemand im Ausschuss will das einbringen.").let { it.score - 40 < 6 } -> "Niemand im Ausschuss will das einbringen. Ein System mit größerem Bedarf hätte bessere Aussichten."
             else -> null
         }
     }
+
+    /** After a no to a full programme the smaller version comes back to the table without waiting. Once. */
+    private fun changed(w: WorldState, m: Motion): Boolean = m.scale == MotionScale.SMALL && w.council.motions.filter { (it.petition || it.sponsorId == w.playerId) && it.kind != MotionKind.TREATY }.maxByOrNull { it.startHour }
+        ?.let { it.end == MotionEnd.REJECTED && it.scale == MotionScale.FULL } == true
 
     /** What could be tried after a no: the reason that weighed most, and a proposal that would be allowed now. */
     data class Second(val why: String, val kind: MotionKind, val place: EntityId, val scale: MotionScale, val text: String)
@@ -279,6 +283,7 @@ object CouncilDesk {
                 TreatyKind.TRADE -> { if (t.days >= 60) add(Reason("Lange Laufzeit gibt Planungssicherheit", 6)); w.system(t.placeId).economy?.stock?.alloy?.let { if (it < 60) add(Reason("Zweifel, ob du liefern kannst", -12)) } }
                 TreatyKind.SUPPLY -> { if (t.days >= 60) add(Reason("Die lange Bindung bereitet Sorgen", -6)); w.system(t.otherId).economy?.stock?.let { if (minOf(it.alloy, it.fuel) < 80) add(Reason("Eigene Vorräte sind knapp", -14)) } }
             }
+            Strategy.towards(Strategy.of(w, side).aim, t.kind)?.let { add(it) }
             if (w.council.treaties.any { it.partnerId == side && it.end == TreatyEnd.EXPIRED }) add(Reason("Ein früheres Abkommen wurde eingehalten", 12))
             if (w.council.treaties.any { it.partnerId == side && it.end == TreatyEnd.BROKEN }) add(Reason("Ein früheres Abkommen wurde gebrochen", -20))
             if (w.council.treaties.any { it.partnerId == side && it.end == TreatyEnd.TERMINATED }) add(Reason("Ein früheres Abkommen wurde gekündigt", -10))
@@ -492,7 +497,7 @@ object CouncilDesk {
     /** Programmes for more than one world. What one side gets, the other gives: nothing appears from nowhere. */
     private fun wider(w: WorldState, m: Motion, s: StarSystem, share: Int): WorldState = if (share == 0) w else when (m.kind) {
         MotionKind.REGION -> { val ids = region(w, s).map { it.id }.toSet(); val rest = waiting(w, s)
-            w.copy(systems = w.systems.map { x -> val e = x.economy; if (e == null || x.controllerId != w.player.factionId) x else if (x.id in ids) x.copy(economy = e.copy(infrastructure = (e.infrastructure + 3 * share / 100).coerceAtMost(100))) else if (x.region == rest) x.copy(economy = e.copy(infrastructure = (e.infrastructure - share / 100).coerceAtLeast(0))) else x }) }
+            w.copy(systems = w.systems.map { x -> val e = x.economy; if (e == null || x.controllerId != w.player.factionId) x else if (x.id in ids) x.copy(economy = e.copy(infrastructure = (e.infrastructure + 4 * share / 100).coerceAtMost(100))) else if (x.region == rest) x.copy(economy = e.copy(infrastructure = (e.infrastructure - share / 100).coerceAtLeast(0))) else x }) }
         MotionKind.CONVOYS -> { val needy = short(w, s); val giving = donors(w, needy); val each = 80L * share / 100; var pot = 0L
             var next = w; for (d in giving) { val left = next.system(d.id).economy!!.stock; val part = minOf(each, (minOf(left.alloy, left.fuel) - 160).coerceAtLeast(0)); pot += part; next = next.stocked(d.id, -part, -part) }
             val per = pot / needy.size; needy.forEachIndexed { i, x -> val part = per + if (i == 0) pot - per * needy.size else 0; next = next.stocked(x.id, part, part) }; next }

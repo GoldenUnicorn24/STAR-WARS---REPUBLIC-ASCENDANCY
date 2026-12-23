@@ -173,7 +173,7 @@ object Voices {
         "own.hurt" to Lines(all = listOf("Erschrick nicht: Ich bin verwundet, aber es wird wieder. Mir geht es den Umständen entsprechend.", "Bevor {du es|Sie es} aus den Meldungen {erfährst|erfahren}: Mich hat es erwischt. Nichts, was nicht heilt.")),
         "own.leave" to Lines(all = listOf("Gute Reise, und {komm|kommen Sie} heil zurück.", "{Du bist|Sie sind} also wieder unterwegs. {Pass|Passen Sie} auf {dich|sich} auf.")),
         "own.goal" to Lines(all = listOf("Darf ich dich etwas fragen? Ich überlege, ob ich mehr Verantwortung übernehmen will. Was meinst du?", "Ich überlege gerade, was ich eigentlich will, wenn das alles vorbei ist. Und du?")),
-        "own.aim.done" to Lines(all = listOf("Ich muss es jemandem erzählen: Ich habe %done%!", "Es ist geschafft. Ich habe %done%. {Du bist|Sie sind} die erste Person, die es erfährt.")),
+        "own.aim.done" to Lines(all = listOf("Ich muss es jemandem erzählen: Ich habe %outcome%!", "Es ist geschafft. Ich habe %outcome%. {Du bist|Sie sind} die erste Person, die es erfährt.")),
         "own.aim.lost" to Lines(all = listOf("Ich habe es aufgegeben: %what%. Es war wohl nicht die Zeit dafür.", "%what%, das wird nichts mehr. Ich hänge es an den Nagel.")),
         "own.aim.stuck" to Lines(all = listOf("Ich komme nicht weiter. %what%, das klang im Kopf viel leichter.", "Seit Wochen bleibt mir keine Stunde für das, was ich eigentlich wollte: %what%.")),
         "own.aim.half" to Lines(all = listOf("Ich glaube, ich schaffe es wirklich: %what%. Die Hälfte liegt hinter mir.", "Kleine Neuigkeit von mir: %what%, das geht voran.")),

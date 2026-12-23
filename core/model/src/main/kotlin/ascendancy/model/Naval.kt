@@ -19,16 +19,16 @@ object NavalCatalog {
     )
 
     val profiles = listOf(
-        profile("venator", "Venator", "Träger und Flaggschiff", 18000, 320, 120, 7400, 12, 8, 8, 90, 8, 86),
-        profile("arquitens", "Arquitens", "Leichter Kreuzer für Geleitschutz", 4800, 90, 48, 720, 0, 2, 5, 40, 6, 40),
+        profile("venator", "Venator", "Träger und Flaggschiff", 17500, 310, 120, 7400, 12, 8, 8, 90, 8, 92),
+        profile("arquitens", "Arquitens", "Leichter Kreuzer für Geleitschutz", 5600, 105, 48, 720, 0, 2, 5, 38, 6, 37),
         profile("pelta", "Pelta", "Fregatte für Flottenversorgung", 3200, 65, 36, 380, 0, 12, 4, 36, 5, 22),
-        profile("acclamator", "Acclamator", "Angriffstransporter", 11000, 210, 84, 2200, 4, 20, 7, 68, 6, 60),
+        profile("acclamator", "Acclamator", "Angriffstransporter", 9200, 170, 84, 2200, 4, 20, 7, 68, 6, 60),
         profile("consular", "Consular", "Diplomatischer Kurier", 1800, 30, 18, 60, 0, 1, 3, 18, 5, 8),
-        profile("cr90", "CR90", "Korvette für schnellen Geleitschutz", 2600, 48, 24, 150, 0, 3, 4, 25, 7, 23),
-        profile("providence", "Providence", "Führungsschiff", 20500, 350, 132, 5400, 10, 10, 8, 92, 9, 94, Allegiance.SEPARATIST),
+        profile("cr90", "CR90", "Korvette für schnellen Geleitschutz", 3100, 56, 24, 150, 0, 3, 4, 25, 7, 21),
+        profile("providence", "Providence", "Führungsschiff", 19000, 330, 132, 5400, 10, 10, 8, 92, 9, 94, Allegiance.SEPARATIST),
         profile("munificent", "Munificent", "Kommunikationsfregatte", 5200, 90, 48, 620, 0, 4, 5, 44, 9, 48, Allegiance.SEPARATIST),
-        profile("recusant", "Recusant", "Leichter Zerstörer", 8100, 155, 72, 980, 0, 4, 6, 60, 7, 66, Allegiance.SEPARATIST),
-        profile("lucrehulk", "Lucrehulk", "Schwerer Träger", 28000, 480, 168, 8600, 24, 28, 10, 100, 8, 90, Allegiance.SEPARATIST),
+        profile("recusant", "Recusant", "Leichter Zerstörer", 7600, 145, 72, 980, 0, 4, 6, 60, 7, 66, Allegiance.SEPARATIST),
+        profile("lucrehulk", "Lucrehulk", "Schwerer Träger", 23500, 400, 168, 8600, 24, 28, 10, 100, 8, 90, Allegiance.SEPARATIST),
     ).associateBy { it.hull.id }
 
     fun upgrade(world: WorldState): WorldState {

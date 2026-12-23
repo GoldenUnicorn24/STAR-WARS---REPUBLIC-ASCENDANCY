@@ -71,7 +71,7 @@ class HomeV110Test {
         var w = world(); val start = w.bondValue(); repeat(4) { w = evening(w, Leisure.WALK) }
         val mine = w.home.moments.filter { it.personId == mira }; println("MESSWERT | ABENDE | " + mine.joinToString(" / ") { "${it.activity} ${it.mood}: ${it.note}" })
         assertTrue(mine.all { it.note.isNotBlank() }); assertTrue(w.bondValue() > start)
-        assertTrue("das Gedächtnis der anderen Person kennt die Worte", w.peopleById.getValue(mira).memories.any { m -> mine.any { it.note.removeSuffix(".") == m.note } })
+        assertTrue("die andere Person weiß noch, was und wo", w.peopleById.getValue(mira).memories.count { it.event == EventKind.RELATIONSHIP && w.system(w.player.locationId).name in it.note.orEmpty() } >= 1)
         // The same thing again and again brings less than something else.
         val one = world().let { x -> x.copy(home = x.home.copy(moments = List(3) { SharedMoment(x.hour, mira, x.player.locationId, Leisure.WALK, MomentMood.GOOD, "x") })) }
         assertTrue(HomeDesk.reply(one, mira, Leisure.WALK, NpcDay.nextFree(one, one.peopleById.getValue(mira), one.hour + 2)!!) is HomeDesk.Reply.Instead)

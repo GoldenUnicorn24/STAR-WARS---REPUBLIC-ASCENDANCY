@@ -53,7 +53,7 @@ class ChainsV100Test {
         w = w.reload(); assertTrue("der Neubau fliegt mit", w.battles.any { b -> fleet in b.attackerFleetIds } && w.ships.first { it.id == fresh.id }.fleetId == fleet)
         assertTrue("der Flug hat Treibstoff gekostet", w.account.balance.fuel < opening.fuel || w.ledger.any { it.change.fuel < 0 }); val battle = w.run(TacticalOrder.Begin(id(), w.playerId, w.battles.single { fleet in it.attackerFleetIds }.id))
         fun fight(retreat: Boolean): WorldState { var s = battle.tactical!!; var turn = 0
-            while (!s.finished) { val own = s.units.filter { it.commanded && it.active && !it.squadron }.map { it.id }.toSet(); val foe = s.units.filter { it.attacker != s.playerAttacks && it.active && !it.squadron }.minByOrNull { it.hull }
+            while (!s.finished) { val own = s.units.filter { it.commanded && it.active && !it.squadron }.map { it.id }.toSet(); val foe = s.units.filter { it.attacker != s.playerAttacks && it.active && it.warship }.minByOrNull { it.hull }
                 if (own.isNotEmpty() && (turn == 0 || !retreat)) (TacticalEngine.command(battle, s, if (retreat) TacticalCommand(battle.playerId, own, TacticalOrderKind.RETREAT) else TacticalCommand(battle.playerId, own, TacticalOrderKind.ATTACK, target = foe?.id)) as? Quote.Available)?.let { s = it.value }
                 s = TacticalEngine.advance(s, 40); if (turn++ == 3) s = battle.copy(tactical = s).reload().tactical!! }
             return battle.copy(tactical = s).run(TacticalOrder.Conclude(id(), battle.playerId, s.battleId)).reload() }

@@ -152,8 +152,8 @@ object HomeDesk {
         var w = start.moment(SharedMoment(start.hour, p.id, date.systemId, a, mood, note)).pocket(-(a?.cost ?: 0)).formed(p.id, stress = -calm).formed(start.playerId, stress = -calm)
         w = when (mood) { MomentMood.SPECIAL -> w.bound(p.id, trust = 2, sympathy = 4).fond(p.id, 3); MomentMood.PLAIN -> w.bound(p.id, sympathy = -3); else -> w.bound(p.id, sympathy = 1) }
         if (shared.isNotEmpty()) w = w.copy(home = w.home.copy(known = w.home.known + (p.id to w.home.known[p.id].orEmpty() + shared)))
-        // The words of the evening replace the bare line in the memory of the other one.
-        w = w.copy(people = w.people.map { x -> if (x.id != p.id) x else x.copy(memories = x.memories.map { m -> if (m.hour == w.hour && m.otherId == w.playerId && m.event == EventKind.RELATIONSHIP) m.copy(note = note.removeSuffix(".").take(180), impact = if (mood == MomentMood.SPECIAL) maxOf(m.impact, 6) else m.impact) else m }) })
+        // The memory of the other one keeps what and where, the words of the evening stay with the moment.
+        w = w.copy(people = w.people.map { x -> if (x.id != p.id) x else x.copy(memories = x.memories.map { m -> if (m.hour == w.hour && m.otherId == w.playerId && m.event == EventKind.RELATIONSHIP) m.copy(impact = if (mood == MomentMood.SPECIAL) maxOf(m.impact, 6) else m.impact) else m }) })
         return progress(w, p.id)
     }
 

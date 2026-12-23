@@ -1114,7 +1114,7 @@ object ChatDesk {
             if (partner && day % 17 == 9L && silence >= 3 * 24) add(Idea(35, chat, person, "own.goal"))
             // Their own plans: news when something has worked out, or a sigh when it does not move.
             HomeDesk.aspiration(w, person.id)?.let { a -> val id = "aim.${person.id.value}.${a.kind}"
-                when { a.endHour?.let { w.hour - it <= 72 } == true -> add(Idea(56, chat, person, if (a.given) "own.aim.lost" else "own.aim.done", mapOf("what" to a.kind.label, "done" to a.kind.done), cause = EntityId("$id.end")))
+                when { a.endHour?.let { w.hour - it <= 72 } == true -> add(Idea(56, chat, person, if (a.given) "own.aim.lost" else "own.aim.done", mapOf("what" to a.kind.label, "outcome" to a.kind.done), cause = EntityId("$id.end")))
                     a.open && a.stalled == 3 -> add(Idea(44, chat, person, "own.aim.stuck", mapOf("what" to a.kind.label), cause = EntityId("$id.stuck.${a.progress}")))
                     a.open && a.progress >= 50 && silence >= 48 -> add(Idea(36, chat, person, "own.aim.half", mapOf("what" to a.kind.label), cause = EntityId("$id.half"))) } }
         }

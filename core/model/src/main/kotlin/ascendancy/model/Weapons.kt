@@ -365,9 +365,9 @@ object WeaponCatalog {
         ship(
             "arquitens", "Leichter Kreuzer der Republik", CombatRole.ESCORT, 24, 24, 70, 0.450f,
             pair("tl.fwd", "Zwillingsturbolaser Bug-Deck", WeaponType.LIGHT_TURBOLASER, HardpointCategory.MEDIUM_TURBOLASER,
-                MountPosition.DORSAL, 0.65f, 0.43f, -5, 140, 20, TargetType.MIXED, barrels = 2, representsEach = 1, weightEach = 22, rangePct = 120),
+                MountPosition.DORSAL, 0.65f, 0.43f, -5, 140, 20, TargetType.MIXED, barrels = 2, representsEach = 1, weightEach = 22, rangePct = 110),
             pair("tl.aft", "Zwillingsturbolaser Achtern-Deck", WeaponType.LIGHT_TURBOLASER, HardpointCategory.MEDIUM_TURBOLASER,
-                MountPosition.DORSAL, 0.64f, 0.72f, 12, 170, 20, TargetType.MIXED, barrels = 2, representsEach = 1, weightEach = 20, rangePct = 120),
+                MountPosition.DORSAL, 0.64f, 0.72f, 12, 170, 20, TargetType.MIXED, barrels = 2, representsEach = 1, weightEach = 20, rangePct = 110),
             pair("quad", "Vierlingslaser Flanke", WeaponType.HEAVY_LASER, HardpointCategory.MEDIUM_TURBOLASER,
                 MountPosition.STARBOARD, 0.83f, 0.52f, -15, 155, 13, TargetType.MIXED, barrels = 4, representsEach = 2, weightEach = 10),
             pair("pd.prow", "Punktverteidigung Bugsporn", WeaponType.POINT_DEFENSE, HardpointCategory.POINT_DEFENSE,

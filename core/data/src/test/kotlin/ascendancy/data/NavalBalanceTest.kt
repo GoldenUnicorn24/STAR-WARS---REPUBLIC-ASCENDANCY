@@ -106,7 +106,7 @@ class NavalBalanceTest {
             val runs = (1L..5L).map { Skirmish.fight(own, foe, it * 7_919, lead) }
             val seconds = runs.map { it.ticks / 10 }
             println("BALANCE | $name | $mode | ${runs.count { it.won }}/${runs.count { it.lost }}/${runs.count { !it.won && !it.lost }} | ${seconds.min()}–${seconds.max()} s | " +
-                "${runs.filter { it.firstHeavy >= 0 }.map { it.firstHeavy / 10.0 }.let { if (it.isEmpty()) "–" else "${it.min()}–${it.max()}" }} | ${runs.sumOf { it.hits } * 100 / runs.sumOf { it.bolts }} % | " +
+                "${runs.filter { it.firstHeavy >= 0 }.map { it.firstHeavy / 10.0 }.let { if (it.isEmpty()) "–" else "${it.min()}–${it.max()}" }} | ${runs.sumOf { it.hits } * 100 / runs.sumOf { it.bolts }.coerceAtLeast(1)} % | " +
                 "${runs.sumOf { it.ownLost }} / ${runs.sumOf { it.foeLost }} | ${runs.map { it.ownHull }.average().toInt()} / ${runs.map { it.foeHull }.average().toInt()}")
         } }
     }

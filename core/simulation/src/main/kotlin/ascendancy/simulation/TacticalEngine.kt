@@ -74,7 +74,7 @@ object TacticalEngine {
                 val weapons = WeaponCatalog.of(ship.hullId)
                 val profile = ship.profile
                 val crew = (100 * ship.systems.crew / profile.crew.coerceAtLeast(1)).coerceIn(25, 100)
-                val hullMax = (400 + profile.strength * 22) * SCALE
+                val hullMax = hullPoints(profile.strength) * SCALE
                 val shieldsMax = profile.shields * 12 * SCALE
                 val inRow = minOf(rows, ships.size - index / rows * rows)
                 val back = index / rows * COLUMN + if (ships.size <= rows) depth(ship) * 350 else 0
@@ -115,6 +115,9 @@ object TacticalEngine {
             seed, units = units + BattleTasks.wards(battle, playerAttacks, width, height, edge, SCALE), task = battle.task,
             log = listOfNotNull("Feindkontakt über ${world.system(battle.systemId).name}", battle.task?.let { "${it.kind.label}: ${it.kind.brief}" }), rules = TacticalSession.HANGARS, width = width, height = height)
     }
+
+    /** Armour grows faster than the ship. Until 1.0 every hull had the same 400 points on top, and small cruisers were the best answer to everything. */
+    internal fun hullPoints(strength: Int) = 320 + strength * 16 + strength * strength / 4
 
     /** Ticks a full tank lasts. Long-range craft stay out longer. */
     internal fun endurance(spec: SquadronSpec) = when (spec.duty) { SquadronRole.ESCORT -> 2_000; SquadronRole.INTERCEPTOR -> 1_300; else -> 1_500 }

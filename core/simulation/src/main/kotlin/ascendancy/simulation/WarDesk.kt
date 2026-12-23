@@ -271,7 +271,8 @@ object WarDesk {
         val main = free.filter { it.systemId == home }.maxByOrNull { w.warships(it.id).size } ?: return w
         val ships = w.warships(main.id)
         val dice = Random(w.seed xor id.value.hashCode() * 7919L xor day * 104729L).nextInt(100)
-        val drive = 22 + leader.personality.ambition / 5
+        // The character of the leader and what the whole side can afford right now.
+        val drive = 22 + leader.personality.ambition / 5 + Strategy.of(w, side).aim.drive
         if (dice < drive) {
             offensive(w, c, leader, main, side)?.let { (target, troops) -> return open(w, c, CampaignKind.OFFENSIVE, target.id, setOf(main.id), ships.size, troops.id,
                 if (target.ownerId == side) "${leader.name} führt ${if (c.name.endsWith("kommando")) "das" else "die"} ${c.name} zur Rückeroberung von ${target.name}" else "${leader.name} führt ${if (c.name.endsWith("kommando")) "das" else "die"} ${c.name} gegen ${target.name}") }
