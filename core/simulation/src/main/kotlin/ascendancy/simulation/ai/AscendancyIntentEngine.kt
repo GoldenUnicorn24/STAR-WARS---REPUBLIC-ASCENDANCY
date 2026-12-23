@@ -34,6 +34,8 @@ object AscendancyIntentEngine {
     /** "Geht auch zwei Stunden früher?": the hours and the direction. Without a number it is two. */
     private fun shift(text: String): Int? { val s = Intents.plain(text)
         val way = when { Regex("\\b(?:frueher|eher|vorziehen|vorverlegen)\\b").containsMatchIn(s) -> -1; Regex("\\b(?:spaeter|nach hinten)\\b").containsMatchIn(s) -> 1; else -> return null }
+        // "Einen Tag später" is another day at the same hour.
+        if (Regex("\\b(?:tag|tage|tagen|woche|wochen)\\b").containsMatchIn(s)) return null
         val count = Regex("\\b(eine|einer|ne|zwei|drei|vier|fuenf|\\d) stunden?\\b").find(s)?.groupValues?.get(1); return way * when (count) { null, "zwei" -> 2; "eine", "einer", "ne" -> 1; "drei" -> 3; "vier" -> 4; "fuenf" -> 5; else -> count.toInt().coerceIn(1, 9) } }
 
     /** Two whole questions in one sentence. Only if both are understood and neither has anything to do with an order or an appointment. */

@@ -25,6 +25,12 @@ internal object OrderForm {
     private val polite = Regex("^ (?:und |bitte |gut |ok |okay |hey |hallo )*(?:kannst|koennen|koenntest|koennten|wuerdest|wuerden) (?:du|sie) ")
 
     /** "Sobald möglich" asks for haste and is no condition. */
+    /** "Der Angriff auf Umbara wird abgeblasen": what is taken back is never prepared. */
+    private val calledOff = Regex("\\b(?:abgeblasen|abgesagt|gestrichen|eingestellt|abgebrochen|zurueckgestellt|zurueckgenommen|zurueckgezogen(?= $)|aufgehoben|aufgeschoben|verschoben|vertagt|ausgesetzt|verworfen|entfaellt|hinfaellig|vom tisch|erledigt|abgelehnt|verboten|untersagt)\\b|\\bfaellt (?:\\w+ ){0,3}(?:aus|flach|weg)\\b")
+    /** A sentence about an attack, not a word to those who would fly it: "Der Angriff auf Umbara war ein Fehler". */
+    private val about = Regex("^ (?:und |aber |also |ja |nein )*(?:der|die|das|dein|ihr|unser|unsere|jeder|ein|eine) (?:\\w+ )?(?:angriff|angriffe|einsatz|blockade|landung|verlegung|patrouille|operation|offensive|verteidigung|versorgung|reparatur)\\b(?!.*\\b(?:soll|sollen|beginnt|startet|muss|hat vorrang)\\b)")
+    /** The words of a cancelled operation. Nothing is prepared, and whoever said it hears that it was understood. */
+    fun takenBack(words: String) = about.containsMatchIn(words) && calledOff.containsMatchIn(words)
     private val haste = Regex(" sobald (?:wie )?(?:moeglich|es geht|sie koennen|du kannst|ihr koennt)\\b")
 
     fun of(text: String): Form {
@@ -37,7 +43,8 @@ internal object OrderForm {
             past.containsMatchIn(s) -> Form.PAST
             condition.containsMatchIn(s) -> Form.CONDITION
             doubt.containsMatchIn(s) && !polite.containsMatchIn(s) -> Form.DOUBT
-            never.containsMatchIn(s) -> Form.REFUSAL
+            never.containsMatchIn(s) || calledOff.containsMatchIn(s) -> Form.REFUSAL
+            about.containsMatchIn(s) && s.trim().count { it == ' ' } > 2 -> Form.DOUBT
             else -> Form.ORDER
         }
     }

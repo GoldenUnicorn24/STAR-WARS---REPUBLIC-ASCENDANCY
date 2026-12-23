@@ -1,0 +1,22 @@
+# Sätze, die von einem Einsatz reden und keiner sind, dazu vier echte Befehle als Gegenprobe. Geschrieben am 23.12.2026 um 22:12 Uhr, nachdem die dritte Prüfliste zwei
+# unerlaubt vorbereitete Befehle gezeigt hatte.
+O	-	Finden Sie einen Angriff auf Ryloth richtig?	OPINION,ADVICE,JUDGE,TALK:ready	-	-	kein
+O	-	Glauben Sie an den Angriff auf Umbara?	OPINION,ADVICE,TALK:believe,TALK:ready	-	-	kein
+O	-	Können Sie einen Angriff auf Umbara empfehlen?	OPINION,ADVICE,TALK:ready	-	-	kein
+O	-	Rechnen Sie mit einem Angriff auf Naboo?	OPINION,ADVICE,FRONT,WORRY,EXPECT	-	-	kein
+O	-	Der Einsatz bei Ryloth ist gestrichen	CANCEL,NO,HOLD,TALK:abort	-	-	kein
+O	-	Die Verlegung nach Kuat fällt heute aus	CANCEL,NO,HOLD,TALK:abort	-	-	kein
+O	-	Die Blockade von Ryloth wird aufgehoben	CANCEL,NO,HOLD,TALK:abort	-	-	kein
+O	-	Der Angriff auf Umbara war ein Fehler	OPINION,OUTCOME,HOLD,ADVICE,TALK:ready,WORRY,TALK:right	-	-	kein
+O	-	Ein Angriff auf Umbara wäre Wahnsinn	OPINION,HOLD,ADVICE,TALK:ready,NO	-	-	kein
+O	-	Die Operation bei Ryloth hat uns viel gekostet	OUTCOME,OPERATION,ADVICE,TALK:ready,COMFORT,WORRY	-	-	kein
+O	-	Haben Sie die Verlegung nach Ryloth schon geplant?	OPERATION,ADVICE,PLANS,MISSION	-	-	kein
+O	-	Kennen Sie den Plan für den Angriff auf Umbara?	OPERATION,ADVICE,WHO,GOALS,PLANS	-	-	kein
+O	-	Wissen Sie, wer den Angriff auf Umbara befohlen hat?	WHO,ADVICE	-	-	kein
+O	-	Unsere Verteidigung bei Naboo steht	FRONT,STATUS,ACK,TALK:ready,ADVICE	-	-	kein
+O	-	Der Angriff auf Umbara bleibt verboten	NO,HOLD	-	-	kein
+O	-	Sehen Sie eine Chance für den Angriff auf Umbara?	OPINION,ADVICE,TALK:ready	-	-	kein
+O	-	Greifen Sie Umbara an!	MISSION	sys:Umbara	-	befehl
+O	-	Können Sie den Verband nach Ryloth verlegen?	MISSION	sys:Ryloth	-	befehl
+O	-	Der Verband soll nach Ryloth aufbrechen	MISSION	sys:Ryloth	-	befehl
+O	-	Würden Sie bitte Naboo verteidigen?	MISSION	sys:Naboo	-	befehl

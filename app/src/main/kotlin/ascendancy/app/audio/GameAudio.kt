@@ -56,6 +56,8 @@ class GameAudio(private val context: Context) {
     private var talking = false
     private val reader = OfflineVoice(context, handler) { speaking -> if (talking != speaking) { talking = speaking; syncLoops() } }
     private var pool: SoundPool? = null
+    /** Short sounds that really went to a player since the start of the app. */
+    var sounded = 0; private set
     private val ids = HashMap<String, Int>()
     private val loaded = HashSet<Int>()
     private val cues = CueMix()
@@ -94,7 +96,7 @@ class GameAudio(private val context: Context) {
 
     /** What the test build shows and what tests read: the real state, not the settings. */
     fun status() = "Musik ${musicLoop?.takeIf { !it.closed }?.let { "${it.file} ${(it.volume * 100).let { v -> "%.1f".format(java.util.Locale.GERMAN, v) }} %${if (it.started) "" else ", lädt"}" } ?: "aus"} · " +
-        "Raum ${roomLoop?.takeIf { !it.closed }?.let { "${it.file} ${(it.volume * 100).let { v -> "%.1f".format(java.util.Locale.GERMAN, v) }} %" } ?: "aus"} · Spieler $openPlayers · ${if (silent) "still" else "aktiv"}"
+        "Raum ${roomLoop?.takeIf { !it.closed }?.let { "${it.file} ${(it.volume * 100).let { v -> "%.1f".format(java.util.Locale.GERMAN, v) }} %" } ?: "aus"} · Spieler $openPlayers · Klänge $sounded · ${if (silent) "still" else "aktiv"}"
     val playing get() = musicLoop?.closed == false
     /** The file of the room that sounds at the moment, null for none. */
     val room get() = roomLoop?.takeIf { !it.closed }?.file
@@ -198,7 +200,7 @@ class GameAudio(private val context: Context) {
     private fun play(name: String, left: Float, right: Float, rate: Float = 1f, priority: Int) {
         val current = open()
         val id = ids[name] ?: return
-        if (id in loaded) current.play(id, left.coerceIn(0f, CueMix.LOUDEST), right.coerceIn(0f, CueMix.LOUDEST), priority, 0, rate)
+        if (id in loaded && current.play(id, left.coerceIn(0f, CueMix.LOUDEST), right.coerceIn(0f, CueMix.LOUDEST), priority, 0, rate) != 0) sounded++
     }
 
     fun ui(sound: UiSound) {

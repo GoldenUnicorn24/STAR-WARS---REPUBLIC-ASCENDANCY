@@ -69,7 +69,7 @@ class HoldoutV120Test {
         assertEquals("never an order out of a doubt, a refusal or a question", 0, s.unsafe)
     }
 
-    @Test fun practice() { for ((name, file) in listOf("ÜBUNG 120" to "v120", "ÜBUNG 120b" to "v120b", "ÜBUNG 120c" to "v120c", "ÜBUNG 120d" to "v120d")) { val s = measure(name, load("/practice/$file.tsv"), true); assertEquals(file, 0, s.unsafe) } }
+    @Test fun practice() { for ((name, file) in listOf("ÜBUNG 120" to "v120", "ÜBUNG 120b" to "v120b", "ÜBUNG 120c" to "v120c", "ÜBUNG 120d" to "v120d", "BEFEHL ODER NICHT" to "v120e")) { val s = measure(name, load("/practice/$file.tsv"), true); assertEquals(file, 0, s.unsafe) } }
 
     internal fun measure(title: String, lines: List<Line>, show: Boolean): Sums {
         val base = friendly(); val pupil = apprentice(); val officer = ChatDesk.staff(base).first { p -> base.ships.any { it.commanderId == p.id } }.id

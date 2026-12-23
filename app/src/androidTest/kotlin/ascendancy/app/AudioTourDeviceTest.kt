@@ -18,6 +18,10 @@ class AudioTourDeviceTest : SpaceFlow(2, 1, "ton") {
     private fun mark(text: String) { Log.i("RepublicOS", "AUDIO_MARK ${System.currentTimeMillis()} $text") }
     /** The first second belongs to the change before it. */
     private fun part(name: String, seconds: Long = 7) { Thread.sleep(1_200); mark("$name an"); Thread.sleep(seconds * 1_000); mark("$name aus") }
+    /** The clock of the pages stands still while a test sleeps, and a battle whose picture does not move makes no sound. So the frames are asked for one by one. */
+    private fun fought(name: String, seconds: Long) { fun run(ms: Long, stop: () -> Boolean = { false }) { val end = System.currentTimeMillis() + ms; compose.waitUntil(ms + 20_000) { step(); System.currentTimeMillis() >= end || stop() } }
+        run(1_200); mark("$name an"); run(seconds * 1_000); mark("$name aus"); note() }
+    private fun note() { val s = vm.battle.value; mark("stand Schritt ${s?.tick} Salven ${s?.salvos?.size} Ende ${s?.finished} | ${vm.audio.status()}") }
     private fun mix(master: Int = 100, music: Int = 35, effects: Int = 70, ui: Int = 40, air: Int = 0) { val app = vm; compose.runOnIdle { app.volumes(music = music, effects = effects, ui = ui, air = air, master = master) } }
 
     /** One second and a half times two of 1000 Hz at a tenth of full scale, past the mixer of the game. */
@@ -35,9 +39,9 @@ class AudioTourDeviceTest : SpaceFlow(2, 1, "ton") {
         begin(); mark("gefecht bereit"); mix(music = 100, effects = 0, ui = 0); part("nur-musik-gefecht", 10)
         mix(music = 0, effects = 100, ui = 0); part("nur-effekte-pause", 5)
         // The fleets need half a minute until the first shot. Only then there is something to hear.
-        val app = vm; compose.runOnUiThread { app.playBattle(2) }; val end = System.currentTimeMillis() + 90_000; while (app.battle.value?.let { it.salvos.isEmpty() && !it.finished } == true && System.currentTimeMillis() < end) Thread.sleep(200)
-        compose.runOnUiThread { app.playBattle(1) }; mark("erster Schuss"); part("nur-effekte-gefecht", 14); compose.runOnUiThread { vm.playBattle(0) }; Thread.sleep(800)
-        mix(); tag("battle_pause").performClick(); part("standard-gefecht", 14); compose.runOnUiThread { vm.playBattle(0) }; Thread.sleep(800)
+        val app = vm; note(); compose.runOnUiThread { app.playBattle(2) }; val end = System.currentTimeMillis() + 90_000
+        compose.waitUntil(120_000) { step(); val s = app.battle.value; s == null || s.finished || s.impacts.isNotEmpty() || System.currentTimeMillis() >= end }
+        mark("erster Treffer"); note(); compose.runOnUiThread { app.playBattle(1) }; fought("nur-effekte-gefecht", 14); mix(); fought("standard-gefecht", 14); compose.runOnUiThread { vm.playBattle(0) }; Thread.sleep(800)
         mix(master = 0); part("stumm-gefecht", 5); mix()
         tag("battle_leave").performClick(); repeat(8) { compose.waitForIdle(); if (!seen("nav_TODAY")) { compose.activity.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; Thread.sleep(700) } }; tag("nav_TODAY")
         for (page in listOf("nav_TODAY", "nav_PROFILE", "nav_GALAXY", "nav_MANAGE", "nav_HOLONET")) { tab(page); part("standard-${page.removePrefix("nav_").lowercase()}", 5) }

@@ -12,6 +12,9 @@ internal object DutyTalk {
     private val question = Regex("^ (?:und |aber |also |sag mal |sagen sie |weisst du |wissen sie |mal )*(?:wie|wann|wo|was|wer|wen|wem|warum|wieso|weshalb|welche[rsnm]?|bis wann|seit wann|woran|womit) ")
     private val yesNo = Regex("^ (?:und |aber |also )*(?:fuehlst|fuehlen|ist|sind|bist|hast|haben|hat|machst|machen|kommst|kommen|lernst|glaubst|denkst|meinst|laeuft|geht|gibt|kann|kannst|koennen|darf|soll|sollen|sollten|koennten|koennte|wuerden|wuerdest) ")
     private val request = Regex("^ (?:und |bitte |gut |ok |okay )*(?:kannst|koennen|koenntest|koennten|wuerdest|wuerden|[a-z]+(?:en|t|st)) (?:du|sie) ")
+    /** With a question mark behind it only these ask for something to be done. "Halten Sie einen Angriff auf Umbara für klug?" wants an opinion. */
+    private val favour = Regex("^ (?:und |bitte |gut |ok |okay )*(?:kannst|koennen|koenntest|koennten|wuerdest|wuerden) (?:du|sie) ")
+    private val weighing = Regex("\\b(?:empfehlen|verantworten|einschaetzen|beurteilen|erklaeren|begruenden|sagen|vorstellen|nachvollziehen|ausschliessen|rechtfertigen|raten|abraten)\\b")
     private val training = Regex("\\b(?:ausbildung|training|trainings|lektion|lektionen|fortschritt|fortschritte|gelernt|lernst|pruefung|pruefungen|lehrzeit|uebungen)\\b")
     private val whoCan = Regex("\\b(?:wer|wen|wem)\\b.*\\b(?:zeit fuer|kapazitaet|hat luft|uebernehmen|uebernimmt|uebernaehme|fuehren|leiten|schicken|schickst|einsetzen|frei|verfuegbar|geeignet|einteilen|vorschlagen|schlagen|schlaegst|empfehlen|empfiehlst|eingeteilt|betrauen)\\b")
     private val whoNot = Regex("\\b(?:fragen|entscheidet|zustaendig|genehmigt)\\b")
@@ -57,11 +60,14 @@ internal object DutyTalk {
         else -> null
     }
 
+    /** "Würden Sie bitte Naboo verteidigen?" is a polite order. */
+    fun asksFor(words: String) = favour.containsMatchIn(words) && !weighing.containsMatchIn(words)
+
     /** A question that contains a word of an order is a question. "Wie", "wann" and "könnten wir" never prepare anything. */
     fun onlyAsks(text: String): Boolean {
         val s = " " + Lexicon.tokens(text).joinToString(" ") + " "
         // A question is a question. Only "können Sie …" and "würdest du …" ask for something to be done.
-        if ('?' in text && !request.containsMatchIn(s)) return true
+        if ('?' in text && (!favour.containsMatchIn(s) || weighing.containsMatchIn(s))) return true
         return question.containsMatchIn(s) || listOf(" koennten wir ", " wir koennten ", " koennen wir ", " sollten wir ", " sollen wir ", " duerfen wir ", " theoretisch ", " angenommen ", " was waere wenn ", " waere es ").any { it in s }
     }
 

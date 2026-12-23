@@ -108,7 +108,7 @@ object Intents {
         if (talk != null && talk.second >= (total[best] ?: 0)) return Reading(if (talk.first == "angry") Intent.RELATION else Intent.TALK, system, fleet, ship, person, theme = talk.first)
         // A bare yes or no only counts when it stands alone. Longer sentences mean something else.
         if (best in setOf(Intent.YES, Intent.NO) && words.trim().split(' ').size > 5) best = Intent.UNKNOWN
-        val asks = ascendancy.simulation.ai.DutyTalk.onlyAsks(text) || " soll" in words || " sollte" in words || " wuerde" in words
+        val asks = ascendancy.simulation.ai.DutyTalk.onlyAsks(text) || " soll" in words || " sollte" in words || " wuerde" in words && !ascendancy.simulation.ai.DutyTalk.asksFor(words)
         if (best.official) {
             // Doubt, negation or a question about an order is not an order.
             if (asks) best = Intent.ADVICE
