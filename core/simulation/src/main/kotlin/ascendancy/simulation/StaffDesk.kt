@@ -26,11 +26,13 @@ object StaffDesk {
     // ---- people --------------------------------------------------------------------------------------------------
 
     /** Officers of the player with a mandate of their own over at least one of the player's fleets. */
-    fun officers(w: WorldState): List<Person> = MandateDesk.deputies(w).filter { p -> fleets(w).any { w.canCommand(p.id, it) } }
-        .sortedWith(compareByDescending<Person> { p -> w.officialAssignments.any { it.companionId == p.id } }.thenBy { it.id.value })
+    fun officers(w: WorldState): List<Person> { val above = ChatDesk.supervisors(w).map { it.id }.toSet()
+        // The admiral over the player may command the same fleet, but takes no orders from a captain.
+        return MandateDesk.deputies(w).filter { p -> p.id !in above && fleets(w).any { w.canCommand(p.id, it) } }
+        .sortedWith(compareByDescending<Person> { p -> w.officialAssignments.any { it.companionId == p.id } }.thenBy { it.id.value }) }
 
     /** Everybody the staff page shows: officers, students and whoever was posted to the player's office. */
-    fun staff(w: WorldState): List<Person> = (ServiceDesk.partners(w) + officers(w)).distinctBy { it.id }
+    fun staff(w: WorldState): List<Person> { val above = ChatDesk.supervisors(w).map { it.id }.toSet(); return (ServiceDesk.partners(w) + officers(w)).distinctBy { it.id }.filter { it.id !in above } }
 
     fun leaders(w: WorldState, fleet: Fleet): List<Person> = listOf(w.player) + officers(w).filter { w.canCommand(it.id, fleet) }
 

@@ -17,6 +17,8 @@ internal object GroundMapImage {
         return Bitmap.createBitmap(p.argb, p.width, p.height, Bitmap.Config.ARGB_8888).asImageBitmap()
     }
 
+    fun tone(biome: ascendancy.model.Biome): Int = GroundPixels.tone(biome)
+
     /** How much larger than the field the surroundings are. */
     const val BEYOND = 2.4f
 

@@ -59,6 +59,7 @@ internal fun People(world: WorldState, open: (Detail) -> Unit) {
     val bonds = remember(world.relationships) { world.relationshipsByPerson[world.playerId].orEmpty().filter { it.to !in world.unmet }.associateBy { it.to } }
     val offices = remember(world) { world.membershipsByPerson[me.id].orEmpty().map { it.organizationId }.toSet() }
     fun organizations(id: EntityId) = world.membershipsByPerson[id].orEmpty().map { it.organizationId }
+    val above = remember(world) { ChatDesk.supervisors(world).map { it.id }.toSet() }
     val callable = remember(world) { ChatDesk.contacts(world).map { it.id }.toSet() - world.captivity.keys }
     val picks = listOf(side, tie, role, spot).count { it.isNotEmpty() } + if (ready) 1 else 0
     val shown = remember(world, query, filter, sort, side, tie, role, spot, ready) {
@@ -68,7 +69,7 @@ internal fun People(world: WorldState, open: (Detail) -> Unit) {
             .filter { p -> when (filter) {
                 "Bekannte" -> p.id in bonds
                 "Mein Dienst" -> organizations(p.id).any { it in offices }
-                "Vorgesetzte" -> bonds[p.id]?.types?.contains(RelationshipType.SUPERVISOR) == true || organizations(p.id).any { it in offices } && world.activePositionsOf(p.id).any { it.kind == PositionKind.LEAD }
+                "Vorgesetzte" -> p.id in above
                 "Vor Ort" -> world.together(me.id, p.id)
                 else -> true
             } }
@@ -151,7 +152,7 @@ internal fun CloseContact(world: WorldState, person: Person, open: (Detail) -> U
             }
             RowArrow()
         }
-        FactLine("Persönlich", (kind?.let(::relationshipTypeLabel) ?: if (person.id in world.unmet) "noch nicht begegnet" else "Bekanntschaft aus dem Dienst") + (bond?.let { " · Vertrauen: ${bondWord(0, it.trust)}" } ?: ""))
+        FactLine("Persönlich", (kind?.let { tieLabel(world, person.id, it) } ?: if (person.id in world.unmet) "noch nicht begegnet" else "Bekanntschaft aus dem Dienst") + (bond?.let { " · Vertrauen: ${bondWord(0, it.trust)}" } ?: ""))
         FactLine("Dienst", listOfNotNull(rank?.name, post?.name ?: person.duty, post?.let { world.organizationsById[it.organizationId]?.name }).distinct().joinToString(" · "))
         val ship = world.ships.find { it.commanderId == person.id }
         val troops = world.groundFormations.find { it.commanderId == person.id }
@@ -163,6 +164,10 @@ internal fun CloseContact(world: WorldState, person: Person, open: (Detail) -> U
         }
     }
 }
+
+/** Whoever serves under the player is not called a superior, even if they were one in the past. */
+internal fun tieLabel(world: WorldState, person: EntityId, type: RelationshipType): String =
+    if (type == RelationshipType.SUPERVISOR && ascendancy.simulation.ChatDesk.staff(world).any { it.id == person }) "In deinem Stab" else relationshipTypeLabel(type)
 
 internal fun closeness(type: RelationshipType) = listOf(RelationshipType.ACQUAINTANCE, RelationshipType.COLLEAGUE, RelationshipType.SUPERVISOR,
     RelationshipType.FRIEND, RelationshipType.CLOSE_FRIEND, RelationshipType.PARTNER, RelationshipType.SPOUSE).indexOf(type)

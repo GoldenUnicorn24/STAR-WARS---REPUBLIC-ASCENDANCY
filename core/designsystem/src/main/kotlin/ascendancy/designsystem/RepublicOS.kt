@@ -166,11 +166,18 @@ private fun republicColors() = darkColorScheme(
     onError = Republic.Oled,
 )
 
+/** With large type long German words no longer fit a line. They are then divided by syllables and not somewhere in the middle. */
+private val largeType = republicType.run {
+    fun androidx.compose.ui.text.TextStyle.divided() = copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto, localeList = androidx.compose.ui.text.intl.LocaleList("de-DE"))
+    copy(displayLarge.divided(), displayMedium.divided(), displaySmall.divided(), headlineLarge.divided(), headlineMedium.divided(), headlineSmall.divided(), titleLarge.divided(), titleMedium.divided(), titleSmall.divided(),
+        bodyLarge.divided(), bodyMedium.divided(), bodySmall.divided(), labelLarge.divided(), labelMedium.divided(), labelSmall.divided())
+}
+
 @Composable
 fun RepublicTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = remember(accentState.value) { republicColors() },
-        typography = republicType,
+        typography = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f) largeType else republicType,
         shapes = Shapes(
             small = Republic.Corner,
             medium = Republic.Corner,

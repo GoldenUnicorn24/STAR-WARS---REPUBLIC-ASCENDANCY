@@ -45,9 +45,16 @@ object ChatDesk {
     fun leaders(w: WorldState): List<Person> = if (w.responsibilities(w.playerId).none { it.military }) emptyList() else
         w.commands.filter { w.independent(it) && w.organizationsById[it.organizationId]?.factionId == w.player.factionId }.mapNotNull { w.leaderOf(it) }.filter { it.id !in w.unmet }
 
-    fun supervisors(w: WorldState): List<Person> = (ties(w).filter { RelationshipType.SUPERVISOR in it.types }.map { it.to } +
-        w.membershipsByPerson[w.playerId].orEmpty().flatMap { m -> w.positions.filter { it.organizationId == m.organizationId && it.kind == PositionKind.LEAD }.mapNotNull { w.appointmentsByPosition[it.id]?.personId } })
-        .distinct().filter { it != w.playerId && it !in w.unmet }.mapNotNull { w.peopleById[it] }
+    /** Who gives the player orders. Whoever serves under the player does not, even if they taught them once: then the next office above speaks. */
+    fun supervisors(w: WorldState): List<Person> {
+        val below = staff(w).map { it.id }.toSet()
+        fun leads(orgs: Collection<EntityId>) = orgs.flatMap { org -> w.positions.filter { it.organizationId == org && it.kind == PositionKind.LEAD }.mapNotNull { w.appointmentsByPosition[it.id]?.personId } }
+        fun fit(ids: List<EntityId>) = ids.distinct().filter { it != w.playerId && it !in below && it !in w.unmet }.mapNotNull { w.peopleById[it] }
+        val own = w.membershipsByPerson[w.playerId].orEmpty().map { it.organizationId }
+        val near = fit(ties(w).filter { RelationshipType.SUPERVISOR in it.types }.map { it.to } + leads(own))
+        if (near.isNotEmpty() || ties(w).none { RelationshipType.SUPERVISOR in it.types && it.to in below }) return near
+        return own.firstNotNullOfOrNull { org -> generateSequence(w.organizationsById[org]?.parentId) { w.organizationsById[it]?.parentId }.take(6).map { fit(leads(listOf(it))) }.firstOrNull { it.isNotEmpty() } }.orEmpty()
+    }
 
     private fun knownContacts(w: WorldState): List<Person> =
         (ties(w).sortedByDescending { it.trust + it.sympathy + it.affection }.mapNotNull { w.peopleById[it.to] } +

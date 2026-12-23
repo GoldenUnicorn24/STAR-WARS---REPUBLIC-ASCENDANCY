@@ -163,18 +163,27 @@ private fun PlayerLine(world: WorldState, open: (Detail) -> Unit) {
     val rank = world.primaryRank(player.id)?.name?.takeUnless { office.startsWith(it, ignoreCase = true) }
     val place = if (world.travelling(player.id)) "Auf Reisen" else listOfNotNull(world.system(player.locationId).name, player.aboard?.let { world.fleetsById[it]?.name }).joinToString(", ")
     val hour = (world.hour % 24).toInt(); val hello = if (world.hour < 5) "Willkommen" else when (hour) { in 5..10 -> "Guten Morgen"; in 11..17 -> "Guten Tag"; in 18..22 -> "Guten Abend"; else -> "Es ist spät" }
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Eigene Akte öffnen") { open(Detail(DetailKind.PERSON, player.id)) }.testTag("today_stage").heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
-        PersonPortrait(world, player.id, 52)
-        Column(Modifier.weight(1f)) {
-            Text("$hello, ${player.name.substringBefore(' ')}", style = MaterialTheme.typography.titleLarge, color = Republic.Paper)
-            Text((listOfNotNull(rank, office) + posts.filter { it.id != post?.id && post != null }.map { it.name }).distinct().joinToString(" · "), style = Os.note, color = Republic.Paper)
-            Text(place, style = Os.note, color = Republic.Paper)
-        }
+    val state: @Composable () -> Unit = {
         if (world.fleets.any { world.canCommand(player.id, it) }) when {
             world.tactical != null || world.fleets.any { world.attended(it) && world.activeBattleForFleet(it.id) != null } -> Presence("Im Gefecht", Republic.Red)
             world.corridor.status == CorridorStatus.DISRUPTED -> Presence("Störung", Republic.Amber)
             else -> Presence("Bereit", Republic.Mint)
         }
+    }
+    val title: @Composable (Modifier) -> Unit = { m -> Text("$hello, ${player.name.substringBefore(' ')}", m, style = MaterialTheme.typography.titleLarge, color = Republic.Paper) }
+    val rest: @Composable () -> Unit = {
+        Text((listOfNotNull(rank, office) + posts.filter { it.id != post?.id && post != null }.map { it.name }).distinct().joinToString(" · "), style = Os.note, color = Republic.Paper)
+        Text(place, style = Os.note, color = Republic.Paper)
+    }
+    val frame = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Eigene Akte öffnen") { open(Detail(DetailKind.PERSON, player.id)) }.testTag("today_stage").heightIn(min = 56.dp)
+    // With large type the three do not fit side by side. The offices then get the whole width.
+    if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.4f) Column(frame, verticalArrangement = Arrangement.spacedBy(Os.xs)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Os.m), Alignment.CenterVertically) { PersonPortrait(world, player.id, 52); title(Modifier.weight(1f)) }
+        rest(); state()
+    } else Row(frame, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
+        PersonPortrait(world, player.id, 52)
+        Column(Modifier.weight(1f)) { title(Modifier); rest() }
+        state()
     }
 }
 

@@ -731,7 +731,7 @@ private fun Between(world: WorldState, person: Person, feeling: NpcDay.State?) {
     }
     Column(Modifier.fillMaxWidth().testTag("between")) {
         Row(Modifier.fillMaxWidth().padding(vertical = Os.xs), horizontalArrangement = Arrangement.spacedBy(Os.l)) {
-            Column(Modifier.weight(1f)) { Text("Für dich", style = Os.note, color = Os.quiet); Text(kind?.let(::relationshipTypeLabel) ?: "Noch fremd", style = MaterialTheme.typography.titleMedium, color = if (kind in setOf(RelationshipType.PARTNER, RelationshipType.SPOUSE)) Republic.Rose else Os.text) }
+            Column(Modifier.weight(1f)) { Text("Für dich", style = Os.note, color = Os.quiet); Text(kind?.let { tieLabel(world, person.id, it) } ?: "Noch fremd", style = MaterialTheme.typography.titleMedium, color = if (kind in setOf(RelationshipType.PARTNER, RelationshipType.SPOUSE)) Republic.Rose else Os.text) }
             Column(Modifier.weight(1f)) { Text("Vertrauen", style = Os.note, color = Os.quiet); Text(if (back == null) "–" else bondWord(0, back.trust).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, color = Os.text) }
             Column(Modifier.weight(1f)) { Text("Zuletzt", style = Os.note, color = Os.quiet); Text(last?.let { ago(world.hour - it) } ?: "Noch nie", style = MaterialTheme.typography.titleMedium, color = Os.text) }
         }

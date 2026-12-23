@@ -132,8 +132,9 @@ internal fun GroundField(
     // The country goes on beyond the field of the rules: the same ground, dark and out of focus. Nobody can go there.
     var around by remember(session.operationId, session.biome) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(session.operationId, session.biome, session.tiles, tile) {
+        // First the rough field, which is what everybody looks at, then the country around it.
+        if (map == null) map = aside(Dispatchers.Default) { GroundMapImage.render(session, GroundMapImage.FIRST) }
         if (around == null) around = aside(Dispatchers.Default) { GroundMapImage.surroundings(session) }
-        map = aside(Dispatchers.Default) { GroundMapImage.render(session, GroundMapImage.FIRST) }
         map = aside(Dispatchers.Default) { GroundMapImage.render(session, tile) }
     }
     val vfx = BattleVfx.remembered()
@@ -146,7 +147,7 @@ internal fun GroundField(
 
     Box(modifier) {
     val areas = session.points.map { ZoneArea(it.x, it.y, zoneColor(it, session.playerAttacks)) }
-    GroundLand(view, flip, top, bottom, map, around, session.takeIf { layers.terrain }, remember(areas) { areas })
+    GroundLand(view, flip, top, bottom, map, around, session.biome, session.takeIf { layers.terrain }, remember(areas) { areas })
     Canvas(
         Modifier.fillMaxSize().testTag("ground_field").onSizeChanged { view.area = Size(it.width.toFloat(), it.height.toFloat()) }.semantics { contentDescription = label }
             .pointerInput(session.operationId) {
@@ -241,12 +242,14 @@ internal fun GroundField(
  * have it painted again for every step of the fight.
  */
 @Composable
-private fun GroundLand(view: GroundView, flip: Boolean, top: Float, bottom: Float, map: ImageBitmap?, around: ImageBitmap?, cover: GroundSession?, areas: List<ZoneArea>) {
+private fun GroundLand(view: GroundView, flip: Boolean, top: Float, bottom: Float, map: ImageBitmap?, around: ImageBitmap?, biome: ascendancy.model.Biome, cover: GroundSession?, areas: List<ZoneArea>) {
     val ground = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; clip = true }
     Canvas(ground) {
         if (view.area == Size.Zero) return@Canvas
         val camera = view.current(flip, top, bottom); val s = camera.scale; val px = 1.dp.toPx()
         fun place(x: Float, y: Float) = Offset(camera.screenX(x), camera.screenY(y))
+        // Until the pictures are painted the field has the colour of its ground and is never black.
+        if (around == null) drawRect(Color(GroundMapImage.tone(biome)))
         around?.let { picture ->
             val wide = GroundCamera.WIDTH * s * GroundMapImage.BEYOND; val high = GroundCamera.HEIGHT * s * GroundMapImage.BEYOND
             val middle = place(GroundCamera.WIDTH / 2, GroundCamera.HEIGHT / 2)

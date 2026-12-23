@@ -207,12 +207,14 @@ internal fun GroundScreen(world: WorldState, session: GroundSession, model: Camp
 @Composable
 private fun SquadStrip(s: GroundSession, chosen: Set<String>, touch: (GroundSquad) -> Unit, hold: (GroundSquad) -> Unit, lead: @Composable () -> Unit) {
     val own = s.squads.filter { it.attacker == s.playerAttacks && it.commanded }.sortedBy { it.reserve }
+    // Several squads of one kind are told apart by their number.
+    val labels = remember(s.operationId, own.size) { own.groupBy { it.type }.values.flatMap { same -> same.sortedBy { it.id }.mapIndexed { i, q -> q.id to if (same.size == 1) short(q) else "${i + 1} · ${short(q)}" } }.toMap() }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("squad_strip"), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         lead()
         own.forEach { q -> val on = q.id in chosen
             Column(Modifier.width(96.dp).height(52.dp).clip(Republic.SmallCorner).background(if (on) Republic.BlueDim else Republic.Raised.copy(alpha = if (q.active) 0.9f else 0.35f))
                 .combinedClickable(enabled = q.active, onLongClickLabel = "Zur Gruppe hinzufügen", onLongClick = { hold(q) }) { touch(q) }.semantics { selected = on }.testTag("strip_${q.id}").padding(horizontal = Os.s, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
-                Text(name(q), style = MaterialTheme.typography.labelMedium, color = if (q.active) Republic.Paper else Republic.Subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(labels[q.id] ?: short(q), style = MaterialTheme.typography.labelMedium, color = if (q.active) Republic.Paper else Republic.Subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (q.active) BattleBar(q.percent, if (q.percent > 60) Republic.Mint else if (q.percent > 30) Republic.Amber else Republic.Red)
                 Text(when { q.destroyed -> "ausgefallen"; q.gone -> "in Sicherheit"; q.reserve -> "an Bord"; q.shaken -> "weicht zurück"; else -> "Moral ${mood(q.morale)}" }, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified), color = if (q.destroyed) Republic.Red else if (q.shaken) Republic.Amber else Republic.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             } }
@@ -235,6 +237,8 @@ internal fun progress(session: GroundSession): String {
     }
 }
 
+/** Fits a narrow key: "Klone II", "B1", "ARC-Trooper". */
+private fun short(squad: GroundSquad) = name(squad).replace("Klonsoldaten Phase", "Klone").replace(Regex("(?:-(?:Super|K)ampfdroiden|-Superkampfdroiden| (?:Kampfl|L)äufer| Kampfpanzer)$"), "")
 private fun name(squad: GroundSquad) = GroundUnitCatalog.specs.getValue(squad.type).name
 private fun mood(morale: Int) = when { morale >= 700 -> "gut"; morale >= 450 -> "fest"; morale >= 250 -> "angespannt"; else -> "gebrochen" }
 

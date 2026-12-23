@@ -31,6 +31,9 @@ object GroundPixels {
         Biome.INDUSTRY to Look(0x34312D, 0x4A453E, 0x564C40, 0x3B3937, 0x66594C, 0x4F5A60, 0x9C8C78, 0x75695C, 0x35513A, 0x2A3020, 0x5E6438, 0.15f),
     )
 
+    /** The dark colour of the ground, for the moment before its picture is there. */
+    fun tone(biome: Biome): Int = looks.getValue(biome).low.let { c -> (0xFF shl 24) or ((c shr 16 and 255) * 6 / 10 shl 16) or ((c shr 8 and 255) * 6 / 10 shl 8) or ((c and 255) * 6 / 10) }
+
     fun paint(biome: Biome, t: Int, terrain: (Int, Int) -> Terrain): Pixels {
         val look = looks.getValue(biome); val out = Pixels(W * t, H * t); val town = biome == Biome.URBAN || biome == Biome.INDUSTRY
         val grid = Array(H + 4) { y -> Array(W + 4) { x -> terrain((x - 2).coerceIn(0, W - 1), (y - 2).coerceIn(0, H - 1)) } }
