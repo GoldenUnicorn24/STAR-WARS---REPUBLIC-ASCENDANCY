@@ -308,7 +308,7 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
         } else {
             // One save after the other is read in the background. Only the short line of each is kept.
             val lines = remember { mutableStateMapOf<Long, SaveLine>() }
-            LaunchedEffect(model.slots) { for (slot in model.slots) if (!slot.damaged && slot.id !in lines) model.preview(slot.id)?.let { lines[slot.id] = SaveLine.of(it) } }
+            LaunchedEffect(model.slots) { for (slot in model.slots) if (!slot.damaged && slot.id !in lines) ashore { model.preview(slot.id) }?.let { lines[slot.id] = SaveLine.of(it) } }
             model.slots.forEach { slot ->
                 val kind = when (slot.kind) {
                     SaveKind.AUTO -> "Automatisch"
@@ -337,7 +337,7 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
                         var preview by remember { mutableStateOf<WorldState?>(null) }
                         var loading by remember { mutableStateOf(true) }
                         LaunchedEffect(slot.id) {
-                            preview = model.preview(slot.id)
+                            preview = ashore { model.preview(slot.id) }
                             loading = false
                         }
                         val snapshot = preview

@@ -449,7 +449,7 @@ private const val WORLDS_AT = 2.6f
 @Composable
 private fun produceDisc(): State<androidx.compose.ui.graphics.ImageBitmap?> {
     val disc = remember { mutableStateOf(GalaxyDisc.ready()) }
-    LaunchedEffect(Unit) { if (disc.value == null) disc.value = GalaxyDisc.get() }
+    LaunchedEffect(Unit) { if (disc.value == null) disc.value = ashore { GalaxyDisc.get() } }
     return disc
 }
 
