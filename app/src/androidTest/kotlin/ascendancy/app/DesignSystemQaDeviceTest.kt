@@ -70,7 +70,8 @@ class DesignSystemQaDeviceTest {
         capture("04-command")
 
         val fleet = world.fleets.first { world.canCommand(world.playerId, it) }
-        compose.onAllNodesWithText(fleet.name, substring = true).filter(hasClickAction()).onFirst().performScrollTo().performClick()
+        // The unit and the fleet share their name in the chain of command. The row of the fleet has its own mark.
+        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("fleet_card_${fleet.id.value}")); compose.onAllNodesWithTag("fleet_card_${fleet.id.value}").onFirst().performClick()
         settle()
         compose.filePage("Verwaltung")
         scrollUntilShown(hasTestTag("designate_flagship"))
@@ -111,7 +112,8 @@ class DesignSystemQaDeviceTest {
         settle()
         tapTag("nav_MANAGE")
         settle()
-        compose.onAllNodesWithText(fleet.name, substring = true).filter(hasClickAction()).onFirst().performScrollTo().performClick()
+        // The unit and the fleet share their name in the chain of command. The row of the fleet has its own mark.
+        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("fleet_card_${fleet.id.value}")); compose.onAllNodesWithTag("fleet_card_${fleet.id.value}").onFirst().performClick()
         settle()
         compose.filePage("Verwaltung")
         scrollUntilShown(hasTestTag("toggle_build_station"))

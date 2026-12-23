@@ -33,12 +33,14 @@ class SoundDeviceTest : UiFlow(LifePath.JEDI_GENERAL) {
     private fun calm(what: String, done: () -> Boolean) { val end = System.currentTimeMillis() + 20_000; while (!done() && System.currentTimeMillis() < end) Thread.sleep(200); assertTrue("$what: ${running()} Spieler, ${compose.runOnIdle { vm.audio.status() }}", done()) }
 
     @Test fun silenceEndsThePlayers() {
-        val before = running(); enter(); calm("Musik läuft") { running() > before }
+        // The main menu already plays its music. What other apps do is counted while this one is silent.
+        val usual = compose.runOnIdle { vm.masterVolume }; compose.runOnIdle { vm.volumes(master = 0) }; Thread.sleep(3_000); val before = running(); compose.runOnIdle { vm.volumes(master = usual) }
+        enter(); calm("Musik läuft") { running() > before }
         for (page in listOf("nav_TODAY", "nav_PROFILE", "nav_GALAXY", "nav_MANAGE", "nav_HOLONET")) { tab(page); Thread.sleep(1_500); val now = running() - before; Log.i("RepublicOS", "SOUND_PROFILE page=$page players=$now ${compose.runOnIdle { vm.audio.status() }}"); assertTrue("$page: $now Spieler zugleich", now <= 2) }
         // In the background, and back again.
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED); calm("im Hintergrund still") { running() <= before }
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED); calm("danach wieder da") { running() > before }
-        val usual = compose.runOnIdle { vm.masterVolume }; compose.runOnIdle { vm.volumes(master = 0) }; calm("ausgeschaltet still") { running() <= before }
+        compose.runOnIdle { vm.volumes(master = 0) }; calm("ausgeschaltet still") { running() <= before }
         repeat(30) { compose.runOnIdle { vm.volumes(master = if (it % 2 == 0) usual else 0) }; Thread.sleep(60) }; calm("nach schnellem Umschalten still") { running() <= before }
         compose.runOnIdle { vm.volumes(master = usual) }; calm("wieder an") { running() > before }; Thread.sleep(1_500); assertTrue("${running() - before}", running() - before <= 2)
         Log.i("RepublicOS", "SOUND_PROFILE end players=${running() - before}")
