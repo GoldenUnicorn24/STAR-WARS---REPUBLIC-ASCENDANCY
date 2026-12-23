@@ -24,20 +24,26 @@ import ascendancy.model.*
 import ascendancy.simulation.*
 
 /**
- * Today answers one question first: what is the next thing to do? [Agenda] decides, the leading matter gets the picture
- * and the only filled button. Everything else follows in quieter rows.
+ * Today opens with one matter and nothing else beside it: [Agenda] decides which, it gets the picture, the light headline and the only filled button.
+ * Below it the day as a line with hours, the people at the player's side, the own command in rows and what has changed.
  */
 @Composable
 internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, go: (Destination) -> Unit, open: (Detail) -> Unit) {
     val matters = remember(world) { Agenda.of(world) }
     CompositionLocalProvider(LocalPagePlace provides world.player.locationId.takeUnless { world.travelling(world.playerId) }) {
+    val first: LazyListScope.() -> Unit = {
+        val lead = matters.first()
+        // Captivity has its own page and no picture of a place. The own line then stands above it.
+        if (lead == Agenda.Matter.CAPTIVITY) item(key = "head") { PlayerLine(world, open) }
+        item(key = "matter_$lead") { CompositionLocalProvider(LocalFocusTop provides { PlayerLine(world, open) }) { MatterCard(world, lead, true, model, open) } }
+    }
     val content: LazyListScope.() -> Unit = {
-        matters.forEachIndexed { index, matter ->
-            // The state of the own fleets follows below in any case. A second card saying the same would only push it down.
-            if (index > 0 && matter == Agenda.Matter.SITUATION && world.fleets.any { world.canCommand(world.playerId, it) } && world.corridor.status != CorridorStatus.DISRUPTED) return@forEachIndexed
-            item(key = "matter_$matter") { MatterCard(world, matter, index == 0, model, open) }
-        }
         item(key = "next") { NextUp(world, model, open) }
+        matters.drop(1).forEach { matter ->
+            // The state of the own fleets follows below in any case. A second card saying the same would only push it down.
+            if (matter == Agenda.Matter.SITUATION && world.fleets.any { world.canCommand(world.playerId, it) } && world.corridor.status != CorridorStatus.DISRUPTED) return@forEach
+            item(key = "matter_$matter") { MatterCard(world, matter, false, model, open) }
+        }
         if (world.tales.isNotEmpty()) item(key = "tales") { TaleList(world, open) }
         if (world.affairs.isNotEmpty()) item(key = "affairs") { AffairList(world, open) }
         // Switched on it stands right below the leading matter. Only offered, it waits below the own command.
@@ -48,28 +54,21 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
         if (!guided) item(key = "guide") { GuideCard(world, model, go, open) }
     }
     val aside: LazyListScope.() -> Unit = {
-        if (world.rendezvous.isNotEmpty()) item(key = "dates") { Appointments(world, model, open) }
         item { DailyBrief(world, model, go, open) }
-        if (world.scheduledHoloMissions.isNotEmpty()) item(key = "planned_missions") { Column { ScheduledMissionRows(world, open) } }
-        item(key = "day") { DayPanel(world, open) }
         item { Requests(world, open) }
-        item { Condition(world.player) }
+        item(key = "day") { DayPanel(world, open) }
     }
     if (wide) Row(Modifier.fillMaxSize()) {
-        CampaignList(Modifier.weight(1.15f)) {
-            item { Column { PlayerHeader(world, open) } }
-            content()
-        }
+        CampaignList(Modifier.weight(1.15f)) { first(); content() }
         VerticalDivider(thickness = 0.75.dp, color = Republic.Hairline)
         androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(0.85f).fillMaxHeight(), contentPadding = PaddingValues(Republic.Inset),
-            verticalArrangement = Arrangement.spacedBy(14.dp), content = aside)
-    } else CampaignList {
-        item { Column { PlayerHeader(world, open) } }
-        content()
-        aside()
-    }
+            verticalArrangement = Arrangement.spacedBy(Os.l), content = aside)
+    } else CampaignList { first(); content(); aside() }
     }
 }
+
+/** What stands on the upper edge of the leading picture. Only the page Today puts the player there. */
+internal val LocalFocusTop = compositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /** Filled only for the leading matter, so that a page never shows two main buttons. */
 @Composable
@@ -77,24 +76,15 @@ internal fun LeadAction(leads: Boolean, label: String, onClick: () -> Unit, modi
     enabled: Boolean = true, reason: String? = null) =
     if (leads) PrimaryAction(label, onClick, modifier, icon, enabled, reason) else SecondaryAction(label, onClick, modifier, icon, enabled, reason)
 
-/** One matter. The leading one gets the picture of its place behind the title and the only filled button, the others stand on a quiet plate. */
+/** One matter. The leading one opens the page with the picture of its place, the others are marked by a stroke and stay in the flow of the page. */
 @Composable
 internal fun MatterPanel(leads: Boolean, place: EntityId?, eyebrow: String, title: String, tint: Color = Republic.Blue, modifier: Modifier = Modifier,
     scene: AssetId? = null, content: @Composable ColumnScope.() -> Unit) {
-    val art = scene?.takeIf { leads && hasArtwork(it) } ?: place?.takeUnless { it == LocalPagePlace.current }?.let { AssetId(it.value) }?.takeIf { leads && hasArtwork(it) }
-    Box(modifier.fillMaxWidth().plate(if (leads) Republic.Raised else Republic.Base, edge = if (leads) tint.copy(alpha = 0.55f) else Republic.Edge)) {
-        if (art != null) Box(Modifier.fillMaxWidth().height(132.dp)) {
-            Artwork(art, Modifier.matchParentSize())
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Republic.Raised.copy(alpha = 0.25f), Republic.Raised.copy(alpha = 0.72f), Republic.Raised))))
-        }
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = if (art != null) 40.dp else 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Eyebrow(eyebrow, tint)
-                Text(title, style = if (leads) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge, color = Republic.Paper)
-            }
-            content()
-        }
-    }
+    if (!leads) return Waiting(eyebrow, title, modifier, tint, content)
+    val head = LocalFocusTop.current; val art = scene?.takeIf { hasArtwork(it) } ?: place?.let { AssetId(it.value) }?.takeIf { hasArtwork(it) } ?: LocalPagePlace.current?.let { AssetId(it.value) }?.takeIf { hasArtwork(it) }
+    Focus(eyebrow, title, modifier.bleed(top = if (head != null) Os.l else 0.dp), tint, height = if (head != null) 336.dp else 216.dp, top = head?.let { { it() } }, media = { PlaceBackdrop(art, tint) }) {
+        // Everything after the headline is one block with even distances.
+        CompositionLocalProvider(LocalFocusTop provides null) { content() } }
 }
 
 @Composable
@@ -165,35 +155,26 @@ private fun Offers(world: WorldState, leads: Boolean, model: CampaignViewModel, 
     }
 }
 
-/** Who, in which offices, where and in what state. Every office keeps its own rank. */
+/** The greeting of the day: who, where, in which offices. One line that opens the own file. Every office keeps its own rank. */
 @Composable
-private fun PlayerHeader(world: WorldState, open: (Detail) -> Unit) {
-    val player = world.player
-    val membership = world.primaryMembership(player.id)
-    val org = membership?.let { world.organizationsById[it.organizationId] }
-    val posts = world.activePositionsOf(player.id)
-    val post = posts.firstOrNull { it.organizationId == org?.id }
-    val office = post?.name ?: player.duty
+private fun PlayerLine(world: WorldState, open: (Detail) -> Unit) {
+    val player = world.player; val org = world.primaryMembership(player.id)?.let { world.organizationsById[it.organizationId] }
+    val posts = world.activePositionsOf(player.id); val post = posts.firstOrNull { it.organizationId == org?.id }; val office = post?.name ?: player.duty
     val rank = world.primaryRank(player.id)?.name?.takeUnless { office.startsWith(it, ignoreCase = true) }
-    val unit = org?.name?.takeUnless { office.contains(it, ignoreCase = true) }
-    val place = if (world.travelling(player.id)) null else player.locationId
-    Stage(
-        if (world.travelling(player.id)) "Auf Reisen" else listOfNotNull(world.system(player.locationId).name, player.aboard?.let { "an Bord · ${world.fleetsById[it]?.name}" }).joinToString(" · "),
-        player.name, Modifier.bleed(top = 16.dp).clickable(role = Role.Button, onClickLabel = "Eigene Akte öffnen") { open(Detail(DetailKind.PERSON, player.id)) }.testTag("today_stage"),
-        listOfNotNull(rank, office, unit).distinct().joinToString(" · "), height = 196.dp,
-        lead = { PersonPortrait(world, player.id, 60) }, media = { PlaceBackdrop(world.placeArt(place), allegianceColor(world.allegianceOf(player))) },
-    ) {
-        // A second office is shown with its own rank, never merged into the first.
-        posts.filter { it.id != post?.id && post != null }.forEach { second ->
-            val other = world.membershipsByPerson[player.id].orEmpty().find { it.organizationId == second.organizationId }?.let { world.ranksById[it.rankId] }
-            Text(listOfNotNull(other?.name?.takeUnless { second.name.startsWith(it, true) }, second.name).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall, color = trackAccent(other?.track))
+    val place = if (world.travelling(player.id)) "Auf Reisen" else listOfNotNull(world.system(player.locationId).name, player.aboard?.let { world.fleetsById[it]?.name }).joinToString(", ")
+    val hour = (world.hour % 24).toInt(); val hello = if (world.hour < 5) "Willkommen" else when (hour) { in 5..10 -> "Guten Morgen"; in 11..17 -> "Guten Tag"; in 18..22 -> "Guten Abend"; else -> "Es ist spät" }
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Eigene Akte öffnen") { open(Detail(DetailKind.PERSON, player.id)) }.testTag("today_stage").heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
+        PersonPortrait(world, player.id, 52)
+        Column(Modifier.weight(1f)) {
+            Text("$hello, ${player.name.substringBefore(' ')}", style = MaterialTheme.typography.titleLarge, color = Republic.Paper)
+            Text((listOfNotNull(rank, office) + posts.filter { it.id != post?.id && post != null }.map { it.name }).distinct().joinToString(" · "), style = Os.note, color = Republic.Paper)
+            Text(place, style = Os.note, color = Republic.Muted)
         }
-        if (world.fleets.any { world.canCommand(player.id, it) }) Box(Modifier.padding(top = 4.dp)) { when {
-            world.tactical != null || world.fleets.any { world.attended(it) && world.activeBattleForFleet(it.id) != null } -> StatusText("Im Gefecht", Republic.Red)
-            world.corridor.status == CorridorStatus.DISRUPTED -> StatusText("Versorgung nach Vulpter unterbrochen", Republic.Amber)
-            else -> StatusText("Bereit für den Einsatz", Republic.Mint)
-        } }
+        if (world.fleets.any { world.canCommand(player.id, it) }) when {
+            world.tactical != null || world.fleets.any { world.attended(it) && world.activeBattleForFleet(it.id) != null } -> Presence("Im Gefecht", Republic.Red)
+            world.corridor.status == CorridorStatus.DISRUPTED -> Presence("Störung", Republic.Amber)
+            else -> Presence("Bereit", Republic.Mint)
+        }
     }
 }
 
@@ -267,11 +248,9 @@ private fun OwnCommand(world: WorldState, model: CampaignViewModel, go: (Destina
     val battles = world.battles.filter { b -> fleets.any { world.activeBattleForFleet(it.id)?.id == b.id } && b.id != world.tactical?.battleId }
     val landings = world.groundOperations.filter { op -> troops.any { it.id in op.attackerFormationIds || it.id in op.defenderFormationIds } }
     val yards = world.shipyards.filter { world.canCommission(world.playerId, it) && world.autonomous(it.organizationId) == null }
-    if (fleets.isEmpty() && landings.isEmpty() && yards.isEmpty()) return TimeJump(world, model)
+    if (fleets.isEmpty() && landings.isEmpty() && yards.isEmpty()) return
     Column {
         OsSection("Unter deinem Kommando", action = "Kommando") { go(Destination.MANAGE) }
-        TimeJump(world, model)
-        ServiceAccount(world, open)
         battles.forEach { battle ->
             OsRow("Raumgefecht über ${world.system(battle.systemId).name}", "${battle.phase.label} · nächste Phase in ${duration(battle.nextPhaseHour - world.hour)}", state = "Entscheiden", tint = Os.danger,
                 lead = { Icon(Glyphs.Crosshair, null, Modifier.size(22.dp), tint = Os.danger) }) { open(Detail(DetailKind.BATTLE, battle.id)) }
@@ -289,8 +268,9 @@ private fun OwnCommand(world: WorldState, model: CampaignViewModel, go: (Destina
         world.custody.firstOrNull { it.open && it.personId != null && it.keeperId == world.playerId }?.let { held ->
             OsRow(held.name, "In deinem Gewahrsam · ${world.system(held.systemId).name}", Modifier.testTag("today_held"), state = if (held.dueHour != null) held.status.label else "Zuständig", tint = Os.warning, lead = { PersonPortrait(world, held.personId!!, 44) }) { open(Detail(DetailKind.CUSTODY)) }
         }
-        fleets.take(3).forEachIndexed { index, fleet -> if (index == 0) FleetBanner(world, fleet, Modifier.padding(top = Os.s, bottom = Os.xs)) { open(it) } else FleetRow(world, fleet, open) }
+        fleets.take(3).forEach { FleetRow(world, it, open) }
         if (fleets.size > 3) Caption("${fleets.size - 3} weitere Verbände im Kommando.")
+        ServiceAccount(world, open)
         yards.take(2).forEach { yard -> YardRow(world, yard, open) }
         troops.firstOrNull()?.let { unit ->
             val training = world.trainingOrders.count { it.targetFormationId == unit.id }
@@ -329,7 +309,7 @@ private fun Requests(world: WorldState, open: (Detail) -> Unit) {
 /** What has really changed in the last day, with the reason the chronicle gives. A quiet day is called quiet. */
 @Composable
 private fun DayPanel(world: WorldState, open: (Detail) -> Unit) {
-    val entries = remember(world) { DayReview.of(world) }
+    val entries = remember(world) { DayReview.of(world).take(4) }
     Column(Modifier.testTag("day_review")) {
         OsSection("Die letzten 24 Stunden", action = "Chronik") { open(Detail(DetailKind.CHRONICLE)) }
         if (entries.isEmpty()) Text("Ein ruhiger Tag. In deinem Umfeld hat sich nichts Wichtiges verändert.", Modifier.padding(vertical = Os.s), style = Os.body, color = Os.quiet)
@@ -338,16 +318,6 @@ private fun DayPanel(world: WorldState, open: (Detail) -> Unit) {
                 entry.event.cause.takeIf { it.isNotBlank() && it != entry.event.effect }, index == entries.lastIndex, onClick = { open(Detail(DetailKind.EVENT, entry.event.id)) })
         }
     }
-}
-
-@Composable
-private fun Condition(person: Person) = Column {
-    fun tint(value: Int) = if (value >= 75) Republic.Mint else if (value >= 45) Republic.Amber else Republic.Red
-    KeyFigures(listOf(
-        Triple("Gesundheit", "${person.condition.health} %", tint(person.condition.health)),
-        Triple("Moral", "${person.condition.morale} %", tint(person.condition.morale)),
-        Triple("Stress", "${person.condition.stress} %", tint(100 - person.condition.stress)),
-    ))
 }
 
 /** The current assignment. What has to be decided stands first, service rules and records are folded away below. */

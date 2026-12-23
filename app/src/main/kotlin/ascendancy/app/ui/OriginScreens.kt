@@ -353,37 +353,23 @@ private fun IdentityPage(model: CampaignViewModel, draft: OriginDraft, onUpdate:
         Caption("${draft.choices.size} von ${OriginsEngine.scenesFor(draft).size} Szenen beantwortet", Modifier.weight(1f))
         TextButton(onClick = onResetDraft, modifier = Modifier.testTag("origins_reset_draft")) { Text("Neu starten", color = Republic.Amber) }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text("Identität", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
-        Caption(if (draft.template == null) "Eigene Vorgeschichte prägen" else "Die Vorgeschichte passt sich deinen Angaben an.")
+    Column(verticalArrangement = Arrangement.spacedBy(Os.xs)) {
+        Text("Wer bist du?", style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+        Caption(if (draft.template == null) "Eigene Vorgeschichte prägen" else "Ein Name genügt. Alles Weitere hat einen Vorschlag, den du ändern kannst.")
     }
-    OutlinedTextField(
-        value = draft.name,
-        onValueChange = { value -> onUpdate { it.copy(name = value.take(40)) } },
-        label = { Text("Name") },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth().testTag("origins_name_input"),
-    )
-    Eyebrow("GESCHLECHT")
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Os.l), verticalAlignment = Alignment.CenterVertically) {
+        Portrait(draft.portrait, draft.name.ifBlank { "?" }, 104, Republic.Blue)
+        OutlinedTextField(
+            value = draft.name,
+            onValueChange = { value -> onUpdate { it.copy(name = value.take(40)) } },
+            label = { Text("Name") },
+            singleLine = true,
+            modifier = Modifier.weight(1f).testTag("origins_name_input"),
+        )
+    }
     val selectedGender = CharacterGrammar.fromGender(draft.gender)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CharacterGender.entries.forEach { chosen ->
-            val active = selectedGender == chosen
-            Surface(
-                onClick = { onUpdate { it.copy(gender = chosen.label, pronouns = chosen.pronouns) } },
-                shape = Republic.Pill,
-                color = if (active) Republic.BlueDim else Republic.Base,
-                border = BorderStroke(0.75.dp, if (active) Republic.Blue.copy(alpha = 0.75f) else Republic.Hairline),
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag("gender_${chosen.name.lowercase()}")
-                    .semantics { selected = active },
-            ) {
-                Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
-                    Text(chosen.label, style = MaterialTheme.typography.labelLarge, color = if (active) Republic.Paper else Republic.Muted)
-                }
-            }
-        }
+        CharacterGender.entries.forEach { chosen -> PremiumFilterChip(chosen.label, selectedGender == chosen, { onUpdate { it.copy(gender = chosen.label, pronouns = chosen.pronouns) } }, Modifier.testTag("gender_${chosen.name.lowercase()}").semantics { selected = selectedGender == chosen }) }
     }
     val suggestion = remember(draft.template, draft.track, draft.homeworldId, draft.choices, draft.practice) { StartAge.suggested(draft) }
     val limits = remember(draft.template, draft.track) { StartAge.limits(draft) }
@@ -395,7 +381,7 @@ private fun IdentityPage(model: CampaignViewModel, draft: OriginDraft, onUpdate:
         problem = problem, remark = remember(draft) { StartAge.remark(draft) },
         detail = if (limits.clone) "$age Lebensjahre, körperlich etwa ${age * 2} · Kamino ${22 + age} VSY" else "geboren ${22 + age} VSY",
     ) { value -> onUpdate { it.copy(age = value) } }
-    RepublicSectionHeader("Aussehen")
+    OsSection("Aussehen")
     PortraitEditor(model, draft)
     if (draft.template == null) OutlinedTextField(draft.note, { value -> onUpdate { it.copy(note = value.take(400)) } },
         Modifier.fillMaxWidth().testTag("origins_note_input"), label = { Text("Persönliche Notiz · lokal") })
@@ -790,14 +776,13 @@ private fun PortraitEditor(model: CampaignViewModel, draft: OriginDraft) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) model.loadPortrait(uri)
     }
+    FaceChooser(draft.gender) { model.choosePortrait(it) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Portrait(draft.portrait, draft.name.ifBlank { "?" }, 64, Republic.Blue)
         TextButton({
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        }) { Text(if (draft.portrait == null) "Profilbild wählen (optional)" else "Bild ersetzen") }
+        }, contentPadding = PaddingValues(end = Os.l)) { Text(if (draft.portrait == null) "Profilbild wählen (optional)" else "Bild ersetzen") }
         if (draft.portrait != null) TextButton(model::clearDraftPortrait) { Text("Entfernen") }
     }
-    FaceChooser(draft.gender) { model.choosePortrait(it) }
 }
 
 @Composable
@@ -836,45 +821,37 @@ internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrig
     pending?.let { next ->
         ConfirmReset({ pending = null }) { leaving = true; model.replaceOriginDraft(next); pending = null; onStartOrigins() }
     }
-    BackHandler(templates) { templates = false }
     Column(Modifier.fillMaxSize().deck().safeDrawingPadding()
         .verticalScroll(rememberScrollState()).padding(horizontal = Republic.Inset, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Box {
-            Stage("22 VSY · Neues Spiel", if (templates) "Dienstakten" else "Dein Weg", Modifier.bleed(top = 16.dp),
-                if (templates) "Eigene Figuren mit festem Werdegang" else "Entscheide selbst oder übernimm einen Posten.", height = 280.dp,
-                media = { Artwork(ArtCatalog.Opening, Modifier.matchParentSize()) })
-            PremiumTertiaryButton("Zurück", { if (templates) templates = false else back() }, Modifier, color = Republic.Paper)
+            Stage("22 VSY", "Neue Karriere", Modifier.bleed(top = 16.dp), "Vierzehn Wege in denselben Krieg. Alle führen in dieselbe Galaxis.", height = 208.dp, media = { Artwork(ArtCatalog.Opening, Modifier.matchParentSize()) })
+            PremiumTertiaryButton("Zurück", back, Modifier, color = Republic.Paper)
         }
-        if (!templates) {
-            if (previous != null) {
-                Caption(previous.name.ifBlank { "Unbenannt" } + " · " + previous.track.label)
-                PrimaryAction("Entwurf fortsetzen", onStartOrigins, Modifier.fillMaxWidth(), enabled = !model.busy)
+        if (previous != null) {
+            Caption(previous.name.ifBlank { "Unbenannt" } + " · " + previous.track.label)
+            PrimaryAction("Entwurf fortsetzen", onStartOrigins, Modifier.fillMaxWidth(), enabled = !model.busy)
+        }
+        if (previous != null || model.otherDraft != null) {
+            val alternate = model.otherDraft
+            TextButton({ model.switchDrafts() }, enabled = !model.busy) {
+                Text(if (alternate == null) "Entwurf parken und neu beginnen"
+                    else "Entwurf wechseln · " + alternate.name.ifBlank { alternate.track.label })
             }
-            if (previous != null || model.otherDraft != null) {
-                val alternate = model.otherDraft
-                TextButton({ model.switchDrafts() }, enabled = !model.busy) {
-                    Text(if (alternate == null) "Entwurf parken und neu beginnen"
-                        else "Entwurf wechseln · " + alternate.name.ifBlank { alternate.track.label })
-                }
-            }
-            OsSection("Empfohlen für den Einstieg")
-            Caption("Sofort mit Verband, Werft und Aufbau-Regeln. Name, Alter, Bild und Umfeld legst du selbst fest, einen langen Prolog gibt es nicht.")
-            for ((path, art, text) in listOf(
-                Triple(LifePath.JEDI_GENERAL, "ship.venator", "Flotte, Landungsregiment, Werft und Ausbildung"),
-                Triple(LifePath.COMMANDER, "ship.arquitens", "Einsatzverband, Landungsregiment und Werft")))
-                PathCard(path, path.title, text, AssetId(art), Modifier.testTag("recommended_${path.name}")) { choose(path.draft().recommended()) }
-            OsSection("Alle Wege")
-            PrimaryAction("Eigene Geschichte", { choose(OriginDraft(catalog = 2).recommended()) }, Modifier.fillMaxWidth().testTag("own_story"))
-            SecondaryAction("Vordefinierte Geschichte", { templates = true }, Modifier.fillMaxWidth().testTag("templates"))
-        } else LifePath.entries.forEach { path ->
-            val file = remember(path) { path.draft().startFile() }
-            val (side, label) = when (file.factionId.value) {
-                "faction.cis" -> Allegiance.SEPARATIST to "KUS"
-                "faction.neutral" -> Allegiance.NEUTRAL to "Neutral"
-                else -> Allegiance.REPUBLIC to "Republik"
-            }
-            PathCard(path, path.title, if (path.track == OriginTrack.NAVY) path.role.description else file.dutyLabel, null, Modifier.testTag(path.key),
-                "$label · " + OpeningScenario.systems.first { it.id == file.startSystemId }.name, allegianceColor(side)) { choose(path.draft().recommended()) }
+        }
+        OsSection("Sofort im Geschehen")
+        Caption("Mit Verband, Werft und Aufbau-Regeln. Name, Alter, Bild und Umfeld legst du selbst fest, einen langen Prolog gibt es nicht.")
+        for ((path, art, text) in listOf(
+            Triple(LifePath.JEDI_GENERAL, "ship.venator", "Flotte, Landungsregiment, Werft und Ausbildung"),
+            Triple(LifePath.COMMANDER, "ship.arquitens", "Einsatzverband, Landungsregiment und Werft")))
+            PathCard(path, path.title, text, AssetId(art), Modifier.testTag("recommended_${path.name}")) { choose(path.draft().recommended()) }
+        OsSection("Deine eigene Geschichte")
+        Caption("Acht Kapitel von der Kindheit bis zum Dienstantritt. Was du entscheidest, prägt Fähigkeiten, Freundschaften und den ersten Posten.")
+        LeadAction(previous == null, "Eigene Geschichte erzählen", { choose(OriginDraft(catalog = 2).recommended()) }, Modifier.fillMaxWidth().testTag("own_story"))
+        QuietAction(if (templates) "Weniger zeigen" else "Alle ${LifePath.entries.size} Wege zeigen", true, Modifier.testTag("templates")) { templates = !templates }
+        if (templates) LifePath.entries.groupBy { path -> when (path.draft().startFile().factionId.value) { "faction.cis" -> Allegiance.SEPARATIST; "faction.neutral" -> Allegiance.NEUTRAL; else -> Allegiance.REPUBLIC } }.toSortedMap().forEach { (side, paths) ->
+            Overline(when (side) { Allegiance.SEPARATIST -> "Konföderation"; Allegiance.NEUTRAL -> "Neutrale Welten"; else -> "Republik" }, allegianceColor(side), Modifier.padding(top = Os.s))
+            Column { paths.forEach { path -> val file = remember(path) { path.draft().startFile() }; val start = remember(path) { OpeningScenario.systems.first { it.id == file.startSystemId } }
+                OsRow(path.title, (if (path.track == OriginTrack.NAVY) path.role.description else file.dutyLabel) + "\nBeginn auf ${start.name}", Modifier.testTag(path.key), lead = { Box(Modifier.size(72.dp, 56.dp).plate(Republic.Raised, Republic.SmallPlate)) { PlaceBackdrop(start.artwork ?: AssetId(start.id.value), allegianceColor(side)) } }) { choose(path.draft().recommended()) } } }
         }
     }
 }

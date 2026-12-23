@@ -42,10 +42,7 @@ import ascendancy.app.art.Artwork
 import ascendancy.app.art.hasArtwork
 import ascendancy.designsystem.*
 import ascendancy.model.*
-import ascendancy.simulation.DutyDesk
-import ascendancy.simulation.DutyAction
-import ascendancy.simulation.SocietyOrder
-import ascendancy.simulation.CommandDesk
+import ascendancy.simulation.*
 
 // "Lage" says what the first page answers, and it is short enough for all six on one line.
 private val commandTabs = listOf("Lage", "Stab", "Einsätze", "Flotten", "Truppen", "Produktion")
@@ -80,42 +77,50 @@ internal fun Manage(world: WorldState, model: CampaignViewModel, open: (Detail) 
     }
 }
 
-/** What the player answers for, what needs attention, and the shortest way to it. */
+/**
+ * The seat of the command. First the one thing that has to be decided, or, if nothing waits, the state in one sentence. Then four ways to act, then the chain:
+ * who gives the player orders, who stands beside them, what they lead. Supplies and records close the page.
+ */
 private fun LazyListScope.overview(world: WorldState, duties: List<Responsibility>, military: Boolean, office: Responsibility?, choose: (String?) -> Unit, open: (Detail) -> Unit, show: (String, String?) -> Unit) {
     val fleets = world.fleets.filter { world.canCommand(world.playerId, it) && (office == null || office.fleets.any { f -> f.id == it.id }) }
     val troops = world.groundFormations.filter { world.canCommandGround(world.playerId, it) && (office == null || office.formations.any { f -> f.id == it.id }) }
     val posts = duties.filter { it.military }
-    val ships = fleets.filter { world.attended(it) }.ifEmpty { fleets }.flatMap { world.shipsByFleet[it.id].orEmpty() }
+    val led = fleets.filter { world.attended(it) }.ifEmpty { fleets }; val ships = led.flatMap { world.shipsByFleet[it.id].orEmpty() }
+    val alerts = if (military) world.alerts(fleets.filter { world.attended(it) }, ships) else emptyList(); val first = alerts.firstOrNull()
+    val yards = world.shipyards.filter { world.canCommission(world.playerId, it) && (office == null || office.yards.any { y -> y.id == it.id }) }
     item(key = "head") {
-        Column(verticalArrangement = Arrangement.spacedBy(Os.m)) {
-            val seat = posts.firstOrNull()?.post
-            Stage(seat?.let { world.organizationsById[it.organizationId]?.name }, if (military) "Kommando" else "Dienst", Modifier.bleed(top = 16.dp),
-                seat?.name ?: world.player.duty, height = 132.dp, lead = seat?.let { world.organizationsById[it.organizationId] }?.let { org -> { OrganizationEmblem(org, world, size = 52) } },
-                media = { CommandBackdrop(world) })
-            if (!military) Caption("Du hast keine Befehlsgewalt. Flotten, Truppen und Werften kannst du in den Registern einsehen.")
+        val seat = posts.firstOrNull()?.post
+        Focus(seat?.let { world.organizationsById[it.organizationId]?.name } ?: "Dein Dienst", if (military) (first?.title ?: "Kommando") else "Dienst", Modifier.bleed(top = 16.dp), first?.tint ?: Republic.Metal, height = if (first != null) 208.dp else 184.dp,
+            top = { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
+                seat?.let { world.organizationsById[it.organizationId] }?.let { OrganizationEmblem(it, world, size = 40) }
+                Text(seat?.name ?: world.player.duty, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Os.text) } },
+            media = { CommandBackdrop(world) }) {
+            if (first != null) { Text(first.note, style = MaterialTheme.typography.bodyLarge, color = Os.text); PrimaryAction(first.word, { open(first.file) }, Modifier.fillMaxWidth().testTag("command_first"), first.icon) }
+            else if (!military) Text("Du hast keine Befehlsgewalt. Flotten, Truppen und Werften kannst du in den Registern einsehen.", style = MaterialTheme.typography.bodyLarge, color = Os.text)
+            if (ships.isNotEmpty()) Text(world.strength(ships, troops), Modifier.testTag("command_figures"), style = if (first == null) MaterialTheme.typography.bodyLarge else Os.body, color = if (first == null) Os.text else Os.quiet)
             if (posts.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 PremiumFilterChip("Alle Ämter", office == null, { choose(null) }, Modifier.testTag("office_all"))
                 posts.forEach { PremiumFilterChip(it.post.name, office == it, { choose(it.post.id.value) }, Modifier.testTag("office_pick_${it.post.id.value}")) }
             }
-            if (ships.isNotEmpty()) KeyFigures(listOf(
-                Triple("Bereitschaft", "${ships.sumOf { it.readiness } / ships.size} %", Os.condition(ships.sumOf { it.readiness } / ships.size)),
-                Triple(if (ships.size == 1) "Schiff" else "Schiffe", "${ships.size}", Os.text),
-                Triple("Soldaten", number(troops.sumOf { it.manpower.toLong() }), Os.text),
-                Triple("Credits", number(world.account.balance.credits), Os.text)), Modifier.testTag("command_figures"))
         }
     }
-    val alerts = if (military) world.alerts(fleets.filter { world.attended(it) }, ships) else emptyList()
-    if (alerts.isNotEmpty()) item(key = "alerts") {
-        Column { alerts.forEach { alert -> OsRow(alert.title, alert.note, state = alert.word, tint = alert.tint, lead = { Icon(alert.icon, null, Modifier.size(20.dp), tint = alert.tint) }) { open(alert.file) } } }
+    if (military) item(key = "deeds") { Deeds(listOf(
+        Deed("Auftrag erteilen", Glyphs.Flag, "command_task", led.isNotEmpty()) { open(Detail(DetailKind.STAFF_PLAN, led.firstOrNull()?.id)) },
+        Deed("Operation planen", Glyphs.Crosshair, "command_operation", led.isNotEmpty()) { open(Detail(DetailKind.OPERATION_PLAN)) },
+        Deed("Bauen", Glyphs.Construction, "command_build", yards.isNotEmpty()) { yards.singleOrNull()?.let { open(Detail(DetailKind.YARD, it.id)) } ?: show("Produktion", null) },
+        Deed("Karte der Front", Glyphs.Public, "command_front", true) { open(Detail(DetailKind.FRONT)) })) }
+    if (alerts.size > 1) item(key = "alerts") {
+        Column { OsSection("Wartet auf dich"); alerts.drop(1).forEach { alert -> OsRow(alert.title, alert.note, state = alert.word, tint = alert.tint, lead = { Icon(alert.icon, null, Modifier.size(20.dp), tint = alert.tint) }) { open(alert.file) } } }
     }
-    if (military) item(key = "staff_strip") { StaffStrip(world, open) { show("Stab", null) } }
-    if (fleets.isNotEmpty()) {
-        item(key = "fleets") { OsSection("Deine Verbände", action = "Alle Flotten") { show("Flotten", "Verbände") } }
-        val own = fleets.filter { world.attended(it) }.ifEmpty { fleets }
-        items(own, key = { it.id.value }) { fleet -> if (fleet.id == own.first().id) FleetBanner(world, fleet) { open(it) } else FleetRow(world, fleet, open) }
-        if (own.size < fleets.size) item(key = "fleets_more") { Caption("${fleets.size - own.size} weitere Verbände führen unterstellte Kommandos selbst.") }
+    item(key = "chain") { Chain(world, led, fleets.size - led.size, troops, military, open, show) }
+    if (military && ships.isNotEmpty()) item(key = "stock") { StockLines(world, open) { show("Produktion", null) } }
+    if (yards.isNotEmpty()) {
+        item(key = "yards") { OsSection("Deine Werften", action = "Produktion") { show("Produktion", null) } }
+        items(yards, key = { it.id.value }) { yard -> YardRow(world, yard, open) }
     }
-    if (world.officialAssignments.isNotEmpty()) item(key = "command_assignments") { Column { AssignmentRows(world, world.playerId, open, document = false) } }
+    if (military || world.membershipsByPerson[world.playerId].orEmpty().any { it.organizationId == JointCommand.jediOrder })
+        item(key = "areas") { Areas(world, open, show) }
+    item(key = "records") { Column { OsSection("Unterlagen"); CouncilRow(world, open) } }
     if (military || world.standingOrders.any { it.grantorId == world.playerId }) item(key = "mandates") {
         val running = world.standingOrders.filter { it.grantorId == world.playerId && it.status == RoutineStatus.ACTIVE }
         OsRow("Delegation", when { running.any { it.scope?.question != null } -> "Eine Vertretung hat eine Rückfrage"; running.isEmpty() -> "Routine an eine Vertretung übergeben"; else -> "${running.size} laufend · ${running.sumOf { it.completed }} Maßnahmen" },
@@ -126,41 +131,72 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
         OsRow("Vermisste und Gefangene", if (cases.isEmpty()) "Keine offenen Fälle" else "${cases.size} offene Fälle · ${number(cases.sumOf { it.men }.toLong())} Personen",
             Modifier.testTag("manage_custody"), lead = { Icon(Glyphs.Badge, null, Modifier.size(22.dp), tint = if (cases.isEmpty()) Os.quiet else Os.warning) }) { open(Detail(DetailKind.CUSTODY)) }
     }
-    item(key = "allied") { AlliedCommands(world, open) }
-    if (military || world.membershipsByPerson[world.playerId].orEmpty().any { it.organizationId == JointCommand.jediOrder })
-        item(key = "areas") { Areas(world, open, show) }
-    val yards = world.shipyards.filter { world.canCommission(world.playerId, it) && (office == null || office.yards.any { y -> y.id == it.id }) }
-    if (yards.isNotEmpty()) {
-        item(key = "yards") { OsSection("Deine Werften", action = "Produktion") { show("Produktion", null) } }
-        items(yards, key = { it.id.value }) { yard -> YardRow(world, yard, open) }
-    }
-    item(key = "offices") { Column { OsSection(if (duties.size > 1) "Deine Ämter" else "Dein Amt"); Offices(world, duties, open) } }
-    item(key = "council") { CouncilRow(world, open) }
     item(key = "organizations") {
         OsRow("Organisationen", "${world.organizations.size} Organisationen · ${world.positions.count { it.id !in world.appointmentsByPosition }} offene Dienstposten",
             Modifier.testTag("manage_organizations"), lead = { Icon(Glyphs.AccountTree, null, Modifier.size(22.dp), tint = Os.action) }) { open(Detail(DetailKind.ORGANIZATIONS)) }
     }
+    if (world.officialAssignments.isNotEmpty()) item(key = "command_assignments") { Column { AssignmentRows(world, world.playerId, open, document = false) } }
+    item(key = "offices") { Column { OsSection(if (duties.size > 1) "Deine Ämter" else "Dein Amt"); Offices(world, duties, open) } }
+    item(key = "allied") { AlliedCommands(world, open) }
     if (!military) item(key = "vacancies") { Vacancies(world, open) }
-    if (military) item(key = "account") { BalanceStrip(world, showDailyAllocation = true) { open(Detail(DetailKind.LEDGER)) } }
 }
 
-/** The people of the staff in one line, whoever is free first, and the tasks they are on. The register has the rest. */
+/** The state of the command in one sentence, with the figures that count. */
+private fun WorldState.strength(ships: List<Ship>, troops: List<GroundFormation>): String {
+    val ready = ships.count { it.readiness >= 70 }; val low = ships.count { it.stock < 40 }
+    return "$ready von ${ships.size} ${if (ships.size == 1) "Schiff" else "Schiffen"} einsatzbereit" + (if (troops.isNotEmpty()) ", ${number(troops.sumOf { it.manpower.toLong() })} Soldaten" else "") + (if (low > 0) ", $low mit knappem Vorrat" else "") + ". ${number(account.balance.credits)} Credits im Dienstkonto."
+}
+
+/** From whoever gives the player orders down to the fleets and troops. Every level opens its file, the staff its register. */
 @Composable
-private fun StaffStrip(world: WorldState, open: (Detail) -> Unit, all: () -> Unit) {
-    val staff = remember(world) { StaffDesk.staff(world).sortedBy { !StaffDesk.duty(world, it.id).free } }
-    val tasks = world.staffTasks.filter { it.running && it.question == null }
-    if (staff.isEmpty() && tasks.isEmpty()) return
-    Column(Modifier.testTag("staff_strip")) {
-        OsSection("Stab", note = "${staff.count { StaffDesk.duty(world, it.id).free }} von ${staff.size} frei", action = "Öffnen", onAction = all)
-        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(Os.m)) {
-            items(staff.size, key = { staff[it].id.value }) { i -> val p = staff[i]; val duty = StaffDesk.duty(world, p.id)
-                Column(Modifier.width(72.dp).clickable(role = Role.Button, onClickLabel = "Akte öffnen") { open(Detail(DetailKind.PERSON, p.id)) }.padding(vertical = Os.xs), horizontalAlignment = Alignment.CenterHorizontally) {
-                    PersonPortrait(world, p.id, 52)
-                    Text(p.name.substringBefore(' '), style = Os.note, color = Os.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (duty.free) "frei" else "im Dienst", style = Os.note, color = if (duty.free) Os.good else Os.warning, maxLines = 1)
-                } }
-        }
-        tasks.take(3).forEach { StaffTaskRow(world, it, open) }
+private fun Chain(world: WorldState, led: List<Fleet>, others: Int, troops: List<GroundFormation>, military: Boolean, open: (Detail) -> Unit, show: (String, String?) -> Unit) {
+    val above = remember(world) { ChatDesk.supervisors(world).firstOrNull() }; val staff = remember(world) { StaffDesk.staff(world).sortedBy { !StaffDesk.duty(world, it.id).free } }; val tasks = world.staffTasks.filter { it.running && it.question == null }
+    if (above == null && led.isEmpty() && troops.isEmpty() && staff.isEmpty()) return
+    val own = if (above == null) 0 else 1
+    Column(Modifier.fillMaxWidth().testTag("command_chain")) {
+        OsSection("Befehlskette", action = if (military && led.isNotEmpty()) "Alle Flotten" else null) { show("Flotten", "Verbände") }
+        if (above != null) Level(0) { ChainRow(world, above, "Gibt dir Aufträge · ${above.duty}", null, Os.quiet) { open(Detail(DetailKind.PERSON, above.id)) } }
+        Level(own) { ChainRow(world, world.player, "Du · ${world.activePositionsOf(world.playerId).firstOrNull()?.name ?: world.player.duty}", null, Os.quiet) { open(Detail(DetailKind.PERSON, world.playerId)) } }
+        if (staff.isNotEmpty() || tasks.isNotEmpty()) Level(own + 1) { Column(Modifier.testTag("staff_strip")) {
+            val free = staff.count { StaffDesk.duty(world, it.id).free }
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { show("Stab", null) }.heightIn(min = 64.dp).padding(vertical = Os.s), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
+                Row(horizontalArrangement = Arrangement.spacedBy((-14).dp)) { staff.take(4).forEach { PersonPortrait(world, it.id, 44) } }
+                Column(Modifier.weight(1f)) { Text("Stab", style = MaterialTheme.typography.titleMedium, color = Os.text); Text("$free von ${staff.size} frei", style = Os.note, color = if (free > 0) Os.good else Os.warning) }
+                RowArrow()
+            }
+            tasks.take(3).forEach { StaffTaskRow(world, it, open) }
+        } }
+        led.take(4).forEachIndexed { i, fleet -> Level(own + 1, last = troops.isEmpty() && i == minOf(led.size, 4) - 1) { FleetRow(world, fleet, open) } }
+        troops.take(3).forEachIndexed { i, unit -> Level(own + 1, last = i == minOf(troops.size, 3) - 1) {
+            OsRow(unit.name, "${number(unit.manpower.toLong())} Soldaten · ${world.system(unit.systemId).name}", Modifier.testTag("chain_${unit.id.value}"), value = "${unit.readiness} %", state = "bereit", tint = Os.condition(unit.readiness), lead = { Icon(Glyphs.Flag, null, Modifier.size(22.dp), tint = Os.action) }) { open(Detail(DetailKind.FORMATION, unit.id)) } } }
+        val hidden = others + (led.size - 4).coerceAtLeast(0) + (troops.size - 3).coerceAtLeast(0)
+        if (hidden > 0) Caption("$hidden weitere Verbände in den Registern. Unterstellte Kommandos führen ihre selbst.")
+    }
+}
+
+@Composable
+private fun ChainRow(world: WorldState, person: Person, note: String, state: String?, tint: Color, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 60.dp).padding(vertical = Os.s), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
+    PersonPortrait(world, person.id, 44)
+    Column(Modifier.weight(1f)) { Text(person.name, style = MaterialTheme.typography.titleMedium, color = Os.text); Text(note, style = Os.note, color = Os.quiet) }
+    if (state != null) Text(state, style = Os.note, color = tint)
+}
+
+/** What is in the store, what goes out every day and when it would be empty. The same lines stand on the page of the yards. */
+@Composable
+internal fun StockLines(world: WorldState, open: (Detail) -> Unit, yards: (() -> Unit)? = null) {
+    val look = remember(world) { Stockroom.of(world) }
+    Column(Modifier.testTag("stock")) {
+        OsSection("Lager und Nachschub", action = "Buchungen") { open(Detail(DetailKind.LEDGER)) }
+        if (world.rules.unlimitedResources) { Caption("Unbegrenzte Mittel im Kreativmodus."); return@Column }
+        look.lines.forEach { l -> Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(l.label, Modifier.weight(1f), style = Os.body, color = Os.quiet)
+            Text(number(l.have), Modifier.weight(0.8f), style = MaterialTheme.typography.titleMedium, color = Os.text)
+            Text(if (l.daily == 0L) "ausgeglichen" else "${if (l.daily > 0) "+" else "−"}${number(kotlin.math.abs(l.daily))} am Tag" + (l.out?.takeIf { it <= 60 }?.let { ", reicht $it T." } ?: ""), Modifier.weight(1.5f), style = Os.note, color = if (l.out != null && l.out!! <= 14) Os.warning else Os.quiet, textAlign = androidx.compose.ui.text.style.TextAlign.End) }
+            RepublicHairline() }
+        look.warning?.let { Text(it, Modifier.padding(vertical = Os.xs), style = Os.body, color = Os.warning) }
+        if (look.slots > 0) { val next = look.jobs.firstOrNull { !it.waiting }
+            Row(Modifier.fillMaxWidth().then(if (yards != null) Modifier.clickable(role = Role.Button, onClick = yards) else Modifier).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${look.used} von ${look.slots} Werftplätzen belegt", Modifier.weight(1f), style = Os.body, color = Os.quiet); Text(next?.let { "${it.title} in ${duration(it.hours ?: 0)}" } ?: "nichts im Bau", style = Os.body, color = Os.text) } }
     }
 }
 

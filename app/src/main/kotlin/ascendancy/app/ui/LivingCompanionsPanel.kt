@@ -51,7 +51,7 @@ internal fun LivingCompanionSection(world: WorldState, person: Person, model: Ca
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().testTag("living_companion_section")) {
-        RepublicSectionHeader("Dienststatus & Mentorat", if (mentorRel != null) mentorRel.status.label.uppercase() else "PERSONALAKTE")
+        RepublicSectionHeader("Dienst und Ausbildung")
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val postSummary = when {
@@ -62,7 +62,7 @@ internal fun LivingCompanionSection(world: WorldState, person: Person, model: Ca
                 KeyValueRow("Zuteilung", postSummary)
                 if (mentorRel != null) {
                     RepublicHairline()
-                    Eyebrow("PERSISTENTES MENTORAT · " + mentorRel.responsibility.uppercase(), if (mentorRel.status == MentorStatus.ACTIVE) Republic.Mint else Republic.Amber)
+                    Eyebrow("AUSBILDUNG · " + mentorRel.responsibility.uppercase(), if (mentorRel.status == MentorStatus.ACTIVE) Republic.Mint else Republic.Amber)
                     KeyValueRow("Status", mentorRel.status.label)
                     KeyValueRow("Aktuelles Ziel", mentorRel.currentGoal)
                     mentorRel.plan.forEach { step ->
@@ -72,7 +72,7 @@ internal fun LivingCompanionSection(world: WorldState, person: Person, model: Ca
                     if (mentorRel.mentorId == player.id && mentorRel.status in setOf(MentorStatus.ACTIVE, MentorStatus.PAUSED)) {
                         val nextStatus = if (mentorRel.status == MentorStatus.ACTIVE) MentorStatus.PAUSED else MentorStatus.ACTIVE
                         PremiumSecondaryButton(
-                            label = if (nextStatus == MentorStatus.PAUSED) "Mentorat pausieren" else "Mentorat fortsetzen",
+                            label = if (nextStatus == MentorStatus.PAUSED) "Ausbildung pausieren" else "Ausbildung fortsetzen",
                             onClick = {
                                 model.submit { id, actor ->
                                     CompanionCommand.UpdateMentorPlan(id, actor, mentorRel.id, status = nextStatus)
@@ -84,7 +84,7 @@ internal fun LivingCompanionSection(world: WorldState, person: Person, model: Ca
                     }
                 } else if (sameSystem && !unmet && !inCustody && person.factionId == player.factionId) {
                     PremiumSecondaryButton(
-                        label = "Persistentes Mentorat beginnen",
+                        label = "Ausbildung beginnen",
                         onClick = {
                             model.submit { id, actor ->
                                 CompanionCommand.StartMentorship(
@@ -103,7 +103,7 @@ internal fun LivingCompanionSection(world: WorldState, person: Person, model: Ca
             }
         }
 
-        RepublicSectionHeader("Training & Mentoring", "GEMEINSAME ÜBUNG")
+        RepublicSectionHeader("Gemeinsam üben")
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChoiceLine(
@@ -117,7 +117,7 @@ internal fun LivingCompanionSection(world: WorldState, person: Person, model: Ca
                     onSelect = { selectedFocus = it },
                 )
                 PremiumSecondaryButton(
-                    label = "Mentoring starten · ${selectedFocus.label}",
+                    label = "Übung beginnen · ${selectedFocus.label}",
                     onClick = {
                         model.submit { id, actor ->
                             CompanionCommand.RunMentoring(id, actor, person.id, selectedFocus, actorIsMentor)
@@ -140,11 +140,12 @@ internal fun LivingCompanionSection(world: WorldState, person: Person, model: Ca
             }
         }
 
-        RepublicSectionHeader("Persönlich · abseits des Dienstes", "FREIWILLIG · GETRENNT VOM DIENST")
+        RepublicSectionHeader("Abseits des Dienstes")
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Caption("Freiwillige persönliche Begegnungen wirken ausschließlich auf das Vertrauens- und Beziehungsbild und berühren weder Dienstrang noch Befehlsgewalt.")
-                for (kind in PersonalInteractionKind.entries) {
+                val barrier = when { unmet -> "Noch nicht begegnet."; inCustody -> "Während Gewahrsam nicht verfügbar."; !sameSystem -> "Dafür müsst ihr im selben System sein. ${person.name.substringBefore(' ')} ist auf ${world.systemsById[person.locationId]?.name ?: "unbekanntem Kurs"}."; else -> null }
+                Caption(barrier ?: "Freiwillig und ohne Folgen für Rang oder Befehlsgewalt.")
+                if (barrier == null) for (kind in PersonalInteractionKind.entries) {
                     val blocked = when {
                         unmet -> "Noch nicht begegnet."
                         inCustody -> "Während Gewahrsam nicht verfügbar."

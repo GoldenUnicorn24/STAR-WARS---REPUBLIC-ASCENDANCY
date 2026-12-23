@@ -148,7 +148,7 @@ fun PremiumPrimaryButton(
         Box(
             modifier = boxModifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
+                .heightIn(min = 54.dp)
                 .scale(scale)
                 .cut(Republic.SmallPlate)
                 .background(if (shown) Brush.verticalGradient(listOf(lerp(fill, Color.White, 0.06f), fill, lerp(fill, Color.Black, 0.14f))) else SolidColor(fill))

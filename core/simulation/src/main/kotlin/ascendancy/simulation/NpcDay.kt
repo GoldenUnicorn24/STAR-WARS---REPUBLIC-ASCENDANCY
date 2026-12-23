@@ -64,6 +64,8 @@ object NpcDay {
         if (p.condition.health < 45) return Now(Part.SICK, "liegt auf der Krankenstation", null, free)
         w.journeys.find { it.personId == id }?.let { return Now(Part.TRAVEL, "ist auf dem Weg nach ${w.system(it.legs.last()).name}", it.arrivalHour, free) }
         val r = rhythm(p); val h = (w.hour % 24).toInt(); val today = w.hour - h
+        // The campaign begins at midnight, with the change of the watch. Nobody sleeps through that.
+        if (w.hour < r.wake) return Now(Part.DUTY, "bereitet den ersten Tag vor", today + r.to, free)
         if (h < r.wake || h >= r.sleep) return Now(Part.SLEEP, "schläft", if (h >= r.sleep) today + 24 + r.wake else today + r.wake, free)
         if (free(w, p, w.hour)) {
             val liked = interests(p)[(hash(p, (w.hour / 24).toInt())) % 3]

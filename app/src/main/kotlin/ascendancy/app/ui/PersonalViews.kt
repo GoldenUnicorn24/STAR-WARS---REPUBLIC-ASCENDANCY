@@ -38,18 +38,20 @@ internal fun PersonalCircleStep(
     // Both parts of the name live here, above everything that appears and disappears with the role.
     var firstName by rememberSaveable(draft.id) { mutableStateOf(draft.companion.name.substringBefore(' ')) }
     var lastName by rememberSaveable(draft.id) { mutableStateOf(draft.companion.name.substringAfter(' ', "")) }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text("Wie beginnt eure Geschichte?", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
-        Caption("Eine Begleitfigur ist freiwillig. Ihre Rolle legt fest, wie ihr euch am ersten Tag begegnet.")
+    Column(verticalArrangement = Arrangement.spacedBy(Os.xs)) {
+        Text("Wer steht an deiner Seite?", style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+        Caption("Zuerst die Rolle und wie ihr euch begegnet. Daraus folgt der erste Tag. Freiwillig ist alles davon.")
     }
-    RoleCards(draft, role, choosing, { choosing = true }) { picked ->
+    RoleCards(draft, role, choosing, { choosing = !choosing }) { picked ->
         choosing = false
         onUpdate { CompanionRoles.choose(it, picked) }
     }
     if (draft.circle != CircleMode.PARTNER) {
         val modes = listOf(CircleMode.DYNAMIC, CircleMode.NONE)
+        OsSection("Dein Umfeld")
         FilterLine(modes.map { it.label }, draft.circle.label) { label -> onUpdate { it.copy(circle = modes.first { mode -> mode.label == label }) } }
         Caption(draft.circle.description)
+        FirstDayPreview(draft)
         return
     }
     val person = draft.companion
@@ -58,13 +60,25 @@ internal fun PersonalCircleStep(
         val name = listOf(firstName.trim(), lastName.trim()).filter(String::isNotEmpty).joinToString(" ").take(40)
         edit { it.copy(name = name) }
     }
+    // How both know each other is a choice of its own. It never changes the rank, and the rank never decides what they are to each other.
+    val meetings = remember(DayOne.key(draft)) { DayOne.meetings(draft) }
+    if (!choosing && meetings.isNotEmpty()) Column(Modifier.testTag("companion_meeting"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
+        OsSection("Wie ihr euch begegnet")
+        if (meetings.size > 1) FilterLine(meetings.map { it.label }, person.meeting.label) { label -> onUpdate { it.copy(companion = it.companion.copy(meeting = meetings.first { m -> m.label == label })) } }
+        Text(person.meeting.description, style = Os.body, color = Os.text)
+    }
     val portrait = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) model.loadCompanionPortrait(uri)
     }
     Column(Modifier.fillMaxWidth().testTag("companion_form"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OsSection("Zur Person")
-        PremiumTextField(firstName, { firstName = it.take(40); updateName() }, "Vorname")
-        PremiumTextField(lastName, { lastName = it.take(40); updateName() }, "Nachname")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Os.l), verticalAlignment = Alignment.CenterVertically) {
+            DraftPortrait(person, 104)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Os.s)) {
+                PremiumTextField(firstName, { firstName = it.take(40); updateName() }, "Vorname")
+                PremiumTextField(lastName, { lastName = it.take(40); updateName() }, "Nachname")
+            }
+        }
         val gender = CharacterGrammar.fromGender(person.gender)
         FilterLine(CharacterGender.entries.map { it.label }, gender.label) { label ->
             val choice = CharacterGender.entries.first { it.label == label }
@@ -74,42 +88,51 @@ internal fun PersonalCircleStep(
             if (person.age in 16..80) null else "Wähle ein Alter zwischen 16 und 80 Jahren.", null, "Zum Kampagnenbeginn") { value ->
             edit { it.copy(age = value ?: 0) }
         }
-        PictureRow(person.portrait != null, "Porträt", { DraftPortrait(person, 64) },
-            { portrait.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, model::clearCompanionPortrait)
         FaceChooser(person.gender) { model.choosePortrait(it, companion = true) }
-        if (person.portrait == null) Caption("Symbolbild. So erscheint die Person im Spiel, bis du ein eigenes Bild importierst.")
+        Row { TextButton({ portrait.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, contentPadding = PaddingValues(end = Os.l)) { Text(if (person.portrait != null) "Eigenes Bild ersetzen" else "Eigenes Bild importieren") }
+            if (person.portrait != null) TextButton(model::clearCompanionPortrait) { Text("Bild entfernen") } }
         CompanionNotes(draft)
-        Disclosure("Erweitert", "${person.career.label} · ${person.grade.label} · ${person.nature.label}", "companion_advanced") {
-            CompanionDetails(model, draft, onUpdate)
-        }
+    }
+    FirstDayPreview(draft)
+    Disclosure("Erweitert", "${person.career.label} · ${person.grade.label} · ${person.nature.label}", "companion_advanced") {
+        CompanionDetails(model, draft, onUpdate)
     }
 }
 
-/** One card per role. The chosen one stands alone until the player wants to change it. What the own figure cannot offer is explained, never silently missing. */
+/** The first day as it will really happen, built from the same rules that will begin it. */
+@Composable
+internal fun FirstDayPreview(draft: OriginDraft) {
+    val key = DayOne.key(draft); var shown by remember { mutableStateOf<DayOne.Preview?>(null) }; var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(key) { ready = false; kotlinx.coroutines.delay(220); shown = aside(kotlinx.coroutines.Dispatchers.Default) { DayOne.of(key) }; ready = true }
+    Column(Modifier.fillMaxWidth().testTag("day_one"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
+        OsSection("So beginnt dein erster Tag", note = shown?.place)
+        val view = shown?.named(draft.companion.name.takeIf { draft.circle == CircleMode.PARTNER }.orEmpty())
+        if (view == null) { Caption(if (ready) "Die Angaben passen noch nicht zusammen. Den Grund findest du oben." else "Der erste Tag wird vorbereitet …"); return@Column }
+        DayLine(view.scenes.mapIndexed { i, s -> Slot("${i + 1}", s.title, "${s.time}: ${s.text}", "day_one_$i", tint = if (i == 0) Republic.Blue else null) })
+        FactLine("Zu finden unter", view.seen.joinToString())
+        FactLine("Sofort möglich", view.next.joinToString())
+    }
+}
+
+private fun CompanionRole.scene(): AssetId = when (this) { CompanionRole.PADAWAN -> AssetId("scene.quarters-jedi"); CompanionRole.COMMANDER -> SceneArt.Bridge; CompanionRole.COLLEAGUE -> SceneArt.Briefing; CompanionRole.FRIEND -> AssetId("scene.quarters-civil")
+    CompanionRole.INDEPENDENT -> SceneArt.Arrival; CompanionRole.ENEMY -> SceneArt.Orbit; CompanionRole.CAPTIVE -> SceneArt.Council; CompanionRole.NONE -> AssetId("scene.quarters-cabin") }
+private val roleGroups = listOf("Vom ersten Tag an im Dienst" to listOf(CompanionRole.PADAWAN, CompanionRole.COMMANDER, CompanionRole.COLLEAGUE), "Mit eigenem Leben" to listOf(CompanionRole.FRIEND, CompanionRole.INDEPENDENT),
+    "Von der anderen Seite" to listOf(CompanionRole.ENEMY, CompanionRole.CAPTIVE), "Allein" to listOf(CompanionRole.NONE))
+
+/** The central choice. Once made it stands alone with its scene until the player wants to change it. What the own figure cannot offer is explained, never silently missing. */
 @Composable
 private fun RoleCards(draft: OriginDraft, role: CompanionRole, choosing: Boolean, change: () -> Unit, choose: (CompanionRole) -> Unit) {
     val basis = remember(draft.template, draft.track, draft.choices, draft.age, draft.homeworldId) { CompanionRole.entries.associateWith { CompanionRoles.fit(draft, it) } }
     @Composable fun card(value: CompanionRole, onClick: () -> Unit) {
-        val active = value == role
-        val fit = basis.getValue(value)
-        Column(Modifier.fillMaxWidth().plate(if (active) Republic.Raised else Republic.Base, edge = if (active) Republic.Blue else Republic.Edge)
-            .clickable(role = Role.Button, onClickLabel = if (active && !choosing) "Andere Rolle wählen" else "Wählen", onClick = onClick)
-            .semantics { selected = active }.testTag("role_${value.name}").heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(CompanionRoles.card(draft, value).first, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-                when {
-                    active && !choosing -> Text("Ändern", style = MaterialTheme.typography.labelLarge, color = Republic.Blue)
-                    fit is CompanionRoles.Fit.Later -> StatusText("Nur vormerken", Republic.Amber)
-                    value.official -> StatusText("Offiziell", Republic.Mint)
-                    else -> Unit
-                }
-            }
-            Caption(if (fit is CompanionRoles.Fit.Later) fit.reason else CompanionRoles.card(draft, value).second)
-        }
+        val active = value == role; val fit = basis.getValue(value); val (title, text) = CompanionRoles.card(draft, value)
+        Path(title, if (fit is CompanionRoles.Fit.Later) fit.reason else text, active, Modifier.testTag("role_${value.name}"),
+            state = when { active && !choosing -> "Ändern"; fit is CompanionRoles.Fit.Later -> "Nur vormerken"; value.official -> "Offiziell"; else -> null },
+            tint = if (active && !choosing) Republic.Blue else if (fit is CompanionRoles.Fit.Later) Republic.Amber else Republic.Mint, media = { PlaceBackdrop(value.scene(), Republic.Metal) }, onClick = onClick)
     }
-    Column(Modifier.testTag("companion_roles"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.testTag("companion_roles"), verticalArrangement = Arrangement.spacedBy(Os.xs)) {
         if (!choosing) card(role, change)
-        else CompanionRole.entries.filter { basis.getValue(it) !is CompanionRoles.Fit.No }.forEach { value -> card(value) { choose(value) } }
+        else roleGroups.forEach { (name, roles) -> val open = roles.filter { basis.getValue(it) !is CompanionRoles.Fit.No }
+            if (open.isNotEmpty()) { Overline(name, modifier = Modifier.padding(top = Os.m)); open.forEach { value -> card(value) { choose(value) } } } }
         // The own figure can still change after the role was chosen. Then the reason and a way out stand right here.
         val broken = basis.getValue(role) as? CompanionRoles.Fit.No
         if (!choosing && broken != null) {
@@ -210,11 +233,6 @@ private fun CompanionDetails(model: CampaignViewModel, draft: OriginDraft, onUpd
         edit { it.copy(posting = posting, meeting = if (it.meeting in setOf(MeetingKind.CHANCE, MeetingKind.ENEMY)) MeetingKind.BRIEFING else it.meeting) }
     }
     Caption((available.getValue(person.posting) as? Encounters.Availability.Later)?.reason ?: person.posting.description)
-    Eyebrow("AUSGANGSBEZIEHUNG")
-    val readyForRomance = person.age >= 18 && draft.startFile().chronologicalAge >= 18 && !draft.startFile().isClone
-    val meetings = MeetingKind.entries.filter { it != MeetingKind.EXISTING || readyForRomance || it == person.meeting }
-    FilterLine(meetings.map { it.label }, person.meeting.label) { label -> onUpdate { it.copy(companion = it.companion.copy(meeting = meetings.first { m -> m.label == label })) } }
-    Caption(person.meeting.description)
     PictureRow(person.fullBody != null, "Ganzkörperbild", { person.fullBody?.let { FullBodyImage(it, person.name, Modifier.width(80.dp)) } },
         { fullBody.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, model::clearCompanionFullBody)
     Caption("Bilder bleiben auf diesem Gerät.")

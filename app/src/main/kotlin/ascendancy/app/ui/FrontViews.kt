@@ -26,9 +26,10 @@ internal fun FrontPanel(world: WorldState, open: (Detail) -> Unit) {
     val serves = remember(world.appointments, world.delegations, world.fleets) { world.responsibilities(world.playerId).any { it.military } }
     val shown = if (serves) spots.take(2) else spots.filter { it.system == world.player.locationId && !world.travelling(world.playerId) }.take(1)
     if (shown.isEmpty()) return
-    Column(Modifier.testTag("front"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
-        OsSection("Lage an der Front", action = if (spots.size > shown.size) "Alle ${spots.size}" else null) { open(Detail(DetailKind.FRONT)) }
-        shown.forEach { HotspotCard(world, it, open) }
+    Column(Modifier.testTag("front")) {
+        OsSection("Lage an der Front", action = "Alle ${spots.size}") { open(Detail(DetailKind.FRONT)) }
+        shown.forEach { spot -> OsRow(spot.title, spot.facts.firstOrNull() ?: spot.relief.orEmpty(), Modifier.testTag("front_${spot.system.value}"), state = spot.kind.label, tint = tint(spot.kind), lead = { PlaceThumb(world, spot.other ?: spot.system) }) {
+            open(Detail(DetailKind.SYSTEM, spot.other ?: spot.system)) } }
     }
 }
 

@@ -439,10 +439,11 @@ internal fun Profile(
     CampaignList {
         item(key = "identity") {
             Column(verticalArrangement = Arrangement.spacedBy(Os.m)) {
-                Stage(if (world.travelling(person.id)) "Auf Reisen" else "Zurzeit: ${world.system(person.locationId).name}", person.name, Modifier.bleed(top = 16.dp),
-                    listOfNotNull(ageLabel, person.gender.takeIf { it.isNotBlank() }).joinToString(" · ") + "\nAus ${world.system(person.origin).name} · ${world.playerFaction.name}", height = 232.dp,
-                    lead = { Box(Modifier.clickable(role = Role.Button, onClickLabel = "Porträt ändern") { photo = !photo }.testTag("profile_portrait")) { PersonPortrait(world, person.id, 96) } },
-                    media = { OwnBackdrop(world) })
+                val posts = world.activePositionsOf(person.id)
+                PersonCover(world, person, listOfNotNull(world.primaryRank(person.id)?.name, if (world.travelling(person.id)) "Auf Reisen" else world.system(person.locationId).name).joinToString(" · "), posts.joinToString(" · ") { it.name }.ifBlank { person.duty },
+                    Modifier.bleed(top = 16.dp), tag = "profile_portrait", onPicture = { photo = !photo }) {
+                    Text(listOfNotNull(ageLabel, person.gender.takeIf { it.isNotBlank() }, "aus ${world.system(person.origin).name}", world.playerFaction.name).joinToString(" · "), style = Os.note, color = Os.quiet)
+                }
                 if (photo) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Os.s)) {
                     PremiumSecondaryButton(if (world.portrait == null) "Porträt hinzufügen" else "Porträt ändern", { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f), Glyphs.AddPhotoAlternate)
                     if (world.portrait != null) PremiumDestructiveButton("Entfernen", model::clearActivePortrait, Modifier.weight(0.75f), Glyphs.Delete)
@@ -451,11 +452,11 @@ internal fun Profile(
                 KeyFigures(listOf(Triple("Erfahrung", number(person.condition.experience.toLong()), Os.text), Triple("Beurteilung", playerMembership?.assessment?.toString() ?: "–", Os.text), Triple("Ruf", "${person.condition.reputation}", Os.text)))
             }
         }
-        item(key = "quarters_link") {
-            FileLink("Persönliches Quartier", "Erholen, Nachrichten lesen und Aktivitäten planen", Glyphs.Badge, Modifier.testTag("open_quarters")) {
-                open(Detail(DetailKind.QUARTERS))
-            }
-        }
+        item(key = "deeds") { Deeds(listOf(
+            Deed("Privatleben", Glyphs.Home, "open_quarters") { open(Detail(DetailKind.QUARTERS)) },
+            Deed("Training", Glyphs.TrendingUp, "profile_training") { open(Detail(DetailKind.PERSON, person.id, EntityId("tab.skills"))) },
+            Deed("Politik", Glyphs.AccountBalance, "profile_council") { open(Detail(DetailKind.COUNCIL)) },
+            Deed("Geschichte", Glyphs.History, "profile_story") { open(Detail(DetailKind.STORY)) })) }
         if (world.officialAssignments.isNotEmpty()) item(key = "opening_assignment") { Column { AssignmentRows(world, world.playerId, open, document = false) } }
         item(key = "offices") { Column { ResponsibilityPanel(world, open) } }
         if (reviews.isEmpty()) item(key = "career_none") {

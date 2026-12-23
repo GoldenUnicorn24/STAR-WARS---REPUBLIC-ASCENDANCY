@@ -87,7 +87,7 @@ internal fun DetailContent(
                     DetailKind.CHRONICLE -> "Chronik"
                     DetailKind.FRONT -> "Lage an der Front"
                     DetailKind.STORY -> "Deine Geschichte"
-                    DetailKind.QUARTERS -> "Persönliches Quartier"
+                    DetailKind.QUARTERS -> "Privatleben"
                     DetailKind.QUARTERS_CHATS -> "Unterhaltungen"
                     DetailKind.PLAN -> "Dienstplan"
                     DetailKind.STAFF_TASK -> "Stabsauftrag"

@@ -26,12 +26,9 @@ import androidx.compose.ui.unit.dp
 import ascendancy.app.CampaignViewModel
 import ascendancy.designsystem.*
 import ascendancy.model.*
-import ascendancy.simulation.CareerRules
-import ascendancy.simulation.ChatDesk
-import ascendancy.simulation.Rejection
-import ascendancy.simulation.SocietyOrder
+import ascendancy.simulation.*
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun CharacterFile(world: WorldState, person: Person, model: CampaignViewModel, open: (Detail) -> Unit, part: EntityId? = null) {
     var tab by rememberSaveable(person.id.value) { mutableStateOf(when (part?.value) { "tab.skills" -> "Fähigkeiten"; "tab.career" -> "Laufbahn"; "tab.bonds" -> "Beziehungen"; else -> "Übersicht" }) }
@@ -57,91 +54,28 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
     val outgoingToPerson = world.relationshipsByPerson[world.playerId].orEmpty().find { it.to == person.id }
     val incomingFromPerson = world.relationshipsByPerson[person.id].orEmpty().find { it.to == world.playerId }
 
+    val reference = CanonRegister.forPerson(person.id)
+    val now = remember(world, person.id) { if (isPlayer || location == null) null else NpcDay.now(world, person.id) }; val feeling = remember(world, person.id) { if (isPlayer || location == null) null else NpcDay.state(world, person.id) }
+    val reachable = !isPlayer && ChatDesk.reachable(world, person.id)
+    var parting by remember { mutableStateOf(false) }
+    var inviting by rememberSaveable(person.id.value) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Stage(listOfNotNull(primaryRank?.name, if (location == null) "Aufenthalt unbekannt" else if (world.travelling(person.id)) "auf Reisen" else location.name).joinToString(" · "), person.name, Modifier.bleed(top = 16.dp),
-            activePositions.joinToString(" · ") { it.name }.ifBlank { person.duty }, height = 240.dp, tint = accent,
-            marks = if (allegiance == Allegiance.NEUTRAL) null else ({ FactionBadge(allegiance) }),
-            lead = { PersonPortrait(world, person.id, 104) }, media = { PersonBackdrop(world, person, location?.id) })
-        val reference = CanonRegister.forPerson(person.id)
-        val origin = if (reference == null) world.systemsById[person.origin]?.name else reference.confirmedHome
-        val faction = world.factions.find { it.id == person.factionId }?.name
-        val bioBase = person.biologicalAge
-        val ageDisplay = if (person.isClone && bioBase != null) {
-            val bioNow = bioBase + ((age - person.age).coerceAtLeast(0) * 2)
-            "$age J. chron. · $bioNow J. biol. (Klon)"
-        } else "$age Jahre"
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FactionEmblem(allegiance, size = 20, showMedallion = false)
-            Text(listOfNotNull(faction, person.originTrack, if (person.knownCharacter) "Kanon" else if (isPlayer) "Eigene Akte" else null)
-                .joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = Republic.Muted)
+        PersonCover(world, person, listOfNotNull(primaryRank?.name, if (location == null) "Aufenthalt unbekannt" else if (world.travelling(person.id)) "auf Reisen" else location.name).joinToString(" · "),
+            activePositions.joinToString(" · ") { it.name }.ifBlank { person.duty }, Modifier.bleed(top = 16.dp), tint = if (allegiance == Allegiance.NEUTRAL) Republic.Metal else accent) {
+            if (now != null) Presence(now.doing.replaceFirstChar { it.uppercase() } + (now.freeFrom?.takeIf { now.part != NpcDay.Part.FREE && it > world.hour }?.let { ", frei ab ${ChatDesk.moment(world, it)}" } ?: ""), now.part.tint(), Modifier.padding(top = Os.xs))
         }
-        Caption(listOfNotNull(ageDisplay.takeIf { reference == null }, person.gender.takeIf { it.isNotBlank() },
-            origin?.let { "Aus $it" }, location?.name?.let { "Standort $it" }).joinToString(" · "))
-        if (primaryOrg != null) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .clickable { open(Detail(DetailKind.ORGANIZATION, primaryOrg.id)) },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OrganizationEmblem(primaryOrg, world, size = 26)
-                Text(primaryOrg.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Republic.Blue)
-                RowArrow()
-            }
+        Custody.of(world, person.id)?.takeIf { !isPlayer }?.let { case ->
+            FileLink(if (case.known(world.hour)) "In Gewahrsam auf ${world.system(case.systemId).name}" else "Vermisst", "Im Moment nicht erreichbar. Zur Übersicht der Fälle.", Glyphs.WarningAmber, Modifier.testTag("person_custody"), Republic.Amber) { open(Detail(DetailKind.CUSTODY)) }
         }
-        if (reference != null) {
-            Caption(reference.opening)
-            FileLink("Quellenakte", "Kanon und Einordnung für 22 VSY", Glyphs.Article) {
-                open(Detail(DetailKind.CANON_REGISTER, EntityId(reference.key)))
-            }
-        }
-        AssignmentRows(world, person.id, open)
-        if (person.id == Encounters.companion) world.companionFullBody?.let {
-            FullBodyImage(it, person.name, Modifier.width(144.dp).align(Alignment.CenterHorizontally))
-        }
-        RepublicHairline()
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            KeyFigures(listOf(
-                Triple("Erfahrung", person.condition.experience.toString(), Os.text),
-                Triple("Beurteilung", primaryMembership?.assessment?.toString() ?: "–", Os.text),
-                Triple("Ruf", person.condition.reputation.toString(), Os.text)))
-
-            Custody.of(world, person.id)?.takeIf { !isPlayer }?.let { case ->
-                FileLink(if (case.known(world.hour)) "In Gewahrsam auf ${world.system(case.systemId).name}" else "Vermisst", "Im Moment nicht erreichbar. Zur Übersicht der Fälle.", Glyphs.WarningAmber, Modifier.testTag("person_custody"), Republic.Amber) { open(Detail(DetailKind.CUSTODY)) }
-            }
-            // Contextual Quick Actions
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (isPlayer) {
-                    SecondaryAction(
-                        label = "Training",
-                        onClick = { tab = "Fähigkeiten" },
-                        modifier = Modifier.weight(1f),
-                        icon = Glyphs.TrendingUp,
-                    )
-                    SecondaryAction(
-                        label = "Posten",
-                        onClick = { open(Detail(DetailKind.ORGANIZATIONS)) },
-                        modifier = Modifier.weight(1f),
-                        icon = Glyphs.AccountTree,
-                    )
-                } else {
-                    if (person.id !in world.captivity) PrimaryAction(
-                        label = "Interagieren",
-                        onClick = { showInteractionSheet = true },
-                        modifier = Modifier.weight(1.08f).testTag("interact_button"),
-                        icon = Glyphs.Handshake,
-                    )
-                    SecondaryAction(
-                        label = if (compareWithPlayer) "Vergleich ✓" else "Vergleich",
-                        onClick = {
-                            compareWithPlayer = !compareWithPlayer
-                            tab = "Fähigkeiten"
-                        },
-                        modifier = Modifier.weight(0.92f),
-                        icon = Glyphs.Compare,
-                    )
-                }
-            }
-            if (!isPlayer && ascendancy.simulation.ChatDesk.reachable(world, person.id))
-                SecondaryAction("Nachricht schreiben", { open(Detail(DetailKind.CHAT, Chats.direct(person.id))) }, Modifier.fillMaxWidth().testTag("person_write"), Glyphs.Article)
-        }
+        // What can be done with this person, side by side. The file below only explains.
+        Deeds(if (isPlayer) listOf(Deed("Training", Glyphs.TrendingUp, "own_training") { tab = "Fähigkeiten" }, Deed("Posten", Glyphs.AccountTree, "own_posts") { open(Detail(DetailKind.ORGANIZATIONS)) }, Deed("Privatleben", Glyphs.Home, "own_home") { open(Detail(DetailKind.QUARTERS)) })
+        else listOf(
+            Deed("Schreiben", Glyphs.Article, "person_write", reachable) { open(Detail(DetailKind.CHAT, Chats.direct(person.id))) },
+            Deed("Interagieren", Glyphs.Handshake, "interact_button", person.id !in world.captivity) { showInteractionSheet = true },
+            Deed("Einladen", Glyphs.Calendar, "person_invite", outgoingToPerson != null && person.id !in world.captivity) { inviting = !inviting },
+            Deed(if (compareWithPlayer) "Vergleich an" else "Vergleich", Glyphs.Compare, "person_compare") { compareWithPlayer = !compareWithPlayer; tab = "Fähigkeiten" }))
+        if (inviting) InvitePanel(world, model, person.id) { inviting = false }
+        if (!isPlayer) Between(world, person, feeling)
     }
 
     // Single-row horizontally scrollable tabs — ZERO 2-row wrapping!
@@ -154,31 +88,19 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
 
     when (tab) {
         "Übersicht" -> {
-            // What matters to the player first: how this person is, what they are like and what both have been through.
             if (!isPlayer) {
-                val memories = remember(world, person.id) { ascendancy.simulation.ChatDesk.shared(world, person.id).filter { it.note != null }.take(3) }
-                val mood = remember(world, person.id) { ascendancy.simulation.ChatDesk.mood(world, person.id) }
-                Column(Modifier.fillMaxWidth().plate().padding(Os.l).testTag("person_portrait"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
-                    Text(characterWords(person), style = MaterialTheme.typography.titleMedium, color = Os.text)
+                val memories = remember(world, person.id) { ChatDesk.shared(world, person.id).filter { it.note != null }.take(3) }
+                val mood = remember(world, person.id) { ChatDesk.mood(world, person.id) }
+                Column(Modifier.fillMaxWidth().testTag("person_portrait"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
+                    Text(characterWords(person), style = MaterialTheme.typography.bodyLarge, color = Os.text)
                     if (mood != null) Text(mood, style = Os.body, color = Os.quiet)
+                    world.home.known[person.id]?.takeIf { it.isNotEmpty() }?.let { Text("Mag ${it.joinToString { i -> i.label }}.", style = Os.body, color = Os.quiet) }
                     memories.forEach { m -> Row(horizontalArrangement = Arrangement.spacedBy(Os.m)) {
                         Text(galacticDate(m.hour), Modifier.width(112.dp), style = Os.note, color = Republic.Metal); Text(m.note.orEmpty().replaceFirstChar { it.uppercase() }, Modifier.weight(1f), style = Os.note, color = Os.text) } }
                 }
+                HomeDesk.aspiration(world, person.id)?.takeIf { it.open && outgoingToPerson != null }?.let { AimRow(world, it, model) }
             }
-            RepublicSectionHeader("Zustand & Befinden", "AKTUELLE VERFASSUNG")
-            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        VitalGaugeTile("Gesundheit", person.condition.health, Modifier.weight(1f), suffix = "%")
-                        VitalGaugeTile("Moral", person.condition.morale, Modifier.weight(1f), suffix = "%")
-                    }
-                    RepublicHairline()
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        VitalGaugeTile("Stress", person.condition.stress, Modifier.weight(1f), inverted = true, suffix = "%")
-                        VitalGaugeTile("Zufriedenheit", person.condition.satisfaction, Modifier.weight(1f), suffix = "%")
-                    }
-                }
-            }
+            AssignmentRows(world, person.id, open)
 
             PostingSection(world, person, model)
 
@@ -202,23 +124,6 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                         onClick = { open(Detail(DetailKind.PERSON, partner.id)) },
                         trailing = { RowArrow() },
                     )
-                }
-            }
-
-            if (person.biography.isNotEmpty()) {
-                RepublicSectionHeader("Vorgeschichte & Lebenslauf", "${person.biography.size} STATIONEN")
-                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                    person.biography.forEachIndexed { idx, entry ->
-                        TimelineEntryRow(
-                            date = "${entry.yearLabel} · ${entry.ageLabel}",
-                            category = entry.chapter,
-                            categoryColor = accent,
-                            title = entry.title,
-                            subtitle = entry.summary,
-                            isLast = idx == person.biography.lastIndex,
-                            onClick = null,
-                        )
-                    }
                 }
             }
 
@@ -277,9 +182,31 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                 }
             }
 
-            // Location, Origin, Wealth & Goals
-            RepublicSectionHeader("Stammdaten & Zielsetzung", "AKTENNOTIZ")
-            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+            Disclosure("Befinden", when { person.condition.health < 45 -> "In Behandlung"; person.condition.stress >= 70 -> "Erschöpft"; person.condition.morale < 40 -> "Niedergeschlagen"; else -> "In guter Verfassung" }, "person_condition") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) { VitalGaugeTile("Gesundheit", person.condition.health, Modifier.weight(1f), suffix = "%"); VitalGaugeTile("Moral", person.condition.morale, Modifier.weight(1f), suffix = "%") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) { VitalGaugeTile("Stress", person.condition.stress, Modifier.weight(1f), inverted = true, suffix = "%"); VitalGaugeTile("Zufriedenheit", person.condition.satisfaction, Modifier.weight(1f), suffix = "%") }
+            }
+            if (person.biography.isNotEmpty()) {
+                Disclosure("Vorgeschichte", person.biography.last().title, "person_biography", open = isPlayer) {
+                    person.biography.forEachIndexed { idx, entry ->
+                        TimelineEntryRow(
+                            date = "${entry.yearLabel} · ${entry.ageLabel}",
+                            category = entry.chapter,
+                            categoryColor = accent,
+                            title = entry.title,
+                            subtitle = entry.summary,
+                            isLast = idx == person.biography.lastIndex,
+                            onClick = null,
+                        )
+                    }
+                }
+            }
+
+            Disclosure("Stammdaten und Ziele", listOfNotNull((if (person.isClone && person.biologicalAge != null) "$age J. chron., ${person.biologicalAge!! + ((age - person.age).coerceAtLeast(0) * 2)} J. biol. (Klon)" else "$age Jahre").takeIf { reference == null }, person.gender.takeIf { it.isNotBlank() },
+                (if (reference == null) world.systemsById[person.origin]?.name else reference.confirmedHome)?.let { "aus $it" }, world.factions.find { it.id == person.factionId }?.name, "Kanon".takeIf { person.knownCharacter }).joinToString(" · "), "person_facts") {
+                if (primaryOrg != null) FileLink(primaryOrg.name, "Organisation", Glyphs.AccountTree) { open(Detail(DetailKind.ORGANIZATION, primaryOrg.id)) }
+                if (reference != null) { Caption(reference.opening); FileLink("Quellenakte", "Kanon und Einordnung für 22 VSY", Glyphs.Article) { open(Detail(DetailKind.CANON_REGISTER, EntityId(reference.key))) } }
+                if (person.id == Encounters.companion) world.companionFullBody?.let { FullBodyImage(it, person.name, Modifier.width(144.dp).align(Alignment.CenterHorizontally)) }
                 if (location != null) {
                     FileLink(location.name, "Aktueller Standort · ${location.region}", Glyphs.Public, Republic.Blue) {
                         open(Detail(DetailKind.SYSTEM, location.id))
@@ -442,40 +369,25 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                 val own = outgoingToPerson
                 val theirs = incomingFromPerson
                 val cooldownLeft = own?.let { (it.cooldownUntil - world.hour).coerceAtLeast(0L) } ?: 0L
-                RepublicSectionHeader("Verhältnis zu dir", "GERICHTETE BEZIEHUNG")
-                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                    val badges = buildList {
-                        val personal = (own?.types.orEmpty() + theirs?.types.orEmpty()).filterNot { it == RelationshipType.COLLEAGUE || it == RelationshipType.SUPERVISOR }
-                        val professional = (own?.types.orEmpty() + theirs?.types.orEmpty()).filter { it == RelationshipType.COLLEAGUE || it == RelationshipType.SUPERVISOR }
-                        personal.distinct().forEach { add(relationshipTypeLabel(it) to Republic.Rose) }
-                        professional.distinct().forEach { add(relationshipTypeLabel(it) to Republic.Blue) }
-                    }
-                    if (badges.isEmpty()) {
-                        Caption("Noch keine direkte Beziehung hinterlegt. Nimm Kontakt auf, um eine Verbindung aufzubauen.")
-                    } else {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            badges.take(3).forEach { (label, color) -> StatusBadge(label, color) }
-                        }
-                    }
-                    Caption("Von dir zu ${person.name} →   ·   Zurück zu dir ←")
-                    RelationshipAxisBar("Vertrauen", own?.trust ?: 0, theirs?.trust ?: 0, Republic.Blue)
-                    RelationshipAxisBar("Sympathie", own?.sympathy ?: 0, theirs?.sympathy ?: 0, Republic.Mint)
-                    RelationshipAxisBar("Respekt", own?.respect ?: 0, theirs?.respect ?: 0, Republic.Periwinkle)
-                    RelationshipAxisBar("Loyalität", own?.loyalty ?: 0, theirs?.loyalty ?: 0, Republic.Amber)
-                    RelationshipAxisBar("Zuneigung", own?.affection ?: 0, theirs?.affection ?: 0, Republic.Rose)
-                    RelationshipAxisBar("Rivalität", own?.rivalry ?: 0, theirs?.rivalry ?: 0, Republic.Red)
-                    ChatDesk.mood(world, person.id)?.let { KeyValueRow("Stimmung", it) }
-
-                    if (cooldownLeft > 0L) {
-                        Caption("Nächste Interaktion möglich in ${duration(cooldownLeft)}.", color = Republic.Amber)
-                    }
-                    PrimaryAction(
-                        label = if (cooldownLeft > 0L) "Interaktionen ansehen (${duration(cooldownLeft)})" else "Interaktion wählen",
-                        onClick = { showInteractionSheet = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        icon = Glyphs.Handshake,
-                    )
+                OsSection("Wie es zwischen euch steht")
+                if (own == null && theirs == null) Caption("Ihr kennt euch noch nicht. Schreib oder sprich mit ${person.name.substringBefore(' ')}, dann beginnt hier etwas.")
+                else Column(Modifier.testTag("bond_words")) {
+                    // What the other one feels is what counts. What the player feels nobody has to be told.
+                    val t = theirs ?: own!!
+                    Word("Vertrauen", bondWord(0, t.trust), bondStep(t.trust)); Word("Zuneigung", bondWord(1, maxOf(t.sympathy, t.affection)), bondStep(maxOf(t.sympathy, t.affection)), tint = Republic.Rose)
+                    Word("Achtung", bondWord(2, t.respect), bondStep(t.respect), tint = Republic.Periwinkle); Word("Verlässlichkeit", bondWord(3, t.loyalty), bondStep(t.loyalty), tint = Republic.Mint)
+                    if (t.rivalry >= 20) Word("Spannung", bondWord(4, t.rivalry), bondStep(t.rivalry), tint = Republic.Red)
                 }
+                ChatDesk.mood(world, person.id)?.let { FactLine("Stimmung", it) }
+                if (cooldownLeft > 0L) Caption("Nächste Interaktion möglich in ${duration(cooldownLeft)}.", color = Republic.Amber)
+                val couple = ChatDesk.partner(world, person.id); val apart = world.home.distance[person.id]?.takeIf { it > world.hour }
+                if (couple || own != null) FlowRow {
+                    if (apart != null) Caption("Ihr haltet Abstand bis ${galacticDate(apart)}. Niemand meldet sich von sich aus.")
+                    else if (own != null) QuietAction("Zwei Wochen Abstand", !model.busy, Modifier.testTag("bond_distance")) { model.submit { id, actor -> HomeOrder.Distance(id, actor, person.id, 2) } }
+                    if (couple) QuietAction("Trennung aussprechen", !model.busy, Modifier.testTag("bond_part")) { parting = true }
+                }
+                if (parting) AlertDialog(onDismissRequest = { parting = false }, title = { Text("Dich von ${person.name.substringBefore(' ')} trennen?") }, text = { Text("Die Partnerschaft endet, ein gemeinsames Zuhause auch. Ihr könnt euch später wieder annähern, aber es braucht Zeit.") }, containerColor = Republic.Raised,
+                    confirmButton = { TextButton({ parting = false; model.submit { id, actor -> HomeOrder.Part(id, actor, person.id, true) } }, Modifier.testTag("bond_part_yes")) { Text("Trennen", color = Os.danger) } }, dismissButton = { TextButton({ parting = false }) { Text("Zurück") } })
             }
 
             val shared = if (isPlayer) emptyList() else ChatDesk.shared(world, person.id)
@@ -524,32 +436,9 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
             } else {
                 contacts.forEach { rel ->
                     val other = world.peopleById[rel.to] ?: return@forEach
-                    val reverse = world.relationshipsByPerson[other.id].orEmpty().find { it.to == person.id }
                     val otherOrg = world.primaryMembership(other.id)?.let { world.organizationsById[it.organizationId]?.name }
-                    val personalLabels = rel.types.filterNot { it == RelationshipType.COLLEAGUE || it == RelationshipType.SUPERVISOR }.map(::relationshipTypeLabel)
-                    val workLabels = rel.types.filter { it == RelationshipType.COLLEAGUE || it == RelationshipType.SUPERVISOR }.map(::relationshipTypeLabel)
-                    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                        RepublicRow(
-                            title = other.name,
-                            subtitle = listOfNotNull(otherOrg, other.duty).joinToString(" · "),
-                            leading = {
-                                PersonPortrait(world, other.id, 44)
-                            },
-                            onClick = { open(Detail(DetailKind.PERSON, other.id)) },
-                            trailing = { RowArrow() },
-                        )
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            personalLabels.take(2).forEach { StatusBadge(it, Republic.Rose) }
-                            workLabels.take(1).forEach { StatusBadge(it, Republic.Blue) }
-                        }
-                        CompactMetricStrip(
-                            listOf(
-                                Triple("VERTRAUEN", "${rel.trust} / ${reverse?.trust ?: 0}", Republic.Blue),
-                                Triple("RESPEKT", "${rel.respect} / ${reverse?.respect ?: 0}", Republic.Mint),
-                                Triple("SYMPATHIE", "${rel.sympathy} / ${reverse?.sympathy ?: 0}", Republic.Paper),
-                            ),
-                        )
-                    }
+                    val kind = rel.types.maxByOrNull(::closeness)
+                    OsRow(other.name, listOfNotNull(kind?.let(::relationshipTypeLabel), otherOrg ?: other.duty).joinToString(" · "), state = bondWord(0, rel.trust), tint = if (rel.rivalry >= 40) Os.danger else Os.quiet, lead = { PersonPortrait(world, other.id, 44) }) { open(Detail(DetailKind.PERSON, other.id)) }
                 }
             }
         }
@@ -816,6 +705,42 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
         }
     }
 }
+
+/** The words for what lies between two people. The figures stay in the simulation. */
+internal fun bondStep(v: Int) = when { v >= 80 -> 5; v >= 60 -> 4; v >= 40 -> 3; v >= 20 -> 2; v > 0 -> 1; else -> 0 }
+internal fun bondWord(axis: Int, v: Int): String = when (axis) {
+    0 -> listOf("keines", "vorsichtig", "beginnt", "verlässlich", "tief", "blind"); 1 -> listOf("keine", "höflich", "freundlich", "herzlich", "sehr nah", "innig"); 2 -> listOf("keine", "gering", "anerkannt", "geachtet", "hoch", "bewundert")
+    3 -> listOf("offen", "ungewiss", "auf Probe", "steht zu dir", "treu", "unverbrüchlich"); else -> listOf("keine", "leicht", "spürbar", "deutlich", "stark", "offen feindlich") }[bondStep(v)]
+
+/** What the two are to each other, how the other one is and why, when they last spoke, and what would be the next step. */
+@Composable
+private fun Between(world: WorldState, person: Person, feeling: NpcDay.State?) {
+    val bond = world.relationshipsByPerson[world.playerId].orEmpty().find { it.to == person.id }; val back = world.relationshipsByPerson[person.id].orEmpty().find { it.to == world.playerId }
+    val kind = bond?.types?.maxByOrNull(::closeness); val last = listOfNotNull(bond?.lastInteractionHour, world.chats.find { it.id == Chats.direct(person.id) }?.last?.hour).maxOrNull()
+    val duty = Bonds.dependence(world, world.playerId, person.id); val apart = world.home.distance[person.id]?.takeIf { it > world.hour }
+    val next = when {
+        person.id in world.captivity -> "Zurzeit nicht erreichbar."
+        apart != null -> "Abstand bis ${galacticDate(apart)}. Das gilt."
+        world.rendezvous.any { it.personId == person.id } -> world.rendezvous.first { it.personId == person.id }.let { "Verabredet: ${it.what}, ${ChatDesk.moment(world, it.hour)}." }
+        world.servicePlan.open.any { it.personId == person.id } -> world.servicePlan.open.first { it.personId == person.id }.let { "Gemeinsamer Dienst: ${it.kind.label}, ${ChatDesk.moment(world, it.hour)}." }
+        bond == null -> if (ChatDesk.reachable(world, person.id)) "Schreib eine erste Nachricht." else "Lernt euch kennen, wenn ihr am selben Ort seid."
+        ChatDesk.hurt(world, person) -> "Etwas steht zwischen euch. Sprich es an."
+        last == null || world.hour - last > 10 * 24 -> "Ihr habt lange nicht gesprochen."
+        !world.together(world.playerId, person.id) -> "Halte Kontakt, bis ihr euch wiederseht."
+        else -> "Ihr seid am selben Ort. Gute Zeit für etwas Gemeinsames."
+    }
+    Column(Modifier.fillMaxWidth().testTag("between")) {
+        Row(Modifier.fillMaxWidth().padding(vertical = Os.xs), horizontalArrangement = Arrangement.spacedBy(Os.l)) {
+            Column(Modifier.weight(1f)) { Text("Für dich", style = Os.note, color = Os.quiet); Text(kind?.let(::relationshipTypeLabel) ?: "Noch fremd", style = MaterialTheme.typography.titleMedium, color = if (kind in setOf(RelationshipType.PARTNER, RelationshipType.SPOUSE)) Republic.Rose else Os.text) }
+            Column(Modifier.weight(1f)) { Text("Vertrauen", style = Os.note, color = Os.quiet); Text(if (back == null) "–" else bondWord(0, back.trust).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, color = Os.text) }
+            Column(Modifier.weight(1f)) { Text("Zuletzt", style = Os.note, color = Os.quiet); Text(last?.let { ago(world.hour - it) } ?: "Noch nie", style = MaterialTheme.typography.titleMedium, color = Os.text) }
+        }
+        if (feeling != null && feeling.feeling != NpcDay.Feeling.EVEN && bond != null) Text("${feeling.feeling.label}: ${feeling.why}", Modifier.padding(top = Os.xs), style = Os.body, color = Os.text)
+        Text(next, Modifier.padding(top = Os.xs).testTag("between_next"), style = Os.body, color = Republic.Blue)
+        if (duty != null && kind != null) Text(duty, Modifier.padding(top = Os.xs), style = Os.note, color = Os.quiet)
+    }
+}
+private fun ago(hours: Long) = when { hours < 1 -> "Gerade eben"; hours < 24 -> "Vor $hours Std."; hours < 48 -> "Gestern"; hours < 60 * 24 -> "Vor ${hours / 24} Tagen"; else -> "Vor ${hours / 24 / 30} Mon." }
 
 @Composable
 internal fun OrganizationDirectory(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {

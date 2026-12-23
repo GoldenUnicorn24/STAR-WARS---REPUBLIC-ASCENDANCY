@@ -100,22 +100,37 @@ internal fun PathCard(world: WorldState, person: Person, model: CampaignViewMode
     }
 }
 
-/** What comes next, with whom, and where the people of the own staff are. Hours and names come from the calendar. */
+/** The day, and the people at the player's side: where they are, what they are doing at this hour and how they feel about it. */
 @Composable
 internal fun NextUp(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
-    val people = remember(world) { world.officialAssignments.map { it.companionId }.distinct().mapNotNull { world.peopleById[it] }.filter { it.id !in world.unmet } }
-    Column(Modifier.testTag("next_up")) {
-        PlanPreview(world, open)
-        if (people.isNotEmpty()) OsSection("An deiner Seite")
-        people.take(2).forEach { person ->
-            val duty = StaffDesk.duty(world, person.id)
-            val place = if (world.together(world.playerId, person.id)) "bei dir" else person.aboard?.let { world.fleetsById[it] }?.let { world.location(it) } ?: world.systemsById[person.locationId]?.name.orEmpty()
-            OsRow(person.name, listOf(ServicePosts.current(world, person.id)?.name ?: person.duty, place).joinToString(" · "),
-                Modifier.testTag("side_${person.id.value}"), state = duty.text, tint = if (duty.free) Os.good else Os.warning, lead = { PersonPortrait(world, person.id, 44) }) { open(Detail(DetailKind.PERSON, person.id)) }
-            PathCard(world, person, model, open)
-        }
+    val people = remember(world) { (listOfNotNull(world.relationshipsByPerson[world.playerId].orEmpty().firstOrNull { RelationshipType.PARTNER in it.types }?.to, Encounters.companion.takeIf { it in world.peopleById }) + world.officialAssignments.map { it.companionId })
+        .distinct().filter { it !in world.unmet }.mapNotNull { world.peopleById[it] }.take(3) }
+    Column(Modifier.testTag("next_up"), verticalArrangement = Arrangement.spacedBy(Os.l)) {
+        PlanPreview(world, model, open)
+        if (people.isNotEmpty()) Column { OsSection("An deiner Seite", action = "Privatleben") { open(Detail(DetailKind.QUARTERS)) }
+            people.forEach { person -> SideRow(world, person, open); PathCard(world, person, model, open) } }
     }
 }
+
+/** One person as they are right now. The row opens the file, the button beside it the conversation. */
+@Composable
+internal fun SideRow(world: WorldState, person: Person, open: (Detail) -> Unit, modifier: Modifier = Modifier) {
+    val now = remember(world, person.id) { NpcDay.now(world, person.id) }; val state = remember(world, person.id) { NpcDay.state(world, person.id) }
+    val place = if (world.together(world.playerId, person.id)) "bei dir" else person.aboard?.let { world.fleetsById[it] }?.let { world.location(it) } ?: world.systemsById[person.locationId]?.name.orEmpty()
+    Row(modifier.fillMaxWidth().padding(vertical = Os.s), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
+        Row(Modifier.weight(1f).clickable(role = androidx.compose.ui.semantics.Role.Button) { open(Detail(DetailKind.PERSON, person.id)) }.testTag("side_${person.id.value}"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
+            PersonPortrait(world, person.id, 60)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(person.name, style = MaterialTheme.typography.titleMedium, color = Os.text)
+                Text(listOf(ServicePosts.current(world, person.id)?.name ?: person.duty, place).filter { it.isNotBlank() }.joinToString(" · "), style = Os.note, color = Os.quiet)
+                if (now != null) Presence(now.doing.replaceFirstChar { it.uppercase() } + (state?.takeIf { it.feeling != NpcDay.Feeling.EVEN }?.let { " · ${it.feeling.label.lowercase()}" } ?: ""), now.part.tint())
+            }
+        }
+        if (ChatDesk.reachable(world, person.id)) PremiumIconButton(Glyphs.Article, "${person.name.substringBefore(' ')} schreiben", { open(Detail(DetailKind.CHAT, Chats.direct(person.id))) }, Modifier.testTag("write_${person.id.value}"))
+    }
+    RepublicHairline()
+}
+internal fun NpcDay.Part.tint() = when (this) { NpcDay.Part.FREE -> Os.good; NpcDay.Part.DUTY -> Os.quiet; NpcDay.Part.SLEEP -> Os.faint; NpcDay.Part.TRAVEL -> Os.action; else -> Os.danger }
 
 internal object StaffClock {
     /** The next fixed hour of a task: arrival, end of the preparation or of the time on station. */

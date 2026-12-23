@@ -21,6 +21,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import ascendancy.simulation.NewsDesk
+import ascendancy.simulation.NpcDay
+import ascendancy.simulation.DayPlanner
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Size
@@ -44,6 +46,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ascendancy.app.CampaignViewModel
 import ascendancy.designsystem.*
 import ascendancy.model.*
@@ -72,7 +75,7 @@ internal fun holoState(world: WorldState): HoloState {
     return remember(service, news, world.holonet, world.chats, world.service.readReports) { HoloState(service, news, HoloDesk.unreadChats(world), HoloDesk.count(world, service), HoloDesk.count(world, news)) }
 }
 
-internal val contactPages = listOf("Chats", "Meldungen", "Nachrichten", "Menschen")
+internal val contactPages = listOf("Chats", "Menschen", "Meldungen", "Nachrichten")
 
 @Composable
 internal fun Contacts(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
@@ -80,20 +83,15 @@ internal fun Contacts(world: WorldState, model: CampaignViewModel, open: (Detail
     val state = holoState(world)
     val fresh = mapOf("Chats" to state.chats, "Meldungen" to state.reports, "Nachrichten" to state.headlines)
     Column(Modifier.fillMaxSize()) {
-        // Four places side by side, so that none of them hides behind the edge of the screen.
-        BarType { Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        // Words are enough for four places. What is new stands as a figure beside the word.
+        BarType { Row(Modifier.fillMaxWidth().padding(horizontal = Os.s)) {
             contactPages.forEach { name ->
                 val active = page == name
                 val count = fresh[name] ?: 0
-                Column(Modifier.weight(1f).heightIn(min = 56.dp).drawBehind {
-                    if (active) { drawRect(Brush.verticalGradient(listOf(Color.Transparent, Republic.Blue.copy(alpha = 0.14f)))); drawRect(Republic.Blue, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) }
-                }.selectable(active, role = Role.Tab) { page = name }.testTag("contacts_$name").semantics { if (count > 0) stateDescription = "$count neu" }.padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(when (name) { "Chats" -> Glyphs.Article; "Meldungen" -> Glyphs.Sensors; "Nachrichten" -> Glyphs.Public; else -> Glyphs.Badge }, null, Modifier.size(19.dp), tint = if (active) Republic.Blue else Republic.Muted)
-                        if (count > 0) NewCount(count, name == "Chats" || active)
-                    }
-                    Text(name, style = MaterialTheme.typography.labelMedium, color = if (active) Republic.Paper else Republic.Muted, maxLines = 1, softWrap = false)
+                Row(Modifier.weight(if (name == "Nachrichten") 1.25f else 1f).heightIn(min = 48.dp).drawBehind { if (active) drawRect(Republic.Blue, Offset(size.width * 0.14f, size.height - 2.dp.toPx()), Size(size.width * 0.72f, 2.dp.toPx())) }
+                    .selectable(active, role = Role.Tab) { page = name }.testTag("contacts_$name").semantics { if (count > 0) stateDescription = "$count neu" }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)) {
+                    Text(name, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp), color = if (active) Republic.Paper else Republic.Muted, maxLines = 1, softWrap = false)
+                    if (count > 0) Text(if (count > 99) "99+" else "$count", style = MaterialTheme.typography.labelMedium, color = Republic.Blue, maxLines = 1)
                 }
             }
         } }
@@ -288,6 +286,24 @@ private fun ChatPicture(world: WorldState, chat: Chat, size: Int) {
     }
 }
 
+/** The people one writes to most, as faces: partner, companions, whoever was pinned, then the last conversations. One touch leads into the conversation. */
+@Composable
+private fun NearPeople(world: WorldState, open: (Detail) -> Unit) {
+    val people = remember(world) {
+        val pinned = world.chats.filter { it.pinned && it.kind == ChatKind.DIRECT }.flatMap { it.members }; val recent = world.chats.filter { it.kind == ChatKind.DIRECT && it.last != null && !it.archived }.sortedByDescending { it.last!!.hour }.flatMap { it.members }
+        val close = world.relationshipsByPerson[world.playerId].orEmpty().sortedByDescending { it.trust + it.sympathy + it.affection + if (RelationshipType.PARTNER in it.types) 300 else 0 }.map { it.to }
+        (listOfNotNull(world.partnerOf(world.playerId)?.id) + pinned + world.officialAssignments.map { it.companionId } + recent + close).distinct().filter { it != world.playerId && it !in world.unmet && ChatDesk.reachable(world, it) }.mapNotNull { world.peopleById[it] }.take(8) }
+    if (people.isEmpty()) return
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("near_people"), horizontalArrangement = Arrangement.spacedBy(Os.m)) {
+        people.forEach { p -> val now = remember(world, p.id) { NpcDay.now(world, p.id) }
+            Column(Modifier.width(72.dp).clickable(role = Role.Button, onClickLabel = "Schreiben") { open(Detail(DetailKind.CHAT, Chats.direct(p.id))) }.testTag("near_${p.id.value}"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Os.xs)) {
+                Box { PersonPortrait(world, p.id, 60); if (now != null) Box(Modifier.align(Alignment.BottomEnd).size(16.dp).clip(CircleShape).background(Republic.Ground).padding(3.dp).clip(CircleShape).background(now.part.tint())) }
+                Text(p.name.substringBefore(' '), style = MaterialTheme.typography.labelMedium, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (now != null) Text(now.part.label.removePrefix("Im ").removePrefix("In "), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp), color = Republic.Subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
@@ -320,7 +336,8 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
                 if (settings) { Caption("Nachrichten an dich: ${world.holonet.pace.label.lowercase()} · ${quietLabel(world.holonet)}"); ChatSettings(world, model) }
             }
         }
-        if (world.rendezvous.isNotEmpty() && text.isEmpty() && !archive) item(key = "dates") { Appointments(world, model, open) }
+        if (text.isEmpty() && !archive) item(key = "near") { NearPeople(world, open) }
+        if (world.rendezvous.isNotEmpty() && text.isEmpty() && !archive) item(key = "dates") { PlanPreview(world, model, open, 3, "Verabredet", setOf(DayPlanner.Source.PRIVATE)) }
         if (!archive && contacts.isNotEmpty()) item(key = "directory_filter") {
             ScrollableTabs(listOf("Alle", "Dienstlich", "Bekannte"), directory, { directory = it })
         }
@@ -387,27 +404,15 @@ private fun ChatSettings(world: WorldState, model: CampaignViewModel) {
     }
 }
 
-/** What has been agreed, where it takes place and whether the player can be there in time. Both ways out are one tap away. */
+/** What can still be done about an appointment: a warning if the player will not be there, and both ways out. */
 @Composable
-internal fun Appointments(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) = Column(Modifier.testTag("dates")) {
-    OsSection("Verabredungen", note = "${world.rendezvous.size}")
-    for (date in world.rendezvous.sortedBy { it.hour }) {
-        val person = world.peopleById[date.personId] ?: continue
-        val there = world.player.locationId == date.systemId && !world.travelling(world.playerId) && world.fleetsById[world.player.aboard]?.voyage == null
-        Row(Modifier.fillMaxWidth().clickable { open(Detail(DetailKind.CHAT, date.chatId)) }.heightIn(min = 56.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PersonPortrait(world, person.id, 40)
-            Column(Modifier.weight(1f)) {
-                Text("${ChatDesk.moment(world, date.hour).replaceFirstChar { it.uppercase() }} mit ${person.name}", style = MaterialTheme.typography.titleSmall, color = Os.text)
-                Text("${date.what.replaceFirstChar { it.uppercase() }} · ${world.system(date.systemId).name}", style = Os.note, color = Os.quiet)
-                if (!there) Text("Du bist noch nicht auf ${world.system(date.systemId).name}.", style = Os.note, color = Os.warning)
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            fun change(later: Boolean) = model.submit { id, actor -> SocietyOrder.Appointment(id, actor, date.id, later) }
-            TextButton({ change(true) }, Modifier.heightIn(min = 48.dp).testTag("date_later"), enabled = !model.busy && date.moves < 2, contentPadding = PaddingValues(end = 12.dp)) { Text(if (date.moves < 2) "Verschieben" else "Schon zweimal verschoben") }
-            TextButton({ change(false) }, Modifier.heightIn(min = 48.dp).testTag("date_cancel"), enabled = !model.busy, contentPadding = PaddingValues(end = 12.dp)) { Text("Absagen", color = Os.danger) }
-        }
-        RepublicHairline()
+internal fun AppointmentActions(world: WorldState, date: Rendezvous, model: CampaignViewModel) = Column {
+    val there = world.player.locationId == date.systemId && !world.travelling(world.playerId) && world.fleetsById[world.player.aboard]?.voyage == null
+    if (!there) Text("Du bist noch nicht auf ${world.system(date.systemId).name}.", style = Os.note, color = Os.warning)
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        fun change(later: Boolean) = model.submit { id, actor -> SocietyOrder.Appointment(id, actor, date.id, later) }
+        TextButton({ change(true) }, Modifier.heightIn(min = 48.dp).testTag("date_later"), enabled = !model.busy && date.moves < 2, contentPadding = PaddingValues(end = 12.dp)) { Text(if (date.moves < 2) "Verschieben" else "Schon zweimal verschoben") }
+        TextButton({ change(false) }, Modifier.heightIn(min = 48.dp).testTag("date_cancel"), enabled = !model.busy, contentPadding = PaddingValues(end = 12.dp)) { Text("Absagen", color = Os.danger) }
     }
 }
 
@@ -484,19 +489,22 @@ internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel, o
         if (clean == draft.trim()) draft = ""
     }
     Column(Modifier.fillMaxSize().imePadding()) {
-        ChatHead(world, chat)
+        ChatHead(world, chat, open)
         voiceNotice?.let { Caption(it, color = Os.warning, modifier = Modifier.padding(horizontal = Republic.Inset)) }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("chat_messages"), state = list, reverseLayout = true, contentPadding = PaddingValues(horizontal = Republic.Inset, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom)) {
             val waiting = chat.pending.mapNotNull { world.peopleById[it.author] }.distinct()
             if (waiting.isNotEmpty()) item(key = "waiting") {
                 val names = waiting.joinToString { it.name.substringBefore(' ') }
-                Text("Antwort ausstehend · $names", Modifier.testTag("chat_waiting"), style = Os.note, color = Os.faint)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.s)) {
+                    PersonPortrait(world, waiting.first().id, 30)
+                    Bubble(false) { Text("Antwort ausstehend · $names", Modifier.testTag("chat_waiting"), style = Os.note, color = Os.quiet) }
+                }
             }
             itemsWithNext(messages) { message, older ->
                 val newDay = older == null || older.hour / 24 != message.hour / 24
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (newDay) Text(dayLabel(world, message.hour), Modifier.fillMaxWidth().padding(top = 8.dp), style = Os.note, color = Os.faint, textAlign = TextAlign.Center)
-                    Bubble(world, chat, message, chat.kind != ChatKind.DIRECT && (newDay || older?.author != message.author), model, open) {
+                    if (newDay) DayMark(dayLabel(world, message.hour))
+                    Message(world, chat, message, newDay || older?.author != message.author, model, open) {
                         voiceNotice = null
                         model.readMessage(message.text) { voiceNotice = it }
                     }
@@ -510,7 +518,7 @@ internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel, o
             hints(world, chat).forEachIndexed { i, hint -> PremiumFilterChip(hint, false, { send(hint) }, Modifier.testTag("chat_hint_$i")) }
         }
         Row(Modifier.fillMaxWidth().noticesAbove().padding(start = Republic.Inset, end = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(Republic.Base).border(0.85.dp, Republic.Line, RoundedCornerShape(24.dp)).padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Republic.Base).border(0.85.dp, Republic.Line, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
                 if (draft.isEmpty()) Text("Nachricht", style = MaterialTheme.typography.bodyLarge, color = Republic.Subtle)
                 BasicTextField(draft, { draft = it.take(Chats.TEXT).replace('\n', ' ') }, Modifier.fillMaxWidth().testTag("chat_input").semantics { contentDescription = "Nachricht schreiben" }, textStyle = MaterialTheme.typography.bodyLarge.copy(color = Republic.Paper),
                     cursorBrush = SolidColor(Republic.Blue), maxLines = 4, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { send(draft) }))
@@ -523,41 +531,46 @@ internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel, o
 private fun androidx.compose.foundation.lazy.LazyListScope.itemsWithNext(messages: List<ChatMessage>, content: @Composable (ChatMessage, ChatMessage?) -> Unit) =
     items(messages.size, key = { messages[it].id }) { i -> content(messages[i], messages.getOrNull(i + 1)) }
 
-/** Who is on the other side, where they are and whether they can answer. Everything in game time. */
+/** Who is on the other side, what they are doing and how they are. Everything in game time, and the face opens the file. */
 @Composable
-private fun ChatHead(world: WorldState, chat: Chat) {
+private fun ChatHead(world: WorldState, chat: Chat, open: (Detail) -> Unit) {
     val person = world.chatMembers(chat).singleOrNull()
-    Row(Modifier.fillMaxWidth().background(Republic.Base.copy(alpha = 0.55f)).padding(horizontal = Republic.Inset, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        ChatPicture(world, chat, 38)
-        Column(Modifier.weight(1f)) {
-            Text(person?.let { listOfNotNull(world.primaryRank(it.id)?.name, it.duty).distinct().joinToString(" · ") } ?: world.chatMembers(chat).joinToString { it.name.substringBefore(' ') }, style = Os.note, color = Os.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val status = person?.let { p ->
-                val location = "Auf ${world.system(p.locationId).name}"
-                val availability = ChatDesk.absence(world, p)?.let { "zurzeit $it" }
-                    ?: "Dienstadresse".takeIf { ChatDesk.viaDirectory(world, p.id) }
-                listOfNotNull(location, availability).joinToString(" · ")
-            } ?: if (chat.kind == ChatKind.STAFF) "Dienstlicher Kanal" else "Private Gruppe"
-            Text(status, style = Os.note, color = Os.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(Modifier.fillMaxWidth().then(if (person != null) Modifier.clickable(role = Role.Button, onClickLabel = "Akte öffnen") { open(Detail(DetailKind.PERSON, person.id)) } else Modifier).testTag("chat_head").padding(horizontal = Republic.Inset, vertical = Os.m), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.l)) {
+        ChatPicture(world, chat, 60)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(person?.let { listOfNotNull(world.primaryRank(it.id)?.name, it.duty).distinct().joinToString(" · ") } ?: world.chatMembers(chat).joinToString { it.name.substringBefore(' ') }, style = MaterialTheme.typography.titleSmall, color = Os.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (person != null) {
+                val now = remember(world, person.id) { NpcDay.now(world, person.id) }; val state = remember(world, person.id) { NpcDay.state(world, person.id) }
+                val away = ChatDesk.absence(world, person)
+                Presence(away?.let { "Zurzeit $it" } ?: now?.doing?.replaceFirstChar { it.uppercase() } ?: "Erreichbar", if (away != null) Os.warning else now?.part?.tint() ?: Os.good)
+                Text(listOfNotNull("Auf ${world.system(person.locationId).name}", "Dienstadresse".takeIf { ChatDesk.viaDirectory(world, person.id) }, state?.takeIf { it.feeling != NpcDay.Feeling.EVEN && !ChatDesk.viaDirectory(world, person.id) }?.feeling?.label).joinToString(" · "), style = Os.note, color = Os.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else Text(if (chat.kind == ChatKind.STAFF) "Dienstlicher Kanal" else "Private Gruppe", style = Os.note, color = Os.quiet)
         }
     }
+    RepublicHairline()
 }
 
+/** One message. The face stands beside the first of a row, a touch on the words shows what can be done with them, a prepared order hangs below as its own card. */
 @Composable
-private fun Bubble(world: WorldState, chat: Chat, message: ChatMessage, named: Boolean, model: CampaignViewModel, open: (Detail) -> Unit, read: () -> Unit) {
+private fun Message(world: WorldState, chat: Chat, message: ChatMessage, first: Boolean, model: CampaignViewModel, open: (Detail) -> Unit, read: () -> Unit) {
     val mine = message.author == world.playerId
     val author = world.peopleById[message.author]
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
-        if (!mine && chat.kind != ChatKind.DIRECT) { Box(Modifier.width(38.dp)) { if (named && author != null) PersonPortrait(world, author.id, 30) } }
-        Column(Modifier.widthIn(max = 310.dp).clip(RoundedCornerShape(12.dp, 12.dp, if (mine) 2.dp else 12.dp, if (mine) 12.dp else 2.dp)).background(if (mine) Republic.BlueDim else Republic.Raised).padding(horizontal = 13.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            if (named && !mine) Text(author?.name.orEmpty(), style = Os.note, color = Republic.Blue)
-            // Which message is meant, when others came in between or the answer took its time.
-            message.replyTo?.let { id -> chat.messages.find { it.id == id } }?.let { q ->
-                Row(Modifier.padding(bottom = 2.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.width(2.dp).fillMaxHeight().background(Republic.Metal))
-                    Text(q.text, style = Os.note, color = Os.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    val latest = message.id == chat.messages.lastOrNull { it.author != world.playerId }?.id
+    var tools by rememberSaveable(chat.id.value, message.id) { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Top) {
+        if (!mine) Box(Modifier.width(44.dp)) { if (first && author != null) PersonPortrait(world, author.id, 36) }
+        Column(Modifier.widthIn(max = 316.dp).padding(start = if (mine) 40.dp else 0.dp), horizontalAlignment = if (mine) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(Os.xs)) {
+            if (first && !mine && chat.kind != ChatKind.DIRECT) Text(author?.name.orEmpty(), style = MaterialTheme.typography.labelMedium, color = Republic.Metal)
+            Bubble(mine, Modifier.clickable(onClickLabel = "Möglichkeiten zeigen") { tools = !tools }.testTag("message_${message.id}"), first) {
+                // Which message is meant, when others came in between or the answer took its time.
+                message.replyTo?.let { id -> chat.messages.find { it.id == id } }?.let { q ->
+                    Row(Modifier.padding(bottom = 2.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.width(2.dp).fillMaxHeight().background(Republic.Metal))
+                        Text(q.text, style = Os.note, color = Os.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
                 }
+                Text(message.text, style = MaterialTheme.typography.bodyLarge, color = Republic.Paper)
             }
-            Text(message.text, style = MaterialTheme.typography.bodyLarge, color = Republic.Paper)
             message.proposal?.let { Proposal(world, chat, message, it, model) }
             // The message leads to the file it is about, as long as there is one.
             val affair = world.affairs.find { it.id == message.causeId }; val task = world.staffTasks.find { it.id == message.causeId }
@@ -569,9 +582,9 @@ private fun Bubble(world: WorldState, chat: Chat, message: ChatMessage, named: B
             else if (task != null) TextButton({ open(Detail(DetailKind.STAFF_TASK, task.id)) }, Modifier.heightIn(min = 48.dp).testTag("message_task")) { Text("Auftrag öffnen") }
             // Delivery is a state of the campaign: delivered at once, read when the other side has answered or written again.
             val state = if (!mine || message.id != chat.messages.lastOrNull { it.author == world.playerId }?.id) null else if (chat.pending.any { it.messageId == message.id }) "zugestellt" else if (chat.messages.any { it.id > message.id }) "gelesen" else "zugestellt"
-            Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!mine) TextButton(read, Modifier.heightIn(min = 48.dp).testTag("chat_read_${message.id}")) { Text("Vorlesen") }
-                Text(listOfNotNull(clockTime(message.hour), state).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = Os.faint)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
+                Text(listOfNotNull(clockTime(message.hour), state).joinToString(" · "), Modifier.padding(horizontal = Os.xs), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp), color = Os.faint)
+                if (!mine && (latest || tools)) TextButton(read, Modifier.heightIn(min = 48.dp).testTag("chat_read_${message.id}"), contentPadding = PaddingValues(horizontal = Os.s)) { Text("Vorlesen", style = MaterialTheme.typography.labelMedium) }
             }
         }
     }
@@ -583,7 +596,7 @@ private fun Proposal(world: WorldState, chat: Chat, message: ChatMessage, propos
     val open = proposal.state == ProposalState.OPEN && world.hour <= proposal.untilHour
     // The price is looked up again, because the world goes on while the message waits.
     val quote = if (!open || proposal.kind in setOf(ProposalKind.MEETING, ProposalKind.REINFORCE, ProposalKind.SERVICE)) null else remember(world, proposal) { ChatDesk.quote(world, proposal) }
-    Column(Modifier.fillMaxWidth().clip(Republic.SmallCorner).border(0.85.dp, if (open) Republic.Amber.copy(alpha = 0.6f) else Republic.Line, Republic.SmallCorner).padding(10.dp).testTag("proposal_${message.id}"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().plate(Republic.Base, edge = if (open) Republic.Amber.copy(alpha = 0.6f) else Republic.Edge).padding(Os.m).testTag("proposal_${message.id}"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
         Eyebrow(proposal.kind.label.uppercase(), if (open) Republic.Amber else Republic.Muted)
         Text(proposal.label, style = MaterialTheme.typography.titleSmall, color = Republic.Paper)
         when {

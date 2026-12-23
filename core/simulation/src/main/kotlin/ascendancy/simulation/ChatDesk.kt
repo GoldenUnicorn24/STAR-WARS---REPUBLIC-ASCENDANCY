@@ -63,7 +63,7 @@ object ChatDesk {
         person !in w.captivity && w.playerId !in w.captivity && contacts(w).any { it.id == person }
 
     internal val close = setOf(RelationshipType.FRIEND, RelationshipType.CLOSE_FRIEND, RelationshipType.PARTNER, RelationshipType.SPOUSE, RelationshipType.FAMILY)
-    internal fun partner(w: WorldState, person: EntityId) =
+    fun partner(w: WorldState, person: EntityId) =
         GalacticCalendar.age(w.player, w.hour) >= 18 &&
             w.peopleById[person]?.let { GalacticCalendar.age(it, w.hour) >= 18 } == true &&
             bond(w, person)?.types.orEmpty().any { it == RelationshipType.PARTNER || it == RelationshipType.SPOUSE }
@@ -353,7 +353,7 @@ object ChatDesk {
     private fun sentence(text: String) = text.trim().let { if (it.endsWith(".") || it.endsWith("!") || it.endsWith("?")) it else "$it." }
     private fun ships(n: Int) = if (n == 1) "ein Schiff" else "$n Schiffe"
     internal fun leads(w: WorldState, p: Person) = w.commands.firstOrNull { w.independent(it) && w.leaderOf(it)?.id == p.id }
-    internal fun hurt(w: WorldState, p: Person) = p.memories.any { it.otherId == w.playerId && it.impact < 0 && w.hour - it.hour < 14 * 24 }
+    fun hurt(w: WorldState, p: Person) = p.memories.any { it.otherId == w.playerId && it.impact < 0 && w.hour - it.hour < 14 * 24 }
 
     /** How somebody feels about the player at the moment and why, in one sentence. Only what has really happened counts. */
     fun mood(w: WorldState, person: EntityId): String? {

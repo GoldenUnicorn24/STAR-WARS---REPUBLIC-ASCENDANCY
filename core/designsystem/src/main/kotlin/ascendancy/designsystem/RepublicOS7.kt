@@ -50,10 +50,10 @@ val RepublicFont = FontFamily(
 
 /** The color of everything that can be touched. It follows the side the player lives on, states keep their own colors. */
 enum class Accent(val color: Color, val dim: Color) {
-    REPUBLIC(Color(0xFF82B4F2), Color(0xFF172B45)),
-    SEPARATIST(Color(0xFFE3A07C), Color(0xFF35231A)),
-    JEDI(Color(0xFF8ACDBE), Color(0xFF16302D)),
-    CIVIL(Color(0xFFCDB98F), Color(0xFF2C2719)),
+    REPUBLIC(Color(0xFFE3BE8A), Color(0xFF362B1C)),
+    SEPARATIST(Color(0xFF9DBBD4), Color(0xFF1F2C38)),
+    JEDI(Color(0xFF95CDBB), Color(0xFF1B302B)),
+    CIVIL(Color(0xFFD3C8B3), Color(0xFF2E2A22)),
 }
 
 internal val accentState = mutableStateOf(Accent.REPUBLIC)
@@ -78,19 +78,14 @@ class PlateShape(private val cut: Dp = 12.dp, private val radius: Dp = 5.dp) : S
     override fun hashCode() = cut.hashCode() * 31 + radius.hashCode()
 }
 
-/** The room behind every page: deep navy that fades to graphite, a few still stars and one orbit line. Drawn once per size. */
+/** The room behind every page: graphite that gets darker towards the hand, and one thin bronze horizon far above. Drawn once per size. */
 fun Modifier.deck(): Modifier = drawWithCache {
-    val sky = Brush.verticalGradient(0f to Color(0xFF0E1828), 0.16f to Republic.Ground, 0.62f to Republic.Ground, 1f to Republic.Oled)
-    val glow = Brush.radialGradient(listOf(Color(0x1F5B8FD6), Color.Transparent), Offset(size.width * 0.86f, -size.width * 0.1f), size.width * 0.9f)
-    var seed = 7_919L
-    fun next(): Float { seed = (seed * 48_271L) % 2_147_483_647L; return seed / 2_147_483_647f }
-    val stars = List(46) { Triple(Offset(next() * size.width, next() * next() * size.height), 0.5f + next() * 0.9f, 0.10f + next() * 0.22f) }
-    val line = Stroke(0.75.dp.toPx())
-    val px = density
+    val room = Brush.verticalGradient(0f to Color(0xFF191D24), 0.2f to Republic.Ground, 0.7f to Republic.Ground, 1f to Republic.Oled)
+    val warmth = Brush.radialGradient(listOf(Color(0x14C9A06A), Color.Transparent), Offset(size.width * 0.9f, 0f), size.width)
+    val horizon = Stroke(0.75.dp.toPx())
     onDrawBehind {
-        drawRect(sky); drawRect(glow)
-        for ((at, r, a) in stars) drawCircle(Color.White.copy(alpha = a), r * px, at)
-        drawCircle(Republic.Line.copy(alpha = 0.32f), size.width * 0.92f, Offset(size.width * 0.9f, -size.width * 0.42f), style = line)
+        drawRect(room); drawRect(warmth)
+        drawCircle(Republic.Metal.copy(alpha = 0.13f), size.width * 1.5f, Offset(size.width * 0.72f, -size.width * 1.16f), style = horizon)
     }
 }
 
@@ -103,7 +98,7 @@ fun Modifier.cut(shape: Shape): Modifier = drawWithCache {
 
 /** A raised surface: light falls from above, the upper edge catches it. */
 fun Modifier.plate(color: Color = Republic.Base, shape: Shape = Republic.Plate, edge: Color = Republic.Edge): Modifier = cut(shape)
-    .background(Brush.verticalGradient(listOf(lerp(color, Color(0xFF3A5273), 0.14f), color)))
+    .background(Brush.verticalGradient(listOf(lerp(color, Color(0xFF565D68), 0.12f), color)))
     .border(0.75.dp, Brush.verticalGradient(listOf(edge, Republic.Hairline.copy(alpha = 0.35f))), shape)
 
 /** The short brass stroke in front of a section. */

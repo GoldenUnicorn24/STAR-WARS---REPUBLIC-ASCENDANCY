@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -112,7 +113,7 @@ internal fun MainMenu(
         val backdropModifier = if (wide) {
             Modifier.fillMaxSize()
         } else {
-            Modifier.fillMaxWidth().fillMaxHeight(0.78f)
+            Modifier.fillMaxWidth().fillMaxHeight(0.66f)
         }
         Box(backdropModifier.clip(RoundedCornerShape(0.dp))) {
             Artwork(
@@ -136,10 +137,10 @@ internal fun MainMenu(
                 )
             } else {
                 Brush.verticalGradient(
-                    0.0f to Republic.Oled.copy(alpha = 0.32f),
-                    0.22f to Color.Transparent,
-                    0.54f to Republic.Oled.copy(alpha = 0.36f),
-                    0.80f to Republic.Oled.copy(alpha = 0.92f),
+                    0.0f to Republic.Oled.copy(alpha = 0.55f),
+                    0.24f to Republic.Oled.copy(alpha = 0.18f),
+                    0.56f to Republic.Oled.copy(alpha = 0.30f),
+                    0.86f to Republic.Oled.copy(alpha = 0.94f),
                     1.0f to Republic.Oled,
                 )
             }
@@ -168,23 +169,22 @@ internal fun MainMenu(
                     .padding(horizontal = if (wide) 36.dp else 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    Box(Modifier.weight(1f)) { Wordmark(wide) }
                     PremiumIconButton(Glyphs.Tune, "Einstellungen", onSettings)
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Wordmark(wide)
+                Column(Modifier.padding(top = 120.dp), verticalArrangement = Arrangement.spacedBy(Os.l)) {
+                    // One thing only: going on where the last campaign stopped. A first start has nothing to go on with, then the new one leads.
                     if (snapshot != null) LastCampaign(snapshot, loading, onContinue)
-                    val start = Modifier.testTag("new_campaign")
-                    if (snapshot == null) PremiumPrimaryButton("Neues Spiel", onNew, start.fillMaxWidth(), Icons.AutoMirrored.Outlined.ArrowForward, !loading)
-                    if (LocalDensity.current.fontScale > 1.4f) {
-                        if (snapshot != null) PremiumSecondaryButton("Neues Spiel", onNew, start.fillMaxWidth(), enabled = !loading)
-                        PremiumSecondaryButton("Speicherstände", onSlots, Modifier.fillMaxWidth(), enabled = !loading)
-                    } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (snapshot != null) PremiumSecondaryButton("Neues Spiel", onNew, start.weight(1f), enabled = !loading)
-                        PremiumSecondaryButton("Speicherstände", onSlots, Modifier.weight(1f), enabled = !loading)
+                    else Column(verticalArrangement = Arrangement.spacedBy(Os.m)) {
+                        Text("Ein Leben in den Klonkriegen", style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+                        Text("Vierzehn Wege, von der Werft bis zum Oberkommando. Du entscheidest, wer du bist und wer an deiner Seite steht.", style = MaterialTheme.typography.bodyLarge, color = Republic.Muted)
+                        PremiumPrimaryButton("Neue Karriere", onNew, Modifier.fillMaxWidth().testTag("new_campaign"), Icons.AutoMirrored.Outlined.ArrowForward, !loading)
                     }
-
-                    if (news) NewsCard(newsSeen)
+                    Deeds(listOfNotNull(
+                        if (snapshot != null) Deed("Neue Karriere", Glyphs.Add, "new_campaign", !loading, onNew) else null,
+                        Deed("Speicherstände", Glyphs.Folder, "slots", !loading, onSlots), Deed("Hilfe und Ton", Glyphs.Sliders, "menu_help", true, onSettings)))
+                    if (news) NewsLine(newsSeen)
                     if (loading) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             LinearProgressIndicator(
@@ -196,25 +196,24 @@ internal fun MainMenu(
                         }
                     }
 
-                    Text("Version ${BuildConfig.VERSION_NAME} · Friends Playtest · ohne Internet spielbar", style = MaterialTheme.typography.labelMedium, color = Republic.Subtle)
+                    Text("Version ${BuildConfig.VERSION_NAME} · spielt ohne Internet", style = MaterialTheme.typography.labelMedium, color = Republic.Subtle)
                 }
             }
         }
     }
 }
 
-/** What an update brings, once. Afterwards it stands in the settings. */
+/** What an update brings, once and in one line. Afterwards it stands in the settings. */
 @Composable
-private fun NewsCard(seen: () -> Unit) {
+private fun NewsLine(seen: () -> Unit) {
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().plate(Republic.Base, edge = Republic.Metal.copy(alpha = 0.5f)).testTag("news").padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Neu in Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
-        Caption("Deine Spielstände sind da und werden beim Fortsetzen übernommen.")
-        if (open) NewsList()
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (!open) PremiumSecondaryButton("Ansehen", { open = true }, Modifier.weight(1f).testTag("news_open"))
-            PremiumSecondaryButton("Verstanden", seen, Modifier.weight(1f).testTag("news_seen"))
+    Column(Modifier.fillMaxWidth().testTag("news"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Neu in ${BuildConfig.VERSION_NAME}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Republic.Metal)
+            if (!open) PremiumTertiaryButton("Ansehen", { open = true }, Modifier.testTag("news_open"))
+            PremiumTertiaryButton("Verstanden", seen, Modifier.testTag("news_seen"))
         }
+        if (open) NewsList()
     }
 }
 
@@ -224,42 +223,42 @@ internal fun NewsList() = Column(Modifier.testTag("news_list"), verticalArrangem
 }
 
 private val news = listOf(
-    "Politik und Abkommen" to "Unter Kommando findest du den Ausschuss: Anträge stellen, Mitglieder überzeugen, abstimmen, mit anderen Mächten verhandeln.",
-    "Geschichten" to "Achtzehn Handlungen mit mehreren Kapiteln und Ausgängen. Sie beginnen aus dem, was in deiner Galaxis geschieht, und stehen auf Heute.",
-    "Laufbahnen" to "Jeder Weg hat jetzt einen späten Schritt. Auf der Seite Person siehst du, was dafür noch fehlt. Neu ist der Einstieg im Ausschussdienst.",
-    "Karte und Gefechte" to "Frontlinie, eigener Standort, geplanter Weg, Notizen zu Systemen. In Gefechten kann die Kamera auf Wunsch folgen.",
-    "Gespräche" to "Freie Sätze werden besser verstanden. Einen Befehl gibt es weiterhin nur nach deiner Bestätigung.",
+    "Neue Oberfläche" to "Ruhigere Flächen, eine klare Hauptsache auf jeder Seite, der Tag als Linie mit Uhrzeiten. Alles Bekannte ist weiter da.",
+    "Begleitung" to "Zuerst wählst du, wer die Person für dich ist und wie ihr euch begegnet. Eine Vorschau zeigt den ersten Tag, bevor er beginnt.",
+    "Privatleben" to "Quartier, Wohnung, gemeinsame Abende, eigene Vorhaben der anderen, Abstand und Trennung. Alles freiwillig, und ein Nein bleibt ein Nein.",
+    "Menschen" to "Alle haben einen Tag mit Dienst, freier Zeit und Schlaf, eine Stimmung mit Grund und eigene Pläne. Du siehst, was jemand gerade tut.",
+    "Geschichten" to "Vier neue große und acht neue persönliche Handlungen, dazu drei Ereignisse auf Reisen.",
+    "Flotte und Gefechte" to "Konvois decken, Depots räumen, Nachschub abfangen. Große Schiffe halten mehr aus, kleine sind kein Allheilmittel mehr.",
+    "Politik und Lage" to "Drei neue Anträge, ein zweiter Weg nach einer Ablehnung, und jede Seite zeigt, was sie gerade will.",
 )
 
 @Composable
 private fun Wordmark(wide: Boolean) = Column(Modifier.semantics(mergeDescendants = true) { contentDescription = "Star Wars, Republic Ascendancy" }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
     Text("STAR WARS", style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 6.sp), color = Republic.Metal)
     BarType {
-        Text("REPUBLIC", style = MaterialTheme.typography.displayLarge.copy(fontSize = 46.sp, lineHeight = 48.sp, fontWeight = FontWeight.Light, letterSpacing = 5.sp), color = Republic.Paper, maxLines = 1, softWrap = false)
-        Text("ASCENDANCY", style = MaterialTheme.typography.displayMedium.copy(fontSize = if (wide) 36.sp else 35.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 4.2.sp), color = Republic.Paper, maxLines = 1, softWrap = false)
+        Text("REPUBLIC", style = MaterialTheme.typography.displayLarge.copy(fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Light, letterSpacing = 5.sp), color = Republic.Paper, maxLines = 1, softWrap = false)
+        Text("ASCENDANCY", style = MaterialTheme.typography.displayMedium.copy(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 3.4.sp), color = Republic.Paper, maxLines = 1, softWrap = false)
     }
     Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Republic.Metal, Republic.Metal.copy(alpha = 0.25f), Color.Transparent))))
 }
 
-/** The save that "Fortsetzen" opens: the place, the person, the date and what is waiting there. All of it is read from the save itself. */
+/** The save that "Fortsetzen" opens: the person, the place, the day, and what is waiting there. No box, the picture behind it belongs to the whole page. */
 @Composable
 private fun LastCampaign(world: WorldState, loading: Boolean, onContinue: () -> Unit) {
     val line = remember(world) { SaveLine.of(world) }
     val waiting = remember(world) { world.situationLine() }
-    Box(Modifier.fillMaxWidth().plate(Republic.Base, edge = Republic.Metal.copy(alpha = 0.5f)).testTag("last_campaign")) {
-        Box(Modifier.fillMaxWidth().height(124.dp)) { PlaceBackdrop(line.art, allegianceColor(world.allegianceOf(world.player))); Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Republic.Base.copy(alpha = 0.3f), Republic.Base.copy(alpha = 0.75f), Republic.Base)))) }
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                PersonPortrait(world, world.playerId, 60)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Overline("${line.place} · ${galacticDate(world.hour)}")
-                    Text(line.name, style = MaterialTheme.typography.headlineSmall, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(line.rank, style = MaterialTheme.typography.bodySmall, color = Republic.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
+    Column(Modifier.fillMaxWidth().testTag("last_campaign"), verticalArrangement = Arrangement.spacedBy(Os.m)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.l)) {
+            PersonPortrait(world, world.playerId, 88)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Overline(line.place)
+                Text(line.name, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(line.rank, style = MaterialTheme.typography.bodyMedium, color = Republic.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Text(waiting, Modifier.testTag("menu_situation"), style = MaterialTheme.typography.bodyMedium, color = Republic.Paper)
-            PremiumPrimaryButton("Fortsetzen", onContinue, Modifier.fillMaxWidth().testTag("continue_campaign"), Icons.AutoMirrored.Outlined.ArrowForward, !loading)
         }
+        Text("Tag ${world.hour / 24 + 1} · ${galacticDate(world.hour)}", style = MaterialTheme.typography.labelLarge, color = Republic.Metal)
+        Text(waiting, Modifier.testTag("menu_situation"), style = MaterialTheme.typography.bodyLarge, color = Republic.Paper)
+        PremiumPrimaryButton("Fortsetzen", onContinue, Modifier.fillMaxWidth().testTag("continue_campaign"), Icons.AutoMirrored.Outlined.ArrowForward, !loading)
     }
 }
 
@@ -485,5 +484,42 @@ internal fun PersonPortrait(world: WorldState, personId: EntityId, size: Int) {
             variant = art.variant,
             fallback = { Portrait(null, person.name, size, accent, personId) },
         )
+    }
+}
+
+/** True when the person has a picture of their own. Known figures without a released one keep their initials. */
+@Composable
+internal fun hasPicture(world: WorldState, personId: EntityId): Boolean = CharacterIdentityResolver.resolve(world, personId, ascendancy.app.art.currentArtCatalog(), true)?.let { it.art != null || it.upload != null } == true
+
+/** The same picture as in the lists, not cut to a circle. For the head of a file, where a face may be as large as the page is wide. */
+@Composable
+internal fun PersonPicture(world: WorldState, personId: EntityId, modifier: Modifier) {
+    val identity = CharacterIdentityResolver.resolve(world, personId, ascendancy.app.art.currentArtCatalog(), true) ?: return
+    val art = identity.art; val upload = identity.upload
+    if (art != null) Artwork(id = art.id, modifier = modifier, description = "Porträt von ${identity.person.name}", variant = art.variant, alignment = Alignment.TopCenter)
+    else if (upload != null) { val key = UploadKey(personId, upload); var pixels by remember(key) { mutableStateOf(uploads.get(key)) }
+        LaunchedEffect(key) { if (pixels == null) pixels = aside(Dispatchers.IO) { decodeUpload(key) } }
+        pixels?.let { Image(it, "Porträt von ${identity.person.name}", modifier, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter) } }
+}
+
+/** A person as the opening of a page: the face on the right, fading into the page, name and post on the left below. Without a picture the world behind them takes its place. */
+@Composable
+internal fun PersonCover(world: WorldState, person: Person, overline: String, line: String, modifier: Modifier = Modifier, tint: Color = Republic.Metal, tag: String = "person_cover", onPicture: (() -> Unit)? = null, below: @Composable ColumnScope.() -> Unit = {}) {
+    val pictured = hasPicture(world, person.id); val low = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+    BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = if (low) 184.dp else 332.dp).testTag(tag)) {
+        val face = if (low) 184.dp else minOf(maxWidth * 0.86f, 340.dp)
+        if (!pictured) Box(Modifier.matchParentSize()) { if (person.id == world.playerId) OwnBackdrop(world) else PersonBackdrop(world, person, person.locationId.takeIf { Custody.of(world, person.id)?.known(world.hour) != false }) }
+        Box(Modifier.matchParentSize().background(Republic.Ground.copy(alpha = if (pictured) 1f else 0.2f)))
+        if (pictured) Box(Modifier.align(Alignment.TopEnd).size(face).then(if (onPicture != null) Modifier.clickable(onClickLabel = "Porträt ändern", onClick = onPicture) else Modifier)) {
+            PersonPicture(world, person.id, Modifier.matchParentSize())
+            Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0f to Republic.Ground, 0.12f to Republic.Ground.copy(alpha = 0.72f), 0.42f to Color.Transparent)))
+        } else Box(Modifier.align(Alignment.TopEnd).padding(top = Os.xl, end = Republic.Inset).then(if (onPicture != null) Modifier.clickable(onClickLabel = "Porträt ändern", onClick = onPicture) else Modifier)) { PersonPortrait(world, person.id, 112) }
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.4f to Color.Transparent, 0.68f to Republic.Ground.copy(alpha = 0.8f), 0.9f to Republic.Ground)))
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = Republic.Inset, end = Republic.Inset, top = if (low) 60.dp else 168.dp, bottom = Os.xs), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Overline(overline, tint)
+            Text(person.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.displayMedium, color = Republic.Paper)
+            Text(line, style = MaterialTheme.typography.bodyLarge, color = Republic.Paper)
+            below()
+        }
     }
 }

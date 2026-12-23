@@ -165,17 +165,27 @@ private fun EntryRow(world: WorldState, entry: DayPlanner.Entry, open: (Detail) 
     value = "${(entry.hour % 24).toString().padStart(2, '0')}:00", state = entry.state ?: entry.source.label, tint = if (entry.source == DayPlanner.Source.SERVICE) Os.action else Os.quiet) {
     open(link(entry)) }
 
-/** The next hours on the page Today and in the quarters. Private appointments and noted missions have their own sections there. */
+private fun Long.clock() = "${(this % 24).toString().padStart(2, '0')}:00"
+
+/**
+ * The day as a line: what is running, what is fixed, what is only wanted. On the page Today, in the quarters and on the private page.
+ * An appointment with somebody can be moved or cancelled right where it stands. The last point of the line takes the clock to the next event.
+ */
 @Composable
-internal fun PlanPreview(world: WorldState, open: (Detail) -> Unit, count: Int = 3) {
-    val entries = remember(world) { DayPlanner.entries(world, 24).filter { it.source !in setOf(DayPlanner.Source.PRIVATE, DayPlanner.Source.MISSION) } }
-    val partners = remember(world) { ServiceDesk.partners(world).isNotEmpty() }
-    if (entries.isEmpty() && !partners) return
+internal fun PlanPreview(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit, count: Int = 4, title: String = "Dein Tag", only: Set<DayPlanner.Source>? = null) {
+    val entries = remember(world, only) { DayPlanner.entries(world, 48).filter { (only == null || it.source in only) && (it.source != DayPlanner.Source.TALE || it.hour - world.hour <= 24) } }
+    val shown = entries.take(count)
     Column(Modifier.testTag("plan_preview")) {
-        OsSection("Dienstplan", note = if (entries.isEmpty()) null else "24 Std.", action = "Öffnen") { open(Detail(DetailKind.PLAN)) }
-        if (entries.isEmpty()) Caption("In den nächsten 24 Stunden steht nichts Festes an.")
-        entries.take(count).forEach { EntryRow(world, it, open) }
-        if (entries.size > count) Caption("${entries.size - count} weitere Einträge im Dienstplan.")
+        OsSection(title, action = if (only == null) "Dienstplan" else null) { open(Detail(DetailKind.PLAN)) }
+        if (shown.isEmpty()) Caption(if (only == null) "In den nächsten 48 Stunden steht nichts Festes an." else "Zurzeit ist nichts verabredet.", Modifier.padding(bottom = Os.s))
+        DayLine(shown.map { e ->
+            val day = e.hour / 24 - world.hour / 24; val running = e.end != null && world.hour >= e.hour; val date = world.rendezvous.find { it.id == e.date }
+            Slot(if (running) "Jetzt" else if (day == 0L) e.hour.clock() else if (day == 1L) "Morgen" else "In ${day} T.", e.title, listOfNotNull(e.hour.clock().takeIf { day > 0 }, e.note).joinToString(" · ") + if (e.state != null && e.state != "Läuft") " · ${e.state}" else "",
+                "plan_${e.source.name}", now = running, tint = when { e.state == "Frist" -> Republic.Amber; e.source == DayPlanner.Source.PRIVATE -> Republic.Rose; e.source == DayPlanner.Source.SERVICE -> Republic.Blue; else -> null },
+                extra = date?.let { { AppointmentActions(world, it, model) } }) { open(link(e)) }
+        })
+        if (entries.size > shown.size) Caption("${entries.size - shown.size} weitere Einträge im Dienstplan.")
+        if (only == null) TimeJump(world, model)
     }
 }
 

@@ -144,8 +144,7 @@ internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {
     val orgCount = model.art.countByType("organization")
 
     SheetColumn {
-        Eyebrow("REPUBLICOS 7")
-        Text("Einstellungen", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+        Text("Einstellungen", style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
             PremiumSwitchRow(
                 title = "Haptisches Feedback",
@@ -261,8 +260,7 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
         exportId = null
     }
     SheetColumn {
-        Eyebrow("LOKALES ARCHIV")
-        Text("Speicherstände", style = MaterialTheme.typography.headlineMedium, color = Republic.Paper)
+        Text("Speicherstände", style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
         InlineNotice(model)
         if (world != null) {
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f)) {
@@ -284,25 +282,6 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
                 )
             }
         }
-        PremiumSecondaryButton(
-            label = "Spielstand importieren",
-            onClick = { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
-            modifier = Modifier.fillMaxWidth(),
-            icon = Glyphs.Folder,
-            enabled = !model.busy,
-        )
-        PremiumSecondaryButton(
-            label = "Alle Spielstände und Einstellungen sichern",
-            onClick = { archiveExporter.launch("republic-ascendancy-sicherung.rasc") },
-            modifier = Modifier.fillMaxWidth().testTag("export_archive"),
-            enabled = !model.busy,
-        )
-        PremiumSecondaryButton(
-            label = "Vollständige Sicherung öffnen",
-            onClick = { archiveImporter.launch(arrayOf("application/octet-stream")) },
-            modifier = Modifier.fillMaxWidth().testTag("import_archive"),
-            enabled = !model.busy,
-        )
         if (model.slots.isEmpty()) {
             EmptyStatePanel(Glyphs.Folder, "Keine Speicherstände", "Hier erscheinen automatische und manuelle Spielstände.")
         } else {
@@ -317,13 +296,13 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
                 }
                 val line = lines[slot.id]
                 Row(Modifier.fillMaxWidth().plate(if (selected == slot.id) Republic.Raised else Republic.Base, edge = if (selected == slot.id) Republic.Blue else Republic.Edge)
-                    .clickable(role = Role.Button) { selected = if (selected == slot.id) null else slot.id }.padding(12.dp).testTag("slot_${slot.id}"),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(72.dp, 64.dp).clip(Republic.SmallCorner).background(Republic.Oled), Alignment.Center) {
+                    .clickable(role = Role.Button) { selected = if (selected == slot.id) null else slot.id }.testTag("slot_${slot.id}").height(IntrinsicSize.Min),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.l)) {
+                    Box(Modifier.width(104.dp).heightIn(min = 104.dp).fillMaxHeight().background(Republic.Oled), Alignment.Center) {
                         if (line != null) PlaceBackdrop(line.art, Republic.Metal)
                         else Icon(if (slot.damaged) Glyphs.WarningAmber else Glyphs.Folder, null, Modifier.size(20.dp), tint = if (slot.damaged) Republic.Amber else Republic.Subtle)
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Column(Modifier.weight(1f).padding(vertical = Os.m).padding(end = Os.m), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(slot.name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper)
                         Text("$kind · ${timestamp(slot.hour)}" + if (slot.damaged) " · Nicht lesbar" else "", style = Os.note, color = if (slot.damaged) Republic.Amber else Republic.Metal)
                         if (line != null) {
@@ -374,6 +353,27 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
                     }
                 }
             }
+        }
+        Disclosure("Sichern und übertragen", "Dateien importieren, alles sichern, Sicherung öffnen", "slots_transfer", open = model.slots.isEmpty()) {
+            PremiumSecondaryButton(
+                label = "Spielstand importieren",
+                onClick = { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
+                modifier = Modifier.fillMaxWidth(),
+                icon = Glyphs.Folder,
+                enabled = !model.busy,
+            )
+            PremiumSecondaryButton(
+                label = "Alle Spielstände und Einstellungen sichern",
+                onClick = { archiveExporter.launch("republic-ascendancy-sicherung.rasc") },
+                modifier = Modifier.fillMaxWidth().testTag("export_archive"),
+                enabled = !model.busy,
+            )
+            PremiumSecondaryButton(
+                label = "Vollständige Sicherung öffnen",
+                onClick = { archiveImporter.launch(arrayOf("application/octet-stream")) },
+                modifier = Modifier.fillMaxWidth().testTag("import_archive"),
+                enabled = !model.busy,
+            )
         }
     }
 }

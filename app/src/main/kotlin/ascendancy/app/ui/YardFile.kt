@@ -32,6 +32,10 @@ internal fun ClassThumb(art: AssetId?, craft: Boolean = false) {
     }
 }
 
+/** The world a line is about, small and with the same cut corner. */
+@Composable
+internal fun PlaceThumb(world: WorldState, place: EntityId?) = Box(Modifier.size(72.dp, 48.dp).plate(Republic.Raised, Republic.SmallPlate), contentAlignment = Alignment.Center) { PlaceBackdrop(world.placeArt(place), Republic.Metal) }
+
 /** Queue and free slips first, then the catalog. One list for ships, one for squadrons, never mixed. */
 @Composable
 internal fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignViewModel, open: (Detail) -> Unit) {

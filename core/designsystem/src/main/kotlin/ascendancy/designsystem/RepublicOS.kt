@@ -41,47 +41,47 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** RepublicOS 2.0 central design tokens — OLED obsidian depth, refined titanium typography, controlled contrast. */
+/** Central tokens. Since 1.1.0: graphite with a trace of blue, warm white, sand for everything that can be touched, bronze for rank and sections. */
 object Republic {
     // Surfaces & Depth
-    val Oled = Color(0xFF070B12)
+    val Oled = Color(0xFF0B0D10)
     /** The room behind the pages. Pictures fade into it. */
-    val Ground = Color(0xFF0A111D)
-    val Base = Color(0xFF0F1723)
-    val Raised = Color(0xFF182333)
-    val Elevated = Color(0xFF233247)
-    val Glass = Color(0xD90C131E)
-    val Hairline = Color(0xFF202D3F)
-    val Line = Color(0xFF33445C)
+    val Ground = Color(0xFF101318)
+    val Base = Color(0xFF181C22)
+    val Raised = Color(0xFF22272F)
+    val Elevated = Color(0xFF303741)
+    val Glass = Color(0xE6111419)
+    val Hairline = Color(0xFF272D36)
+    val Line = Color(0xFF3D4550)
     /** Upper edge of a raised surface, where the light falls. */
-    val Edge = Color(0xFF3A4D68)
+    val Edge = Color(0xFF48515D)
 
     // Ink & Contrast
-    val Paper = Color(0xFFF3F6FA)
-    val Muted = Color(0xFFAEBACB)
-    val Subtle = Color(0xFF8E9EB5)
+    val Paper = Color(0xFFF5F2EB)
+    val Muted = Color(0xFFBFC0BD)
+    val Subtle = Color(0xFFA0A4A6)
 
     // Accents & Status (WCAG-AA verified on OLED & Base)
-    /** Everything that can be touched or is selected. Follows [Accent], blue for the Republic. */
+    /** Everything that can be touched or is selected. Follows [Accent], sand for the Republic. The name is from the time when it was blue. */
     val Blue: Color get() = accentState.value.color
     val BlueDim: Color get() = accentState.value.dim
-    /** The Republic itself and the own units in a battle. Never changes with the player's side. */
-    val Navy = Accent.REPUBLIC.color
+    /** The Republic on the map and the own units in a battle. Never changes with the player's side and never means that something can be touched. */
+    val Navy = Color(0xFF86B2E6)
     /** Brass. Rank, office, section marks. Never a state and never the only sign of anything. */
-    val Metal = Color(0xFFCBAA78)
-    val MetalDim = Color(0xFF2A2318)
+    val Metal = Color(0xFFB99D74)
+    val MetalDim = Color(0xFF2B251C)
     val Crimson = Color(0xFFD97078)
-    val Mint = Color(0xFF8FD2B1)
-    val MintDim = Color(0xFF18312B)
-    val Amber = Color(0xFFF1BC80)
-    val AmberDim = Color(0xFF332619)
+    val Mint = Color(0xFF93CFA9)
+    val MintDim = Color(0xFF1D3227)
+    val Amber = Color(0xFFF29C5E)
+    val AmberDim = Color(0xFF3A2616)
     val Red = Color(0xFFF2A2A2)
-    val RedDim = Color(0xFF361D22)
+    val RedDim = Color(0xFF3A2024)
     val Neutral = Color(0xFFCBBCA7)
     /** Warm personal/partnership accent — never a combat or system state. */
     val Rose = Color(0xFFE09CC0)
     /** Periwinkle used for intelligence, personnel records and the respect axis. Same value as before, now a token. */
-    val Periwinkle = Color(0xFF93A8E8)
+    val Periwinkle = Color(0xFF9FAFE0)
     /** Violet used for creative-mode marks and the Techno Union. Same value as before, now a token. */
     val Violet = Color(0xFFC5A3E8)
     /** Brass used for the High Command organisation accent. Same value as before, now a token. */
@@ -126,9 +126,9 @@ private fun type(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, t
 
 private val republicType = Typography(
     displayLarge = type(46, 48, FontWeight.Light, -1.4),
-    displayMedium = type(32, 37, FontWeight.SemiBold, -0.7),
-    headlineLarge = type(28, 33, FontWeight.SemiBold, -0.3),
-    headlineMedium = type(23, 28, FontWeight.SemiBold, -0.2),
+    displayMedium = type(34, 39, FontWeight.Light, -0.6),
+    headlineLarge = type(30, 35, FontWeight.Light, -0.3),
+    headlineMedium = type(24, 29, FontWeight.Normal, -0.2),
     headlineSmall = type(20, 25, FontWeight.SemiBold, -0.1),
     titleLarge = type(19, 24, FontWeight.SemiBold),
     titleMedium = type(16, 22, FontWeight.SemiBold),
@@ -138,7 +138,7 @@ private val republicType = Typography(
     bodySmall = type(12, 18),
     labelLarge = type(14, 19, FontWeight.SemiBold),
     labelMedium = type(12, 17, FontWeight.Medium),
-    labelSmall = type(11, 15, FontWeight.SemiBold, 0.9),
+    labelSmall = type(12, 16, FontWeight.SemiBold, 0.6),
 )
 
 private fun republicColors() = darkColorScheme(
