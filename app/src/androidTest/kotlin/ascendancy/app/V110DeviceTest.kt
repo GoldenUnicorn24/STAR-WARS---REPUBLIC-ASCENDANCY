@@ -34,7 +34,7 @@ class SoundDeviceTest : UiFlow(LifePath.JEDI_GENERAL) {
 
     @Test fun silenceEndsThePlayers() {
         // The main menu already plays its music. What other apps do is counted while this one is silent.
-        val usual = compose.runOnIdle { vm.masterVolume }; compose.runOnIdle { vm.volumes(master = 0) }; Thread.sleep(3_000); val before = running(); compose.runOnIdle { vm.volumes(master = usual) }
+        val usual = vm.masterVolume; compose.runOnIdle { vm.volumes(master = 0) }; Thread.sleep(3_000); val before = running(); compose.runOnIdle { vm.volumes(master = usual) }
         enter(); calm("Musik läuft") { running() > before }
         for (page in listOf("nav_TODAY", "nav_PROFILE", "nav_GALAXY", "nav_MANAGE", "nav_HOLONET")) { tab(page); Thread.sleep(1_500); val now = running() - before; Log.i("RepublicOS", "SOUND_PROFILE page=$page players=$now ${compose.runOnIdle { vm.audio.status() }}"); assertTrue("$page: $now Spieler zugleich", now <= 2) }
         // In the background, and back again.

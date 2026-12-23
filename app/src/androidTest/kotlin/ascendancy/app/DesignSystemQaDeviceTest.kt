@@ -101,6 +101,8 @@ class DesignSystemQaDeviceTest {
         capture("07-companion-dossier")
 
         // Bring the vitals themselves into view, not only the heading at the bottom edge.
+        // Since 1.1 the figures of the condition are folded behind one word.
+        scrollUntilShown(hasText("Befinden") and hasClickAction()); compose.onAllNodes(hasText("Befinden") and hasClickAction()).onFirst().performClick(); compose.waitForIdle()
         scrollUntilShown(hasText("Zufriedenheit"))
         capture("07b-companion-vitals")
 
