@@ -41,8 +41,8 @@ android {
         applicationId = "com.goldenunicorn24.republicascendancy"
         minSdk = 26
         targetSdk = 35
-        versionCode = 28
-        versionName = "1.1.0"
+        versionCode = 29
+        versionName = "1.2.0"
         manifestPlaceholders["appLabel"] = "@string/app_name"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -68,8 +68,8 @@ android {
         getByName("debug") {
             if (sideBySidePreview.get()) {
                 // Own id per preview version: each test build has a fresh signature and must not collide with an older preview.
-                applicationIdSuffix = ".preview110"
-                manifestPlaceholders["appLabel"] = "Republic Ascendancy 1.1"
+                applicationIdSuffix = ".preview120"
+                manifestPlaceholders["appLabel"] = "Republic Ascendancy 1.2"
             }
         }
         getByName("release") {

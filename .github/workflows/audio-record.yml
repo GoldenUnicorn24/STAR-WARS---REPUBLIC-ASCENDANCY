@@ -1,0 +1,68 @@
+name: Record real sound output
+# Plays the app on an emulator whose sound card is a recorder, and keeps what really comes out. Publishes no package.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["tools/qa/AUDIO"]
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "21.0.5+11.0.LTS"
+          cache: gradle
+      - name: Build every version
+        run: |
+          SDK="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDK" --licenses >/dev/null || true
+          "$SDK" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" >/dev/null
+          mkdir -p apks out
+          grep -v '^#' tools/qa/AUDIO | while read -r name ref; do
+            git worktree add -q --detach "../m-$name" "$ref"
+            cp app/src/androidTest/kotlin/ascendancy/app/AudioTourDeviceTest.kt "../m-$name/app/src/androidTest/kotlin/ascendancy/app/"
+            (cd "../m-$name" && chmod +x gradlew && ./gradlew --no-daemon --no-parallel --max-workers=2 -q -Pkotlin.compiler.execution.strategy=in-process :app:assembleDebug :app:assembleDebugAndroidTest </dev/null) || { echo "$name does not build" | tee -a out/result.txt; continue; }
+            cp "../m-$name/app/build/outputs/apk/debug/app-debug.apk" "apks/$name.apk"; cp "../m-$name/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "apks/$name-test.apk"
+          done
+          ls -l apks
+      - name: Record
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq pulseaudio pulseaudio-utils sox >/dev/null
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/run"; mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1 --log-target=file:out/pulse.log; sleep 2
+          pactl load-module module-null-sink sink_name=rec rate=48000 channels=2 format=s16le; pactl set-default-sink rec; pactl info | tail -8
+          export PATH="${ANDROID_HOME}/platform-tools:${PATH}" ANDROID_AVD_HOME="$RUNNER_TEMP/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --name snd --path "$ANDROID_AVD_HOME/snd.avd" --package "system-images;android-34;google_apis;x86_64"
+          printf 'hw.audioOutput=yes\nhw.audioInput=no\n' >> "$ANDROID_AVD_HOME/snd.avd/config.ini"
+          sudo chmod a+rw /dev/kvm || true
+          QEMU_AUDIO_DRV=pa QEMU_PA_SINK=rec "${ANDROID_HOME}/emulator/emulator" -avd snd -no-window -audio pa -no-snapshot -no-boot-anim -gpu guest -feature -Vulkan -memory 2048 -cores 2 > out/boot.log 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm size 720x1600; adb shell wm density 320; adb shell cmd media_session volume --stream 3 --set 15 || true; adb shell media volume --stream 3 --set 15 || true
+          for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
+          sleep 30; pactl list sink-inputs | head -30 | tee out/inputs.txt
+          P=com.goldenunicorn24.republicascendancy
+          for apk in apks/*-test.apk; do name=$(basename "$apk" -test.apk)
+            adb uninstall $P >/dev/null 2>&1 || true; adb uninstall $P.test >/dev/null 2>&1 || true
+            adb install -r -t "apks/$name.apk" >/dev/null; adb install -r -t "$apk" >/dev/null; adb logcat -c
+            # Both clocks are written down, so that the marks in the log find their place in the recording.
+            echo "CLOCK | $name | $(date +%s%3N) | $(adb shell date +%s%3N | tr -d '\r')" | tee -a out/result.txt
+            date +%s%3N > "out/$name.start"; parec -d rec.monitor --format=s16le --rate=48000 --channels=2 --latency-msec=50 > "out/$name.raw" & REC=$!
+            timeout 600 adb shell am instrument -w -e audio 1 -e class ascendancy.app.AudioTourDeviceTest $P.test/androidx.test.runner.AndroidJUnitRunner | tail -6 | tee -a out/result.txt
+            kill $REC || true; sleep 1; adb logcat -d | grep -oE "AUDIO_MARK.*" > "out/$name.marks"; wc -l "out/$name.marks"; ls -l "out/$name.raw"
+            sox -t raw -r 48000 -e signed -b 16 -c 2 "out/$name.raw" "out/$name.flac"; rm "out/$name.raw"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: sound-recording
+          path: out
+          retention-days: 30
