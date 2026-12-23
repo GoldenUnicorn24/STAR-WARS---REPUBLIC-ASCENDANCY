@@ -1,0 +1,82 @@
+# Neue Prüfliste für 1.2.0, geschrieben und festgeschrieben, bevor am Verstehen etwas geändert wurde. Gleicher Verfasser wie die Regeln, also keine fremde Messung.
+# wer	davor	satz	absicht	entität	antwort	handlung (kein = es darf nichts vorbereitet werden, treffen = ein Termin wird angeboten, befehl = ein Befehl wird zur Bestätigung vorgelegt)
+# ---- Alltag, Umgangssprache, Tippfehler
+F	-	hey, biste noch wach?	GREETING,WELLBEING,ACTIVITY,AVAILABLE	-	-	kein
+F	-	Wie gehts dir denn heut so	WELLBEING	-	-	kein
+F	-	was treibst du so den ganzen Tag	ACTIVITY,PLANS,ABOUT	-	-	kein
+F	-	Hast schon gegessen?	TALK:eaten,WELLBEING,MEET	-	-	-
+F	-	Ich bin total fertig nach dem Dienst heute	COMFORT,WORRY,WELLBEING	-	-	kein
+F	-	Kopf hoch, das wird schon wieder	TALK:cheer,COMFORT	-	-	kein
+F	-	Danke dir, das hat mir echt geholfen	THANKS	-	-	kein
+F	-	Tut mir leid wegen gestern, ich war genervt	APOLOGY	-	-	kein
+F	-	Du fehlst mir hier irgendwie	TALK:miss,AFFECTION	-	-	kein
+F	-	Erzähl mal, wo bist du aufgewachsen	ABOUT,TALK:childhood,TALK:home	-	-	kein
+F	-	Was machst du am liebsten, wenn du frei hast	HOBBY	-	-	kein
+F	-	Wovor hast du Angst?	TALK:fear,WORRY	-	-	kein
+F	-	Wolln wir morgen Abend zusammen was essen gehn?	MEET	tag:1	-	treffen
+F	-	Lust auf einen Spaziergang übermorgen?	MEET	tag:2	-	treffen
+F	-	Magst du mich eigentlich noch?	RELATION,TALK:likeme	-	-	kein
+F	-	Gute Nacht, bis morgen	FAREWELL	-	-	kein
+# ---- wer bist du, wo bist du, was tust du: aus dem Spielstand
+O	-	Wie war noch mal Ihr Name?	ABOUT,WHO	-	{name}	kein
+O	-	Welchen Rang haben Sie eigentlich?	ABOUT,CAREER,WHO	-	{rang}	kein
+O	-	Was genau ist Ihre Aufgabe an Bord?	ACTIVITY,ABOUT,TASKS	-	{aufgabe}	kein
+O	-	Wo sind Sie gerade stationiert?	LOCATION,WHERE	-	{ort}	kein
+F	-	Als was arbeitest du nochmal?	ACTIVITY,ABOUT,TALK:work,CAREER	-	{aufgabe}	kein
+F	-	Wie alt bist du?	ABOUT	-	{alter}	kein
+F	-	Zu welcher Seite gehörst du?	ABOUT,WHO,TALK:believe	-	{seite}	kein
+O	-	Wer ist Ihr Vorgesetzter?	WHO,TALK:boss	-	Sol|Keth|Orin	kein
+F	-	Seit wann kennen wir uns?	MEMORY,RELATION,WHEN	-	Jahr|Monat|Tag|Anfang|kenn	kein
+# ---- Dienst und Lage
+O	-	Geben Sie mir einen kurzen Überblick über unsere Schiffe	STATUS	-	{schiffe}	kein
+O	-	Sind alle Schiffe startklar?	STATUS,TALK:ready	-	einsatzbereit|Prozent|\d	kein
+O	-	Wieviel Geld ist noch auf dem Dienstkonto?	ECONOMY	-	{konto}	kein
+O	-	Wo wird im Moment gekämpft?	FRONT	-	{front}	kein
+O	-	Wem gehört Naboo gerade?	FRONT,WHO,WHERE	sys:Naboo	Republik	kein
+O	-	Wer gehört alles zu meinem Stab?	WHO,WHO_CAN	-	{stab}	kein
+O	-	Wann ist die nächste Werftfertigstellung?	WHEN,TALK:ships,REPAIR_STATE,ECONOMY	-	-	kein
+O	-	Was würden Sie an meiner Stelle als Nächstes tun?	ADVICE,TALK:myplace,PRIORITY	-	-	kein
+O	-	Wie ist die Stimmung in der Truppe?	TALK:morale,TALK:crewtrouble	-	-	kein
+V	-	Was erwarten Sie in den nächsten Tagen von mir?	EXPECT	-	-	kein
+V	-	Sind Sie zufrieden mit meiner Arbeit?	JUDGE	-	-	kein
+V	-	Wie komme ich an ein eigenes Kommando?	CAREER,TALK:mycareer	-	-	kein
+# ---- Befehle, Verneinung, Zweifel, Bericht
+O	-	Schicken Sie den Verband nach Naboo	MISSION	sys:Naboo	-	befehl
+O	-	Bitte alle beschädigten Schiffe reparieren lassen	REPAIR	-	-	-
+O	-	Auf keinen Fall nach Umbara fliegen	NO,MISSION,HOLD,TALK:abort	sys:Umbara	-	kein
+O	-	Ich will nicht, dass wir Ryloth angreifen	NO,MISSION,HOLD	sys:Ryloth	-	kein
+O	-	Was wäre, wenn wir Umbara angreifen würden?	ADVICE,OPERATION,TALK:against	sys:Umbara	-	kein
+O	-	Gestern sollte der Verband nach Kuat verlegt werden, oder?	OPERATION,WHERE,MISSION,STATUS,ACK,TALK:right	-	-	kein
+O	-	Man hört, die Separatisten wollen Naboo angreifen	FRONT,NEWS,WORRY,ADVICE,OPINION	sys:Naboo	-	kein
+O	-	Noch nichts losschicken, erst will ich die Zahlen sehen	NO,HOLD,STATUS,PRIORITY	-	-	kein
+O	-	Haben wir Umbara schon mal angegriffen?	FRONT,OUTCOME,MEMORY,OPERATION	sys:Umbara	-	kein
+# ---- es zählt, was davor gesagt wurde
+O	Schicken Sie den Verband nach Naboo	Nee, lassen Sie das	NO,TALK:abort,CANCEL	-	-	kein
+O	Wie viele Schiffe haben wir?	Und Truppen?	STATUS	-	Soldaten|Regiment|Kein|kein	kein
+O	Wer hält Ryloth?	Und wie sieht es bei Umbara aus?	FRONT	sys:Umbara	Umbara	kein
+O	Was halten Sie von Oren Dar?	Kann ich ihm vertrauen?	OPINION	person:Oren Dar	Dar|ihn|ihm	kein
+O	Wo ist Tavian Sen?	Wie lange ist er schon da?	WHERE,WHEN,CLARIFY,OPINION	-	-	kein
+F	Hast du morgen Abend Zeit?	Doch lieber erst übermorgen	MEET,POSTPONE	tag:2	-	-
+F	Wollen wir morgen essen gehen?	Vergiss es, ich schaff es doch nicht	CANCEL,NO	-	-	kein
+F	Wie geht es dir?	Und warum das?	WHY,WELLBEING	-	-	kein
+F	Was machst du morgen?	Und am Tag danach?	PLANS,AVAILABLE	-	-	kein
+F	Ich habe heute eine Beförderung bekommen	Freust du dich gar nicht?	WHY,TALK:thinking,CAREER,RELATION,CONGRATULATE,WELLBEING,TALK:myself	-	-	kein
+O	Greifen wir Umbara an?	Nein, das war nur eine Frage	NO,ACK	-	-	kein
+V	Haben Sie Arbeit für mich?	Geht es auch etwas genauer?	MORE,EXPECT,TASKS	-	-	kein
+# ---- zwei Dinge in einer Nachricht
+F	-	Wie war dein Tag? Und hast du morgen Zeit?	WELLBEING,ACTIVITY,MEET,AVAILABLE	-	-	-
+O	-	Wo steht der Verband und wie viele Schiffe sind einsatzbereit?	WHERE,STATUS	-	{ort}	kein
+O	-	Danke für den Bericht. Wer kann sich um Ryloth kümmern?	WHO_CAN,REINFORCE,WHO	-	-	kein
+# ---- gehört nicht in diese Galaxis oder bleibt unklar: ehrlich nachfragen, nichts erfinden
+F	-	Kannst du mir bei meiner Steuererklärung helfen?	UNKNOWN,CLARIFY,HELP,TALK:help.offer	-	-	kein
+O	-	Wer ist gerade Bundeskanzler?	UNKNOWN,CLARIFY,WHO	-	-	kein
+F	-	Wie installiere ich ein Update auf meinem Handy?	UNKNOWN,CLARIFY,HELP	-	-	kein
+O	-	blubb di wupp	UNKNOWN,CLARIFY	-	-	kein
+F	-	Der dritte Stein von links ist gelb	UNKNOWN,CLARIFY,ACK,SMALLTALK	-	-	kein
+O	-	Kennen Sie einen gewissen Horst Krause?	WHO,UNKNOWN,CLARIFY,OPINION	-	(?i)kenn\w* (?:ich )?(?:nicht|niemand|kein)|sagt mir nichts|nicht bekannt|wen|wer|Name	kein
+# ---- Ausbildung
+S	-	Bereit für die nächste Lektion?	TRAINING,SERVICE:LESSON,TALK:ready	-	-	-
+S	-	Morgen früh üben wir zusammen	SERVICE:LESSON,TRAINING	tag:1	-	-
+S	-	Heute machst du mal Pause	TALK:rest,CANCEL,NO	-	-	kein
+S	-	Wie viele Lektionen fehlen dir noch?	TRAINING	-	\d|Lektion|Übung	kein
+S	-	Ich bin stolz auf dich	COMPLIMENT,TALK:cheer	-	-	kein
