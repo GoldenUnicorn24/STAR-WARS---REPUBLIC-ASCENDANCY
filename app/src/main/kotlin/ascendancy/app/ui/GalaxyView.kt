@@ -370,10 +370,12 @@ private fun MapKey(modifier: Modifier) {
         if (open) Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()).padding(horizontal = Os.m, vertical = Os.s).testTag("map_key_all")) { GalaxyLegend() }
         Row(Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = if (open) "Legende schließen" else "Ganze Legende zeigen") { open = !open }.heightIn(min = 48.dp).padding(horizontal = Os.m).testTag("map_key_toggle"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
+            // The colours are those of the systems themselves. With very large type three words do not fit side by side; then one word opens them all.
             if (open) Text("Schließen", style = Os.note, color = Os.action) else {
-                KeySign("Republik") { c, r -> drawCircle(Republic.Blue, r * 0.7f, c) }
-                KeySign("Neutral") { c, r -> drawCircle(Republic.Metal, r * 0.75f, c, style = Stroke(1.6.dp.toPx())) }
-                KeySign("KUS") { c, r -> val p = androidx.compose.ui.graphics.Path().apply { moveTo(c.x, c.y - r); lineTo(c.x + r, c.y); lineTo(c.x, c.y + r); lineTo(c.x - r, c.y); close() }; drawPath(p, Republic.Red) }
+                if (largeType()) Text("Zeichen", style = Os.note, color = Os.text) else {
+                KeySign("Republik") { c, r -> drawCircle(allegianceColor(Allegiance.REPUBLIC), r * 0.7f, c) }
+                KeySign("Neutral") { c, r -> drawCircle(allegianceColor(Allegiance.NEUTRAL), r * 0.75f, c, style = Stroke(1.6.dp.toPx())) }
+                KeySign("KUS") { c, r -> val p = androidx.compose.ui.graphics.Path().apply { moveTo(c.x, c.y - r); lineTo(c.x + r, c.y); lineTo(c.x, c.y + r); lineTo(c.x - r, c.y); close() }; drawPath(p, allegianceColor(Allegiance.SEPARATIST)) } }
                 Icon(Glyphs.ExpandLess, "Ganze Legende", Modifier.size(16.dp), tint = Os.action)
             }
         }
@@ -381,7 +383,7 @@ private fun MapKey(modifier: Modifier) {
 }
 @Composable
 private fun KeySign(label: String, draw: androidx.compose.ui.graphics.drawscope.DrawScope.(Offset, Float) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-    Canvas(Modifier.size(12.dp)) { draw(center, size.minDimension / 2) }; Text(label, style = Os.note, color = Os.text) }
+    Canvas(Modifier.size(12.dp)) { draw(center, size.minDimension / 2) }; Text(label, style = Os.note, color = Os.text, maxLines = 1, softWrap = false) }
 
 @Composable
 private fun LegendMark(color: Color, label: String) = Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {

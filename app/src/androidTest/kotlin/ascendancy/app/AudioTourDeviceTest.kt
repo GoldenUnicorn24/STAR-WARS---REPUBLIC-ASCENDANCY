@@ -22,7 +22,7 @@ class AudioTourDeviceTest : SpaceFlow(2, 1, "ton") {
     private fun fought(name: String, seconds: Long) { fun run(ms: Long, stop: () -> Boolean = { false }) { val end = System.currentTimeMillis() + ms; compose.waitUntil(ms + 20_000) { step(); System.currentTimeMillis() >= end || stop() } }
         run(1_200); mark("$name an"); run(seconds * 1_000); mark("$name aus"); note() }
     private fun note() { val s = vm.battle.value; mark("stand Schritt ${s?.tick} Salven ${s?.salvos?.size} Ende ${s?.finished} | ${vm.audio.status()}") }
-    private fun mix(master: Int = 100, music: Int = 35, effects: Int = 70, ui: Int = 40, air: Int = 0) { val app = vm; compose.runOnIdle { app.volumes(music = music, effects = effects, ui = ui, air = air, master = master) } }
+    private fun mix(master: Int = 100, music: Int = 35, effects: Int = 70, ui: Int = 40, air: Int = 0) { val app = vm; compose.runOnUiThread { app.volumes(music = music, effects = effects, ui = ui, air = air, master = master) } }
 
     /** One second and a half times two of 1000 Hz at a tenth of full scale, past the mixer of the game. */
     private fun tone() { val rate = 48_000; val data = ShortArray(rate * 3) { (kotlin.math.sin(2 * Math.PI * 1_000 * it / rate) * 3_276.7).toInt().toShort() }

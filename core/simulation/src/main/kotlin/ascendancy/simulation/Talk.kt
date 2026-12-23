@@ -203,7 +203,7 @@ internal object Talk {
                 val open = chat.messages.lastOrNull { it.proposal?.state == ProposalState.OPEN }
                 if (open == null) plain("abort.none") else say("order.dropped", emptyArray()).copy(change = { x -> ChatDesk.drop(x, chat.id, open.id) })
             }
-            "strongest" -> ships.maxByOrNull { WeaponCatalog.of(it.hullId).length.toLong() * it.condition }?.takeIf { staff }?.let { s -> plain("strongest", "ship" to s.name, "class" to (w.hullsById[s.hullId]?.name ?: "Kriegsschiff"), "hull" to "${s.condition}") } ?: plain("notmine")
+            "strongest" -> ships.maxByOrNull { WeaponCatalog.of(it.hullId).length.toLong() * it.condition }?.takeIf { staff }?.let { s -> plain("strongest", "ship" to s.name, "what" to (w.hullsById[s.hullId]?.name ?: "Kriegsschiff"), "hull" to "${s.condition}") } ?: plain("notmine")
             "worst" -> ships.minByOrNull { minOf(it.condition, it.stock) }?.takeIf { staff }?.let { s -> plain(if (s.condition > 90 && s.stock > 90) "worst.fine" else "worst", "ship" to s.name, "hull" to "${s.condition}", "stock" to "${s.stock}") } ?: plain("notmine")
             "ships" -> w.shipyards.filter { w.canCommission(w.playerId, it) && w.autonomous(it.organizationId) == null }.maxByOrNull { it.slots - w.activeOrdersAt(it.id).size }?.let { y ->
                 plain("ships", "place" to y.name, "stock" to "${(y.slots - w.activeOrdersAt(y.id).size).coerceAtLeast(0)}", "note" to "${w.account.balance.credits}") } ?: plain("ships.none")
