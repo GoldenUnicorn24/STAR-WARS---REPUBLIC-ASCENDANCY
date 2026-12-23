@@ -10,7 +10,7 @@
 - **Werft und Kontakte.** Schnellauftrag in zwei Berührungen, Kontaktfilter nach Erreichbarkeit, Seite, Beziehung, Rolle und Ort.
 - **Gespräche.** Unbekannte Sätze werden über Ähnlichkeit verstanden, alles auf dem Gerät.
 - **Bilder.** 40 weitere Bilder und 32 erneuerte Porträts aus dem Grafikstand von ChatGPT, in jeder Laufbahn andere Menschen.
-- **Behoben.** Ein Bodenangriff lief bis zu acht Minuten weiter, obwohl alle zurückgerufen waren. Ein Angriff auf einen leeren Orbit blieb für immer offen. Eine zweifelnde Frage konnte einen Befehl vorbereiten. Zwei unaufgeforderte Nachrichten an einem Tag trotz „Selten“. Absturz bei Seitenwechseln auf Android.
+- **Behoben.** Ein Bodenangriff lief bis zu acht Minuten weiter, obwohl alle zurückgerufen waren. Ein Angriff auf einen leeren Orbit blieb für immer offen. Eine zweifelnde Frage konnte einen Befehl vorbereiten. Zwei unaufgeforderte Nachrichten an einem Tag trotz „Selten“. Seitenwechsel holen nachgeladene Bilder jetzt immer auf den Hauptfaden zurück, vorher brachen Gerätetests dabei gelegentlich ab.
 - Spielstände aus 0.4.4 bis 0.8.0 laden, geprüft mit Ständen, die diese Versionen selbst geschrieben haben.
 
 [Stand und Restliste](docs/V1.0.0_PROGRESS.md) · [Testbericht](docs/V1.0_TEST_REPORT.md) · [Erste Schritte](docs/ANLEITUNG_V1.0.0.md)

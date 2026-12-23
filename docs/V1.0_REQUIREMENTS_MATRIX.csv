@@ -6,7 +6,7 @@ R1-2;1;P0;IMPLEMENTED+VERIFIED;32 erneuerte Porträts nach ID und Zuordnung best
 R2-1;2.1;P0;BLOCKED;Reguläre signierte APK mit bestehendem Zertifikat;"release-identity.json unverändert; verify in CI";"Privater Schlüssel liegt nicht vor und wird nicht angefordert; Anleitung docs/RELEASE_PROCESS.md"
 R2-2;2.1;P0;BLOCKED;Echtes Upgrade zweier signierter APKs (adb install -r);ReleaseUpgradeQaDeviceTest vorbereitet;Alt-APK und Schlüssel fehlen
 R2-3;2.1;P0;IMPLEMENTED+VERIFIED;Migration alter Spielstände, atomare Schreibvorgänge, Wiederherstellung;LegacySavesTest (0.3.5.1–0.3.6), ReleaseSavesV100Test (0.4.4, 0.5.0, 0.6.0, 0.7.0, 0.8.0), MigrationAndRestartTest, ReleaseMigrationTest, CampaignArchiveTest, SaveDatabaseTest (Emulator);Alte Stände wurden mit dem alten Quelltext erzeugt, nicht aus verteilten APKs entnommen
-R2-4;2.2;P0;PARTIAL;Leistungsvergleich zu 0.8.0, mindestens drei Läufe, P50/P95/P99, Start, Speicher;perf-compare.yml, V1.0_TEST_REPORT.md Abschnitt Leistung;Software-Emulator. P99, CPU-Last, Wärme und Akku nicht gemessen
+R2-4;2.2;P0;PARTIAL;Leistungsvergleich zu 0.8.0, mindestens drei Läufe, P50/P95/P99, Start, Speicher;"Actions 51201734966: drei Runden im Wechsel, 1.0.0 nicht langsamer als 0.8.0; LongRunV100Test für 7/30/90/365 Tage";Software-Emulator. P99, CPU-Last, Laden und Speichern im Vergleich, Wärme und Akku nicht gemessen
 R2-5;2.2;P0;PARTIAL;60 Bilder je Sekunde auf dem Galaxy S26 Ultra als Ziel;—;"Kein Gerät vorhanden; es wird kein Wert behauptet"
 R2-6;2.2;P0;IMPLEMENTED+VERIFIED;Meldungen, Aufgaben und Spielstände wachsen nicht unbegrenzt;LongRunV100Test (5 Rollen, 2 Galaxien, 365 Tage);
 R2-7;2.2/18.2;P0;PARTIAL;Ton: Ursachen belegen, Lebenszyklus, Mischung;V1.0_AUDIO_MEASUREMENTS.csv, SoundAndPaceTest;Keine Hörprobe auf Telefon, Kopfhörer oder Bluetooth
@@ -30,7 +30,7 @@ R4-7;4;P2;NOT STARTED;Kurzvideo eines Gefechts;—;Nur Einzelbilder
 R5-1;5/12.1;P1;IMPLEMENTED+VERIFIED;Zuteilung am ersten Tag sichtbar in Heute, Person, Stab, Dienstplan;FirstDayV060Test (14 Wege × 8 Rollen), FirstDayDeviceTest;
 R5-2;12.1;P1;IMPLEMENTED+VERIFIED;"Schnellanlage der Begleitung: Rolle, Name, Geschlecht, Alter, Bild; Rest aufklappbar";PersonalViews.kt, CompanionRoleUiTest;
 R5-3;5/12.2;P1;IMPLEMENTED+VERIFIED;Mindestens vier plus sechs neue Ketten mit Annahme, Ablehnung, Versäumnis;"11 persönliche Geschichten; TalesV100Test spielt alle Wege";
-R5-4;5.1/12.4;P1;IMPLEMENTED+VERIFIED;Dialog: 120 fremde Sätze, Ziel 80 %;UnderstandingV100Test: 100 von 120 (83 %), 0 gefährliche;"Holdout vom selben Verfasser wie die Beispiele, vor den Änderungen in einem Zug geschrieben; erster Lauf 60 %"
+R5-4;5.1/12.4;P1;IMPLEMENTED+VERIFIED;Dialog: 120 fremde Sätze, Ziel 80 %;UnderstandingV100Test: 100 von 120 (83 %), 0 gefährliche;"Holdout vom selben Verfasser wie die Beispiele, vor den Änderungen geschrieben; erster Lauf 60 %. Nach der letzten Messung einzeln angesehen, für 1.1 braucht es neue Sätze"
 R5-5;5.1;P1;IMPLEMENTED+VERIFIED;142 bisherige Sätze ohne Rückschritt;UnderstandingV080Test: 72/72, 40/40, 28/30;
 R5-6;12.4;P1;IMPLEMENTED+VERIFIED;30 mehrteilige Gespräche mit Rückfrage, Verneinung, Neustart;TalksV100Test 30/30;
 R5-7;5.1;P0;IMPLEMENTED+VERIFIED;Kein Befehl ohne ausdrückliche Bestätigung, Fragen erteilen nichts;UnderstandingV100Test, TalksV100Test, DialogueTest;
@@ -50,12 +50,12 @@ R7-3;10.2 c;P1;IMPLEMENTED+VERIFIED;Kette Antrag, Mehrheit, Haushalt, Bau, Weltz
 R7-4;10.2;P1;IMPLEMENTED+VERIFIED;Privater Termin gegen Dienst mit echten Folgen;Geschichte CONFLICT, TalesV100Test;
 R7-5;7;P1;IMPLEMENTED+VERIFIED;Stabsaufträge und Anliegen bleiben, begrenzt und ohne Doppelzählung;StaffTaskV070Test, AffairsV080Test;
 R8-1;17.3;P1;IMPLEMENTED+VERIFIED;S01–S16 geprüft: Ziel, Hauptaktion, Zustände, Quelle, Zurück, Bild, Tests;V1.0_UX_AUDIT.md, AuditV100Test;
-R8-2;17.4;P1;IMPLEMENTED+VERIFIED;"360, 412, 430 dp und 200 % Schrift; 48 dp; Namen für Vorleser";AuditV100Test: 1.600 geprüfte Ziele, 0 Befunde;TalkBack nicht von einem Menschen bedient
+R8-2;17.4;P1;IMPLEMENTED+VERIFIED;"360, 412, 430 dp und 200 % Schrift; 48 dp; Namen für Vorleser";AuditV100Test: 1.634 geprüfte Ziele, 0 Befunde;TalkBack nicht von einem Menschen bedient
 R8-3;17.4;P1;IMPLEMENTED+VERIFIED;Kontrast der Textfarben mindestens 4,5;ContrastV100Test: kleinster Wert 5,8;
 R8-4;17.3 S01;P1;IMPLEMENTED+VERIFIED;Hinweis beim ersten Start nach einem Update;NewsCard, AuditV100Test;
 R8-5;17.1;P1;IMPLEMENTED+VERIFIED;Bronze und Sand als ruhiger Akzent;"Os.metal, Republic.Metal; Bildtafeln";
 R8-6;8/18.1;P1;IMPLEMENTED+VERIFIED;Fehlende Bilder als Liste mit ID, Motiv und Format;docs/V1.0_ART_BRIEFING.csv und .md;
-R8-7;8;P1;PARTIAL;Fünf offene Lore-Akten geprüft;docs/V1.0_LORE_CHECK.md;Siehe dort, Quellen eingeschränkt erreichbar
+R8-7;8;P1;IMPLEMENTED+VERIFIED;Fünf offene Lore-Akten geprüft;docs/V1.0_LORE_CHECK.md;Die Heimat von Padmé ist aus den Ämtern abgeleitet
 R11-1;11.1;P1;IMPLEMENTED+VERIFIED;Neue Karriere: vordefinierte oder eigene Geschichte, Schnellstart, Zusammenfassung;OriginScreens.kt, FirstStartDeviceTest, FirstPlayableTest;
 R11-2;11.2;P1;IMPLEMENTED+VERIFIED;Früher, mittlerer, später Schritt je Weg;CareersV100Test (14 Wege);Vorbereitete Führungswege beginnen bereits spät
 R11-3;11.2;P1;IMPLEMENTED+VERIFIED;Jedi und Militär rechtmäßig verbunden;CareersV100Test.orderAndArmyTogether;
