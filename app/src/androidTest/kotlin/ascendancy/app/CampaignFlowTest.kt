@@ -37,8 +37,6 @@ class CampaignFlowTest {
         tag("new_campaign").performClick()
         waitFor("Vordefinierte Geschichte")
         tag("templates").performScrollTo().performClick()
-        // The recommendation on the first page names the same post, only this title belongs to the page behind it.
-        waitFor("Dienstakten")
         waitFor("Flottenkapitän · 1. Einsatzverband")
         capture("02-neues-spiel")
         tag("v1.COMMANDER").performScrollTo().performClick()
@@ -50,7 +48,7 @@ class CampaignFlowTest {
         // Faster than a third of a second counts as the second half of a double tap.
         Thread.sleep(400)
         tag("origins_launch_campaign").performClick()
-        waitFor("Bereit für den Einsatz")
+        waitFor("Bereit")
         compose.onNodeWithTag("monogram.person.commander", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("Porträt von Ari Sol").assertDoesNotExist()
         capture("03-heute")

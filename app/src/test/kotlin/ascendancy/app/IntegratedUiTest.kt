@@ -143,12 +143,13 @@ class IntegratedUiTest {
         while (world().battles.none { ascendancy.simulation.WarDesk.concerns(world(), it.attackerFleetIds + it.defenderFleetIds) }) { check(guard++ < 12); press("duty_time") }
         val before = world()
         press("duty_battle")
+        capture("12b-vor-dem-gefecht")
         wait("AKTIVES RAUMGEFECHT")
         capture("13-feindkontakt")
         tag("battle_lead").performScrollTo().performClick()
         settle { model.battle.value != null }
         val hour = world().hour
-        wait("Gefecht über Umbara")
+        tag("battle_balance").assertExists(); wait("Umbara")
         // The real situation first, one touch and it is gone.
         tag("battle_briefing").assertExists(); wait("Aussicht laut Stab")
         tag("briefing_close").performClick(); compose.waitForIdle(); compose.onNodeWithTag("battle_briefing").assertDoesNotExist()
@@ -203,7 +204,7 @@ class IntegratedUiTest {
         capture("16-gefecht-nah")
         tag("battle_overview").performClick()
         compose.activityRule.scenario.recreate()
-        wait("Gefecht über Umbara")
+        tag("battle_balance").assertExists(); wait("Umbara")
         val reopened = vm
         assertEquals(hour, reopened.world.value!!.hour)
         tag("battle_leave").performClick()
@@ -216,10 +217,10 @@ class IntegratedUiTest {
         tag("battle_resume").performScrollTo().performClick()
         // Turning the device is allowed and changes nothing but the view.
         turn("w915dp-h412dp-land-xxhdpi")
-        wait("Gefecht über Umbara")
+        tag("battle_balance").assertExists(); wait("Umbara")
         capture("16-gefecht-querformat")
         turn("w412dp-h915dp-xxhdpi")
-        wait("Gefecht über Umbara")
+        tag("battle_balance").assertExists(); wait("Umbara")
         tag("battle_fast").performClick()
         compose.waitUntil(120_000) { ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS); reopened.battle.value?.finished == true }
         settle()
@@ -327,9 +328,9 @@ class IntegratedUiTest {
         val model = vm
         settle { model.world.value != null }
         capture("31-${path.lowercase()}-heute")
-        assertEquals(if (command) 1 else 0, compose.onAllNodesWithText("Bereit für den Einsatz").fetchSemanticsNodes().size)
+        assertEquals(if (command) 1 else 0, compose.onAllNodesWithText("Bereit").fetchSemanticsNodes().size)
         nav("MANAGE")
-        wait(if (command) "Deine Verbände" else "Du hast keine Befehlsgewalt")
+        wait(if (command) "Befehlskette" else "Du hast keine Befehlsgewalt")
         compose.onAllNodesWithTag("command_figures").assertCountEquals(if (command) 1 else 0)
         capture("32-${path.lowercase()}-dienst")
         nav("PROFILE")

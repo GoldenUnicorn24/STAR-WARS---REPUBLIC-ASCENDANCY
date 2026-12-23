@@ -101,7 +101,8 @@ class ExpandedTourTest {
     @Test fun operationsDelegationAndCareers() {
         open()
         val world = vm.world.value!!
-        tap("nav_MANAGE"); wait("manage_mandates"); capture("24-kommando")
+        tap("nav_MANAGE"); wait("command_figures"); capture("24-kommando")
+        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("manage_mandates")); wait("manage_mandates")
         tap("manage_mandates"); settle(); capture("25-delegation"); assertTrue(world.standingOrders.any { it.completed > 0 }); back()
         // The report of the operation, where everything ends that belongs together.
         val op = world.jointOperations.single { it.id == stages.operation }
@@ -135,7 +136,7 @@ class ExpandedTourTest {
     @Test fun smallScreenLargeType() {
         open()
         tap("nav_MANAGE"); wait("command_figures")
-        tap("manage_mandates"); settle(); capture("40-klein-delegation"); touchable(); back()
+        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("manage_mandates")); tap("manage_mandates"); settle(); capture("40-klein-delegation"); touchable(); back()
         tap(hasText("Einsätze") and isSelectable(), "Einsätze"); wait("plan_operation"); tap("plan_operation"); wait("operation_planner"); capture("42-klein-operation"); touchable(); back()
         tap("nav_HOLONET"); wait("chat_settings"); tap("chat_settings"); wait("chat_pace"); capture("43-klein-holonet"); touchable()
     }

@@ -68,7 +68,7 @@ class IntroTest {
         compose.onNodeWithTag("templates").performScrollTo().performClick(); wait("v1.COMMANDER")
         compose.activityRule.scenario.recreate()
         wait("v1.COMMANDER")
-        compose.onNodeWithText("Zurück").performScrollTo().performClick(); wait("recommended_JEDI_GENERAL")
+        // Since 1.1.0 they open on the same page, so there is no second page to go back from.
         compose.onNodeWithTag("recommended_JEDI_GENERAL").performScrollTo().performClick()
         wait("origins_name_input")
         compose.onNodeWithTag("origins_name_input").performScrollTo().performTextReplacement("Ari Sol")

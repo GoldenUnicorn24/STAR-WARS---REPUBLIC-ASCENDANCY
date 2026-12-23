@@ -33,13 +33,14 @@ fun Focus(
     overline: String, title: String, modifier: Modifier = Modifier, tint: Color = Republic.Metal, height: Dp = 320.dp, side: Dp = Republic.Inset,
     top: (@Composable BoxScope.() -> Unit)? = null, media: (@Composable BoxScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
-    val low = LocalConfiguration.current.screenHeightDp < 480
-    val room = if (media == null) 0.dp else if (low) 168.dp else height
+    // The picture never takes more than a third of the screen, so that the next action stands on the first page of a small phone as well.
+    val screen = LocalConfiguration.current.screenHeightDp
+    val room = if (media == null) 0.dp else if (screen < 480) 168.dp else minOf(height, (screen * 0.33f).dp)
     Column(modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().heightIn(min = room)) {
             if (media != null) {
                 Box(Modifier.matchParentSize().clipToBounds(), content = media)
-                Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Republic.Ground.copy(alpha = 0.72f), 0.2f to Republic.Ground.copy(alpha = 0.34f), 0.42f to Color.Transparent, 0.62f to Republic.Ground.copy(alpha = 0.55f), 0.86f to Republic.Ground.copy(alpha = 0.95f), 1f to Republic.Ground)))
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Republic.Ground.copy(alpha = if (top == null) 0.5f else 0.9f), 0.24f to Republic.Ground.copy(alpha = if (top == null) 0.2f else 0.74f), 0.46f to Republic.Ground.copy(alpha = 0.06f), 0.62f to Republic.Ground.copy(alpha = 0.55f), 0.86f to Republic.Ground.copy(alpha = 0.95f), 1f to Republic.Ground)))
             }
             if (top != null) Box(Modifier.fillMaxWidth().padding(horizontal = side, vertical = Os.m), content = top)
             Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = side, end = side, top = if (top == null) Os.l else 76.dp, bottom = Os.s), verticalArrangement = Arrangement.spacedBy(Os.xs)) {

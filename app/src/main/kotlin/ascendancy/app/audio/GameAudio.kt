@@ -58,7 +58,7 @@ class GameAudio(private val context: Context) {
     private var pool: SoundPool? = null
     private val ids = HashMap<String, Int>()
     private val loaded = HashSet<Int>()
-    private val last = LongArray(CueKind.entries.size)
+    private val cues = CueMix()
     private var track: Track? = null
     private var scene: Scene? = null
     private var engines = false
@@ -84,7 +84,7 @@ class GameAudio(private val context: Context) {
         }
     }
 
-    private val effectGain get() = gain(effects) * 0.30f
+    private val effectGain get() = gain(effects) * CueMix.EFFECTS
 
     /** Players that are open right now. Two at most, and a third only for the moment in which one fades out. */
     val openPlayers get() = listOf(musicLoop, roomLoop, leaving).count { it != null && !it.closed }
@@ -166,7 +166,7 @@ class GameAudio(private val context: Context) {
         return channel * channel * overall * overall
     }
 
-    private fun open(): SoundPool = pool ?: SoundPool.Builder().setMaxStreams(5)
+    private fun open(): SoundPool = pool ?: SoundPool.Builder().setMaxStreams(CueMix.STREAMS)
         .setAudioAttributes(attributes(AudioAttributes.CONTENT_TYPE_SONIFICATION)).build().also { fresh ->
             pool = fresh
             fresh.setOnLoadCompleteListener { source, id, status ->
@@ -175,7 +175,7 @@ class GameAudio(private val context: Context) {
                     wanted?.takeIf { ids[it.first] == id }?.let { (name, level) -> wanted = null; if (!silent) safely { play(name, level, level, priority = 5) } }
                 }
             }
-            for (name in CueKind.entries.map(::file) + UiSound.entries.map { it.file }) {
+            for (name in CueKind.entries.map(CueMix::file) + UiSound.entries.map { it.file }) {
                 safely { context.assets.openFd("audio/$name.ogg").use { ids[name] = fresh.load(it, 1) } }
             }
         }
@@ -188,23 +188,21 @@ class GameAudio(private val context: Context) {
         safely { old?.release() }
     }
 
-    private fun file(kind: CueKind) = kind.name.lowercase(java.util.Locale.ROOT)
-
     private fun play(name: String, left: Float, right: Float, rate: Float = 1f, priority: Int) {
         val current = open()
         val id = ids[name] ?: return
-        if (id in loaded) current.play(id, left.coerceIn(0f, 0.075f), right.coerceIn(0f, 0.075f), priority, 0, rate)
+        if (id in loaded) current.play(id, left.coerceIn(0f, CueMix.LOUDEST), right.coerceIn(0f, CueMix.LOUDEST), priority, 0, rate)
     }
 
     fun ui(sound: UiSound) {
-        val level = gain(ui) * share * 0.35f
+        val level = gain(ui) * share * 0.35f * CueMix.PRESENCE
         if (level > 0f && canPlay()) safely { play(sound.file, level, level, priority = 5) }
     }
 
     fun speak(text: String, report: (String) -> Unit) {
         if (voice == 0 || master == 0) return report("Stimmen oder Gesamtlautstärke sind ausgeschaltet.")
         if (!canPlay()) return report("Der Ton ist derzeit nicht verfügbar.")
-        reader.speak(text, { if (silent) 0f else (voice / 100f) * gain(100) * share * 0.20f }, report)
+        reader.speak(text, { if (silent) 0f else (voice / 100f) * gain(100) * share * 0.20f * CueMix.PRESENCE }, report)
     }
 
     fun stopSpeech() = reader.stop()
@@ -232,7 +230,7 @@ class GameAudio(private val context: Context) {
                 report("Schiffsraum, einige Sekunden lang.")
             }
             SoundChannel.EFFECTS -> sample("turbolaser", effectGain * share * 0.75f)
-            SoundChannel.UI -> sample(UiSound.CONFIRM.file, gain(ui) * share * 0.35f)
+            SoundChannel.UI -> sample(UiSound.CONFIRM.file, gain(ui) * share * 0.35f * CueMix.PRESENCE)
             SoundChannel.VOICE -> speak("So klingt eine vorgelesene Nachricht.", report)
         }
     }
@@ -253,15 +251,7 @@ class GameAudio(private val context: Context) {
      */
     fun battle(cue: Cue, side: Float, near: Float) {
         if (effectGain == 0f || near <= 0f || !canPlay()) return
-        val now = SystemClock.uptimeMillis()
-        val gap = when (cue.kind) { CueKind.HEAVY -> 65; CueKind.TURBOLASER -> 55; CueKind.LASER, CueKind.SHIELD -> 95; CueKind.FIGHTER, CueKind.HULL -> 120; CueKind.EXPLOSION -> 60; else -> 160 }
-        if (now - last[cue.kind.ordinal] < gap) return
-        last[cue.kind.ordinal] = now
-        val level = effectGain * share * near * (0.35f + 0.65f * cue.weight) * when (cue.kind) { CueKind.SHIELD -> 0.5f; CueKind.LASER, CueKind.FIGHTER, CueKind.LAUNCH -> 0.45f; CueKind.HULL -> 0.7f; CueKind.EXPLOSION, CueKind.OVERLOAD -> 1f; else -> 0.75f }
-        val pan = side.coerceIn(-1f, 1f) * 0.6f
-        // Never twice exactly the same shot.
-        val rate = 0.92f + ((cue.x.toInt() * 31 + cue.y.toInt() * 17 + now.toInt()) and 15) / 100f
-        safely { play(file(cue.kind), level * minOf(1f, 1f - pan), level * minOf(1f, 1f + pan), rate, priority = if (cue.kind == CueKind.EXPLOSION || cue.kind == CueKind.OVERLOAD) 4 else 2) }
+        cues.of(cue, side, near, effectGain * share, SystemClock.uptimeMillis())?.let { v -> safely { play(v.file, v.left, v.right, v.rate, v.priority) } }
     }
 
     fun engines(on: Boolean) {
@@ -284,9 +274,9 @@ class GameAudio(private val context: Context) {
 
     private fun syncLoops() {
         val back = share * if (talking) 0.35f else 1f
-        musicLoop = updateLoop(musicLoop, track?.file, gain(music) * 0.46f * back)
+        musicLoop = updateLoop(musicLoop, track?.file, gain(music) * 0.46f * CueMix.PRESENCE * back)
         val room = if (engines && effects > 0) "engines" else (trial ?: scene)?.file
-        val level = if (room == "engines") gain(effects) * 0.16f else gain(atmosphere) * 0.35f
+        val level = if (room == "engines") gain(effects) * 0.16f * CueMix.PRESENCE else gain(atmosphere) * 0.35f * CueMix.PRESENCE
         roomLoop = updateLoop(roomLoop, room, level * back)
     }
 

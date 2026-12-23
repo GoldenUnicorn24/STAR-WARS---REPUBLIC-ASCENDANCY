@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """Synthesises every sound and both pieces of music of the game. Nothing is sampled, recorded or taken from elsewhere.
 
-Usage: python3 tools/audio/make_audio.py app/src/main/assets/audio   (needs numpy and ffmpeg with libvorbis)
+Usage: python3 tools/audio/make_audio.py app/src/main/assets/audio   (needs numpy, scipy and ffmpeg with libvorbis)
 """
 import subprocess, sys, wave, os, tempfile
 import numpy as np
 
+from scipy.signal import resample_poly
+
+# Everything is calculated at 32 kHz and written at 48 kHz, the rate of the output of today's phones. Until 1.0 the files had 32 kHz and
+# the mixer of the phone had to convert every sound while it played. Now that step is done once, here, with a proper filter.
 SR = 32000
+OUT = 48000
 rng = np.random.default_rng(22)
 
 def t(sec): return np.arange(int(SR * sec)) / SR
@@ -26,6 +31,12 @@ def lowpass(x, cut):
     for i in range(len(x)): s += a[i] * (x[i] - s); y[i] = s
     return y
 def band(x, lo, hi): return lowpass(x, hi) - lowpass(x, lo)
+def singing(x, f, q):
+    """A resonant filter that follows [f]. What comes in as noise leaves as a breathy tone: air that sings instead of hiss."""
+    f = np.broadcast_to(np.asarray(f, float), x.shape); y = np.empty_like(x); lo = bd = 0.0
+    for i in range(len(x)):
+        k = 2 * np.sin(np.pi * min(f[i], SR / 7) / SR); lo += k * bd; hi = x[i] - lo - bd / q; bd += k * hi; y[i] = bd
+    return y / np.abs(y).max()
 def mix(*parts):
     out = np.zeros(max(len(p) for p in parts))
     for p in parts: out[:len(p)] += p
@@ -49,19 +60,24 @@ def effects():
     x = t(0.6); ph = sweep(540, 130, 0.6, 2.2)
     s['ion'] = level(soft(np.sin(ph + 3 * np.sin(2 * np.pi * 34 * x)) * np.sin(2 * np.pi * 71 * x + 1) * env(0.6, 0.01, 4) + band(noise(0.6), 2500, 7000) * env(0.6, 0.002, 9) * 0.25), 0.7)
     x = t(0.85) / 0.85
-    s['torpedo'] = level(band(noise(0.85), 160 + 380 * x, 700 + 2600 * np.sin(np.pi * x) ** 2) * np.sin(np.pi * np.minimum(x * 1.5, 1)) ** 0.6 * (1 - x) ** 0.7 + 0.16 * np.sin(sweep(95, 210, 0.85, -0.6)) * (1 - x), 0.75)
+    # Since 1.1 the drive of the torpedo sings and hisses no more: three of four moments of the old one were plain noise.
+    air = noise(0.85); f = 210 + 620 * np.sin(np.pi * x) ** 1.4; ph = 2 * np.pi * np.cumsum(f) / SR
+    s['torpedo'] = level((singing(air, f * 1.5, 9) * .55 + np.sin(ph + .8 * np.sin(ph * .5)) * .5 + .22 * np.sin(ph * 2.01)) * np.sin(np.pi * np.minimum(x * 1.5, 1)) ** 0.6 * (1 - x) ** 0.7 + 0.35 * np.sin(sweep(95, 210, 0.85, -0.6)) * (1 - x), 0.62)
     x = t(0.45)
     s['shield'] = level(sum(np.sin(2 * np.pi * f * x + i) * np.exp(-x * d) * g for i, (f, d, g) in enumerate([(612, 9, 1), (1043, 12, .7), (1667, 15, .5), (2481, 20, .35), (3390, 26, .25)])) * np.minimum(x / .003, 1) * (1 + .4 * np.sin(2 * np.pi * 27 * x)) + band(noise(0.45), 1800, 6500) * env(0.45, .001, 13) * .6, 0.55)
     x = t(0.5); crack = (rng.random(len(x)) > .9965) * rng.uniform(.3, 1, len(x))
-    s['hull'] = level(soft(lowpass(noise(0.5), 900 * np.exp(-7 * x) + 90) * env(0.5, .002, 7) * 6 + np.sin(sweep(130, 38, 0.5, 6)) * env(0.5, .002, 7) + lowpass(crack, 3500) * np.exp(-5 * x) * 2.5), 0.52)
+    s['hull'] = level(soft(lowpass(lowpass(noise(0.5), 900 * np.exp(-7 * x) + 90), 1400) * env(0.5, .002, 7) * 7 + np.sin(sweep(130, 38, 0.5, 6)) * env(0.5, .002, 7) + sum(np.sin(2 * np.pi * f * x) * np.exp(-x * d) * g for f, d, g in ((311, 14, .4), (487, 18, .3), (842, 26, .18))) + lowpass(crack, 2200) * np.exp(-9 * x) * 1.2), 0.52)
     x = t(1.1); crackle = band(noise(1.1), 900, 7500) * (np.sin(2 * np.pi * (46 - 26 * x) * x) > .25) * np.exp(-2.6 * x)
-    s['overload'] = level(soft(np.sin(sweep(980, 48, 1.1, 2.6)) * env(1.1, .004, 3.2) + lowpass(crackle, 5000) * .9), 0.56)
+    # The discharge crackles in pitches instead of noise.
+    s['overload'] = level(soft(np.sin(sweep(980, 48, 1.1, 2.6)) * env(1.1, .004, 3.2) + singing(crackle, 1500 - 700 * x, 7) * np.exp(-2.2 * x) * .7 + np.sin(2 * np.pi * 137 * x + 3 * np.sin(2 * np.pi * 61 * x)) * np.exp(-3.4 * x) * .35), 0.56)
     x = t(2.4)
-    s['explosion'] = level(soft(lowpass(noise(2.4), 2600 * np.exp(-4.5 * x) + 60) * np.exp(-2.1 * x) * 5 * np.minimum(x / .006, 1) + np.sin(sweep(96, 26, 2.4, 5)) * np.exp(-2.4 * x) * 1.1 + band(noise(2.4), 60, 260) * np.exp(-1.3 * x) * 2.2) * np.minimum((2.4 - x) / .3, 1), 0.48)
+    s['explosion'] = level(soft(lowpass(lowpass(noise(2.4), 2600 * np.exp(-4.5 * x) + 60), 3200 * np.exp(-5 * x) + 90) * np.exp(-2.1 * x) * 6 * np.minimum(x / .006, 1) + np.sin(sweep(96, 26, 2.4, 5)) * np.exp(-2.4 * x) * 1.1 + lowpass(band(noise(2.4), 60, 260), 260) * np.exp(-1.6 * x) * 2.6) * np.minimum((2.4 - x) / .3, 1), 0.48)
     x = t(1.3); k = x / 1.3
-    s['jump'] = level(mix(band(noise(1.3), 120 + 900 * k ** 3, 500 + 6500 * k ** 3) * k ** 2 * (k < .62) * 2.4 + np.sin(sweep(70, 520, 1.3, -1.5)) * k ** 2 * (k < .62) * .8, late(shot(420, 40, 0.48, 1.6, .5), .8) * .8), 0.8)
+    s['jump'] = level(mix(singing(noise(1.3), 180 + 1900 * k ** 3, 8) * k ** 2 * (k < .62) * 2.0 + np.sin(sweep(70, 520, 1.3, -1.5)) * k ** 2 * (k < .62) * 1.1, late(shot(420, 40, 0.48, 1.6, .25), .8) * .8), 0.8)
     x = t(0.6) / 0.6
-    s['launch'] = level(band(noise(0.6), 220, 900 + 1500 * x) * np.sin(np.pi * x) ** 1.3 + .12 * np.sin(sweep(180, 420, .6, -1)) * np.sin(np.pi * x), 0.45)
+    # A catapult and two engines that wind up, no longer only rushing air.
+    ph = 2 * np.pi * np.cumsum(120 + 210 * x) / SR
+    s['launch'] = level((singing(noise(0.6), 420 + 900 * x, 8) * .5 + .45 * np.sin(ph) + .3 * np.sin(ph * 1.503) + .16 * np.sin(ph * 3.01)) * np.sin(np.pi * x) ** 1.3 + .25 * np.sin(sweep(180, 420, .6, -1)) * np.sin(np.pi * x), 0.36)
     s['tap'] = level(np.sin(2 * np.pi * 1320 * t(.045)) * env(.045, .001, 7) + band(noise(.045), 2500, 8000) * env(.045, .0006, 14) * .3, 0.3)
     s['confirm'] = level(mix(np.sin(2 * np.pi * 659 * t(.16)) * env(.16, .003, 5), late(np.sin(2 * np.pi * 988 * t(.22)) * env(.22, .003, 5), .075)), 0.35)
     s['alert'] = level(mix(*[late((np.sin(2 * np.pi * 523 * t(.17)) + .3 * np.sin(2 * np.pi * 1046 * t(.17))) * env(.17, .004, 4), i * .21) for i in range(2)]), 0.4)
@@ -124,7 +140,9 @@ def battle():
         i = int(SR * at); seg = v[:max(0, len(out) - i)]; out[i:i + len(seg)] += seg * g
     roots = [38, 38, 34, 36, 38, 41, 34, 33] * 2
     drum = np.sin(sweep(120, 44, .5, 7)) * env(.5, .002, 6) + lowpass(noise(.5), 420) * env(.5, .001, 12) * 1.6
-    tick = band(noise(.09), 1800, 4200) * env(.09, .002, 12)
+    noise(.09)  # keeps the random numbers of everything behind it
+    # The only thing that hissed all through a battle. Now a small tuned click.
+    tick = sum(np.sin(2 * np.pi * f * t(.09) + f) * g for f, g in ((1864, .5), (2489, .3), (3136, .2))) * env(.09, .002, 14) * .5
     for b, root in enumerate(roots):
         at = b * 4 * beat
         for s in range(16):
@@ -196,7 +214,7 @@ def field():
 def save(name, data, folder, rate):
     with tempfile.NamedTemporaryFile(suffix='.wav') as f:
         with wave.open(f.name, 'wb') as w:
-            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(data, -1, 1) * 32767).astype('<i2').tobytes())
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(OUT); w.writeframes((np.clip(resample_poly(data, OUT // 1000, SR // 1000), -1, 1) * 32767).astype('<i2').tobytes())
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f.name, '-c:a', 'libvorbis', '-q:a', rate, '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', os.path.join(folder, name + '.ogg')], check=True)
 
 if __name__ == '__main__':

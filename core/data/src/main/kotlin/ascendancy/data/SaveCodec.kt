@@ -46,7 +46,7 @@ object SaveCodec {
             OpeningScenario.migrateLegacy(world)
         } else world
         val roster = PortraitAssignments.initialize(upgraded)
-        val naval = if (envelope.version < 5) NavalCatalog.upgrade(roster) else roster
+        val naval = NavalCatalog.reprice(if (envelope.version < 5) NavalCatalog.upgrade(roster) else roster)
         // Format 8: command rights became explicit, the joint command exists as a vacant post. Nobody is appointed.
         val joint = if (envelope.version < 8) PortraitAssignments.initialize(JointCommand.install(naval)) else naval
         // Format 9 only adds fields: ages in drafts, postings of officers. Nothing in an older campaign is changed.
@@ -333,7 +333,7 @@ object SaveCodec {
             } else {
                 order.startHour in 0..world.hour && order.totalHours.toLong() == expectedHours
             }
-            timingOk && (order.paid == expectedCost || (world.rules.unlimitedResources && order.paid == ZERO))
+            timingOk && (order.paid == expectedCost || order.repairOf == null && order.squadronClassId == null && NavalCatalog.wasPrice(hull.id, order.paid) || (world.rules.unlimitedResources && order.paid == ZERO))
         })
         require(world.ledger.all { it.accountId == world.account.id && it.hour in 0..world.hour })
         val subjects = (ids + world.battleReports.map { it.battleId } + world.groundReports.map { it.operationId }).toSet()

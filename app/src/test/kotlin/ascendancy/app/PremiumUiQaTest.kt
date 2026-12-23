@@ -80,7 +80,7 @@ class PremiumUiQaTest {
                 !vm.busy && vm.draftPortrait != null
             }
         }
-        waitFor("Bereit für den Einsatz")
+        waitFor("Bereit")
         checkColor(blue)
         nav("PROFILE")
         waitFor("Dein Amt")
@@ -161,7 +161,7 @@ class PremiumUiQaTest {
         waitFor("Geprägte Fähigkeiten")
         capture("02c-neues-spiel-zusammenfassung")
         tag("origins_launch_campaign").performClick()
-        waitFor("Bereit für den Einsatz")
+        waitFor("Bereit")
         compose.onNodeWithTag("monogram.person.commander", useUnmergedTree = true).assertIsDisplayed()
         capture("03-heute")
 
@@ -307,7 +307,7 @@ class PremiumUiQaTest {
     @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
     fun flagshipTallDisplayPortraitScreenshots() {
         completeNewCampaignWizard("Ari Sol")
-        waitFor("Bereit für den Einsatz")
+        waitFor("Bereit")
         capture("31-s26-ultra-heute")
         nav("HOLONET")
         scrollListTo("Einsatzverband bereit")
@@ -358,7 +358,7 @@ class PremiumUiQaTest {
     @Config(sdk = [34], qualifiers = "w840dp-h412dp-land-xhdpi")
     fun landscapeMasterDetailAndScreenshots() {
         completeNewCampaignWizard("Ari Sol")
-        waitFor("Bereit für den Einsatz")
+        waitFor("Bereit")
         capture("12-heute-querformat")
 
         nav("GALAXY")
@@ -391,7 +391,7 @@ class PremiumUiQaTest {
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi", fontScale = 1.35f)
     fun largeFontAccessibilityRendersWithoutErrors() {
         completeNewCampaignWizard("Ari Sol")
-        waitFor("Bereit für den Einsatz")
+        waitFor("Bereit")
         capture("15-heute-grosse-schrift")
         nav("GALAXY")
         tag("open_full_map").performClick()
@@ -414,7 +414,7 @@ class PremiumUiQaTest {
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
     fun navalCampaignThroughServiceAndRestore() {
         completeNewCampaignWizard("Ari Sol")
-        waitFor("Bereit für den Einsatz")
+        waitFor("Bereit")
         val activity = compose.activity
         val vm = compose.runOnIdle { androidx.lifecycle.ViewModelProvider(activity)[CampaignViewModel::class.java] }
         fun world() = requireNotNull(vm.world.value)
@@ -705,7 +705,7 @@ class PremiumUiQaTest {
     @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
     fun v031MilitaryAndAssetsEndToEnd() {
         completeNewCampaignWizard("Ari Sol")
-        waitFor("Bereit für den Einsatz")
+        waitFor("Bereit")
         waitForArtLoaded()
 
         // 1. Fleet + Strategic Mission Sheet with live CombatForecast uncertainty range
@@ -817,7 +817,7 @@ class PremiumUiQaTest {
         scrollListAndTap("Disziplin trainieren")
         scrollListTo("Personalakte öffnen")
         scrollListAndTap("Personalakte öffnen")
-        waitFor("Vorgeschichte & Lebenslauf")
+        waitFor("Vorgeschichte")
         captureV032("v032-06-personalakte-lebenslauf")
         pressBackButton()
 

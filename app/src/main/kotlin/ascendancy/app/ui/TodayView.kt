@@ -168,7 +168,7 @@ private fun PlayerLine(world: WorldState, open: (Detail) -> Unit) {
         Column(Modifier.weight(1f)) {
             Text("$hello, ${player.name.substringBefore(' ')}", style = MaterialTheme.typography.titleLarge, color = Republic.Paper)
             Text((listOfNotNull(rank, office) + posts.filter { it.id != post?.id && post != null }.map { it.name }).distinct().joinToString(" · "), style = Os.note, color = Republic.Paper)
-            Text(place, style = Os.note, color = Republic.Muted)
+            Text(place, style = Os.note, color = Republic.Paper)
         }
         if (world.fleets.any { world.canCommand(player.id, it) }) when {
             world.tactical != null || world.fleets.any { world.attended(it) && world.activeBattleForFleet(it.id) != null } -> Presence("Im Gefecht", Republic.Red)

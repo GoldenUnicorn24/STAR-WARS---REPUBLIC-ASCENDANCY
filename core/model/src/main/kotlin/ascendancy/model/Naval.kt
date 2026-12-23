@@ -31,6 +31,19 @@ object NavalCatalog {
         profile("lucrehulk", "Lucrehulk", "Schwerer Träger", 23500, 400, 168, 8600, 24, 28, 10, 100, 8, 90, Allegiance.SEPARATIST),
     ).associateBy { it.hull.id }
 
+    /** What these classes cost until version 1.0. The balance of 1.1 changed only the price, never the time in the yard. */
+    private val before110 = mapOf("venator" to Resources(18000, 320, 0), "arquitens" to Resources(4800, 90, 0), "acclamator" to Resources(11000, 210, 0), "cr90" to Resources(2600, 48, 0),
+        "providence" to Resources(20500, 350, 0), "recusant" to Resources(8100, 155, 0), "lucrehulk" to Resources(28000, 480, 0)).mapKeys { EntityId("hull.${it.key}") }
+
+    /** A price that was once valid for a class. An order that is already running keeps what it has cost. */
+    fun wasPrice(hull: EntityId, paid: Resources) = before110[hull] == paid
+
+    /** Campaigns from before 1.1 carry the old price list. They get the new one; orders in the yards, ships and accounts stay as they are. */
+    fun reprice(world: WorldState): WorldState {
+        if (world.hulls.none { hull -> before110[hull.id] == hull.cost }) return world
+        return world.copy(hulls = world.hulls.map { hull -> val now = profiles[hull.id]?.hull; if (now != null && before110[hull.id] == hull.cost && hull.copy(cost = now.cost) == now) now else hull })
+    }
+
     fun upgrade(world: WorldState): WorldState {
         val missing = profiles.values.map { it.hull }.filterNot { it.id in world.hullsById }
         return if (missing.isEmpty()) world else world.copy(hulls = world.hulls + missing)

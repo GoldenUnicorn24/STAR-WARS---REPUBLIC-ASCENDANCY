@@ -17,7 +17,8 @@ SR = 48000
 LOOPS = ('music_campaign', 'music_battle', 'ambience_', 'engines')
 # The same formulas as in GameAudio.kt: percent of the channel and of the whole, both squared, times the headroom of the player.
 def gain(channel, master=100): return (channel / 100) ** 2 * (master / 100) ** 2
-MIX = {'music': 0.46, 'ambience': 0.35, 'engines': 0.16}
+PRESENCE = 1.8  # CueMix.PRESENCE, 1.0 until version 1.0
+MIX = {'music': 0.46 * PRESENCE, 'ambience': 0.35 * PRESENCE, 'engines': 0.16 * PRESENCE}
 LIMITS = {'peak': 0.985, 'dc': 0.002, 'loop_jump': 0.01, 'loop_noise': 0.05}
 
 def decode(path):
@@ -64,7 +65,7 @@ def mixes(sounds, settings):
     shots = np.zeros(n); rng = np.random.default_rng(5)
     # Five voices at most, every one limited to 0.075 as in GameAudio.play.
     for i in range(0, n - 3 * SR, int(SR * 0.12)):
-        v = sounds[('explosion', 'heavy', 'turbolaser', 'hull')[rng.integers(4)]] * 0.075
+        v = sounds[('explosion', 'heavy', 'turbolaser', 'hull')[rng.integers(4)]] * 0.075 * PRESENCE
         shots[i:i + len(v)] += v
     out['Raumkampf, alle Regler 100, dichtes Feuer'] = full + shots
     return {k: v for k, v in out.items() if np.abs(v).max() > 0}

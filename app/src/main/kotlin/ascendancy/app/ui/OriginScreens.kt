@@ -839,7 +839,7 @@ internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrig
             }
         }
         OsSection("Sofort im Geschehen")
-        Caption("Mit Verband, Werft und Aufbau-Regeln. Name, Alter, Bild und Umfeld legst du selbst fest, einen langen Prolog gibt es nicht.")
+        Caption("Vordefinierte Geschichte: mit Verband, Werft und Aufbau-Regeln. Name, Alter, Bild und Umfeld legst du selbst fest, einen langen Prolog gibt es nicht.")
         for ((path, art, text) in listOf(
             Triple(LifePath.JEDI_GENERAL, "ship.venator", "Flotte, Landungsregiment, Werft und Ausbildung"),
             Triple(LifePath.COMMANDER, "ship.arquitens", "Einsatzverband, Landungsregiment und Werft")))
