@@ -91,7 +91,7 @@ class CampaignFlowTest {
         tag("clock").performClick()
         tag("speed_0").performClick()
         nav("PROFILE")
-        waitFor("Dein Amt")
+        waitFor("Nächster Schritt")
         capture("09-profil")
         tapInList("Speicherstände")
         tag("save_name").performScrollTo().performTextInput("Vulpter gesichert")

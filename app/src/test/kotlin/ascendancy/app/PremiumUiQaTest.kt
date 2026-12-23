@@ -84,7 +84,7 @@ class PremiumUiQaTest {
         waitFor("Bereit")
         checkColor(blue)
         nav("PROFILE")
-        waitFor("Dein Amt")
+        waitFor("Nächster Schritt")
         checkColor(blue)
         select(green)
         compose.runOnIdle { vm.discardPortraitCrop() }
@@ -267,7 +267,7 @@ class PremiumUiQaTest {
         tag("speed_0").performClick()
 
         nav("PROFILE")
-        waitFor("Dein Amt")
+        waitFor("Nächster Schritt")
         capture("10-profil")
         // At the lower edge a notice can cover the row for a few seconds.
         compose.mainClock.advanceTimeBy(5_000)
