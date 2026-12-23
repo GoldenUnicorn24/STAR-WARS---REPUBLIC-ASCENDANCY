@@ -2,6 +2,17 @@
 
 Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termine. V1.0 ist ein Ausgangspunkt, kein Ende.
 
+## Im Spiel (1.2.0, Testfassung)
+
+- Lebendiger Dienstplan: Angebote, Vorschau, Ergebnis, Reaktion, für alle vierzehn Laufbahnen
+- Deine Geschichte mit Zuteilungen, ersten Diensten, Prüfungen und Abenden
+- Figuren kennen sich selbst: Name, Rang, Schiff, Aufgabe, Alter, Seite, Vorgesetzte
+- Auftrag und Orbit mit getrennten Antworten, Bericht mit gebuchter Wirkung
+- Träger mit Staffeln, die ihren Preis wert sind
+- Zeichenerklärung auf der Karte
+
+Als Nächstes, in dieser Reihenfolge: Hörprobe und Messung auf einem Telefon, Rückmeldungen echter Spieler zu Dienstplan und Gesprächen, Entscheidung über die 24 Porträts bekannter Figuren, Nachschub der Staffeln im Gefecht spürbarer machen, mehr Anlässe für Laufbahnen ohne Kommando.
+
 ## Im Spiel (1.1.0, Testfassung)
 
 - Neue Oberfläche mit einer Hauptsache je Seite
@@ -10,8 +21,6 @@ Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termin
 - Vier große, acht persönliche Handlungen und drei Reiseereignisse mehr
 - Drei Einsatzarten mit Aufgabe, neu abgeglichene Schiffsklassen
 - Drei neue Anträge, zweiter Weg nach einer Ablehnung, Ziele jeder Seite
-
-Als Nächstes, in dieser Reihenfolge: Hörprobe und Messung auf einem Telefon, Rückmeldungen echter Spieler zu Gesprächen und Balance, neue Szenen aus der [Bilderliste](V1.1_ART_BRIEFING.md). Danach denkbar: automatische Tagesplanung, 2,5D als Versuch. [Restliste](V1.1.0_PROGRESS.md#restliste)
 
 ## Im Spiel (1.0.0)
 

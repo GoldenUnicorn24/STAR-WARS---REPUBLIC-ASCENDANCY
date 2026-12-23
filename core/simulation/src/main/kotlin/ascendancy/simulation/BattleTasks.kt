@@ -43,6 +43,9 @@ object BattleTasks {
             order = TacticalOrderKind.MOVE, goalX = x, goalY = goal, ward = true) }
     }
 
+    /** The same answer the report will give, for the page that ends the battle. */
+    fun verdict(s: TacticalSession): BattleTaskResult? = result(s, s.units.any { it.attacker == s.playerAttacks && it.warship && it.active } && s.units.none { it.attacker != s.playerAttacks && it.warship && it.active })
+
     /** What has become of the task, read from the end of the session. */
     internal fun result(s: TacticalSession, victory: Boolean): BattleTaskResult? {
         val t = s.task ?: return null; val wards = s.units.filter { it.ward }; val total = t.ships
@@ -61,7 +64,7 @@ object BattleTasks {
     private fun tell(kind: BattleTaskKind, saved: Int, total: Int, lost: Int) = BattleTaskResult(kind, saved, total, lost, "${if (saved * 2 > total) kind.won else if (saved > 0) "Nur zum Teil geglückt" else kind.lost}, $saved von $total ${if (kind == BattleTaskKind.HOLD) "Transporten" else "Frachtern"}" + if (kind == BattleTaskKind.INTERCEPT && lost > 0) ", $lost zerstört" else "")
 
     /** The same figures [settle] books, in words. A report that says what was won must not leave the reader to look for it. */
-    internal fun told(w: WorldState, b: SpaceBattle, r: BattleTaskResult): BattleTaskResult {
+    fun told(w: WorldState, b: SpaceBattle, r: BattleTaskResult): BattleTaskResult {
         val t = b.task ?: return r; val alloy = t.cargo.alloy * r.saved / r.total; val fuel = t.cargo.fuel * r.saved / r.total; val goods = "$alloy Legierung und $fuel Treibstoff"
         val first = when (t.kind) {
             BattleTaskKind.INTERCEPT -> if (alloy + fuel == 0L) "Nichts davon kommt bei dir an." else if (w.rules.unlimitedResources) "Aufgebracht: $goods." else "$goods gehen auf dein Dienstkonto."

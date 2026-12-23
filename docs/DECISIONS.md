@@ -29,3 +29,11 @@
 - **Lieber nachfragen als raten (1.1.0).** Passen mehrere Personen zu „der andere“, fragt die Figur. Was jemand gemeint hat, erfindet sie nicht.
 - **Leise war das Problem (1.1.0, Vermutung).** Die Mischung ist lauter, damit das Telefon es nicht sein muss. Ob das stimmt, entscheidet eine Hörprobe.
 - **Vorgesetzte stehen nicht im Stab (1.1.0).** Wer unter einem dient, gibt keine Aufträge, auch wenn es früher anders war.
+- **Angebote des Tages werden berechnet, nicht gespeichert (1.2.0).** Sie folgen aus Startwert, Tag und Lage. Gespeichert wird erst, was eingetragen ist. Jedes Angebot ist ein gewöhnlicher Befehl und geht durch dieselbe Prüfung.
+- **Zwei Dienste am Tag (1.2.0).** Danach sagt der Plan, dass es genug ist. Sonst wäre er eine Liste zum Abarbeiten.
+- **Keine doppelte Chronik (1.2.0).** Der Weg mit einer Person steht in der vorhandenen Geschichte, mit einem Schlüssel je Ereignis. Eine zweite Liste hätte dasselbe zweimal erzählt.
+- **Auftrag und Orbit sind zwei Fragen (1.2.0).** Ein verlorener Orbit kann ein erfüllter Auftrag sein. Darum stehen zwei Antworten da und nie nur „Niederlage“.
+- **Ein Maß für Schiff und Staffel (1.2.0).** Bis 1.1 bekam eine Staffel je Punkt Stärke halb so viel Wirkung wie ein Schiff und schoss nur im Anflug. Jetzt 40 statt 24, ein Schiff hat 46.
+- **Tippfehler nur, wenn ein Wort falsch aussieht (1.2.0).** Ein erster Entwurf hätte aus „Frauen“ „trauen“ gemacht. Geprüft gegen die 30.000 häufigsten Wörter.
+- **Eine Figur sagt, dass kein Mensch antwortet (1.2.0).** Wer fragt, bekommt es offen gesagt.
+

@@ -509,7 +509,8 @@ private fun Selection(session: TacticalSession, chosen: List<TacticalUnit>, hint
                 Meter("Hülle", only.hullPct, conditionColor(only.hullPct), Modifier.weight(1f))
                 condition(only)?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Republic.Amber, maxLines = 1) }
             }
-            else -> Text(session.log.lastOrNull().orEmpty(), style = MaterialTheme.typography.labelMedium, color = Republic.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else -> { val now = BattleWatch.top(session)
+                Text(now.text, Modifier.testTag("battle_watch"), style = MaterialTheme.typography.labelMedium, color = when (now.level) { BattleWatch.Level.DANGER -> Republic.Red; BattleWatch.Level.CAUTION -> Republic.Amber; else -> Republic.Muted }, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }
@@ -576,8 +577,11 @@ private fun Outcome(session: TacticalSession, model: CampaignViewModel, conclude
         ownLeft == 0 && enemyLeft > 0 -> if (session.units.any { it.commanded && it.warship && it.escaped }) "Verband hat sich abgesetzt" else "Gefecht verloren"
         else -> "Keine Entscheidung"
     }
+    // The task has its own answer. It can be yes under a headline that says no.
+    val task = remember(session.tick, session.finished) { BattleTasks.verdict(session) }?.success
     Column(Modifier.fillMaxWidth().testTag("battle_outcome"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+        if (task != null) Presence(if (task) "Auftrag erfüllt" else "Auftrag nicht erfüllt", if (task) Republic.Mint else Republic.Amber, Modifier.testTag("outcome_verdict"))
         session.task?.let { t -> val wards = session.units.filter { it.ward }
             Text(when (t.kind) { BattleTaskKind.CONVOY -> "Konvoi: ${wards.count { it.escaped }} von ${t.ships} Frachtern durch, ${wards.count { it.destroyed }} verloren."; BattleTaskKind.INTERCEPT -> "Nachschub: ${wards.count { it.escaped }} entkommen, ${wards.count { it.destroyed }} zerstört, ${wards.count { it.active }} gestellt."
                 BattleTaskKind.HOLD -> if (session.held) "Das Depot ist geräumt." else "Das Depot wurde nicht rechtzeitig geräumt." }, Modifier.testTag("outcome_task"), style = MaterialTheme.typography.bodyLarge, color = Republic.Metal) }
