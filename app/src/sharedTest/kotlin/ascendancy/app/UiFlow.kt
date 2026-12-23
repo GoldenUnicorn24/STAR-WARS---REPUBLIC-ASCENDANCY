@@ -39,7 +39,9 @@ abstract class UiFlow(private val path: LifePath, private val prepare: (WorldSta
         runCatching { compose.waitUntil(Host.PATIENCE / 3) { idle(); seen(value) } }.onFailure { throw AssertionError("$value fehlt. Zu sehen: " + compose.onAllNodes(SemanticsMatcher("Kennung") { n -> n.config.contains(SemanticsProperties.TestTag) }).fetchSemanticsNodes().joinToString { it.config[SemanticsProperties.TestTag] }) }
         return compose.onAllNodesWithTag(value).onFirst() }
     protected fun tap(value: String) { if (seen("campaign_list") && !seen(value)) listed(value)
-        val node = tag(value); runCatching { node.performScrollTo() }; Host.breath(compose); node.assertIsEnabled().performClick(); compose.waitForIdle() }
+        val node = tag(value); runCatching { node.performScrollTo() }; Host.breath(compose)
+        // A button that is locked while the app loads or saves is waited for. One that stays locked is a finding.
+        runCatching { compose.waitUntil(Host.PATIENCE / 3) { idle(); compose.onAllNodes(hasTestTag(value) and isEnabled()).fetchSemanticsNodes().isNotEmpty() } }; node.assertIsEnabled().performClick(); compose.waitForIdle() }
     protected fun words(value: String) { compose.onAllNodes(hasText(value) and hasClickAction()).onFirst().let { runCatching { it.performScrollTo() }; it.performClick() }; compose.waitForIdle() }
     protected fun tab(value: String) { tag(value).performClick(); compose.waitForIdle() }
     protected fun listed(value: String) { compose.waitForIdle(); compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag(value)); compose.waitForIdle() }
