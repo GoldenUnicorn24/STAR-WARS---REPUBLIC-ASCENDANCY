@@ -5,43 +5,43 @@ Kein Screen unter `app/src/main/kotlin/ascendancy/app/ui/` darf diese Werte erne
 
 ---
 
-## 1. Farbsystem & Ebenen (Dark-First Naval Slate)
+## 1. Farbsystem & Ebenen (Graphit und Sand, seit 1.1.0)
 
-RepublicOS 7 ist ein ruhiges, dienstliches Sternenterminal — tiefes Marineblau nach Graphit, warmes Messing für Rang und Abschnitte, **keine** Neon-Effekte, **keine** lila/cyanfarbenen KI-Verläufe.
+RepublicOS 7 ist ein ruhiges, dienstliches Sternenterminal. Bis 1.0.0 war der Grund Marineblau, seit 1.1.0 ist er Graphit mit warmem Licht von rechts oben, und die Republik bedient man in Sand statt in Hellblau. Messing steht für Rang und Abschnitte, **keine** Neon-Effekte, **keine** lila/cyanfarbenen KI-Verläufe.
 
 ### Oberflächen (von hinten nach vorn)
 
 | Token | Hex | Rolle |
 | --- | --- | --- |
-| `Republic.Oled` | `#070B12` | Tiefster Grund (Karten-/Kampf-Canvas, Deck-Unterkante) |
-| `Republic.Ground` | `#0B111C` | Seitenhintergrund (`Modifier.deck()`) |
-| `Republic.Base` | `#111A28` | Standard-Platte (`Modifier.plate()`) |
-| `Republic.Raised` | `#182436` | Gehobene Platte, aktive Felder, Hervorhebungen |
-| `Republic.Elevated` | `#233247` | Höchste Ebene (Sheets, Popovers, Dialoge) |
-| `Republic.Hairline` | `#202D3F` | Feine 0,75–1 dp Trennlinie |
-| `Republic.Line` | `#33445C` | Strukturelle Kontur / Fokuslinie |
-| `Republic.Edge` | `#3A4D68` | Beleuchtete Oberkante einer `PlateShape` |
+| `Republic.Oled` | `#0B0D10` | Tiefster Grund (Karten-/Kampf-Canvas, Deck-Unterkante) |
+| `Republic.Ground` | `#101318` | Seitenhintergrund (`Modifier.deck()`) |
+| `Republic.Base` | `#181C22` | Standard-Platte (`Modifier.plate()`) |
+| `Republic.Raised` | `#22272F` | Gehobene Platte, aktive Felder, Hervorhebungen |
+| `Republic.Elevated` | `#303741` | Höchste Ebene (Sheets, Popovers, Dialoge) |
+| `Republic.Hairline` | `#272D36` | Feine 0,75–1 dp Trennlinie |
+| `Republic.Line` | `#3D4550` | Strukturelle Kontur / Fokuslinie |
+| `Republic.Edge` | `#48515D` | Beleuchtete Oberkante einer `PlateShape` |
 
 ### Text- & Statustokens (WCAG 2.2 AA verifiziert)
 
-| Token | Hex | Bedeutung | Min. Kontrast (auf `Elevated #233247`) | Status |
+| Token | Hex | Bedeutung | Min. Kontrast (auf `Elevated #303741`) | Status |
 | --- | --- | --- | --- | --- |
-| `Republic.Paper` | `#F3F6FA` | Haupttext, Zahlen, Titel | **11,97:1** | AAA |
-| `Republic.Muted` | `#AEBACB` | Sekundärtext, Erklärungen | **6,60:1** | AA / AAA |
-| `Republic.Subtle` | `#8E9EB5` *(vorher `#8493AA` = 4,16:1)* | Randnotizen, Zeitstempel, Metadaten | **4,66:1** | **AA PASS** |
-| `Republic.Metal` | `#CBAA78` | Messing für Rang, Amt, `SectionMark`, `Overline`. **Nie ein Zustand!** | **5,91:1** | AA |
-| `Republic.Navy` | `#82B4F2` | Republik & eigene Einheiten im Gefecht | **6,03:1** | AA |
-| `Republic.Mint` | `#8FD2B1` | Positiv / Einsatzbereit / In Ordnung | **7,43:1** | AAA |
-| `Republic.Amber` | `#F1BC80` | Warnung / Beachten / Im Bau / Eingeschränkt | **7,56:1** | AAA |
-| `Republic.Red` | `#F2A2A2` | Gefahr / Verlust / Destruktive Aktion | **6,47:1** | AA |
+| `Republic.Paper` | `#F5F2EB` | Haupttext, Zahlen, Titel | **10,74:1** | AAA |
+| `Republic.Muted` | `#BFC0BD` | Sekundärtext, Erklärungen | **6,57:1** | AA |
+| `Republic.Subtle` | `#A0A4A6` | Randnotizen, Zeitstempel, Metadaten | **4,78:1** | AA |
+| `Republic.Metal` | `#B99D74` | Messing für Rang, Amt, `SectionMark`, `Overline`. **Nie ein Zustand!** | **4,65:1** | AA |
+| `Republic.Navy` | `#86B2E6` | Republik & eigene Einheiten im Gefecht | **5,45:1** | AA |
+| `Republic.Mint` | `#93CFA9` | Positiv / Einsatzbereit / In Ordnung | **6,71:1** | AA |
+| `Republic.Amber` | `#F29C5E` | Warnung / Beachten / Im Bau / Eingeschränkt | **5,54:1** | AA |
+| `Republic.Red` | `#F2A2A2` | Gefahr / Verlust / Destruktive Aktion | **5,99:1** | AA |
 
 ### Rollenabhängiger Interaktionsakzent (`Accent`)
 
 Färbt ausschließlich bedienbare Elemente und Auswahlzustände — **niemals** Statusfarben:
-- `REPUBLIC`: `#82B4F2` (Dim `#172B45`) — Republikanische Flotte, Armee, Ämter
-- `SEPARATIST`: `#E3A07C` (Dim `#35231A`) — Konföderation
-- `JEDI`: `#8ACDBE` (Dim `#16302D`) — Jedi-Orden ohne Militärkommando
-- `CIVIL`: `#CDB98F` (Dim `#2C2719`) — Zivil, Senat, Miliz
+- `REPUBLIC`: `#E3BE8A` (Dim `#362B1C`) — Republikanische Flotte, Armee, Ämter
+- `SEPARATIST`: `#9DBBD4` (Dim `#1F2C38`) — Konföderation
+- `JEDI`: `#95CDBB` (Dim `#1B302B`) — Jedi-Orden ohne Militärkommando
+- `CIVIL`: `#D3C8B3` (Dim `#2E2A22`) — Zivil, Senat, Miliz
 
 > **Farbenblindheits-Regel:** Jeder Zustand trägt neben Farbe immer mindestens ein Wort, eine Zahl oder ein Symbol.
 

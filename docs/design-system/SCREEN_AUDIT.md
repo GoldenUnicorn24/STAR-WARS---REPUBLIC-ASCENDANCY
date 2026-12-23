@@ -68,6 +68,8 @@ Vergleichsbogen: `docs/qa/design-system/emulator_before_after_comparison.png`.
 
 **Gesamtstatus Designsystem-Verfeinerung: PARTIAL.** Alle dokumentierten P1-Kernpunkte (Kontrast `Subtle`, rahmenlose Zustandswerte, `PlateShape`-Chips, „Militärisches Kommando“, „Bereitschaft“ einzeilig, alle vier Personalakte-Tabs vollständig, rahmenlose Stationszeilen, „Zusammenführen“ einzeilig und destruktives „Auflösen“, 12-sp-Galaxis-Cluster und 12-sp-Raumschlacht-Labels) sind im Android-Emulator belegt. Offen bleiben die rechts angeschnittene Galaxis-Filterleiste („Flo…“), Emulator-Belege für Bodenschlacht-Labels und Mentorat-Log sowie verbleibende Token-Lint-Treffer.
 
+Der Stand 1.1.0 mit allen Seiten, Bildern und Messwerten steht in [V1.1_UX_AUDIT.md](../V1.1_UX_AUDIT.md). Die Punkte unten gelten für die damalige Fassung.
+
 ---
 
 ## 4. Offene V0.4.3.1-Punkte (unverändert)

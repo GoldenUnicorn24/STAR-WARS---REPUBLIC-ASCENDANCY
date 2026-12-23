@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.0] · Galactic Immersion (Build 28, Speicherformat 16)
+
+- **Neue Oberfläche.** Graphit und Sand, eine Hauptsache je Seite, der Tag als Linie mit Uhrzeiten. Elf Seiten sind im Aufbau neu. Zwölf gemessene Wege: sechs kürzer, sechs gleich.
+- **Begleitung.** Rolle, Begegnung und eine Vorschau des ersten Tages. Was nicht geht, wird erklärt.
+- **Menschen.** Alle haben Dienst, freie Zeit und Schlaf, eine Stimmung mit Grund und eigene Vorhaben. Ihre Antworten richten sich danach.
+- **Privatleben.** Wohnen, einladen, gemeinsame Abende und Vorhaben, Abstand und Trennung. Ein Nein bleibt ein Nein.
+- **Gespräche.** Fragen nach Zahlen und Orten werden nachgeschlagen, kurze Nachfragen behalten ihr Thema, „der andere“ wird gefunden oder nachgefragt, zwei Fragen bekommen zwei Antworten, Zweifel und Berichte sind keine Befehle.
+- **Geschichten.** Vier große, acht persönliche und drei Reiseereignisse.
+- **Gefechte.** Konvoi decken, Depot räumen, Nachschub abfangen. Kräfteverhältnis, Aufgabe und Leiste aller Schiffe im Bild.
+- **Balance.** Schwärme kleiner Kreuzer gewinnen nicht mehr alles, die Separatisten sind ein Gegner. Ein geschlagenes Regiment kommt nach Hause.
+- **Politik und Lage.** Drei neue Anträge, ein zweiter Weg nach einer Ablehnung, erkennbare Ziele jeder Seite.
+- **Ton.** Torpedo, Start und Überladung ohne Rauschen, lauter gemischt, stumm beendet jeden Spieler. Noch ohne Hörprobe auf einem Telefon.
+- **Behoben.** Ton aus und sofort wieder an ließ die Musik für immer still. Ein Wechsel der eigenen Laufbahn machte aus dem Padawan einen Commander. Bei doppelter Schrift lag Text übereinander. Wer unter dir dient, steht nicht mehr als Vorgesetzte in deiner Befehlskette. Alte Spielstände mit laufendem Bauauftrag ließen sich nach einer Preisänderung nicht öffnen.
+- Spielstände aus 0.4.4 bis 1.0.0 laden.
+
+[Stand und Restliste](docs/V1.1.0_PROGRESS.md) · [Testbericht](docs/V1.1_TEST_REPORT.md) · [Erste Schritte](docs/ANLEITUNG_V1.1.0.md)
+
 ## [1.0.0] · The Living Galaxy (Build 27, Speicherformat 16)
 
 - **Politik und Diplomatie.** Ein Ausschuss mit echten Personen: Petition, Antrag, Gespräche, Abstimmung, Umsetzung und Folgen. Handel, Versorgung und örtliche Waffenruhe werden verhandelt, mit Gegenangebot, Laufzeit und Kündigung.

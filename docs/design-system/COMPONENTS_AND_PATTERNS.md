@@ -16,6 +16,13 @@
 | `PremiumSecondaryButton` | `PremiumControls.kt` | Sekundäre Aktionen, Auswahl, Filter | Nicht für destruktive Befehle wie *Auflösen* oder *Entfernen* |
 | `PremiumDestructiveButton` | `PremiumControls.kt` | Unumkehrbare / destruktive Aktionen (*Auflösen*, *Entfernen*) | Nicht ohne Bestätigung bei Daten- oder Verbandsverlust |
 | `FleetBanner` | `RepublicOS7.kt` | Einsatzverband / Flotte mit Bild, Ort, Status und 3 kompakten Balken | — |
+| `Focus` (1.1.0) | `Frames.kt` | Die **eine** Sache, um die es auf einer Seite geht: Bild bis zum Rand, leichte Überschrift, ein gefüllter Knopf. Das Bild nimmt höchstens ein Drittel des Bildschirms. Was oben im Bild steht, liegt nie unter der Überschrift | Nur einmal je Seite |
+| `Waiting` (1.1.0) | `Frames.kt` | Was hinter der Hauptsache wartet, nur mit einem Strich in der Farbe seiner Bedeutung | Nicht für Listen |
+| `DayLine` / `Slot` (1.1.0) | `Frames.kt` | Zeitlicher Ablauf: Uhrzeit links, Linie, Sache rechts. Tag, Vorschau des ersten Tages, Bauaufträge, Chronik | Nicht für Dinge ohne Zeit |
+| `Deeds` (1.1.0) | `Frames.kt` | Bis zu vier häufige Wege gleich unter der Hauptsache, ab Schrift 145 % zwei je Reihe | Kein Ersatz für die Hauptaktion |
+| `Word` (1.1.0) | `Frames.kt` | Ein Zustand als Wort mit fünf Strichen (Vertrauen, Klassenvergleich). Die Zahl bleibt in der Simulation | Nicht für Vorräte und Geld, dort zählt die Zahl |
+| `Path` (1.1.0) | `Frames.kt` | Eine Wahl, von der der Rest der Seite abhängt. Nur die gewählte zeigt ihr Bild | Nicht für Filter, dafür `FilterLine` |
+| `Presence` (1.1.0) | `Frames.kt` | Kleiner Punkt und Wort: was jemand gerade tut | — |
 | `Cover` & `Story` | `RepublicOS7.kt` | HoloNet-Aufmacher und Nachrichtenmeldungen | — |
 
 ---
@@ -23,7 +30,7 @@
 ## 2. Vier Design-Säulen für ASCENDANCY
 
 1. **Apple-artige Klarheit (kein iOS-Klon):** Große typografische Ruhe, klare Abstände, eine Hauptaktion pro Bildschirm, sofort lesbare Hierarchie ohne Deko-Rauschen.
-2. **Authentische Star-Wars-Atmosphäre:** Tiefes republikanisches Marineblau, warmes Messing (`Republic.Metal`), geschnittene `PlateShape`-Kanten, echte Planeten- und Flotten-Backdrops.
+2. **Authentische Star-Wars-Atmosphäre:** Graphit und Sand, warmes Messing (`Republic.Metal`), geschnittene `PlateShape`-Kanten, echte Planeten- und Flotten-Backdrops.
 3. **Star-Citizen-inspirierte Kommandodisziplin (ohne Neon-Kitsch):** Präzise Instrumentenzeilen (`Instruments`, `GaugeLine`), tabellarische Zahlen, klare Statusmarken und direkte operative Befehle ohne überladene Glow-Filter.
 4. **Mass-Effect-Niveau für Charaktere & Begleiter:** Personalakten öffnen mit Präsenz (Porträt/Rangring, Herkunft, Fraktion, Charakterbeschreibung), zeigen Befinden ruhig als offene Instrumente statt Datenkästen, trennen Dienststatus/Mentorat klar von freiwilligen persönlichen Begegnungen und machen Beziehungen greifbar.
 

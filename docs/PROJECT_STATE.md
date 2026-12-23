@@ -1,4 +1,21 @@
-# Projektstand ASCENDANCY 1.0.0
+# Projektstand ASCENDANCY 1.1.0
+
+| Merkmal | Stand |
+| --- | --- |
+| Entwicklungsbranch | `claude/v1.1.0-galactic-immersion` |
+| Ausgangscommit | `67675cb` (`claude/v1.0.0-the-living-galaxy`) |
+| App-ID, Gradle-Version | `com.goldenunicorn24.republicascendancy`, `1.1.0`, Build `28` |
+| Spielstand | Datenbankschema 1, Spielstandformat 16 mit neuen optionalen Feldern, vor allem `home` und der Aufgabe eines Gefechts, Transportarchiv 1 |
+| Grafik | 298 geprüfte Laufzeitdateien, unverändert. [Inventar](ART_INVENTORY.csv), [Bilderliste](V1.1_ART_BRIEFING.md) |
+| Signatur | Nicht Teil von 1.1.0. Konfiguration unverändert, letzte signierte Basis bleibt Build 20 / 0.4.4 |
+
+Wo der neue Code liegt: `Home.kt` im Modell; `NpcDay.kt`, `DayWords.kt`, `HomeDesk.kt`, `DayOne.kt`, `Strategy.kt`, `BattleTasks.kt`, `TaleShelf.kt`, `ai/FactTalk.kt`, `ai/FollowUp.kt`, `ai/OrderForm.kt`, `ai/HomeTalk.kt` in der Simulation; `Frames.kt` im Designsystem; `PersonalQuartersView.kt`, `FrontViews.kt`, `ClassStanding.kt`, `CommandView.kt`, `audio/CueMix.kt` in der App; gemeinsame Abläufe für Prüfrechner und Emulator in `app/src/sharedTest`.
+
+[Restliste](V1.1.0_PROGRESS.md#restliste) · [Anforderungen](V1.1_REQUIREMENTS_MATRIX.md) · [Testbericht](V1.1_TEST_REPORT.md) · [Oberfläche](V1.1_UX_AUDIT.md) · [Balance](V1.1_BALANCE_REPORT.md) · [Fahrplan](MASTER_ROADMAP.md) · [Entscheidungen](DECISIONS.md)
+
+---
+
+## Vorheriger Stand 1.0.0
 
 | Merkmal | Stand |
 | --- | --- |

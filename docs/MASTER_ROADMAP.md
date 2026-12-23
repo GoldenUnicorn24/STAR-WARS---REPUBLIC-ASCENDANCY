@@ -2,7 +2,18 @@
 
 Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termine. V1.0 ist ein Ausgangspunkt, kein Ende.
 
-## Im Spiel (1.0.0, Testfassung)
+## Im Spiel (1.1.0, Testfassung)
+
+- Neue Oberfläche mit einer Hauptsache je Seite
+- Tagesabläufe, Stimmungen und eigene Vorhaben aller Personen
+- Wohnen, Einladungen, gemeinsamer Haushalt
+- Vier große, acht persönliche Handlungen und drei Reiseereignisse mehr
+- Drei Einsatzarten mit Aufgabe, neu abgeglichene Schiffsklassen
+- Drei neue Anträge, zweiter Weg nach einer Ablehnung, Ziele jeder Seite
+
+Als Nächstes, in dieser Reihenfolge: Hörprobe und Messung auf einem Telefon, Rückmeldungen echter Spieler zu Gesprächen und Balance, neue Szenen aus der [Bilderliste](V1.1_ART_BRIEFING.md). Danach denkbar: automatische Tagesplanung, 2,5D als Versuch. [Restliste](V1.1.0_PROGRESS.md#restliste)
+
+## Im Spiel (1.0.0)
 
 - Ausschuss, Anträge, Abstimmungen und Abkommen
 - Achtzehn Geschichten in Kapiteln

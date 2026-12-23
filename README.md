@@ -1,4 +1,6 @@
-# Republic Ascendancy · 1.0.0 in Erprobung
+# Republic Ascendancy · 1.1.0 in Erprobung
+
+**1.1.0, Build 28:** Neue Oberfläche, Menschen mit eigenem Tag, Privatleben, Einsätze mit Aufgabe, neu abgeglichene Flotte. Testfassung, noch nicht auf einem Telefon gemessen oder gehört. [Stand und Restliste](docs/V1.1.0_PROGRESS.md) · [Testbericht](docs/V1.1_TEST_REPORT.md) · [Erste Schritte](docs/ANLEITUNG_V1.1.0.md)
 
 **1.0.0, Build 27:** Testfassung mit Politik und Abkommen, achtzehn Geschichten, vollständigen Laufbahnen, neuer Karte und folgender Kamera. Noch keine signierte APK und keine Messung auf einem Telefon. [Stand und Restliste](docs/V1.0.0_PROGRESS.md) · [Testbericht](docs/V1.0_TEST_REPORT.md)
 

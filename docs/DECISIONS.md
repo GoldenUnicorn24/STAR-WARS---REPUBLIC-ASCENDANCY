@@ -21,3 +21,11 @@
 - **Offline-Verständnis ist Ähnlichkeitssuche (1.0.0).** Kein Sprachmodell. Unter der Schwelle fragt die Figur nach, statt zu raten.
 - **Umkehren kostet Zeit, kein Geld zurück (1.0.0).** Der Rückweg dauert so lange wie der bisherige Flug, der Treibstoff ist weg.
 - **Die Kamera folgt nur auf Wunsch (1.0.0).** Sie liest das Gefecht und schreibt nie hinein.
+- **Eine Hauptsache je Seite (1.1.0).** Ein Bild, eine Überschrift, ein gefüllter Knopf. Alles andere ist eine Zeile. Ohne diese Regel sähen elf neue Seiten wieder aus wie Kartenwände.
+- **Graphit und Sand (1.1.0).** Marineblau und Hellblau sind ersetzt. Blau bleibt den eigenen Einheiten auf Karte und im Gefecht.
+- **Der Tag einer Person wird berechnet, nicht gespeichert (1.1.0).** Er folgt aus Startwert, Dienst und Stunde. Das hält Spielstände klein und zwei Seiten nie uneins.
+- **Beziehungen in Worten (1.1.0).** Die Zahlen bleiben in der Simulation.
+- **Keine Partnerschaft mit Unterstellten oder Schülern (1.1.0).** Endet die Abhängigkeit, ist es möglich. Ein Nein gilt.
+- **Lieber nachfragen als raten (1.1.0).** Passen mehrere Personen zu „der andere“, fragt die Figur. Was jemand gemeint hat, erfindet sie nicht.
+- **Leise war das Problem (1.1.0, Vermutung).** Die Mischung ist lauter, damit das Telefon es nicht sein muss. Ob das stimmt, entscheidet eine Hörprobe.
+- **Vorgesetzte stehen nicht im Stab (1.1.0).** Wer unter einem dient, gibt keine Aufträge, auch wenn es früher anders war.

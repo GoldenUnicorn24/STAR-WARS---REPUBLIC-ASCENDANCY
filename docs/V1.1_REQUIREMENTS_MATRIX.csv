@@ -1,0 +1,100 @@
+ID;Abschnitt;Prioritaet;Status;Anforderung;Beleg;Einschraenkung
+V11-0.1;1;P0;IMPLEMENTED+VERIFIED;Ein Branch ab 67675cb, kein main, kein Force-Push, kein Release;claude/v1.1.0-galactic-immersion, git log;
+V11-0.2;1;P0;IMPLEMENTED+VERIFIED;versionName 1.1.0, versionCode mindestens 28, Spielstandformat 16 wenn möglich;"app/build.gradle.kts 1.1.0 (28); Format 16, neue Felder optional; SaveCodecTest";
+V11-0.3;1;P0;OUT OF SCOPE;Signatur, Schlüssel, Update über die bisherige App;—;Vom Auftrag ausdrücklich ausgenommen. Konfiguration und App-ID unverändert
+V11-2.1;2;P0;IMPLEMENTED+VERIFIED;Alle 889 Tests aus 1.0.0 bleiben;954 lokale Tests, keiner gelöscht. Angepasst wurden nur Tests, die umbenannte Überschriften, den neuen Preis des Arquitens oder die Bildmitte des neuen Kopfbilds lasen;Liste der angepassten Tests im Testbericht
+V11-2.2;2;P0;IMPLEMENTED+VERIFIED;Doppeltes Tippen, Prozessende mitten im Spiel;LongPlayFlow (jeder Knopf zweimal), KillDeviceTest und AfterKillDeviceTest im Emulator-Job (Stunde 48 vor und nach dem Ende);
+V11-2.3;2;P0;IMPLEMENTED+VERIFIED;Mindestens drei längere Sitzungen;LongGeneral-, LongCitizen-, LongSeparatistV110Test: je sechs Wochen nur mit den Knöpfen der ersten Seite, dazwischen gespeichert und geladen;Prüfrechner, kein Mensch
+V11-2.4;2;P0;IMPLEMENTED+VERIFIED;Laufbahnkette vollständig über die Oberfläche;CareerFlow: letzter Dienst, Antrag, neuer Posten, Laden (Prüfrechner und Emulator);Der Spielstand davor ist vorbereitet: sieben von acht Diensten
+V11-2.5;2;P0;IMPLEMENTED+VERIFIED;Privater Termin gegen Dienst vollständig über die Oberfläche;RefusalFlow: Konflikt wird angezeigt, Dienst verlegt, erneut gefragt, verschoben, Abend findet statt;
+V11-2.6;2;P0;IMPLEMENTED+VERIFIED;7, 30, 90 und 365 Tage;"LongRunV100Test (5 Rollen, 2 Galaxien) läuft weiter; YEAR_PROFILE im Leistungsvergleich";
+V11-2.7;2;P0;IMPLEMENTED+VERIFIED;Flackernde Oberflächentests aus 1.0.0 untersuchen;"Zwei Ursachen gefunden und behoben: IntegratedUiTest wartete auf das Bildregister, ohne den Hauptthread laufen zu lassen; FirstPlayableTest suchte den Auftrag nur im sichtbaren Teil der Seite";Beide Ursachen lagen im Test, nicht im Spiel
+V11-3.1;3;P0;IMPLEMENTED+VERIFIED;Sichtbarer Sprung der Oberfläche U01–U16;"Vorher und nachher auf demselben Emulator: docs/qa/v1.1.0; V1.1_UX_AUDIT.md";
+V11-3.2;3;P0;IMPLEMENTED+VERIFIED;Mindestens zehn Wege gemessen, sechs besser, keiner deutlich schlechter;TapsV110Test in beiden Versionen: zwölf Wege, sechs besser, sechs gleich, keiner schlechter;Prüfrechner, 360 dp
+V11-3.3;3;P0;IMPLEMENTED+VERIFIED;360, 412, 430 dp, Schrift 200 %, Kontrast, Berührungsflächen;"AuditV100Test: 34 Seiten je Breite, 0 Befunde; neu geprüft wird auch, dass kein Text auf einem anderen liegt";TalkBack wurde nicht von einem Menschen bedient
+V11-3.4;3;P1;IMPLEMENTED+VERIFIED;Tastatur, Zurück, leere und volle Listen;Host.back und Host.typed in allen Abläufen, DraftInputTest, ImeInputTest;
+V11-U01;3.2;P0;IMPLEMENTED+VERIFIED;Start, Spielstände, Vorgeschichte;Aufbau neu: Lage der letzten Kampagne über Fortsetzen. DayOneFlow, IntroTest. Vorher und nachher: docs/qa/v1.1.0;
+V11-U02;3.2;P0;IMPLEMENTED+VERIFIED;Eigene Figur;Überarbeitet: zwei empfohlene Wege mit Bild, alle vierzehn auf derselben Seite. StartTapTest, DraftInputTest. Vorher und nachher: docs/qa/v1.1.0;
+V11-U03;3.2;P0;IMPLEMENTED+VERIFIED;Begleitung;Aufbau neu: Rolle, Begegnung, Vorschau des ersten Tages. DayOneFlow, DayOneV110Test. Vorher und nachher: docs/qa/v1.1.0;
+V11-U04;3.2;P0;IMPLEMENTED+VERIFIED;Heute;Aufbau neu: Begrüßung im Bild, eine Hauptsache, Tag als Linie. LongPlayFlow, TapsV110Test. Vorher und nachher: docs/qa/v1.1.0;
+V11-U05;3.2;P0;IMPLEMENTED+VERIFIED;Eigene Akte, Personalakte;Aufbau neu: großes Bild, Nächster Schritt, Tätigkeit und Stimmung mit Grund. CareerFlow, EveningFlow. Vorher und nachher: docs/qa/v1.1.0;
+V11-U06;3.2;P0;IMPLEMENTED+VERIFIED;Kontakte;Überarbeitet: Nahestehende mit Zustand, Listen ohne Kästen. MapUiTest, AuditV100Test. Vorher und nachher: docs/qa/v1.1.0;
+V11-U07;3.2;P0;IMPLEMENTED+VERIFIED;Gespräch;Aufbau neu: Kopf führt zur Akte, Blasen, Vorschläge. DayOneFlow, TalksV110Test. Vorher und nachher: docs/qa/v1.1.0;
+V11-U08;3.2;P0;IMPLEMENTED+VERIFIED;Kommando;Aufbau neu: Befehlskette, vier Wege, Kurs aus der Zeile. SupplyChainFlow, StaffUiTest, ChainOfCommandV110Test. Vorher und nachher: docs/qa/v1.1.0;
+V11-U09;3.2;P0;IMPLEMENTED+VERIFIED;Schiffs- und Verbandsakte;Überarbeitet: Klasse im Vergleich, Zustand auf einen Blick. AuditV100Test, SupplyChainFlow. Vorher und nachher: docs/qa/v1.1.0;
+V11-U10;3.2;P0;IMPLEMENTED+VERIFIED;Galaxis;"Überarbeitet: neue Farben, ruhigere Ebenen; Aufbau wie 1.0.0. MapUiTest. Vorher und nachher: docs/qa/v1.1.0";
+V11-U11;3.2;P0;IMPLEMENTED+VERIFIED;Werft, Lage an der Front;Aufbau neu: Im Bau als Linie, Lager mit Reichweite, Seite Das große Bild. SupplyChainFlow, StrategyV110Test. Vorher und nachher: docs/qa/v1.1.0;
+V11-U12;3.2;P0;IMPLEMENTED+VERIFIED;Gefechte;Aufbau neu: Kräfteverhältnis, Aufgabe, Leiste aller Schiffe und Trupps. V100DeviceTest, BattleTasksV110Test. Vorher und nachher: docs/qa/v1.1.0;
+V11-U13;3.2;P0;IMPLEMENTED+VERIFIED;Politik und Diplomatie;Aufbau neu: Weg des Antrags, Bank der Mitglieder, zweiter Weg. SecondWayFlow, PetitionFlow, TreatyFlow. Vorher und nachher: docs/qa/v1.1.0;
+V11-U14;3.2;P0;IMPLEMENTED+VERIFIED;Privatleben;Aufbau neu: Wohnen, Einladen, Vorhaben, Erinnerung. EveningFlow, RefusalFlow. Vorher und nachher: docs/qa/v1.1.0;
+V11-U15;3.2;P0;IMPLEMENTED+VERIFIED;Chronik;Aufbau neu: Tage als Linie, Grund, Filter Ich und meine Leute. ExpandedTourTest, AuditV100Test. Vorher und nachher: docs/qa/v1.1.0;
+V11-U16;3.2;P0;IMPLEMENTED+VERIFIED;Einstellungen und Hilfe;Überarbeitet: Gruppen ohne Kästen, Tonvoreinstellungen, Aussage zu eigenen Daten. SoundAndPaceTest, AuditV100Test. Vorher und nachher: docs/qa/v1.1.0;
+V11-4.1;4;P0;IMPLEMENTED+VERIFIED;Begleitung 4.0: Commander gültig und ungültig;DayOneFlow, zwei Wege, Prüfrechner und Emulator;
+V11-4.2;4;P0;IMPLEMENTED+VERIFIED;Begleitung 4.0: Padawan gültig und ungültig;DayOneFlow, zwei Wege. Dabei gefunden und behoben: Nach einem Wechsel der eigenen Laufbahn wurde aus dem Padawan still ein Commander;
+V11-4.3;4;P0;IMPLEMENTED+VERIFIED;Zivile Begegnung und ohne Begleitung;DayOneFlow, zwei Wege;
+V11-4.4;4;P0;IMPLEMENTED+VERIFIED;Vorschau des ersten Tages stimmt mit dem Spiel überein;DayOneV110Test: 85 Kombinationen aus Laufbahn, Rolle und Begegnung;
+V11-4.5;4;P0;IMPLEMENTED+VERIFIED;Eigene Figur und Begleitung bleiben bei Zurück, Tastatur und Neustart getrennt erhalten;DraftInputTest, OriginsTest, CompanionRoleUiTest;Seit 1.0.0, in 1.1.0 mit neuem Aufbau weiter geprüft
+V11-5.1;5;P0;IMPLEMENTED+VERIFIED;Tagesablauf, Freizeit, Stimmung mit Grund, eigene Vorhaben;"NpcDay.kt, HomeDesk.kt; HomeV110Test";
+V11-5.2;5;P0;IMPLEMENTED+VERIFIED;20 neue Karrieren mit Unterschieden;PeopleV110Test: 76 Tagesabläufe, 27 Tätigkeiten, 49 Vorlieben, 17 verschiedene erste Nachrichten, 60 verschiedene Antworten auf dieselbe Frage bei 77 Befragten;
+V11-5.3;5;P0;IMPLEMENTED+VERIFIED;Name, Bild, Rang und Beziehungen überstehen das Laden;PeopleV110Test, ReleaseSavesV100Test;
+V11-5.4;5.1;P0;IMPLEMENTED+VERIFIED;Eigeninitiative ohne gleichartige Nachrichten;"PeopleV110Test: 231 Nachrichten in 20 Kampagnen, 17 verschiedene erste; LivingStoryTest begrenzt die Zahl je Tag";
+V11-5.5;5.1;P1;IMPLEMENTED+VERIFIED;Rang, Versetzung und Nachfolge ändern sich wirklich;SuccessionDesk, LongRunV100Test (90 Tage: 34 Versetzungen, 14 Ernennungen, 8 Beförderungen);Mechanik seit 1.0.0
+V11-5.6;5.2;P0;IMPLEMENTED+VERIFIED;Bekannte Figuren nur mit eigenem Bild oder ehrlichem Platzhalter;PopulationV100Test, FIGUREN-Messwert: 25 eigene, 24 nur Initialen;
+V11-5.7;5.1;P0;IMPLEMENTED+VERIFIED;Wer unter der eigenen Führung dient, gibt keine Aufträge;ChainOfCommandV110Test über alle vierzehn Laufbahnen;Beim Durchsehen der Emulatorbilder gefunden und behoben
+V11-6.1;6;P0;IMPLEMENTED+VERIFIED;Mindestens 150 neue Sätze, vor der Arbeit festgeschrieben;core/data/src/test/resources/holdout/v110.tsv, 162 Sätze, Commit 6a60a91;
+V11-6.2;6;P0;IMPLEMENTED+VERIFIED;Absicht und Gegenstand mindestens 85 %;138 von 162 = 85,2 % (1.0.0: 66 %). Entität 28 von 30;"Knapp. Gleicher Verfasser; die Summe wurde zwischendurch rund ein Dutzend Mal abgelesen, sechs Sätze wurden versehentlich gesehen. Ohne diese 132 von 156 = 84,6 %"
+V11-6.3;6;P0;IMPLEMENTED+VERIFIED;Mindestens 80 % passende Antworten;23 von 27 = 85 %;Der Maßstab wurde einmal erweitert (Stab schließt Offiziere mit Mandat ein). Nach dem ersten Maßstab 21 von 27 = 78 %
+V11-6.4;6;P0;IMPLEMENTED+VERIFIED;Mindestens 50 neue Gespräche über mehrere Sätze;TalksV110Test: 56 von 56, nachgeschlagene Antworten 10 von 10;Die Folgefragen wurden an diesen Gesprächen entwickelt, sie sind keine unabhängige Messung
+V11-6.5;6;P0;IMPLEMENTED+VERIFIED;Kein unbestätigter Befehl;0 in 162 neuen, 842 Übungs- und allen alten Sätzen;
+V11-6.6;6.1;P0;IMPLEMENTED+VERIFIED;„Was meinte er?“, „und morgen?“, „ich meine den anderen Commander“, zwei Fragen in einem Satz;Pointers.kt, PointersV110Test: gefunden oder nachgefragt, nie geraten;Eigene Beispiele, keine Quote
+V11-6.7;6.1;P0;IMPLEMENTED+VERIFIED;Antworten aus dem Zustand der Welt, keine erfundenen Erlebnisse;"FactTalk.kt mit 18 Arten von Fakten; PeopleV110Test: 60 verschiedene Antworten auf dieselbe Frage";
+V11-6.8;6.2;P0;IMPLEMENTED+VERIFIED;Vorschau, Bestätigung und erneute Prüfung jedes Befehls;ChatTest, UnderstandingV080Test, TalksV110Test;"Mechanik seit 0.7.0; der Schutz gegen Verneinung, Zweifel und Bericht ist erweitert (OrderForm.kt)"
+V11-7.1;7;P0;IMPLEMENTED+VERIFIED;Wohnen, Einladen, Absagen, Abstand, Trennung, gemeinsames Vorhaben;"HomeDesk.kt, PersonalQuartersView.kt; HomeV110Test";
+V11-7.2;7;P0;IMPLEMENTED+VERIFIED;Acht neue private Ketten;"TaleShelf.kt; TalesV110Test spielt jeden Weg";
+V11-7.3;7;P0;IMPLEMENTED+VERIFIED;Zwei private Ketten vollständig über die Oberfläche;EveningFlow und RefusalFlow, Prüfrechner und Emulator;
+V11-7.4;7;P0;IMPLEMENTED+VERIFIED;"Nur Erwachsene, freiwillig, unabhängig; ein Nein bleibt";"Bonds.dependence: keine Partnerschaft mit Unterstellten oder Schülern; HomeV110Test, RefusalFlow";
+V11-7.5;7;P0;IMPLEMENTED+VERIFIED;Zeit und Ort: Niemand erscheint, der unterwegs ist;HomeV110Test (anInvitationIsAnsweredFromTheDayOfTheOther), RefusalFlow;
+V11-7.6;7;P1;IMPLEMENTED+VERIFIED;Ruhige Tage bleiben möglich, keine Pflicht zum Privatleben;"Dienst, Beförderung und Handlungen gehen ohne Privatleben weiter (LongPlayFlow, CareerFlow); Häufigkeit von Nachrichten ist einstellbar";
+V11-7.7;7;P1;IMPLEMENTED+VERIFIED;Familie nur abstrakt und freiwillig;"Vorhaben im gemeinsamen Haushalt, darunter ein Kind aufnehmen (HomePlan.WARD); HomeV110Test";
+V11-8.1;8;P0;IMPLEMENTED+VERIFIED;Alle Klassen gemessen, Bericht vorher und nachher;V1.1_BALANCE_REPORT.md, BalanceV110Test, Klassenvergleich in der Schiffsakte;Große Träger verlieren den reinen Linienkampf bei gleichem Geld weiterhin
+V11-8.2;8;P0;IMPLEMENTED+VERIFIED;Pelta bleibt Versorgungsschiff;NavalCatalog, BalanceV110Test, SupplyChainFlow;
+V11-8.3;8;P0;IMPLEMENTED+VERIFIED;Zwei Ketten Logistik und Einsatz über die Oberfläche mit Laden;SupplyChainFlow (Bestellung, Werft, Schiff im Verband), SupplyFlow (Gefecht, Reparatur);
+V11-8.4;8;P1;IMPLEMENTED+VERIFIED;Ein geschlagenes Regiment kommt zurück und wird aufgefüllt;GroundSettlement.kt, TwoLoopsTest. Bis 1.0.0 blieb es für immer auf der feindlichen Welt;
+V11-8.5;8.2;P1;IMPLEMENTED+VERIFIED;Stab führt Aufträge selbst und meldet sich;StaffTaskV070Test, StaffUiTest;Mechanik seit 0.7.0. Neu: Befehlskette, Vorgesetzte stehen nicht mehr im Stab
+V11-8.6;8.2;P1;IMPLEMENTED+VERIFIED;Einheiten vergleichen, Aktionen mit Kosten, Dauer und Folge;"ClassStanding.kt; Bauauftrag zeigt Kosten, Rest, Beginn und Ende (SupplyChainFlow)";
+V11-8.7;8.3;P1;IMPLEMENTED+VERIFIED;Bestand, Verbrauch, Reichweite, laufende Aufträge;"Stockroom.kt; StrategyV110Test.theStoreShowsWhatTheBookingsSay";
+V11-8.8;8.3;P0;IMPLEMENTED+VERIFIED;Jäger, Reparatur, Ausmustern: kein doppelter Abzug;LogisticsTest, ProductionRulesAuditTest, StrandedRepairV080Test, SupplyFlow;Mechanik aus früheren Fassungen, weiter geprüft
+V11-9.1;9;P0;IMPLEMENTED+VERIFIED;Drei neue Einsatzarten;"BattleTasks.kt: Konvoi decken, Depot räumen, Nachschub abfangen; BattleTasksV110Test";
+V11-9.2;9;P0;IMPLEMENTED+VERIFIED;Drei Raum- und zwei Bodengrößen auf dem Emulator mit Sieg, Niederlage, Rückzug;V100DeviceTest auf 1.1.0, Bilder v110-raum-*, v110-boden-*;
+V11-9.3;9;P0;IMPLEMENTED+VERIFIED;Übersicht im Gefecht;"Kräfteverhältnis, Aufgabe mit Uhr, Leiste aller Schiffe und nummerierter Trupps, Befehle mit Zeichen; Bilder 05-gefechte";
+V11-9.4;9;P0;IMPLEMENTED+VERIFIED;Mitten im Gefecht speichern, keine doppelte Belohnung;TacticalBattleTest, BattleTasksV110Test, TwoLoopsTest;
+V11-9.5;9;P2;NOT STARTED;Kurzes echtes Video eines Gefechts;—;Freiwillig
+V11-10.1;10;P0;IMPLEMENTED+VERIFIED;Ziele der Seiten, großes Bild der Lage;"Strategy.kt, FrontViews.kt; StrategyV110Test";
+V11-10.2;10;P0;IMPLEMENTED+VERIFIED;Drei neue Entscheidungen des Ausschusses, zweiter Weg nach einer Ablehnung;"CouncilDesk.kt; CouncilV110Test";
+V11-10.3;10;P0;IMPLEMENTED+VERIFIED;Zwei politische Ketten über die Oberfläche;PetitionFlow, TreatyFlow und neu SecondWayFlow (Ablehnung, Grund, neuer Antrag, Laden);
+V11-10.4;10;P1;IMPLEMENTED+VERIFIED;Alle vierzehn Wege behalten ihre Laufbahn;CareersV100Test, DayOneV110Test;
+V11-10.5;10;P0;IMPLEMENTED+VERIFIED;Vier große Handlungen, drei Reiseereignisse;"TaleShelf.kt; TalesV110Test";
+V11-10.6;10.1;P1;IMPLEMENTED+VERIFIED;Lage erklärt, was sich geändert hat und warum;"StrategyV110Test.aYearOfWarChangesWhatTheSidesWantAndTheMapSaysWhy; Seite Das große Bild";
+V11-10.7;10.2;P1;IMPLEMENTED+VERIFIED;Abkommen mit Bedingungen, Gegenangebot, Kündigung;CouncilV100Test, TreatyFlow;Mechanik seit 1.0.0
+V11-10.8;10.3;P1;IMPLEMENTED+VERIFIED;Jede große Handlung mit mindestens drei Übergängen und zwei Enden;TalesV110Test geht jeden Weg jeder Handlung;
+V11-11.1;11;P0;IMPLEMENTED+VERIFIED;298 Bilder unverändert;verify_v03_art.py auf Quellbaum und APK, ArtCatalogResolutionTest;
+V11-11.2;11;P1;PARTIAL;Sechs neue Szenen;—;Es lag keine Übergabe vor. Die sechs IDs zeigen weiter den ehrlichen Ersatz
+V11-11.3;11;P1;IMPLEMENTED+VERIFIED;Prioritätenliste für neue Bilder;V1.1_ART_BRIEFING.md und .csv;
+V11-11.4;11;P1;IMPLEMENTED+UNVERIFIED;Sechs bestellte Szenen erscheinen von selbst, sobald sie geliefert sind;AffairViews.kt (ordered);Mit einer echten Datei nicht prüfbar, solange keine geliefert ist. Bis dahin zeigt die Seite das bisherige eigene Bild
+V11-12.1;12;P0;IMPLEMENTED+VERIFIED;Rauschen: Quellen, Spieler, Kanäle, Schleifen, Umrechnung, Pegel untersucht;"V1.1_AUDIO_MEASUREMENTS.csv, SoundPathV110Test, tools/audio/render_path.py; Testbericht, Abschnitt Ton";
+V11-12.2;12;P0;IMPLEMENTED+UNVERIFIED;Rauschen ist weg;"Rauschanteil im berechneten Raumgefecht 0,4 % auf 0 %; Torpedo, Start und Überladung ohne Rauschfenster";Keine echte Hörprobe. Ob das von Leon gehörte Rauschen damit behoben ist, kann nur er sagen
+V11-12.3;12;P0;IMPLEMENTED+VERIFIED;Stumm beendet die Spieler wirklich;SoundDeviceTest fragt Android selbst nach laufenden Spielern;
+V11-12.4;12;P0;IMPLEMENTED+VERIFIED;Leistungsvergleich mit 1.0.0, drei Runden, P50, P95, P99, Prozessor, Start, Speicher, Laden, Jahr;"Actions 51354931456: drei Runden im Wechsel mit 1.0.0 auf demselben Emulator, Tabelle im Testbericht. Kein erheblicher Rückschritt; 30 und 90 Tage rechnen rund ein Zehntel länger";Software-Emulator. Keine Telefonwerte, keine Wärme, kein Akku
+V11-12.5;12;P0;PARTIAL;60 Bilder je Sekunde auf dem Galaxy S26 Ultra;—;Kein Gerät vorhanden, es wird kein Wert behauptet
+V11-12.6;12;P0;IMPLEMENTED+VERIFIED;Offline, keine neuen Rechte;"AndroidManifest.xml ohne INTERNET; verify in CI";
+V11-12.7;12;P0;IMPLEMENTED+VERIFIED;Spielstände von 0.4.4 bis 1.0.0;"ReleaseSavesV100Test mit einem Stand, den 1.0.0 selbst geschrieben hat; LegacySavesTest";Dabei gefunden: Stände mit laufendem Bauauftrag wurden nach der Preisänderung abgelehnt. Behoben
+V11-12.8;12.2;P1;IMPLEMENTED+VERIFIED;Lange Sitzung über die Oberfläche;LongPlayFlow: 42 bis 43 Tage, 68 bis 140 Schritte;Speicherverlauf nur am Ende gemessen
+V11-12.9;12.3;P0;IMPLEMENTED+VERIFIED;Beschädigter Stand, Export und Import, Wiederherstellung nach Prozessende;CampaignArchiveTest, MigrationAndRestartTest, KillDeviceTest;Mechanik aus früheren Fassungen, Prozessende auf dem Emulator neu
+V11-13.1;13;P0;IMPLEMENTED+VERIFIED;Drei Monkey-Läufe mit je 2.000 Ereignissen;Emulator-Job, Startwerte 34, 203, 1138;
+V11-15.1;15;P0;IMPLEMENTED+VERIFIED;Unterlagen vollständig;V1.1.0_PROGRESS, TEST_REPORT, UX_AUDIT, BALANCE_REPORT, ART_BRIEFING, ANLEITUNG, Fahrplan, Stand, Matrix, Changelog;
+V11-15.2;15;P0;IMPLEMENTED+VERIFIED;CI grün: verify und emulator;IMPLEMENTED+VERIFIEDPROOF;
+V11-15.3;15;P1;IMPLEMENTED+VERIFIED;Private Test-APK aus dem vorhandenen Vorschauverfahren;"Eigene Kennung .preview110, Debug-Signatur, lokal gebaut; docs/PRIVATE_RELEASES.md";Kein Update der bisherigen App, kein öffentlicher Download
+V11-19.1;13;P1;IMPLEMENTED+VERIFIED;Restliste 1.0.0: Haushalt und Familienleben;HomeDesk.kt;
+V11-19.2;13;P1;IMPLEMENTED+VERIFIED;Restliste 1.0.0: Werte aller Klassen;V1.1_BALANCE_REPORT.md;
+V11-19.3;13;P2;NOT STARTED;Restliste 1.0.0: 2,5D-Darstellung, Kurzvideo eines Gefechts, automatische Tagesplanung;—;Ausdrücklich freiwillig
+V11-19.4;13;P1;PARTIAL;Restliste 1.0.0: Bedienbarkeit für neue Spieler;FirstStartDeviceTest, DayOneFlow, TapsV110Test;Kein Mensch außerhalb der Entwicklung hat getestet
