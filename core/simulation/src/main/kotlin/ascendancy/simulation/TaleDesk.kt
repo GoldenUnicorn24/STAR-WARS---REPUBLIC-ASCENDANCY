@@ -44,6 +44,9 @@ object TaleDesk {
     /** All endings a story can have, for the tests and the documentation. */
     fun keys(kind: TaleKind): Map<String, List<String>> = TaleBook.of(kind).chapters.mapValues { (_, c) -> c.options.map { it.key } }
 
+    /** The same world with this story just begun, or null while its reason is not given. Used by the tests, so that they begin where the campaign would. */
+    fun draw(w: WorldState, kind: TaleKind): WorldState? = TaleBook.of(kind).find(w)?.let { begin(w, kind, it) }
+
     internal fun handle(w: WorldState, order: TaleOrder): OrderResult {
         if (order.actor != w.playerId) return OrderResult.Refused(Rejection.AUTHORITY)
         if (w.playerId in w.captivity) return OrderResult.Refused(Rejection.CAPTIVE)
@@ -94,7 +97,7 @@ object TaleDesk {
         val (seen, arrived) = arrival(w); w = seen
         if (w.tactical == null && w.ground == null && w.playerId !in w.captivity) {
             val way = trip(w)
-            val found = if (arrived) journey(w, listOf(TaleKind.ARCHIVE, TaleKind.HARBOUR)) else if (way != null && w.hour == half(way) && way.third - way.second >= 12) journey(w, listOf(TaleKind.SIGNAL)) else null
+            val found = if (arrived) journey(w, listOf(TaleKind.ARCHIVE, TaleKind.BEACON, TaleKind.HARBOUR)) else if (way != null && w.hour == half(way) && way.third - way.second >= 12) journey(w, listOf(TaleKind.PASSENGERS, TaleKind.WRECKS, TaleKind.SIGNAL).let { l -> Math.floorMod(way.first.value.hashCode(), 3).let { n -> l.drop(n) + l.take(n) } }) else null
             if (found != null) { w = found; stop = true }
         }
         return w to stop
@@ -123,7 +126,7 @@ object TaleDesk {
         val groups = listOf(TaleGroup.PERSONAL, TaleGroup.ARC).filter { g -> w.tales.none { it.open && it.kind.group == g } && w.affairs.none { it.open && it.kind.personal == (g == TaleGroup.PERSONAL) } }
         // The story whose turn is the longest ago comes first, so that the same few do not repeat.
         val last = w.tales.groupBy { it.kind }.mapValues { (_, l) -> l.maxOf { it.startHour } }
-        return TaleKind.entries.filter { it.group in groups && rested(w, it) }.sortedBy { last[it] ?: -(1 + Math.floorMod(it.ordinal * 37 + (w.seed and 0xffff).toInt(), 18)).toLong() }
+        return TaleKind.entries.filter { it.group in groups && rested(w, it) }.sortedBy { last[it] ?: -(1 + Math.floorMod(it.ordinal * 37 + (w.seed and 0xffff).toInt(), TaleKind.entries.size)).toLong() }
             .firstNotNullOfOrNull { k -> TaleBook.of(k).find(w)?.let { begin(w, k, it) } }
     }
 
@@ -136,7 +139,7 @@ object TaleDesk {
 
     // ---- small tools -------------------------------------------------------------------------------------------------
 
-    private fun polite(w: WorldState, person: EntityId, text: String) = Regex("\\{([^|{}]*)\\|([^{}]*)\\}").replace(text) { if (ChatDesk.familiar(w, person)) it.groupValues[1] else it.groupValues[2] }
+    internal fun polite(w: WorldState, person: EntityId, text: String) = Regex("\\{([^|{}]*)\\|([^{}]*)\\}").replace(text) { if (ChatDesk.familiar(w, person)) it.groupValues[1] else it.groupValues[2] }
     private fun said(w: WorldState, t: Tale, text: String): WorldState = if (t.personId == w.playerId || t.personId in w.captivity || !ChatDesk.mayWrite(w, t.personId)) w else ChatDesk.reported(w, t.personId, polite(w, t.personId, text), t.id)
     private fun WorldState.put(t: Tale) = copy(tales = tales.map { if (it.id == t.id) t else it })
     private fun Tale.noted(w: WorldState, text: String) = copy(log = (log + StaffNote(w.hour, text.take(400))).takeLast(Tale.LOG))

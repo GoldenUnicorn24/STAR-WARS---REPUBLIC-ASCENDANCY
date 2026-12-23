@@ -29,6 +29,9 @@ enum class MotionKind(val label: String, val text: String, val credits: Long, va
     SUPPLY("Versorgungsbudget", "Legierung und Treibstoff für die Lager eines Systems.", 2_500, 10),
     INFRASTRUCTURE("Infrastrukturhilfe", "Häfen, Leitungen und Straßen. Hebt Infrastruktur und Förderung dauerhaft.", 4_000, 20),
     RELIEF("Zivile Unterstützung", "Ordnungskräfte, Unterkünfte und Hilfe für die Bevölkerung. Hebt die Sicherheit.", 3_000, 14),
+    REGION("Regionale Aufbaupriorität", "Eine ganze Region bekommt Vorrang beim Bau. Die stärkste eigene Region wartet dafür.", 5_000, 30),
+    CONVOYS("Koordinierte zivile Versorgung", "Überschüsse aus vollen Lagern gehen in bis zu drei Systeme, in denen es fehlt. Es entsteht nichts Neues.", 3_200, 12),
+    YARD("Ausbau der Werftkapazität", "Ein weiterer Werftplatz auf Dauer. Der Zuzug kostet Ruhe im System.", 6_000, 24),
     TREATY("Bestätigung eines Abkommens", "Ein ausgehandeltes Abkommen tritt erst mit der Zustimmung des Ausschusses in Kraft.", 0, 0),
 }
 
@@ -127,5 +130,7 @@ data class Council(
         const val TREATIES = 2
         const val MISSED = 3
         const val PERIOD = 5 * 24L
+        /** No yard is enlarged beyond this by decision. */
+        const val YARD_SLOTS = 5
     }
 }

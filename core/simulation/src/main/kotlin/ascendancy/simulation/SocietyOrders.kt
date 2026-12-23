@@ -401,6 +401,9 @@ internal class SocietyChange(private val initial: WorldState, private val order:
             if (world.circle == CircleMode.NONE && world.playerId in setOf(actor.id, otherId)) return Rejection.INVALID
             // Years lived, for clones too. Accelerated growth is not adulthood.
             if (GalacticCalendar.age(actor, now) < 18 || GalacticCalendar.age(other, now) < 18) return Rejection.NOT_ADULT
+            // Command, training and custody take away the freedom to say no.
+            if (Bonds.dependence(world, actor.id, other.id) != null) return Rejection.DEPENDENT
+            if (world.home.distance[otherId]?.let { it > now } == true || world.home.parted[otherId]?.let { now - it < 60 * 24 } == true) return Rejection.COOLDOWN
         }
         if (interaction in setOf(Interaction.TIME_TOGETHER, Interaction.PARTNERSHIP, Interaction.TRAIN) && !together) return Rejection.NOT_PRESENT
         if (!together && !shared && outgoing == null) return Rejection.NOT_PRESENT

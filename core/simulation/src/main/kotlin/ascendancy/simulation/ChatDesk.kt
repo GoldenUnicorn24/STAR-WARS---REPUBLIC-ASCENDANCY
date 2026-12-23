@@ -111,6 +111,8 @@ object ChatDesk {
             recent = chat(w, chat)?.messages.orEmpty().filter { it.author == person.id }.takeLast(24).map { it.text })
 
     /** Somebody reports on a duty they have done alone. */
+    /** A line that is written because of something that has just been decided elsewhere, by either side. */
+    internal fun written(w: WorldState, person: EntityId, author: EntityId, text: String, proposal: ChatProposal? = null): WorldState = add(w, Chats.direct(person), author, text.take(Chats.TEXT * 2), proposal)
     internal fun reported(w: WorldState, person: EntityId, text: String, cause: EntityId): WorldState = add(w, Chats.direct(person), person, text.take(Chats.TEXT * 2), cause = cause)
 
     // ---- the player writes -----------------------------------------------------------------------------------------
@@ -809,6 +811,7 @@ object ChatDesk {
         Rejection.ORBIT_CONTESTED -> "Feindliche Schiffe halten den Orbit."
         Rejection.SUPPORT_ONLY -> "Versorgungsschiffe führen keine Kampfaufträge."
         Rejection.NOT_PRESENT -> "Dort liegt keines unserer Schiffe."
+        Rejection.DEPENDENT -> "Zwischen euch besteht ein Dienst-, Ausbildungs- oder Gewahrsamsverhältnis."
         else -> "Die Voraussetzungen fehlen."
     }
 
@@ -897,7 +900,7 @@ object ChatDesk {
                 val coming = start.peopleById.getValue(person.id).locationId != place && start.player.locationId == place && "reist an" in proposal.label
                 val trip = if (coming) (TravelRules.quote(start, person.id, place) as? Quote.Available)?.value?.takeIf { start.hour + it.hours < checkNotNull(proposal.hour) } else null
                 if (coming && trip == null) return OrderResult.Applied(start.mark(ProposalState.REFUSED).tell("meet.away", "place" to start.system(person.locationId).name))
-                val date = Rendezvous(EntityId("date.run.${start.nextId}"), person.id, checkNotNull(proposal.hour), place, proposal.note ?: "Zeit zu zweit", chat.id, moves = start.rendezvous.find { it.personId == person.id }?.let { it.moves + 1 } ?: 0)
+                val date = Rendezvous(EntityId("date.run.${start.nextId}"), person.id, checkNotNull(proposal.hour), place, proposal.note ?: "Zeit zu zweit", chat.id, moves = start.rendezvous.find { it.personId == person.id }?.let { it.moves + 1 } ?: 0, activity = proposal.activity)
                 OrderResult.Applied(start.copy(nextId = start.nextId + 1, rendezvous = start.rendezvous.filterNot { it.personId == person.id } + date).let { if (trip == null) it else TravelRules.depart(it, person.id, trip) }.mark(ProposalState.ACCEPTED)
                     .tell("meet.accepted", "when" to moment(start, date.hour), "place" to start.system(place).name))
             }
@@ -1023,7 +1026,7 @@ object ChatDesk {
 
     /** Matters keep to the same limits as every other message: quiet time, the pace the player has chosen, and nobody writes into a pile of unread lines. */
     internal fun mayWrite(w: WorldState, person: EntityId): Boolean { val chat = w.chats.find { it.id == Chats.direct(person) }
-        return !quiet(w, (w.hour % 24).toInt()) && today(w) < allowed(w) && (chat?.unread ?: 0) < 3 && chat?.muted != true }
+        return !quiet(w, (w.hour % 24).toInt()) && w.home.distance[person].let { it == null || it <= w.hour } && today(w) < allowed(w) && (chat?.unread ?: 0) < 3 && chat?.muted != true }
 
     /** Duty comes in between: whoever is sent away tells it in time instead of simply staying away. */
     private fun excused(w: WorldState, date: Rendezvous): WorldState {
@@ -1050,10 +1053,11 @@ object ChatDesk {
                     date.systemId, "${date.what} auf ${w.system(date.systemId).name}".takeIf { came }).copy(condition = p.condition.copy(stress = (p.condition.stress - if (came) 8 else 0).coerceAtLeast(0)))
                 p.id == w.playerId && came -> p.copy(condition = p.condition.copy(stress = (p.condition.stress - 8).coerceAtLeast(0), morale = (p.condition.morale + 3).coerceAtMost(100)))
                 else -> p } })
+        val lived = HomeDesk.held(changed, date, came)
         val place = w.system(date.systemId).name
         val kind = if (came) EventKind.RELATIONSHIP else EventKind.CONFLICT
         val summary = if (came) "${person.name} und ${w.player.name}: ${date.what} auf $place" else "Verabredung mit ${person.name} auf $place versäumt"
-        return add(changed, date.chatId, person.id, speak(changed, date.chatId, person, if (came) "meet.done" else "meet.missed"), cause = date.id)
+        return add(lived, date.chatId, person.id, speak(lived, date.chatId, person, if (came) "meet.done" else "meet.missed"), cause = date.id)
             .recordEvent(kind, date.id, "Verabredung", summary, setOf(person.id, w.playerId), systemId = date.systemId)
     }
 
@@ -1093,7 +1097,7 @@ object ChatDesk {
         val ids = fleets.map { it.id }.toSet()
         val recent = w.battleReports.lastOrNull { w.hour - it.endHour <= 24 && ((it.attackerFleetIds + it.defenderFleetIds).any { f -> f in ids || f == w.player.aboard }) }
         // People who are close. They write because of what they know: battles, silence, the same place, their own life.
-        for (person in ties(w).filter { r -> (r.types.any { it in close } || r.sympathy >= 40) && r.to !in w.captivity }.mapNotNull { w.peopleById[it.to] }) {
+        for (person in ties(w).filter { r -> (r.types.any { it in close } || r.sympathy >= 40) && r.to !in w.captivity && w.home.distance[r.to].let { it == null || it <= w.hour } }.mapNotNull { w.peopleById[it.to] }) {
             val chat = Chats.direct(person.id)
             val talk = w.chats.find { it.id == chat }
             val silence = w.hour - maxOf(talk?.last?.hour ?: 0L, bond(w, person.id)?.lastInteractionHour ?: 0L)
@@ -1101,13 +1105,18 @@ object ChatDesk {
             if (recent != null) add(Idea(90, chat, person, if (recent.victorFactionId == w.player.factionId) "own.battle.won" else "own.battle.lost", mapOf("place" to w.system(recent.systemId).name), cause = recent.battleId))
             promotion(w, person, 2)?.let { e -> add(Idea(80, chat, person, "own.promotion", mapOf("rank" to e.effect.substringAfterLast(" ist jetzt ").substringAfterLast(" wird ")), cause = e.id)) }
             w.chronicle.recent.lastOrNull { it.kind == EventKind.CASUALTY && person.id in it.people && w.hour - it.hour <= 48 && person.condition.health < 70 }?.let { add(Idea(85, chat, person, "own.hurt", cause = it.id)) }
-            if (w.together(w.playerId, person.id) && friend(w, person.id) && silence >= 5 * 24 && w.rendezvous.none { it.personId == person.id } && day % 2 == 0L) offer(w, person).let { o ->
+            if (w.together(w.playerId, person.id) && friend(w, person.id) && silence >= 5 * 24 && w.rendezvous.none { it.personId == person.id } && day % 2 == 0L) HomeDesk.proposal(w, person)?.let { o ->
                 add(Idea(60, chat, person, "own.invite", mapOf("place" to w.system(person.locationId).name, "when" to moment(w, o.hour!!), "what" to o.note!!), o)) }
             w.custody.lastOrNull { it.personId == w.playerId && !it.open && w.hour - it.endHour!! in 0..96 }?.let { add(Idea(95, chat, person, if (partner) "own.back.partner" else "own.back", cause = it.id)) }
             w.custody.lastOrNull { it.personId == person.id && !it.open && w.hour - it.endHour!! in 0..96 }?.let { add(Idea(94, chat, person, "own.returned", mapOf("place" to w.system(person.locationId).name), cause = it.id)) }
             if (w.player.condition.stress >= 60 && silence >= 4 * 24) add(Idea(55, chat, person, "own.stress"))
             if (silence >= (if (partner) 6 else 11) * 24) add(Idea(if (partner) 50 else 40, chat, person, if (partner) "own.away.partner" else "own.away", mapOf("place" to w.system(person.locationId).name, "duty" to person.duty)))
             if (partner && day % 17 == 9L && silence >= 3 * 24) add(Idea(35, chat, person, "own.goal"))
+            // Their own plans: news when something has worked out, or a sigh when it does not move.
+            HomeDesk.aspiration(w, person.id)?.let { a -> val id = "aim.${person.id.value}.${a.kind}"
+                when { a.endHour?.let { w.hour - it <= 72 } == true -> add(Idea(56, chat, person, if (a.given) "own.aim.lost" else "own.aim.done", mapOf("what" to a.kind.label, "done" to a.kind.done), cause = EntityId("$id.end")))
+                    a.open && a.stalled == 3 -> add(Idea(44, chat, person, "own.aim.stuck", mapOf("what" to a.kind.label), cause = EntityId("$id.stuck.${a.progress}")))
+                    a.open && a.progress >= 50 && silence >= 48 -> add(Idea(36, chat, person, "own.aim.half", mapOf("what" to a.kind.label), cause = EntityId("$id.half"))) } }
         }
         if (day > 0) for (rel in w.mentorRelationships) {
             if (rel.mentorId != w.playerId || rel.status != MentorStatus.ACTIVE) continue

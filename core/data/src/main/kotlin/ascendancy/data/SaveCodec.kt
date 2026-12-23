@@ -329,7 +329,7 @@ object SaveCodec {
             val expectedHours = (if (order.spares > 0) ascendancy.simulation.MilitaryRules.spareHours(squadronSpec!!, order.spares) else squadronSpec?.buildHours ?: if (ship != null) order.totalHours else hull.buildHours).toLong()
             val timingOk = if (order.status == OrderStatus.ACTIVE) {
                 order.startHour in 0..world.hour && order.readyHour > world.hour &&
-                    order.readyHour - order.startHour == expectedHours
+                    order.readyHour - order.startHour == expectedHours + order.heldHours && order.heldHours in 0..400
             } else {
                 order.startHour in 0..world.hour && order.totalHours.toLong() == expectedHours
             }

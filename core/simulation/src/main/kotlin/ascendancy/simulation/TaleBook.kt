@@ -4,51 +4,52 @@ import ascendancy.model.*
 
 /** The stories themselves. Every beginning is read from the campaign, every choice changes something that also exists without the story. */
 internal object TaleBook {
-    private val good = StaffOutcome.SUCCESS; private val half = StaffOutcome.PARTIAL; private val bad = StaffOutcome.FAILED; private val off = StaffOutcome.ABORTED
+    internal val good = StaffOutcome.SUCCESS; internal val half = StaffOutcome.PARTIAL; internal val bad = StaffOutcome.FAILED; internal val off = StaffOutcome.ABORTED
     private val scripts by lazy { TaleKind.entries.associateWith(::write) }
     fun of(kind: TaleKind) = scripts.getValue(kind)
 
     // ---- reading the campaign ----------------------------------------------------------------------------------------
 
-    private fun name(w: WorldState, t: Tale) = w.peopleById[t.personId]?.name ?: "Die Person"
-    private fun first(w: WorldState, t: Tale) = name(w, t).substringBefore(' ')
-    private fun other(w: WorldState, t: Tale) = w.peopleById[t.otherId]?.name ?: "die andere Person"
-    private fun place(w: WorldState, t: Tale) = w.system(t.placeId).name
-    private fun me(w: WorldState, vararg skills: Skill) = skills.sumOf { w.player.skills[it] } / skills.size
-    private fun person(w: WorldState, t: Tale) = w.peopleById.getValue(t.personId)
-    private fun trust(w: WorldState, id: EntityId) = w.bondWith(id)?.trust ?: 0
-    private fun here(w: WorldState, id: EntityId) = w.together(w.playerId, id)
-    private fun military(w: WorldState) = w.responsibilities(w.playerId).any { it.military }
-    private fun busy(w: WorldState, id: EntityId) = w.tales.any { it.open && it.personId == id } || w.affairs.any { it.open && it.personId == id }
+    internal fun name(w: WorldState, t: Tale) = w.peopleById[t.personId]?.name ?: "Die Person"
+    internal fun first(w: WorldState, t: Tale) = name(w, t).substringBefore(' ')
+    internal fun other(w: WorldState, t: Tale) = w.peopleById[t.otherId]?.name ?: "die andere Person"
+    internal fun place(w: WorldState, t: Tale) = w.system(t.placeId).name
+    internal fun me(w: WorldState, vararg skills: Skill) = skills.sumOf { w.player.skills[it] } / skills.size
+    internal fun person(w: WorldState, t: Tale) = w.peopleById.getValue(t.personId)
+    internal fun trust(w: WorldState, id: EntityId) = w.bondWith(id)?.trust ?: 0
+    internal fun here(w: WorldState, id: EntityId) = w.together(w.playerId, id)
+    internal fun military(w: WorldState) = w.responsibilities(w.playerId).any { it.military }
+    internal fun busy(w: WorldState, id: EntityId) = w.tales.any { it.open && it.personId == id } || w.affairs.any { it.open && it.personId == id }
 
     /** Everybody who matters to the player in private, whoever has not been asked for the longest time first. */
-    private fun friends(w: WorldState) = w.relationshipsByPerson[w.playerId].orEmpty().map { it.to }.distinct().filter { it !in w.unmet && it !in w.captivity && ChatDesk.friend(w, it) && !busy(w, it) }.mapNotNull { w.peopleById[it] }.filter { it.age >= 16 && !w.travelling(it.id) }
+    internal fun friends(w: WorldState) = w.relationshipsByPerson[w.playerId].orEmpty().map { it.to }.distinct().filter { it !in w.unmet && it !in w.captivity && ChatDesk.friend(w, it) && !busy(w, it) }.mapNotNull { w.peopleById[it] }.filter { it.age >= 16 && !w.travelling(it.id) }
         .sortedWith(compareBy({ p -> w.tales.filter { it.personId == p.id }.maxOfOrNull { it.startHour } ?: -1L }, { it.id.value }))
     /** Colleagues, officers, students: people of the daily work. */
-    private fun colleagues(w: WorldState) = (StaffDesk.staff(w) + ChatDesk.staff(w) + w.relationshipsByPerson[w.playerId].orEmpty().filter { b -> b.types.any { it in setOf(RelationshipType.COLLEAGUE, RelationshipType.ACQUAINTANCE, RelationshipType.FRIEND) } }.mapNotNull { w.peopleById[it.to] })
+    internal fun colleagues(w: WorldState) = (StaffDesk.staff(w) + ChatDesk.staff(w) + w.relationshipsByPerson[w.playerId].orEmpty().filter { b -> b.types.any { it in setOf(RelationshipType.COLLEAGUE, RelationshipType.ACQUAINTANCE, RelationshipType.FRIEND) } }.mapNotNull { w.peopleById[it.to] })
         .distinctBy { it.id }.filter { it.id != w.playerId && it.id !in w.unmet && it.id !in w.captivity && !busy(w, it.id) && it.factionId == w.player.factionId && !w.travelling(it.id) }.sortedWith(compareBy({ p -> w.tales.filter { it.personId == p.id || it.otherId == p.id }.maxOfOrNull { it.startHour } ?: -1L }, { it.id.value }))
-    private fun own(w: WorldState) = w.systems.filter { it.controllerId == w.player.factionId && it.economy != null && w.tales.none { t -> t.placeId == it.id && t.kind.group == TaleGroup.ARC && w.hour - t.startHour < 200 * 24 } }
+    internal fun own(w: WorldState) = w.systems.filter { it.controllerId == w.player.factionId && it.economy != null && w.tales.none { t -> t.placeId == it.id && t.kind.group == TaleGroup.ARC && w.hour - t.startHour < 200 * 24 } }
     /** Who speaks for a world: somebody who lives there, otherwise the member of the committee whose field it is. */
-    private fun voice(w: WorldState, place: EntityId, focus: CouncilFocus): Person? = w.people.filter { it.locationId == place && it.factionId == w.player.factionId && it.id != w.playerId && it.id !in w.unmet && it.id !in w.captivity && it.age >= 18 && it.aboard == null && CanonRegister.forPerson(it.id) == null && !busy(w, it.id) }.minByOrNull { it.id.value }
+    internal fun voice(w: WorldState, place: EntityId, focus: CouncilFocus): Person? = w.people.filter { it.locationId == place && it.factionId == w.player.factionId && it.id != w.playerId && it.id !in w.unmet && it.id !in w.captivity && it.age >= 18 && it.aboard == null && CanonRegister.forPerson(it.id) == null && !busy(w, it.id) }.minByOrNull { it.id.value }
         ?: w.council.members.firstOrNull { it.focus == focus && it.personId !in w.captivity && !busy(w, it.personId) }?.let { w.peopleById[it.personId] }
 
-    private fun draftMotion(w: WorldState, kind: MotionKind, place: EntityId) = CouncilDesk.draft(w, kind, place, MotionScale.FULL).let { if (it.credits <= w.council.fund) it else CouncilDesk.draft(w, kind, place, MotionScale.SMALL) }
-    private fun councilBlock(kind: MotionKind): (WorldState, Tale) -> String? = { w, t -> CouncilDesk.check(w, draftMotion(w, kind, t.placeId)) }
-    private fun bring(kind: MotionKind, chapter: String): (WorldState, Tale) -> Move = { w, t -> val m = draftMotion(w, kind, t.placeId)
+    internal fun draftMotion(w: WorldState, kind: MotionKind, place: EntityId) = CouncilDesk.draft(w, kind, place, MotionScale.FULL).let { if (it.credits <= w.council.fund) it else CouncilDesk.draft(w, kind, place, MotionScale.SMALL) }
+    internal fun councilBlock(kind: MotionKind): (WorldState, Tale) -> String? = { w, t -> CouncilDesk.check(w, draftMotion(w, kind, t.placeId)) }
+    internal fun bring(kind: MotionKind, chapter: String): (WorldState, Tale) -> Move = { w, t -> val m = draftMotion(w, kind, t.placeId)
         when (val r = CouncilDesk.handle(w, CouncilOrder.Propose(EntityId("cmd.tale"), w.playerId, kind, t.placeId, m.scale))) { is OrderResult.Applied -> Move.Go(r.world, chapter, "Der Antrag liegt beim Ausschuss.", link = r.world.council.motions.last().id); else -> Move.Go(w, chapter, "Der Ausschuss nahm den Antrag nicht an.") } }
-    private fun motion(w: WorldState, t: Tale) = w.council.motions.firstOrNull { it.id == t.linkId }
-    private fun wait(then: (WorldState, Tale) -> Move): (WorldState, Tale, Boolean) -> Move? = { w, t, over -> if (over) then(w, t) else null }
+    internal fun motion(w: WorldState, t: Tale) = w.council.motions.firstOrNull { it.id == t.linkId }
+    internal fun wait(then: (WorldState, Tale) -> Move): (WorldState, Tale, Boolean) -> Move? = { w, t, over -> if (over) then(w, t) else null }
 
-    private fun meet(w: WorldState, t: Tale, chapter: String, what: String, note: String, said: String? = null): Move = ChatDesk.agree(w, t.personId, what)?.let { (next, date) -> Move.Go(next, chapter, note, said, date.id) } ?: Move.Go(w.bound(t.personId, sympathy = 1), chapter, note, said)
-    private fun meetBlock(w: WorldState, t: Tale) = when { !here(w, t.personId) -> "Ihr seid nicht am selben Ort."; w.rendezvous.any { it.personId == t.personId } -> "Ihr seid schon verabredet."; ChatDesk.agree(w, t.personId, "ein Treffen") == null -> "Gerade findet sich kein gemeinsamer Termin."; else -> null }
+    internal fun meet(w: WorldState, t: Tale, chapter: String, what: String, note: String, said: String? = null): Move = ChatDesk.agree(w, t.personId, what)?.let { (next, date) -> Move.Go(next, chapter, note, said, date.id) } ?: Move.Go(w.bound(t.personId, sympathy = 1), chapter, note, said)
+    internal fun meetBlock(w: WorldState, t: Tale) = when { !here(w, t.personId) -> "Ihr seid nicht am selben Ort."; w.rendezvous.any { it.personId == t.personId } -> "Ihr seid schon verabredet."; ChatDesk.agree(w, t.personId, "ein Treffen") == null -> "Gerade findet sich kein gemeinsamer Termin."; else -> null }
     /** Null while the date is still ahead. True: both were there. */
-    private fun met(w: WorldState, t: Tale): Boolean? = if (w.rendezvous.any { it.id == t.linkId }) null else person(w, t).memories.any { it.otherId == w.playerId && it.hour >= t.sinceHour && it.event == EventKind.RELATIONSHIP && it.impact > 0 }
+    internal fun met(w: WorldState, t: Tale): Boolean? = if (w.rendezvous.any { it.id == t.linkId }) null else person(w, t).memories.any { it.otherId == w.playerId && it.hour >= t.sinceHour && it.event == EventKind.RELATIONSHIP && it.impact > 0 }
 
     private fun write(kind: TaleKind): Script = when (kind) {
         TaleKind.DEPOTS -> depots(); TaleKind.UNREST -> unrest(); TaleKind.RIFT -> rift(); TaleKind.REBUILD -> rebuild()
         TaleKind.CONFLICT -> conflict(); TaleKind.OFFER -> offer(); TaleKind.SECRET -> secret(); TaleKind.SPARRING -> sparring(); TaleKind.REUNION -> reunion(); TaleKind.INVITATION -> invitation()
         TaleKind.HOME -> home(); TaleKind.UNSPOKEN -> unspoken(); TaleKind.AMBITION -> ambition(); TaleKind.BIRTHDAY -> birthday(); TaleKind.LOAN -> loan()
         TaleKind.SIGNAL -> signal(); TaleKind.HARBOUR -> harbour(); TaleKind.ARCHIVE -> archive()
+        else -> TaleShelf.write(kind)
     }
 
     // ---- developments ------------------------------------------------------------------------------------------------
@@ -78,7 +79,7 @@ internal object TaleBook {
     )) { w -> if (w.hour < 10 * 24) null else own(w).filter { minOf(it.economy!!.stock.alloy, it.economy!!.stock.fuel) < 185 || it.economy!!.shortage }.minWithOrNull(compareBy({ minOf(it.economy!!.stock.alloy, it.economy!!.stock.fuel) }, { it.id.value }))?.let { s ->
         val speaker = if (military(w)) StaffDesk.staff(w).firstOrNull { !busy(w, it.id) && it.id !in w.captivity } else null
         (speaker ?: voice(w, s.id, CouncilFocus.BUDGET))?.let { p -> Draft(p.id, s.id, "Vorrat in ${s.name}: ${s.economy!!.stock.alloy} Legierung, ${s.economy!!.stock.fuel} Treibstoff.", "Die Depots in ${s.name} leeren sich schneller, als nachkommt. {Kannst du|Können Sie} {dir|sich} das ansehen?") } } }
-    private fun escort(w: WorldState, t: Tale): StaffOrder.Assign? = StaffDesk.fleets(w).filter { it.voyage == null && !w.inBattle(it) && w.staffTaskOf(it.id) == null }.firstNotNullOfOrNull { f ->
+    internal fun escort(w: WorldState, t: Tale): StaffOrder.Assign? = StaffDesk.fleets(w).filter { it.voyage == null && !w.inBattle(it) && w.staffTaskOf(it.id) == null }.firstNotNullOfOrNull { f ->
         val leader = StaffDesk.leaders(w, f).firstOrNull { it.id != w.playerId && StaffDesk.duty(w, it.id).free && it.locationId == f.systemId }?.id ?: w.playerId
         listOf(StaffTaskKind.ESCORT, StaffTaskKind.PATROL).firstNotNullOfOrNull { k -> StaffOrder.Assign(EntityId("cmd.tale"), w.playerId, k, f.id, t.placeId, leader, StaffApproach.SWIFT).takeIf { StaffDesk.check(w, it) == null } } }
     private fun collapse(w: WorldState, t: Tale) = Move.End(w.stocked(t.placeId, -60, -60).better(t.placeId, infrastructure = -2, security = -8).economyAt(t.placeId) { it.copy(shortage = true) }.assessed(-2), bad, "Zusammengebrochen", "Die Versorgung in ${place(w, t)} ist zusammengebrochen", "In ${place(w, t)} steht alles. Wir haben zu lange gewartet.")
@@ -355,7 +356,7 @@ internal object TaleBook {
 
     // ---- on the way --------------------------------------------------------------------------------------------------
 
-    private fun later(w: WorldState, hours: Long) = w.copy(journeys = w.journeys.map { if (it.personId == w.playerId) it.copy(arrivalHour = it.arrivalHour + hours) else it }, fleets = w.fleets.map { f -> val v = f.voyage; if (v != null && f.id == w.player.aboard) f.copy(voyage = v.copy(arrivalHour = v.arrivalHour + hours)) else f })
+    internal fun later(w: WorldState, hours: Long) = w.copy(journeys = w.journeys.map { if (it.personId == w.playerId) it.copy(arrivalHour = it.arrivalHour + hours) else it }, fleets = w.fleets.map { f -> val v = f.voyage; if (v != null && f.id == w.player.aboard) f.copy(voyage = v.copy(arrivalHour = v.arrivalHour + hours)) else f })
 
     /** A distress call half way. Stopping really costs hours of the journey. */
     private fun signal() = Script("ruf", mapOf(

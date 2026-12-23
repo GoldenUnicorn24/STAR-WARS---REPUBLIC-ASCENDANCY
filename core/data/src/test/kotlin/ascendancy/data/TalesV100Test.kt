@@ -13,7 +13,7 @@ class TalesV100Test {
     private fun WorldState.reload() = SaveCodec.decode(SaveCodec.encode(this)).world.also { SaveCodec.validate(it); assertEquals(tales, it.tales); assertEquals(visited, it.visited) }
     private fun start(path: LifePath): WorldState = OpeningScenario.create(path.draft().copy(name = "Ari Sol").commander()).let { w -> if (w.servicePlan.firstDay != null) w.run(ServiceOrder.CloseDay(id(), w.playerId)) else w }.let(CouncilDesk::convene)
     private fun first(kind: TaleKind) = when (kind) { TaleKind.DEPOTS -> "lage"; TaleKind.UNREST -> "unruhe"; TaleKind.RIFT -> "beschwerde"; TaleKind.REBUILD -> "plan"; TaleKind.CONFLICT -> "beides"; TaleKind.OFFER -> "angebot"; TaleKind.SECRET -> "gestaendnis"; TaleKind.SPARRING -> "frage"; TaleKind.REUNION -> "wieder"; TaleKind.INVITATION -> "einladung"
-        TaleKind.HOME -> "nachricht"; TaleKind.UNSPOKEN -> "schweigen"; TaleKind.AMBITION -> "wunsch"; TaleKind.BIRTHDAY -> "bald"; TaleKind.LOAN -> "bitte"; TaleKind.SIGNAL -> "ruf"; TaleKind.HARBOUR -> "ankunft"; TaleKind.ARCHIVE -> "station" }
+        TaleKind.HOME -> "nachricht"; TaleKind.UNSPOKEN -> "schweigen"; TaleKind.AMBITION -> "wunsch"; TaleKind.BIRTHDAY -> "bald"; TaleKind.LOAN -> "bitte"; TaleKind.SIGNAL -> "ruf"; TaleKind.HARBOUR -> "ankunft"; TaleKind.ARCHIVE -> "station"; else -> error("$kind: TalesV110Test") }
 
     /** A world in which this story has its real reason, with a friend at the same place. */
     private fun stage(kind: TaleKind, security: Int = 55): WorldState {

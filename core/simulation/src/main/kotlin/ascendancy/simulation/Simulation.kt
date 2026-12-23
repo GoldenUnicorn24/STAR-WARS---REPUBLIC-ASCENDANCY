@@ -116,13 +116,17 @@ object Simulation {
             is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
             else -> result
         }
+        if (order is HomeOrder) return when (val result = HomeDesk.handle(world, order)) {
+            is OrderResult.Applied -> OrderResult.Applied(result.world.copy(acceptedCommands = world.acceptedCommands + order.id))
+            else -> result
+        }
         if (order is CouncilOrder) return when (val result = CouncilDesk.handle(world, order)) {
             is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
             else -> result
         }
         val change = Change(world)
         when (order) {
-            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder, is StaffOrder, is AffairOrder, is CouncilOrder, is TaleOrder, is SuccessionOrder, is RouteOrder -> error("Handled before Change")
+            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder, is StaffOrder, is AffairOrder, is CouncilOrder, is TaleOrder, is SuccessionOrder, is RouteOrder, is HomeOrder -> error("Handled before Change")
             is TacticalOrder.Begin -> change.beginBattle(order)?.let { return OrderResult.Refused(it) }
             is TacticalOrder.Conclude -> {
                 val hours = change.concludeBattle(order) ?: return OrderResult.Refused(Rejection.INVALID)
@@ -1243,7 +1247,7 @@ object Simulation {
             world = WorldScheduler.expire(world)
             world = WorldScheduler.birthdays(world, previousHour)
             if (hour % GalacticCalendar.DAY == 0L) {
-                world = WorldScheduler.day(world.copy(dailyNpcCommands = emptySet()))
+                world = HomeDesk.day(WorldScheduler.day(world.copy(dailyNpcCommands = emptySet())))
             }
             val planBefore = world.servicePlan
             val brought = AffairDesk.open(world) ?: TaleDesk.open(world); if (brought != null) world = brought

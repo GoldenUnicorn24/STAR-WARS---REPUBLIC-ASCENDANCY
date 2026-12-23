@@ -234,6 +234,12 @@ internal fun validateLivingWorld(world: WorldState) {
     require(world.succession?.let { s -> s.postId in world.positionsById && s.startHour in 0..now && s.decideHour >= s.startHour && s.result.length <= 400 && (s.rivalId == null || s.rivalId in people) } != false) { "Ungültige Nachfolge." }
     require(world.systemNotes.all { (system, text) -> system in systems && text.isNotBlank() && text.length <= 300 }) { "Ungültige Systemnotiz." }
     require(world.visited.all { (system, hour) -> system in systems && hour in 0..now })
+    require(world.home.let { h ->
+        h.moments.size <= HomeLife.MOMENTS && h.moments.all { it.personId in people && it.systemId in systems && it.hour in 0..now && it.note.length <= 300 } && h.aspirations.size <= HomeLife.ASPIRATIONS + 10 &&
+            h.aspirations.all { it.personId in people && it.progress in 0..100 && it.startHour in 0..now && (it.endHour == null || it.endHour in it.startHour..now) } && h.aspirations.filter { it.open }.let { l -> l.distinctBy { it.personId }.size == l.size } &&
+            (h.residence == null || h.residence!!.systemId in systems && h.residence!!.kind != HomeKind.SERVICE) && (h.household == null || h.household!!.personId in people && h.household!!.personId != world.playerId && h.residence != null) &&
+            h.known.keys.all { it in people } && h.distance.keys.all { it in people } && h.parted.keys.all { it in people }
+    }) { "Ungültiges Privatleben." }
     require(world.council.let { c ->
         c.members.size <= Council.SEATS && c.members.map { it.personId }.distinct().size == c.members.size && c.members.all { it.personId in people && it.personId != world.playerId } &&
             c.fund in 0..Council.CAP && c.influence in 0..100 && c.passed >= 0 && (c.offer == null) == (c.offerHour == null) && c.motions.size <= Council.KEPT + Council.OPEN * 2 && c.treaties.size <= Council.KEPT + Council.TREATIES

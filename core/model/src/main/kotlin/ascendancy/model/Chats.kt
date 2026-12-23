@@ -38,6 +38,7 @@ data class ChatProposal(
     val task: StaffTaskKind? = null,
     val approach: StaffApproach? = null,
     val leader: EntityId? = null,
+    val activity: Leisure? = null,
 )
 
 @Serializable
@@ -121,7 +122,9 @@ data class ChatContext(
 @Serializable
 data class Rendezvous(val id: EntityId, val personId: EntityId, val hour: Long, val systemId: EntityId, val what: String, val chatId: EntityId,
     /** How often it has been put off. */
-    val moves: Int = 0)
+    val moves: Int = 0,
+    /** What the two want to do. Null for an evening that was agreed on in a chat without saying more. */
+    val activity: Leisure? = null)
 
 /** How often people write without being asked. Urgent messages of the staff always arrive. */
 @Serializable

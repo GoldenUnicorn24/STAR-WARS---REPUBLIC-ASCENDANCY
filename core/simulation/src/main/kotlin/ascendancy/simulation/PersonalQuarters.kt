@@ -23,6 +23,9 @@ object PersonalQuarters {
             return Room(assigned.tier.label, kind, 12 + assigned.comfort / 10)
         }
 
+        // The own flat, for the player and for whoever lives there with them.
+        world.home.residence?.takeIf { it.systemId == person.locationId && person.aboard == null && (id == world.playerId || world.home.household?.personId == id) }?.let { return Room(it.kind.label, Kind.CIVIL, it.kind.recovery) }
+
         val rank = ServicePosts.rank(world, id)
         if (person.aboard != null) {
             return if (rank == null || rank.level < 2) Room("Bordunterkunft", Kind.BARRACKS, 12)

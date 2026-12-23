@@ -100,14 +100,30 @@ object CouncilDesk {
             MotionKind.SUPPLY -> if (e.shortage) 34 else (150 - minOf(e.stock.alloy, e.stock.fuel).toInt()) / 6
             MotionKind.INFRASTRUCTURE -> (78 - e.infrastructure) * 9 / 10 + if (e.rebuild != null) 8 else 0
             MotionKind.RELIEF -> (70 - e.security) * 9 / 10 + if (e.rebuild != null) 16 else 0
-            MotionKind.TREATY -> 0
+            MotionKind.TREATY, MotionKind.REGION, MotionKind.CONVOYS, MotionKind.YARD -> 0
         }.coerceIn(-30, 34) }
 
+    /** The same for programmes that look beyond a single world. */
+    fun need(w: WorldState, s: StarSystem, kind: MotionKind): Int = when (kind) {
+        MotionKind.REGION -> region(w, s).map { (78 - it.economy!!.infrastructure) * 9 / 10 + if (it.economy!!.rebuild != null) 8 else 0 }.let { if (it.isEmpty()) -30 else it.average().toInt() + 4 }.coerceIn(-30, 34)
+        MotionKind.CONVOYS -> short(w, s).let { list -> if (donors(w, list).isEmpty()) -30 else list.map { need(it, MotionKind.SUPPLY) }.average().toInt() + 6 }.coerceIn(-30, 34)
+        MotionKind.YARD -> yard(w, s)?.let { y -> w.ordersListByYard[y.id].orEmpty().size * 12 - 6 + (if (y.slots <= 1) 12 else 0) + ((s.economy?.infrastructure ?: 0) - 60) / 4 }?.coerceIn(-30, 34) ?: -30
+        else -> need(s, kind)
+    }
+    private fun own(w: WorldState, s: StarSystem) = s.controllerId == w.player.factionId && s.economy != null
+    fun region(w: WorldState, s: StarSystem) = w.systems.filter { it.region == s.region && own(w, it) }.sortedWith(compareBy({ it.economy!!.infrastructure }, { it.id.value })).take(6)
+    /** The strongest region of the own side that is not the one in question. It has to wait. */
+    fun waiting(w: WorldState, s: StarSystem): String? = w.systems.filter { own(w, it) && it.region != s.region }.groupBy { it.region }.filter { it.value.size >= 2 }.maxWithOrNull(compareBy({ g -> g.value.map { it.economy!!.infrastructure }.average() }, { it.key }))?.key
+    /** The world itself and two others of the own side that lack most. */
+    fun short(w: WorldState, s: StarSystem) = (listOf(s) + w.systems.filter { own(w, it) && it.id != s.id && it.id !in w.blockades }.sortedWith(compareByDescending<StarSystem> { need(it, MotionKind.SUPPLY) }.thenBy { it.id.value }).take(2))
+    fun donors(w: WorldState, needy: List<StarSystem>) = w.systems.filter { x -> own(w, x) && needy.none { it.id == x.id } && x.id !in w.blockades && minOf(x.economy!!.stock.alloy, x.economy!!.stock.fuel) >= 260 }.sortedWith(compareByDescending<StarSystem> { minOf(it.economy!!.stock.alloy, it.economy!!.stock.fuel) }.thenBy { it.id.value }).take(3)
+    fun yard(w: WorldState, s: StarSystem) = w.shipyards.filter { it.systemId == s.id && it.factionId == w.player.factionId && it.slots < Council.YARD_SLOTS }.minWithOrNull(compareBy({ it.slots }, { it.id.value }))
+
     private fun interest(focus: CouncilFocus, kind: MotionKind, treaty: TreatyKind?): Int = when (focus) {
-        CouncilFocus.BUDGET -> if (treaty == TreatyKind.TRADE) 20 else 0
-        CouncilFocus.SECURITY -> when { kind == MotionKind.RELIEF -> 12; treaty == TreatyKind.TRUCE -> -14; else -> 0 }
-        CouncilFocus.TRAFFIC -> when { kind == MotionKind.INFRASTRUCTURE -> 20; treaty == TreatyKind.TRADE -> 16; kind == MotionKind.RELIEF -> -6; else -> 0 }
-        CouncilFocus.WELFARE -> when { kind == MotionKind.SUPPLY -> 16; kind == MotionKind.RELIEF -> 20; treaty == TreatyKind.SUPPLY -> 16; treaty == TreatyKind.TRUCE -> 14; else -> 4 }
+        CouncilFocus.BUDGET -> if (treaty == TreatyKind.TRADE) 20 else if (kind == MotionKind.CONVOYS) 8 else if (kind == MotionKind.REGION) -6 else 0
+        CouncilFocus.SECURITY -> when { kind == MotionKind.YARD -> 18; kind == MotionKind.CONVOYS -> 4; kind == MotionKind.RELIEF -> 12; treaty == TreatyKind.TRUCE -> -14; else -> 0 }
+        CouncilFocus.TRAFFIC -> when { kind == MotionKind.INFRASTRUCTURE || kind == MotionKind.REGION -> 20; kind == MotionKind.YARD -> 16; kind == MotionKind.CONVOYS -> -4; treaty == TreatyKind.TRADE -> 16; kind == MotionKind.RELIEF -> -6; else -> 0 }
+        CouncilFocus.WELFARE -> when { kind == MotionKind.CONVOYS -> 20; kind == MotionKind.REGION -> 10; kind == MotionKind.YARD -> -12; kind == MotionKind.SUPPLY -> 16; kind == MotionKind.RELIEF -> 20; treaty == TreatyKind.SUPPLY -> 16; treaty == TreatyKind.TRUCE -> 14; else -> 4 }
         CouncilFocus.FOREIGN -> if (kind == MotionKind.TREATY) 22 else 0
     }
 
@@ -117,10 +133,15 @@ object CouncilDesk {
         val list = buildList {
             add(Reason("Vorsicht bei neuen Verpflichtungen", -6))
             interest(member.focus, m.kind, treaty?.kind).let { if (it != 0) add(Reason("Fachgebiet ${member.focus.label}", it)) }
-            need(place, m.kind).let { if (it != 0) add(Reason(if (it > 0) "Bedarf in ${place.name}" else "${place.name} steht besser da als andere", it)) }
+            need(w, place, m.kind).let { if (it != 0) add(Reason(if (it > 0) "Bedarf in ${place.name}" else "${place.name} steht besser da als andere", it)) }
             val price = (m.credits + (treaty?.gift ?: 0)).let { cost -> (cost * 100 / w.council.fund.coerceAtLeast(1)).toInt().coerceAtMost(100) / if (member.focus == CouncilFocus.BUDGET) 2 else 5 }
             if (price > 0) add(Reason("Kosten im Verhältnis zum Haushalt", -price))
             if (p.locationId == m.placeId || p.origin == m.placeId) add(Reason("${place.name} ist die eigene Heimat", 18))
+            else if (m.kind == MotionKind.REGION) w.systemsById[p.origin]?.let { home -> if (home.region == place.region) add(Reason("Kommt selbst aus dieser Region", 14)) else if (home.region == waiting(w, place)) add(Reason("Die eigene Region ${home.region} müsste warten", -18)) }
+            else if (m.kind == MotionKind.CONVOYS && donors(w, short(w, place)).any { it.id == p.origin || it.id == p.locationId }) add(Reason("Die eigene Heimat müsste abgeben", -18))
+            // What happened in earlier votes is not forgotten, on either side.
+            w.council.motions.lastOrNull { !it.open && it.sponsorId == p.id && it.kind != MotionKind.TREATY && w.hour - (it.endHour ?: 0) < 200 * 24 }?.votes?.firstOrNull { it.personId == w.playerId }?.let { v ->
+                if (asks == w.playerId && v.ballot == Ballot.YES) add(Reason("Du hast zuletzt für den eigenen Antrag gestimmt", 8)) else if (asks == w.playerId && v.ballot == Ballot.NO) add(Reason("Du hast zuletzt gegen den eigenen Antrag gestimmt", -9)) }
             if (asks == w.playerId) {
                 w.relationshipsByPerson[p.id].orEmpty().firstOrNull { it.to == w.playerId }?.let { r -> ((r.trust + r.respect - 50) / 5).coerceIn(-14, 14).let { if (it != 0) add(Reason(if (it > 0) "Vertrauen zu dir" else "Vorbehalte gegen dich", it)) } }
                 ((w.council.influence - 20) / 5).let { if (it != 0) add(Reason(if (it > 0) "Dein Ansehen im Ausschuss" else "Man kennt dich dort noch kaum", it)) }
@@ -141,13 +162,13 @@ object CouncilDesk {
     // ---- motions: what can be asked for ------------------------------------------------------------------------------
 
     /** The worlds of the own side that need it most. */
-    fun places(w: WorldState, kind: MotionKind): List<StarSystem> = w.systems.filter { it.controllerId == w.player.factionId && it.economy != null }.sortedWith(compareByDescending<StarSystem> { need(it, kind) }.thenBy { it.name }).take(8)
+    fun places(w: WorldState, kind: MotionKind): List<StarSystem> = w.systems.filter { own(w, it) && (kind != MotionKind.YARD || yard(w, it) != null) }.let { list -> if (kind == MotionKind.REGION) list.groupBy { it.region }.values.map { g -> g.minWith(compareBy({ it.economy!!.infrastructure }, { it.id.value })) } else list }.map { it to need(w, it, kind) }.sortedWith(compareByDescending<Pair<StarSystem, Int>> { it.second }.thenBy { it.first.name }).take(8).map { it.first }
 
     fun draft(w: WorldState, kind: MotionKind, place: EntityId, scale: MotionScale, id: EntityId = EntityId("motion.preview")): Motion {
         val own = voice(w); val chair = w.council.seat == CouncilSeat.CHAIR && own
         val s = w.system(place); val e = s.economy
         val base = Motion(id, kind, w.playerId, place, scale, kind.credits * scale.factor, w.hour, voteHour(w, if (chair) 3 else 5),
-            "${s.name}: Infrastruktur ${e?.infrastructure ?: 0} %, Sicherheit ${e?.security ?: 0} %, Vorrat ${e?.stock?.alloy ?: 0} Legierung und ${e?.stock?.fuel ?: 0} Treibstoff" + if (e?.shortage == true) ", Engpass gemeldet." else ".", petition = !own)
+            when (kind) { MotionKind.REGION -> "${s.region}, ${region(w, s).size} Systeme. "; MotionKind.CONVOYS -> "Abgeben sollen ${donors(w, short(w, s)).joinToString(" und ") { it.name }.ifEmpty { "derzeit niemand" }}. "; MotionKind.YARD -> yard(w, s)?.let { "${it.name}, ${it.slots} ${if (it.slots == 1) "Platz" else "Plätze"}. " }.orEmpty(); else -> "" } + "${s.name}: Infrastruktur ${e?.infrastructure ?: 0} %, Sicherheit ${e?.security ?: 0} %, Vorrat ${e?.stock?.alloy ?: 0} Legierung und ${e?.stock?.fuel ?: 0} Treibstoff" + if (e?.shortage == true) ", Engpass gemeldet." else ".", petition = !own)
         if (own) return base
         // Without a seat somebody else has to put their name to it: the member who is most in favour.
         val sponsor = w.council.members.filter { it.personId !in w.captivity }.maxWithOrNull(compareBy({ stance(w, base, it).score }, { it.personId.value }))
@@ -163,6 +184,10 @@ object CouncilDesk {
             w.playerId in w.captivity -> "Du bist in Gefangenschaft."
             w.systemsById[m.placeId]?.controllerId != w.player.factionId -> "Das System wird nicht von deiner Seite verwaltet."
             m.kind == MotionKind.TREATY -> "Ein Abkommen muss zuerst ausgehandelt werden."
+            m.kind == MotionKind.REGION && (region(w, w.system(m.placeId)).size < 2 || waiting(w, w.system(m.placeId)) == null) -> "Für ein Programm braucht es mindestens zwei eigene Systeme in der Region und eine andere, die warten kann."
+            m.kind == MotionKind.CONVOYS && donors(w, short(w, w.system(m.placeId))).isEmpty() -> "Zurzeit hat kein eigenes System genug übrig, um etwas abzugeben."
+            m.kind == MotionKind.YARD && yard(w, w.system(m.placeId)) == null -> "Dort gibt es keine eigene Werft, die noch wachsen kann."
+            m.kind == MotionKind.YARD && (w.system(m.placeId).economy?.infrastructure ?: 0) < 50 -> "Ohne 50 % Infrastruktur trägt ${w.system(m.placeId).name} keinen Ausbau."
             c.motions.any { it.open && it.placeId == m.placeId && it.kind == m.kind } -> "Dazu liegt bereits ein Antrag vor."
             c.motions.count { it.step == MotionStep.PREPARING } >= Council.OPEN -> "Die Tagesordnung ist voll."
             c.motions.count { it.step == MotionStep.PREPARING && (it.petition || it.sponsorId == w.playerId) && it.kind != MotionKind.TREATY } >= 1 -> "Du hast bereits einen Antrag in Vorbereitung."
@@ -172,6 +197,16 @@ object CouncilDesk {
             m.petition && stance(w, m, c.members.firstOrNull { it.personId == m.sponsorId } ?: return "Niemand im Ausschuss will das einbringen.").let { it.score - 40 < 6 } -> "Niemand im Ausschuss will das einbringen. Ein System mit größerem Bedarf hätte bessere Aussichten."
             else -> null
         }
+    }
+
+    /** What could be tried after a no: the reason that weighed most, and a proposal that would be allowed now. */
+    data class Second(val why: String, val kind: MotionKind, val place: EntityId, val scale: MotionScale, val text: String)
+    fun second(w: WorldState, m: Motion): Second? {
+        if (m.open || m.end != MotionEnd.REJECTED || m.kind == MotionKind.TREATY) return null
+        val why = m.votes.filter { it.ballot == Ballot.NO }.groupingBy { it.reason }.eachCount().maxByOrNull { it.value }?.key ?: "Zu wenige waren überzeugt"
+        val options = (if (m.scale == MotionScale.FULL) listOf(Triple(m.kind, m.placeId, MotionScale.SMALL)) else emptyList()) + places(w, m.kind).filter { it.id != m.placeId }.take(3).map { Triple(m.kind, it.id, MotionScale.SMALL) } +
+            listOf(MotionKind.RELIEF, MotionKind.SUPPLY, MotionKind.INFRASTRUCTURE).filter { it != m.kind }.map { Triple(it, m.placeId, MotionScale.SMALL) }
+        return options.firstOrNull { (k, p, s) -> need(w, w.system(p), k) >= 0 && check(w, draft(w, k, p, s)) == null }?.let { (k, p, s) -> Second(why, k, p, s, "${k.label} für ${w.system(p).name}, ${s.label.lowercase()}") }
     }
 
     fun talksLeft(w: WorldState, m: Motion) = (w.council.seat.let { if (suspended(w)) CouncilSeat.ADVISER else it }.talks - m.talks.size).coerceAtLeast(0)
@@ -189,7 +224,7 @@ object CouncilDesk {
     /** What an approach would bring. The same figure counts when it is used. */
     fun effect(w: WorldState, m: Motion, member: EntityId, appeal: Appeal): Int { val me = w.player; val p = w.peopleById.getValue(member)
         return when (appeal) {
-            Appeal.FACTS -> ((me.skills[Skill.ADMINISTRATION] + me.skills[Skill.POLITICS]) / 12 + need(w.system(m.placeId), m.kind) / 3 + (p.personality.integrity - 50) / 10 - 4).coerceIn(-8, 22)
+            Appeal.FACTS -> ((me.skills[Skill.ADMINISTRATION] + me.skills[Skill.POLITICS]) / 12 + need(w, w.system(m.placeId), m.kind) / 3 + (p.personality.integrity - 50) / 10 - 4).coerceIn(-8, 22)
             Appeal.PERSONAL -> (w.relationshipsByPerson[p.id].orEmpty().firstOrNull { it.to == w.playerId }?.let { (it.trust + it.sympathy - 36) / 4 } ?: -5).coerceIn(-8, 22)
             Appeal.CONCESSION -> 16
         } }
@@ -375,12 +410,12 @@ object CouncilDesk {
     }
 
     private fun own(w: WorldState): WorldState? {
-        val kinds = listOf(MotionKind.SUPPLY, MotionKind.RELIEF, MotionKind.INFRASTRUCTURE)
-        val (kind, place) = kinds.flatMap { k -> places(w, k).take(2).map { k to it } }.filter { (k, s) -> need(s, k) >= 2 && w.council.motions.none { it.placeId == s.id && it.kind == k && (it.open || w.hour - (it.endHour ?: 0) < 60 * 24) } }
-            .maxWithOrNull(compareBy({ need(it.second, it.first) }, { it.second.id.value })) ?: return w.with(w.council.copy(lastMotionHour = w.hour))
-        val scale = if (kind.credits * 2 <= w.council.fund / 2 && need(place, kind) >= 14) MotionScale.FULL else MotionScale.SMALL
+        val kinds = listOf(MotionKind.SUPPLY, MotionKind.RELIEF, MotionKind.INFRASTRUCTURE, MotionKind.CONVOYS, MotionKind.REGION, MotionKind.YARD)
+        val (kind, place) = kinds.flatMap { k -> places(w, k).take(2).map { k to it } }.filter { (k, s) -> need(w, s, k) >= (if (k.ordinal > 2) 12 else 2) && check(w, Motion(EntityId("motion.preview"), k, w.playerId, s.id, MotionScale.SMALL, 0, w.hour, w.hour, "")).let { it == null || k.ordinal <= 2 } && w.council.motions.none { it.placeId == s.id && it.kind == k && (it.open || w.hour - (it.endHour ?: 0) < 60 * 24) } }
+            .maxWithOrNull(compareBy({ need(w, it.second, it.first) }, { it.second.id.value })) ?: return w.with(w.council.copy(lastMotionHour = w.hour))
+        val scale = if (kind.credits * 2 <= w.council.fund / 2 && need(w, place, kind) >= 14) MotionScale.FULL else MotionScale.SMALL
         if (kind.credits * scale.factor > w.council.fund) return w.with(w.council.copy(lastMotionHour = w.hour))
-        val wish = when (kind) { MotionKind.INFRASTRUCTURE -> CouncilFocus.TRAFFIC; else -> CouncilFocus.WELFARE }
+        val wish = when (kind) { MotionKind.INFRASTRUCTURE, MotionKind.REGION, MotionKind.YARD -> CouncilFocus.TRAFFIC; else -> CouncilFocus.WELFARE }
         val sponsor = w.council.members.filter { it.personId !in w.captivity }.let { list -> list.firstOrNull { it.focus == wish } ?: list.firstOrNull() } ?: return null
         val m = draft(w, kind, place.id, scale, EntityId("motion.run.${w.nextId}")).copy(sponsorId = sponsor.personId, petition = false, voteHour = voteHour(w, 4))
         val next = w.copy(nextId = w.nextId + 1).file(m.noted(w, "${w.peopleById.getValue(sponsor.personId).name} bringt den Antrag ein. ${m.reason}"))
@@ -416,12 +451,15 @@ object CouncilDesk {
         }
         val executor = present.filter { it.personId != m.sponsorId }.maxWithOrNull(compareBy({ w.peopleById.getValue(it.personId).skills[Skill.ADMINISTRATION] }, { it.personId.value }))?.personId ?: m.sponsorId
         val due = w.hour + m.kind.days * 24L
-        val next = w.put(counted.copy(step = MotionStep.RUNNING, executorId = executor, dueHour = due, before = figures(place)).noted(w, "${w.peopleById.getValue(executor).name} setzt den Beschluss um."))
+        val next = w.put(counted.copy(step = MotionStep.RUNNING, executorId = executor, dueHour = due, before = figures(w, place)).noted(w, "${w.peopleById.getValue(executor).name} setzt den Beschluss um."))
             .let { it.with(it.council.copy(fund = it.council.fund - m.credits, passed = it.council.passed + if (involved) 1 else 0)) }.influence(if (involved) 4 else if (voice(w) && m.ballot == Ballot.YES) 2 else 0)
         return next.told(m, "${m.kind.label} für ${place.name} beschlossen: $count")
     }
 
     fun figures(s: StarSystem): List<Long> = s.economy.let { listOf(it?.infrastructure?.toLong() ?: 0, it?.security?.toLong() ?: 0, it?.stock?.alloy ?: 0, it?.stock?.fuel ?: 0) }
+
+    /** The figures of the place, the average infrastructure of its region and the slots of its largest yard. */
+    fun figures(w: WorldState, s: StarSystem): List<Long> = figures(s) + listOf(region(w, s).map { it.economy!!.infrastructure }.let { if (it.isEmpty()) 0L else it.average().toLong() }, w.shipyards.filter { it.systemId == s.id }.maxOfOrNull { it.slots }?.toLong() ?: 0L)
 
     /** The work on site is over. It succeeds as far as the person in charge and the state of the place allow. */
     private fun finish(w: WorldState, m: Motion): WorldState {
@@ -439,23 +477,37 @@ object CouncilDesk {
         val next = when (m.kind) {
             MotionKind.SUPPLY -> e.copy(stock = e.stock + Resources(0, 60L * share / 100, 60L * share / 100)).let { it.copy(shortage = it.shortage && !(it.stock + it.output).covers(it.demand)) }
             MotionKind.INFRASTRUCTURE -> e.copy(infrastructure = (e.infrastructure + 5 * share / 100).coerceAtMost(100), output = e.output.copy(alloy = e.output.alloy + share / 100))
+            MotionKind.REGION, MotionKind.CONVOYS -> e
+            MotionKind.YARD -> if (share == 0) e else e.copy(security = (e.security - 3).coerceAtLeast(0), infrastructure = (e.infrastructure + if (m.scale == MotionScale.FULL) 2 else 0).coerceAtMost(100))
             else -> e.copy(security = (e.security + 5 * share / 100).coerceAtMost(100), infrastructure = (e.infrastructure + share / 100).coerceAtMost(100))
         }
-        val built = w.copy(systems = w.systems.map { if (it.id == s.id) it.copy(economy = next) else it })
-        val text = compare(m.before, figures(built.system(s.id)), m.kind) + if (end == MotionEnd.FAILED) if (e.security < 50) ". Die Trupps mussten wegen der Sicherheitslage abziehen" else ". Die Mittel versickerten in der Verwaltung" else ""
+        val built = wider(w.copy(systems = w.systems.map { if (it.id == s.id) it.copy(economy = next) else it }), m, s, share)
+        val text = compare(m.before, figures(built, built.system(s.id)), m.kind) + if (end == MotionEnd.FAILED) if (e.security < 50) ". Die Trupps mussten wegen der Sicherheitslage abziehen" else ". Die Mittel versickerten in der Verwaltung" else ""
         val mine = m.petition || m.sponsorId == w.playerId
         return built.put(m.copy(step = MotionStep.LATER, end = end, result = text, dueHour = w.hour + 30 * 24).noted(w, "${end.label}: $text.")).influence(if (!mine) 0 else when (end) { MotionEnd.DONE -> 3; MotionEnd.PARTIAL -> 1; else -> -2 })
             .told(m, "${m.kind.label} für ${s.name}: ${end.label.lowercase()}. $text")
             .let { if (mine && who != null) it.report(who.id, "Bericht aus ${s.name}: ${end.label.lowercase()}. $text.", m.id) else it }
     }
 
+    /** Programmes for more than one world. What one side gets, the other gives: nothing appears from nowhere. */
+    private fun wider(w: WorldState, m: Motion, s: StarSystem, share: Int): WorldState = if (share == 0) w else when (m.kind) {
+        MotionKind.REGION -> { val ids = region(w, s).map { it.id }.toSet(); val rest = waiting(w, s)
+            w.copy(systems = w.systems.map { x -> val e = x.economy; if (e == null || x.controllerId != w.player.factionId) x else if (x.id in ids) x.copy(economy = e.copy(infrastructure = (e.infrastructure + 3 * share / 100).coerceAtMost(100))) else if (x.region == rest) x.copy(economy = e.copy(infrastructure = (e.infrastructure - share / 100).coerceAtLeast(0))) else x }) }
+        MotionKind.CONVOYS -> { val needy = short(w, s); val giving = donors(w, needy); val each = 80L * share / 100; var pot = 0L
+            var next = w; for (d in giving) { val left = next.system(d.id).economy!!.stock; val part = minOf(each, (minOf(left.alloy, left.fuel) - 160).coerceAtLeast(0)); pot += part; next = next.stocked(d.id, -part, -part) }
+            val per = pot / needy.size; needy.forEachIndexed { i, x -> val part = per + if (i == 0) pot - per * needy.size else 0; next = next.stocked(x.id, part, part) }; next }
+        MotionKind.YARD -> yard(w, s)?.let { y -> w.copy(shipyards = w.shipyards.map { if (it.id == y.id) it.copy(slots = it.slots + 1, maxQueue = it.maxQueue + if (m.scale == MotionScale.FULL) 2 else 1) else it }) } ?: w
+        else -> w
+    }
+
     private fun compare(before: List<Long>, after: List<Long>, kind: MotionKind): String { val b = before.ifEmpty { after }
-        return when (kind) { MotionKind.SUPPLY -> "Legierung ${b[2]} → ${after[2]}, Treibstoff ${b[3]} → ${after[3]}"; MotionKind.INFRASTRUCTURE -> "Infrastruktur ${b[0]} → ${after[0]} %"; else -> "Sicherheit ${b[1]} → ${after[1]} %, Infrastruktur ${b[0]} → ${after[0]} %" } }
+        return when (kind) { MotionKind.SUPPLY -> "Legierung ${b[2]} → ${after[2]}, Treibstoff ${b[3]} → ${after[3]}"; MotionKind.INFRASTRUCTURE -> "Infrastruktur ${b[0]} → ${after[0]} %"
+            MotionKind.REGION -> "Infrastruktur der Region im Mittel ${b.getOrElse(4) { b[0] }} → ${after.getOrElse(4) { after[0] }} %"; MotionKind.CONVOYS -> "Legierung ${b[2]} → ${after[2]}, Treibstoff ${b[3]} → ${after[3]}"; MotionKind.YARD -> "Werftplätze ${b.getOrElse(5) { 0 }} → ${after.getOrElse(5) { 0 }}, Sicherheit ${b[1]} → ${after[1]} %"; else -> "Sicherheit ${b[1]} → ${after[1]} %, Infrastruktur ${b[0]} → ${after[0]} %" } }
 
     /** A month later: what is left of it, and who remembers. */
     private fun later(w: WorldState, m: Motion): WorldState {
-        val s = w.system(m.placeId); val now = figures(s); val b = m.before.ifEmpty { now }
-        val held = s.controllerId == w.player.factionId && when (m.kind) { MotionKind.SUPPLY -> s.economy?.shortage == false; MotionKind.INFRASTRUCTURE -> now[0] > b[0]; else -> now[1] > b[1] }
+        val s = w.system(m.placeId); val now = figures(w, s); val b = m.before.ifEmpty { now }
+        val held = s.controllerId == w.player.factionId && when (m.kind) { MotionKind.SUPPLY -> s.economy?.shortage == false; MotionKind.INFRASTRUCTURE -> now[0] > b[0]; MotionKind.REGION -> now.getOrElse(4) { 0 } > b.getOrElse(4) { 0 }; MotionKind.CONVOYS -> s.economy?.shortage == false; MotionKind.YARD -> now.getOrElse(5) { 0 } > b.getOrElse(5) { 0 }; else -> now[1] > b[1] }
         val mine = m.petition || m.sponsorId == w.playerId
         val text = "Einen Monat später: ${compare(m.before, now, m.kind)}. ${if (held) "Die Hilfe hält" else "Davon ist nichts geblieben"}"
         val next = w.put(m.copy(step = MotionStep.CLOSED, endHour = w.hour, dueHour = null).noted(w, "$text."))

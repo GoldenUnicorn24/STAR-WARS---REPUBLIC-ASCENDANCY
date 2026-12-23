@@ -16,6 +16,11 @@ enum class TaleKind(val label: String, val group: TaleGroup, val pause: Int) {
     REUNION("Wiedersehen", TaleGroup.PERSONAL, 40), INVITATION("Eine Einladung", TaleGroup.PERSONAL, 35), HOME("Nachricht von zu Hause", TaleGroup.PERSONAL, 90), UNSPOKEN("Unausgesprochen", TaleGroup.PERSONAL, 60),
     AMBITION("Mehr Verantwortung", TaleGroup.PERSONAL, 90), BIRTHDAY("Ein besonderer Tag", TaleGroup.PERSONAL, 60), LOAN("Ein alter Gefallen", TaleGroup.PERSONAL, 150),
     SIGNAL("Signal im Leerraum", TaleGroup.JOURNEY, 25), HARBOUR("Fremder Hafen", TaleGroup.JOURNEY, 20), ARCHIVE("Verlassene Station", TaleGroup.JOURNEY, 45),
+    // 1.1.0
+    SPONTANEOUS("Heute noch?", TaleGroup.PERSONAL, 35), ABSENCE("Eine lange Fahrt", TaleGroup.PERSONAL, 120), COMEBACK("Nicht ganz zurück", TaleGroup.PERSONAL, 60), ENDEAVOUR("Ein eigenes Ziel", TaleGroup.PERSONAL, 70),
+    DUTYCALL("Der Dienst ruft", TaleGroup.PERSONAL, 45), VENTURE("Das alte Shuttle", TaleGroup.PERSONAL, 150), QUARREL("Nach dem Streit", TaleGroup.PERSONAL, 60), DOORS("Zwei Schlüssel", TaleGroup.PERSONAL, 90),
+    CORRIDOR("Der offene Weg", TaleGroup.ARC, 160), YARDS("Volle Werften", TaleGroup.ARC, 160), RETURNEES("Die Heimkehrer", TaleGroup.ARC, 160), INQUIRY("Die Untersuchung", TaleGroup.ARC, 140),
+    WRECKS("Das Wrackfeld", TaleGroup.JOURNEY, 40), PASSENGERS("Mitreisende", TaleGroup.JOURNEY, 30), BEACON("Eine stumme Boje", TaleGroup.JOURNEY, 60),
 }
 
 @Serializable

@@ -233,6 +233,8 @@ data class BuildOrder(
     val spares: Int = 0,
     /** Organization that ordered the ship at a yard of somebody else and takes it over. */
     val recipient: EntityId? = null,
+    /** Hours in which the work stood still: rest days, an accident, a strike. They come on top of the building time. */
+    val heldHours: Int = 0,
 )
 
 @Serializable
@@ -389,6 +391,8 @@ data class WorldState(
     val systemNotes: Map<EntityId, String> = emptyMap(),
     /** The last or running application for the lead of the own organization. */
     val succession: Succession? = null,
+    /** The player's own life beside the service: home, shared evenings, and what the people close to them want for themselves. */
+    val home: HomeLife = HomeLife(),
     /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
     @kotlinx.serialization.Transient val payer: EntityId? = null,
 ) {

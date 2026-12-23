@@ -193,6 +193,7 @@ object LivingCompanionsDesk {
         if (order.kind.romantic && (GalacticCalendar.age(actor, world.hour) < 18 || GalacticCalendar.age(partner, world.hour) < 18)) {
             return OrderResult.Refused(Rejection.NOT_ADULT)
         }
+        if (order.kind.romantic && Bonds.dependence(world, actor.id, partner.id) != null) return OrderResult.Refused(Rejection.DEPENDENT)
         val recentInteraction = world.chronicle.recent.lastOrNull { ev ->
             ev.kind == EventKind.RELATIONSHIP && actor.id in ev.people && partner.id in ev.people && world.hour - ev.hour < 12L
         }
