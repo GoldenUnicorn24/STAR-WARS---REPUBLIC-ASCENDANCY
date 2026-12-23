@@ -38,7 +38,7 @@ internal fun OfferStrip(world: WorldState, offers: List<DayBoard.Offer>, model: 
             Text(time(o), style = MaterialTheme.typography.labelMedium, color = tint)
             Text(short(o), Modifier.semantics { contentDescription = o.title }, style = MaterialTheme.typography.labelLarge, color = Os.text)
         } }
-    Column(Modifier.fillMaxWidth().testTag("day_offers").animateContentSize().padding(bottom = Os.s)) {
+    Column(Modifier.fillMaxWidth().testTag("day_offers").animateContentSize().padding(bottom = if (open != null) Os.m else Os.s)) {
         if (largeType()) offers.forEach { cell(it, Modifier.fillMaxWidth()) } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Os.m)) { offers.forEach { cell(it, Modifier.weight(1f)) } }
         if (open != null) OfferPreview(world, open, model)
     }

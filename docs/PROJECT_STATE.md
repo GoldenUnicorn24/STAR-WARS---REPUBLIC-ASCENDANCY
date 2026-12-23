@@ -1,4 +1,21 @@
-# Projektstand ASCENDANCY 1.1.0
+# Projektstand ASCENDANCY 1.2.0
+
+| Merkmal | Stand |
+| --- | --- |
+| Entwicklungsbranch | `claude/v1.2.0-living-galaxy-quality` |
+| Ausgangscommit | `ab27abd` (Grafikstand auf 1.1.0 `f24b7cd`) |
+| App-ID, Gradle-Version | `com.goldenunicorn24.republicascendancy`, `1.2.0`, Build `29` |
+| Spielstand | Datenbankschema 1, Spielstandformat 16 mit neuen optionalen Feldern (`reaction` am Dienst, `effect` am Ergebnis eines Auftrags), Transportarchiv 1 |
+| Grafik | 311 geprüfte Laufzeitdateien, 298 davon unverändert. [Inventar](ART_INVENTORY.csv), [Übergabe](ART_HANDOFF_CHATGPT_V120.md) |
+| Signatur | Nicht Teil von 1.2.0. Konfiguration unverändert, letzte signierte Basis bleibt Build 20 / 0.4.4 |
+
+Wo der neue Code liegt: `DayBoard.kt`, `Reactions.kt`, `BattleWatch.kt`, `ai/PersonTalk.kt`, `ai/Spelling.kt` in der Simulation; `DayOffers.kt` in der App; `tools/audio/listen.py` und `.github/workflows/audio-record.yml` für die Tonaufnahme.
+
+[Umsetzungsbericht mit Restliste](V1.2_IMPLEMENTATION_REPORT.md) · [Fahrplan](MASTER_ROADMAP.md) · [Entscheidungen](DECISIONS.md)
+
+---
+
+## Vorheriger Stand 1.1.0
 
 | Merkmal | Stand |
 | --- | --- |

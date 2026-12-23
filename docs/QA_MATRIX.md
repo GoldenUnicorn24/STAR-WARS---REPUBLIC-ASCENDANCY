@@ -1,5 +1,7 @@
 # QA-Matrix
 
+Prüfungen und Stand für 1.2.0 stehen in [V1.2_IMPLEMENTATION_REPORT.md](V1.2_IMPLEMENTATION_REPORT.md#prüfungen).
+
 Die Matrix für 1.1.0 (V11-Q01 bis Q19) steht in [V1.1_TEST_REPORT.md](V1.1_TEST_REPORT.md#tore-v11-q01-bis-q19), alle Anforderungen in [V1.1_REQUIREMENTS_MATRIX.md](V1.1_REQUIREMENTS_MATRIX.md).
 
 Die Matrix für 1.0.0 (Q01 bis Q32) steht in [V1.0_TEST_REPORT.md](V1.0_TEST_REPORT.md#matrix-q01-bis-q32), alle Anforderungen in [V1.0_REQUIREMENTS_MATRIX.md](V1.0_REQUIREMENTS_MATRIX.md).

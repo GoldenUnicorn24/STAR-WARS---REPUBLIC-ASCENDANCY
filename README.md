@@ -1,4 +1,6 @@
-# Republic Ascendancy · 1.1.0 in Erprobung
+# Republic Ascendancy · 1.2.0 in Erprobung
+
+**1.2.0, Build 29:** Ein Tag, der etwas anbietet, Figuren, die über sich Auskunft geben, Einsätze mit klarem Auftrag. Testfassung, noch nicht auf einem Telefon gemessen oder gehört. [Bericht und Restliste](docs/V1.2_IMPLEMENTATION_REPORT.md)
 
 **1.1.0, Build 28:** Neue Oberfläche, Menschen mit eigenem Tag, Privatleben, Einsätze mit Aufgabe, neu abgeglichene Flotte. Testfassung, noch nicht auf einem Telefon gemessen oder gehört. [Stand und Restliste](docs/V1.1.0_PROGRESS.md) · [Testbericht](docs/V1.1_TEST_REPORT.md) · [Erste Schritte](docs/ANLEITUNG_V1.1.0.md)
 

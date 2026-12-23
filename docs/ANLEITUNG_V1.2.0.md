@@ -5,11 +5,11 @@
 ## Das Neue in zwanzig Minuten
 
 1. **Erster Tag.** Neue Karriere, **Jedi-General**, Begleitung **Commander** oder **Padawan**. Empfangen, begrüßen, ersten Dienst antreten, Tag abschließen.
-2. **Dein Tag.** Auf **Heute** stehen jetzt offene Kreise: Vorschläge. Antippen zeigt mit wem, wann, was es kostet und was es ändert. **Eintragen**, dann die Uhr weiter. Oben steht danach, was daraus geworden ist und was die Person dazu sagt.
-3. **Freie Zeit.** Der rosa Kreis ist privat. Die Person darf Nein sagen oder etwas anderes vorschlagen.
+2. **Dein Tag.** Auf **Heute** stehen unter „Dein Tag“ bis zu drei Vorschläge mit Uhrzeit. Antippen zeigt, mit wem, wann, was es kostet und was es ändert. **Eintragen**, dann die Uhr weiter. Oben steht danach, was daraus geworden ist und was die Person dazu sagt.
+3. **Freie Zeit.** Die rosa Uhrzeit ist privat. Die Person darf Nein sagen oder etwas anderes vorschlagen.
 4. **Deine Geschichte.** **Person**, weiter unten. Zuteilung und erster Dienst stehen dort. Dieselben Einträge stehen als **Euer Weg** in der Akte der Person.
 5. **Ohne Stab.** Dasselbe als **Corellia · Hafenarbeit** oder **Coruscant · Ausschussdienst**: Schichten, Übungen, Gespräche.
-6. **Gespräche.** „Wem unterstehen Sie?“, „Welches Schiff führen Sie?“, „wie alt bsit du“, „Heute nicht, aber morgen um sechs“, „Kennst du Excel?“.
+6. **Gespräche.** „Wem unterstehen Sie?“, „Welches Schiff führen Sie?“, „wie alt bsit du“, „Heute nicht, aber morgen um sechs“, „Geht auch zwei Stunden früher?“, „Kennst du Excel?“.
 7. **Einsatz mit Auftrag.** Später im Spiel: Konvoi, Räumung, Nachschub. Achte auf Lage, Ausgang und Bericht. Auftrag und Orbit sind zwei Antworten.
 8. **Karte.** Unten links die Zeichen der drei Seiten. Antippen öffnet alles.
 

@@ -5,9 +5,10 @@
 - **Dein Tag bietet etwas an.** Höchstens zwei Dienste und eine freie Stunde, für jede der vierzehn Laufbahnen, jeweils mit Anlass aus der Welt. Vorschau vor dem Eintragen, Ergebnis danach, und die andere Person sagt etwas dazu.
 - **Fünf neue Dienste.** Dienstgespräch, gemeinsame Übung, gemeinsame Schicht, Vorräte durchgehen, Gespräch vor der Sitzung. Alle mit Wirkung und Pause dazwischen.
 - **Deine Geschichte.** Zuteilung, erster gemeinsamer Dienst, bestandene Prüfung, beherrschte Fächer und besondere Abende stehen einmal darin, auf der eigenen Seite und als „Euer Weg“ in der Akte.
-- **Gespräche.** Figuren beantworten Fragen nach Name, Rang, Schiff, Aufgabe, Alter, Seite und Vorgesetzten aus der Kampagne. Vertippte Wörter werden erkannt, „heute nicht, aber morgen um sechs“ auch. Was es in dieser Galaxis nicht gibt, kennt niemand.
+- **Gespräche.** Figuren beantworten Fragen nach Name, Rang, Schiff, Aufgabe, Alter, Seite und Vorgesetzten aus der Kampagne. Vertippte Wörter werden erkannt, „heute nicht, aber morgen um sechs“ und „geht auch zwei Stunden früher?“ auch. Was es in dieser Galaxis nicht gibt, kennt niemand.
+- **Kein Befehl aus einer Meinung.** „Halten Sie einen Angriff für klug?“ und „Der Angriff wird abgeblasen“ bereiteten bisher einen Angriff vor. Jetzt nicht mehr.
 - **Einsätze.** Die Lage nennt den Auftrag, nicht nur den Orbit. Ausgang und Bericht beantworten zwei Fragen getrennt: Auftrag erfüllt? Orbit gehalten? Der Bericht nennt, was gebucht wurde.
-- **Gefecht.** Frachter fliegen nebeneinander statt übereinander. Die Zeile im Gefecht zeigt zuerst, was brennt.
+- **Gefecht.** Frachter fliegen in zwei versetzten Reihen statt übereinander und sind kleiner als ihre Begleitung. Die Zeile im Gefecht zeigt zuerst, was brennt.
 - **Träger.** Staffeln sind ihren Preis wert. Gemessen mit gleichem Geld, zwölf Startwerten und gleichem Abstand.
 - **Karte und Nachrichten.** Die Zeichen der drei Seiten stehen auf der Karte, die ganze Legende eine Berührung weiter. Die eigene Vorgeschichte ist keine Nachricht mehr.
 - **Bilder.** Dreizehn neue Motive aus dem Grafikstand von ChatGPT, jedes auf seiner Seite geprüft.
