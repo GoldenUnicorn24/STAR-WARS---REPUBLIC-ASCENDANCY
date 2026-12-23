@@ -157,7 +157,7 @@ internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {
             RepublicHairline()
             PremiumSwitchRow(
                 title = "Automatische Krisenpause",
-                subtitle = "Hält die Spielzeit bei Versorgungsstörungen oder Gefechtskontakt an.",
+                subtitle = "Hält die Zeit an, wenn der Nachschub stockt oder ein Gefecht beginnt.",
                 checked = model.crisisPause,
                 onCheckedChange = model::toggleCrisisPause,
                 modifier = Modifier.testTag("crisis_toggle").semantics { contentDescription = "Automatische Krisenpause" },
