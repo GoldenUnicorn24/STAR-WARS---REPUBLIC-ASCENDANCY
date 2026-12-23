@@ -5,6 +5,19 @@ import ascendancy.simulation.*
 
 /** What people can say about the committee. Members speak for themselves, everybody else knows what is public. */
 internal object CouncilTalk {
+    /** How things stand with the other sides: what is being negotiated or in force, and what they want at the moment. */
+    fun abroad(w: WorldState, p: Person): ChatDesk.Answer {
+        fun name(id: EntityId) = w.factions.first { it.id == id }.name
+        val open = w.council.treaties.lastOrNull { it.open }; val last = w.council.treaties.lastOrNull()
+        val first = when {
+            open != null -> "${open.kind.label} mit ${name(open.partnerId)}: ${open.step.label}." + (open.untilHour?.let { " Es gilt bis ${ChatDesk.moment(w, it).removePrefix("am ")}." } ?: "")
+            last != null -> "Zuletzt ging es um ${last.kind.label} mit ${name(last.partnerId)}. Zurzeit verhandelt niemand."
+            else -> "Zurzeit verhandelt niemand, und ein Abkommen gibt es nicht."
+        }
+        val other = w.factions.filter { it.id != p.factionId }.map { it to Strategy.of(w, it.id) }.filter { it.second.worlds > 0 }.minByOrNull { (f, _) -> if (f.allegiance == Allegiance.NEUTRAL) 0 else 1 }
+        return ChatDesk.Answer(first + (other?.let { (f, v) -> " ${f.name}: ${v.aim.text}" } ?: ""))
+    }
+
     fun answer(w: WorldState, p: Person): ChatDesk.Answer {
         val c = w.council; val near = ChatDesk.familiar(w, p.id); fun you(a: String, b: String) = if (near) a else b
         if (c.members.isEmpty()) return ChatDesk.Answer("Der Ausschuss ist zurzeit nicht besetzt.")

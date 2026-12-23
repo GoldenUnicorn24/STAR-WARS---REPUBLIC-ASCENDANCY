@@ -67,7 +67,10 @@ internal object Lexicon {
             "um", "gegen", "ab" -> number(t.getOrNull(i + 1))?.takeIf { it in 0..23 && t.getOrNull(i + 2) !in setOf("tage", "tagen", "schiffe", "prozent", "mann", "credits") }
             else -> null } }
         val clock = t.indexOf("uhr").takeIf { it > 0 }?.let { number(t[it - 1]) }?.takeIf { it in 0..23 } ?: spoken ?: when { " abend" in s && " guten abend " !in s || " abendessen " in s -> 19; " mittag" in s -> 12; " nachmittag" in s -> 16; " frueh " in s || " fruehstueck" in s -> 8; else -> null }
-        return Moment(day?.coerceIn(0, 14), clock)
+        // "Morgen Abend um acht" is eight in the evening.
+        val evening = listOf(" abend ", " abends ", "abend ").any { it in s } && " guten abend " !in s
+        val late = clock != null && clock in 1..11 && evening
+        return Moment(day?.coerceIn(0, 14), if (late) clock!! + 12 else clock)
     }
     private val activities = listOf(listOf("essen", "abendessen", "koch") to "ein Abendessen", listOf("spazier", "spaziergang") to "ein Spaziergang", listOf("training", "laufen") to "eine Trainingsstunde", listOf("trinken", "glas", "kantine", "messe") to "ein Glas in der Offiziersmesse", listOf("fruehstueck") to "ein Frühstück",
         listOf("reden", "sprechen", "unterhalten") to "ein ruhiges Gespräch", listOf("musik", "konzert", "tanzen") to "ein Abend mit Musik")

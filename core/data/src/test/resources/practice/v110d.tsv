@@ -1,0 +1,148 @@
+# Vierter Satz Übungssätze, ebenso blind geschrieben. Aufbau wie v110.tsv.
+F	Wie sieht's aus bei dir?	WELLBEING,ACTIVITY,PLANS	-	-	-
+F	Hattest du viel Stress diese Woche?	WELLBEING,TALK:work,ACTIVITY	-	-	-
+F	Deine Stimme klingt anders	WELLBEING,WORRY	-	-	-
+F	Hast du dich verletzt?	WELLBEING	-	-	-
+F	Was hast du da an?	SMALLTALK,ACTIVITY,OPINION	-	-	-
+F	Bist du heute Abend beschäftigt?	AVAILABLE,MEET,PLANS	-	-	-
+F	Wann kann ich dich sehen?	MEET,AVAILABLE	-	-	-
+F	Lass uns am Donnerstag ins Theater gehen	MEET	-	-	-
+F	Ich hol dich um sieben ab	MEET	uhr:19	-	-
+F	Morgen Mittag in der Messe?	MEET	tag:1,uhr:12	-	-
+F	Willst du heute noch vorbeikommen?	MEET,AVAILABLE	tag:0	-	-
+F	Hast du Lust auf ein Bier?	MEET	-	-	-
+F	Wir sollten öfter was zusammen machen	MEET,AFFECTION	-	-	-
+F	Ich bin zu müde für heute Abend	CANCEL,WORRY,POSTPONE,COMFORT	-	-	-
+F	Muss leider passen	CANCEL,NO	-	-	-
+F	Machen wir's doch am Sonntag	POSTPONE,MEET	-	-	-
+F	Geht auch halb acht?	POSTPONE,MEET	uhr:19	-	-
+F	Musst du morgen arbeiten?	PLANS,AVAILABLE,ACTIVITY	-	-	-
+F	Wann geht es bei dir morgen los?	PLANS,WHEN,AVAILABLE	-	-	-
+F	Wo erreiche ich dich gerade?	LOCATION	-	{ort}	-
+F	Bist du auf dem Schiff?	LOCATION	-	{ort}	-
+F	Ich bin so froh, dich zu haben	AFFECTION	-	-	-
+F	Du hast wunderschöne Augen	AFFECTION,COMPLIMENT	-	-	-
+F	Ich brauche deine Nähe	AFFECTION,TALK:miss,TALK:kiss,COMFORT	-	-	-
+F	Wie ernst ist das zwischen uns?	RELATION	-	-	-
+F	Ich glaube, wir sollten uns trennen	RELATION	-	-	-
+F	Triffst du dich mit jemand anderem?	RELATION	-	-	-
+F	Magst du mich noch?	RELATION,TALK:loveme,TALK:likeme	-	-	-
+F	Hast du noch Eltern?	TALK:family	-	-	-
+F	Vermisst du deine Familie?	TALK:family,TALK:home	-	-	-
+F	Wie warst du als Teenager?	TALK:childhood	-	-	-
+F	Was hast du für Hobbys?	HOBBY	-	-	-
+F	Welche Musik läuft bei dir?	HOBBY	-	-	-
+F	Was möchtest du in zehn Jahren machen?	GOALS	-	-	-
+F	Was ist dir am wichtigsten?	GOALS	-	-	-
+F	Weißt du noch, unser Ausflug nach Naboo?	MEMORY	-	-	-
+F	Das war ein schöner Abend mit dir	MEMORY,AFFECTION,THANKS,COMPLIMENT	-	-	-
+F	Ich hätte dich nicht anschreien dürfen	APOLOGY	-	-	-
+F	Nimmst du meine Entschuldigung an?	APOLOGY	-	-	-
+F	Ich danke dir für deine Hilfe	THANKS	-	-	-
+F	Ich hab heute gar keine Kraft mehr	WORRY,COMFORT	-	-	-
+F	Ich mach mir solche Vorwürfe	WORRY,COMFORT,TALK:blame	-	-	-
+F	Heute ist jemand aus meiner Einheit gestorben	COMFORT,WORRY	-	-	-
+F	Ich fühl mich so allein	COMFORT,WORRY	-	-	-
+F	Alles läuft schief	WORRY,TALK:vent,COMFORT	-	-	-
+F	Du kannst das, vertrau mir	TALK:cheer	-	-	-
+F	Pass auf dich auf, ja?	TALK:careful,FAREWELL	-	-	-
+F	Du brauchst eine Pause	TALK:rest	-	-	-
+F	Ich geh dann mal schlafen	FAREWELL	-	-	-
+F	Tschüss, bis bald	FAREWELL	-	-	-
+F	Einen wunderschönen guten Morgen	GREETING	-	-	-
+F	Ich bin endlich zurück	RETURN	-	-	-
+F	Du hast es geschafft, herzlichen Glückwunsch!	CONGRATULATE,COMPLIMENT	-	-	-
+F	Was weißt du über Oren Dar?	WHO,OPINION	person:Oren Dar	-	-
+F	Ist Tavian Sen zuverlässig?	OPINION	person:Tavian Sen	-	-
+F	Wie geht's Neris Mere?	WHERE	person:Neris Mere	-	-
+F	Wo ist Ilyra Vey gerade?	WHERE	person:Ilyra Vey	-	-
+F	Hättest du einen Rat für mich?	ADVICE	-	-	-
+F	Soll ich ihr die Wahrheit sagen?	ADVICE	-	-	-
+F	Können wir kurz reden?	TALK:talkmore,AVAILABLE,MEET	-	-	-
+F	Bring mich mal zum Lachen	TALK:joke,TALK:nice	-	-	-
+F	Hast du schon zu Abend gegessen?	TALK:eaten	-	-	-
+F	Willst du mit mir zusammenleben?	HOUSEHOLD	-	-	-
+F	Ist die Wohnung groß genug für uns?	HOUSEHOLD	-	-	-
+F	Wer macht heute den Abwasch?	HOUSEHOLD	-	-	-
+F	Wir sollten mal wieder aufräumen	HOUSEHOLD	-	-	-
+F	Kann ich ein paar Tage bei dir unterkommen?	HOUSEHOLD	-	-	-
+F	Ja, gerne doch	YES	-	-	-
+F	Nein, lass mal	NO	-	-	h
+F	Mal schauen	TALK:maybe	-	-	-
+F	Wieso fragst du?	WHY,CLARIFY	-	-	-
+F	Was genau meinst du damit?	CLARIFY,WHY,MORE	-	-	-
+F	Erzähl mir mehr	MORE	-	-	-
+F	Du bist echt das Letzte	INSULT	-	-	-
+F	Wann ist dieser Krieg endlich vorbei?	TALK:warend	-	-	-
+F	Hast du schon das Neueste gehört?	NEWS	-	-	-
+F	Was macht der Krieg?	FRONT,NEWS,TALK:warend	-	-	-
+F	Welchen Tag haben wir heute?	WHEN	-	Tag	-
+O	Geben Sie mir einen kurzen Bericht	STATUS	-	\d	-
+O	Ist die Vigilanz einsatzbereit?	STATUS,REPAIR_STATE	-	\d	h
+O	Wie viele Schiffe hat der Verband?	STATUS	-	{schiffe}	-
+O	Wie viele Truppen haben wir an Bord?	STATUS	-	\d	-
+O	Welches Schiff ist am schlechtesten dran?	TALK:worst	-	{schiffname}	-
+O	Wie viel Munition ist noch übrig?	TALK:ammo	-	\d	-
+O	Reichen unsere Vorräte?	TALK:stores	-	\d	-
+O	Wie steht es um unseren Treibstoff?	TALK:fuel	-	\d	-
+O	Wie ist der Zustand der Schilde?	TALK:hull	-	\d	-
+O	Haben wir alle Posten besetzt?	TALK:crewtrouble,STATUS	-	-	-
+O	Wie viel Geld steht uns zur Verfügung?	ECONOMY	-	\d	-
+O	Wo befinden wir uns?	LOCATION,WHERE	-	{ort}	-
+O	Wo ist unsere Flotte?	WHERE,LOCATION	-	{ort}	-
+O	Wie lange brauchen wir nach Naboo?	TALK:travel	sys:Naboo	\d	-
+O	Wie weit ist Ryloth entfernt?	TALK:travel	sys:Ryloth	\d	-
+O	Wer kontrolliert Umbara?	FRONT,WHO,DIPLOMACY	sys:Umbara	Separatist|Konföderation	-
+O	Was ist bei Christophsis los?	FRONT	sys:Christophsis	Christophsis	-
+O	Wo greift der Feind an?	FRONT	-	{front}	-
+O	Welche Systeme sind umkämpft?	FRONT	-	{front}	-
+O	Wer ist im Stab?	WHO,WHO_CAN	-	{stab}	-
+O	Wer kann die Patrouille übernehmen?	WHO_CAN	-	{stab}	h
+O	Wer führt den Verband?	WHO	-	-	-
+O	Wie sollten wir vorgehen?	ADVICE	-	-	-
+O	Können wir Umbara zurückerobern?	TALK:ready	sys:Umbara	-	h
+O	Wie gefährlich wäre ein Angriff auf Geonosis?	TALK:against,TALK:ready	sys:Geonosis	-	h
+O	Setzen Sie Kurs auf Naboo	MISSION	sys:Naboo	-	-
+O	Verlegen Sie die Flotte nach Ryloth	MISSION	sys:Ryloth	-	-
+O	Greifen Sie Umbara an	MISSION	sys:Umbara,mission:ATTACK	-	-
+O	Blockieren Sie Geonosis	MISSION	sys:Geonosis,mission:BLOCKADE	-	-
+O	Verteidigen Sie Ryloth	MISSION	sys:Ryloth,mission:DEFEND	-	-
+O	Morgen früh fliegen wir nach Corellia	MISSION	sys:Corellia,tag:1	-	-
+O	Füllen Sie die Vorräte auf	SUPPLY	-	-	-
+O	Ergänzen Sie die Besatzung	CREW	-	-	-
+O	Wir greifen noch nicht an	HOLD,NO	-	-	h
+O	Fliegen Sie nicht nach Umbara	HOLD,NO	-	-	h
+O	Vielleicht greifen wir Geonosis an	ADVICE,TALK:ready,TALK:maybe	sys:Geonosis	-	h
+O	Sollen wir Ryloth verstärken?	ADVICE,TALK:ready,REINFORCE	sys:Ryloth	-	h
+O	Wann haben wir Umbara angegriffen?	WHEN,OUTCOME,MEMORY	sys:Umbara	-	h
+O	Warum greifen wir nicht an?	WHY,ADVICE	-	-	h
+O	Der Einsatz ist abgesagt	TALK:abort,CANCEL,NO	-	-	h
+O	Zuerst die Munition, dann der Rest	PRIORITY	-	-	-
+O	Wie ist die Schlacht ausgegangen?	OUTCOME	-	-	-
+O	Wie viele Schiffe haben wir verloren?	OUTCOME,TALK:losses	-	-	-
+O	Wie kommt die Operation voran?	OPERATION	-	-	-
+O	Welche Aufträge stehen an?	TASKS	-	-	-
+O	Wie ist die Moral der Truppe?	TALK:morale	-	-	-
+O	Gab es Probleme mit der Besatzung?	TALK:crewtrouble	-	-	-
+O	Hervorragende Arbeit	COMPLIMENT	-	-	-
+O	Ich bin mit Ihrer Leistung unzufrieden	INSULT	-	-	-
+O	Kümmern Sie sich selbst darum	TALK:handle	-	-	-
+O	Geben Sie mir Bescheid, wenn Sie fertig sind	TALK:later	-	-	-
+O	Sie können wegtreten	TALK:dismiss	-	-	-
+O	Sagen Sie das bitte noch mal	CLARIFY	-	-	-
+O	Wann wird die Reparatur fertig?	REPAIR_STATE	-	-	h
+O	Was baut die Werft gerade?	REPAIR_STATE	-	-	-
+S	Morgen um neun üben wir Taktik	SERVICE:LESSON	tag:1,uhr:9	-	-
+S	Was hast du zuletzt gelernt?	TRAINING	-	-	-
+S	Heute fällt die Lektion aus	CANCEL,NO,SERVICE:LESSON	-	-	h
+S	Ich bin zufrieden mit dir	COMPLIMENT	-	-	-
+S	Vertraue der Macht	TALK:force	-	-	-
+S	Bist du aufgeregt wegen der Prüfung?	TRAINING,WELLBEING,TALK:fear	-	-	-
+K	Wie sieht es bei Ihnen aus?	TALK:doing,STATUS	-	-	-
+K	Brauchen Sie Hilfe?	TALK:doing,TALK:help.offer,TALK:needs	-	-	-
+V	Haben Sie neue Befehle für mich?	EXPECT	-	-	-
+V	Wie beurteilen Sie meine Arbeit?	JUDGE	-	-	-
+V	Ich möchte auf ein anderes Schiff versetzt werden	CAREER	-	-	-
+V	Damit bin ich nicht einverstanden	NO	-	-	h
+V	Was hat der Ausschuss beschlossen?	COUNCIL	-	-	-
+V	Kommen die Verhandlungen voran?	DIPLOMACY	-	-	-

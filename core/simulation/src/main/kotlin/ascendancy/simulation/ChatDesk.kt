@@ -241,6 +241,7 @@ object ChatDesk {
     private fun answer(w: WorldState, chat: Chat, p: Person, r: Reading): Answer {
         fun say(key: String, vararg facts: Pair<String, String>) = Answer(speak(w, chat.id, p, key, facts.toMap()))
         r.actionBlock?.let { return Answer(it) }
+        if (r.fact != null) ascendancy.simulation.ai.FactTalk.answer(w, chat, p, r)?.let { return it }
         if (chat.kind == ChatKind.DIRECT && viaDirectory(w, p.id)) {
             publicAnswer(w, p, r)?.let { return it }
         }
@@ -301,6 +302,7 @@ object ChatDesk {
             // A no to something that waits takes it off the table. Until now it only sounded like that.
             Intent.NO -> if (open == null) say("no.none") else say(if (open.proposal!!.kind in DATED) "meet.declined" else if (open.proposal!!.kind == ProposalKind.TASK) "staff.task.no" else "order.dropped").copy(change = { x -> drop(x, chat.id, open.id) })
             Intent.TRAINING, Intent.WHO_CAN, Intent.PRIORITY, Intent.HOLD, Intent.REPAIR_STATE, Intent.TASKS, Intent.JUDGE, Intent.EXPECT -> checkNotNull(DutyTalk.answer(w, chat, p, r, ::say))
+            Intent.HOUSEHOLD -> ascendancy.simulation.ai.HomeTalk.answer(w, p, r)
             Intent.COUNCIL -> ascendancy.simulation.ai.CouncilTalk.answer(w, p)
             Intent.SUPPLY, Intent.REPAIR, Intent.CREW, Intent.MISSION -> order(w, p, r, ::say)
             Intent.REINFORCE -> reinforce(w, p, r, ::say)
@@ -313,8 +315,8 @@ object ChatDesk {
                     if (system.id in w.blockades) " Der Orbit ist blockiert." else ""
                 Answer(line)
             }
-            Intent.DIPLOMACY -> {
-                val system = w.system(r.system ?: p.locationId)
+            Intent.DIPLOMACY -> if (r.system == null) ascendancy.simulation.ai.CouncilTalk.abroad(w, p) else {
+                val system = w.system(r.system)
                 val controller = w.factions.firstOrNull { it.id == system.controllerId }?.name ?: "unbekannte Seite"
                 val situation = when {
                     system.controllerId == w.player.factionId -> "eigene Seite"
@@ -978,7 +980,10 @@ object ChatDesk {
             w = w.store(w.chats.first { it.id == chat.id }.let { it.copy(pending = it.pending - due) })
             if (person == null) continue
             val wait = delay(w, person)
-            if (wait > 0) { w = w.store(w.chats.first { it.id == chat.id }.let { it.copy(pending = it.pending + due.copy(dueHour = w.hour + wait)) }); continue }
+            // A long flight is no reason to stay silent for a week. After half a day somebody relays the message, only a battle has to end first.
+            val asked = start.chats.first { it.id == chat.id }.messages.find { it.id == due.messageId }?.hour ?: w.hour
+            val fighting = person != null && (w.ships.find { it.commanderId == person.id }?.let { w.fleet(it.fleetId) } ?: w.fleetsById[person.aboard])?.let { w.activeBattleForFleet(it.id) } != null
+            if (wait > 0 && (fighting || w.hour - asked < 12)) { w = w.store(w.chats.first { it.id == chat.id }.let { it.copy(pending = it.pending + due.copy(dueHour = w.hour + wait)) }); continue }
             val parts = due.subject.orEmpty().split('|').map { it.ifEmpty { null } } + List(4) { null }
             val now = w.chats.first { it.id == chat.id }
             // Read again with the whole sentence, as long as the message is still there.

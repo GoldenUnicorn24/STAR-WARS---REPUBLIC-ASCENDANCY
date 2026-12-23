@@ -1,0 +1,229 @@
+# Zweiter Satz Übungssätze, geschrieben, ohne die Regeln vorher daran zu prüfen. Aufbau wie v110.tsv.
+F	Moin, ausgeschlafen?	GREETING,WELLBEING,TALK:sleep	-	-	-
+F	Wie läuft dein Tag bisher?	WELLBEING,ACTIVITY,TALK:work	-	-	-
+F	Ist bei dir alles ruhig?	WELLBEING,ACTIVITY,FRONT	-	-	-
+F	Du meldest dich gar nicht mehr	TALK:alive,TALK:miss,WORRY,RELATION,TALK:later	-	-	-
+F	Warum antwortest du nicht?	WHY,AVAILABLE,TALK:alive	-	-	-
+F	Hab ich was falsch gemacht?	TALK:angry,RELATION,APOLOGY,JUDGE,TALK:avoid,TALK:blame	-	-	-
+F	Ich freu mich schon auf morgen	ACK,AFFECTION,TALK:hope	-	-	-
+F	Was ziehst du heute Abend an?	PLANS,MEET,SMALLTALK	-	-	-
+F	Holst du mich ab?	MEET,YES,TALK:later	-	-	-
+F	Ich warte unten auf dich	MEET,TALK:later,RETURN	-	-	-
+F	Komme zehn Minuten später	POSTPONE	-	-	-
+F	Heute Abend geht leider doch nicht	CANCEL,POSTPONE	-	-	-
+F	Können wir Dienstag statt Montag nehmen?	POSTPONE,MEET	-	-	-
+F	Ich hätte Lust auf was Scharfes, kommst du mit essen?	MEET	-	-	-
+F	Trinken wir nachher noch einen?	MEET	-	-	-
+F	Zeigst du mir mal die Stadt?	MEET	-	-	-
+F	Kommst du mit auf einen Ausflug?	MEET	-	-	-
+F	Was hältst du von einem Konzert am Samstag?	MEET,OPINION	-	-	-
+F	Hast du am Mittwoch noch Luft?	AVAILABLE,MEET	-	-	-
+F	Bist du heute noch lange im Dienst?	AVAILABLE,ACTIVITY,PLANS	-	-	-
+F	Wann hast du Feierabend?	AVAILABLE,PLANS,WHEN	-	-	-
+F	Steht unser Abend noch?	PLANS,MEET,WHEN	-	-	-
+F	Wann war noch mal unser Termin?	WHEN,PLANS,MEET	-	-	-
+F	Auf welcher Station bist du?	LOCATION	-	{ort}	-
+F	Wie weit bist du von mir entfernt?	LOCATION	-	{ort}	-
+F	Du bedeutest mir unglaublich viel	TALK:means,AFFECTION	-	-	-
+F	Ich will dich nicht verlieren	AFFECTION,WORRY,RELATION,TALK:fear	-	-	-
+F	Du machst mich glücklich	AFFECTION,COMPLIMENT	-	-	-
+F	Kuscheln wäre jetzt schön	TALK:kiss,AFFECTION	-	-	-
+F	Bist du eifersüchtig?	RELATION	-	-	-
+F	Gibt es jemand anderen?	RELATION	-	-	-
+F	Findest du mich attraktiv?	RELATION,OPINION,TALK:likeme	-	-	-
+F	Meinst du es ernst mit mir?	RELATION	-	-	-
+F	Lass uns Schluss machen	RELATION,CANCEL	-	-	-
+F	Können wir einfach Freunde sein?	RELATION	-	-	-
+F	Was hast du früher beruflich gemacht?	ABOUT	-	-	-
+F	Was war dein schlimmster Einsatz?	MEMORY,ABOUT,TALK:hardest	-	-	-
+F	Welche Farbe magst du?	HOBBY,OPINION	-	-	-
+F	Bist du eher Frühaufsteher oder Nachteule?	HOBBY,TALK:sleep,ABOUT	-	-	-
+F	Hast du Tiere?	ABOUT,HOBBY,TALK:family	-	-	-
+F	Was kannst du besonders gut?	ABOUT,HOBBY,HELP,TRAINING	-	-	-
+F	Glaubst du an Schicksal?	TALK:force	-	-	-
+F	Bereust du etwas?	MEMORY,GOALS,ABOUT	-	-	-
+F	Was macht dich glücklich?	GOALS,HOBBY	-	-	-
+F	Wovor hast du Angst?	TALK:fear	-	-	-
+F	Ich fühle mich gerade richtig mies	WORRY,COMFORT	-	-	-
+F	Alle erwarten so viel von mir	WORRY,COMFORT,TALK:vent	-	-	-
+F	Mir ist alles egal	WORRY,COMFORT,TALK:vent	-	-	-
+F	Ich hatte wieder diesen Albtraum	WORRY,COMFORT,TALK:sleep,TALK:dream	-	-	-
+F	Niemand hört mir zu	TALK:unheard	-	-	-
+F	Ich hab heute jemanden sterben sehen	COMFORT,WORRY	-	-	-
+F	Ich komme mit dem Druck nicht klar	WORRY,COMFORT	-	-	-
+F	Du bist nicht allein	TALK:cheer,AFFECTION,COMFORT	-	-	-
+F	Kopf hoch, das renkt sich ein	TALK:cheer	-	-	-
+F	Ruh dich aus	TALK:rest	-	-	-
+F	Nimm dir mal einen Tag frei	TALK:rest,TALK:holiday	-	-	-
+F	Iss was und geh schlafen	TALK:rest,TALK:eaten,FAREWELL	-	-	-
+F	Tut mir leid wegen vorhin	APOLOGY	-	-	-
+F	Ich hab überreagiert	APOLOGY	-	-	-
+F	Verzeihst du mir?	APOLOGY	-	-	-
+F	Ich verzeih dir	ACK,APOLOGY,YES	-	-	-
+F	Schwamm drüber	ACK,APOLOGY	-	-	-
+F	Du bist die Beste	COMPLIMENT,AFFECTION	-	-	-
+F	Danke, dass du immer für mich da bist	THANKS	-	-	-
+F	Das ist total lieb von dir	THANKS,COMPLIMENT	-	-	-
+F	Sag mal, spinnst du?	INSULT	-	-	-
+F	Halt dich da raus	INSULT,NO	-	-	-
+F	Das geht dich nichts an	INSULT,NO,TALK:decline	-	-	-
+F	Du nervst	INSULT	-	-	-
+F	Kannst du mir Geld leihen?	TALK:money	-	-	-
+F	Hast du morgen Geburtstag?	TALK:birthday	-	-	-
+F	Weißt du, wann ich Geburtstag habe?	TALK:birthday	-	-	-
+F	Kannst du Oren Dar leiden?	OPINION	person:Oren Dar	-	-
+F	Lebt Tavian Sen noch?	WHERE,OPINION	person:Tavian Sen	-	-
+F	Arbeitest du mit Neris Mere zusammen?	OPINION,WHO	person:Neris Mere	-	-
+F	Was macht Ilyra Vey eigentlich beruflich?	WHO,WHERE,OPINION	person:Ilyra Vey	-	-
+F	Sag Oren Dar schöne Grüße	OPINION,WHERE,ACK,TALK:later	person:Oren Dar	-	-
+F	Wie würdest du dich entscheiden?	TALK:myplace,ADVICE	-	-	-
+F	Hilf mir mal, ich bin ratlos	ADVICE,HELP,TALK:lost	-	-	-
+F	Soll ich den Posten annehmen?	ADVICE	-	-	-
+F	Tut mir gut, mit dir zu reden	THANKS,AFFECTION,COMPLIMENT	-	-	-
+F	Reden wir später weiter?	TALK:later,TALK:talkmore,FAREWELL	-	-	-
+F	Muss Schluss machen, Alarm	FAREWELL	-	-	-
+F	Schönen Feierabend	FAREWELL,SMALLTALK	-	-	-
+F	Ja, passt	YES,ACK	-	-	-
+F	Auf gar keinen Fall	NO	-	-	h
+F	Weiß nicht so recht	TALK:maybe,TALK:lost	-	-	-
+F	Wie jetzt?	CLARIFY,WHY,ACK	-	-	-
+F	Hä?	CLARIFY,WHY	-	-	-
+F	Ach komm	ACK,TALK:cheer,NO	-	-	-
+F	Und, wie war's?	WELLBEING,OUTCOME,MORE	-	-	-
+F	Hast du die Nachrichten gesehen?	NEWS	-	-	-
+F	Stimmt es, dass Umbara gefallen ist?	FRONT,NEWS,WHERE	sys:Umbara	-	-
+F	Wird der Krieg bald enden?	TALK:warend	-	-	-
+F	Auf wessen Seite stehst du eigentlich?	OPINION,ABOUT,DIPLOMACY,RELATION	-	-	-
+F	Bin gerade zur Tür rein	RETURN	-	-	-
+F	Kann ich heute bei dir schlafen?	HOUSEHOLD	-	-	-
+F	Hängst du an deiner Wohnung?	HOUSEHOLD	-	-	-
+F	Ich will nicht mehr allein wohnen	HOUSEHOLD	-	-	-
+F	Bringst du den Müll raus?	HOUSEHOLD	-	-	-
+F	Wann bist du heute zu Hause?	AVAILABLE,HOUSEHOLD,PLANS	-	-	-
+F	Dein Zimmer ist ein Saustall	HOUSEHOLD,INSULT	-	-	-
+F	Lass uns das Bad renovieren	HOUSEHOLD	-	-	-
+F	Können wir uns ein Haus leisten?	HOUSEHOLD	-	-	-
+O	Lagebericht!	STATUS,FRONT	-	\d	-
+O	Wie ist unser Status?	STATUS	-	\d	-
+O	Statusmeldung der Vigilanz	STATUS	-	\d	-
+O	Sind wir gefechtsbereit?	STATUS,TALK:ready,REPAIR_STATE	-	-	h
+O	Gibt es Schäden?	STATUS,REPAIR_STATE,TALK:hull,TALK:worst	-	\d	h
+O	Welche Schiffe gehören zu uns?	STATUS	-	{schiffname}	-
+O	Was für Schiffe haben wir?	STATUS	-	{schiffname}	-
+O	Haben wir genug Jäger?	STATUS	-	\d	-
+O	Sind die Truppen vollzählig?	STATUS,TALK:crewtrouble	-	-	-
+O	Wie lange halten unsere Vorräte noch?	TALK:stores	-	\d	-
+O	Sind die Torpedorohre geladen?	TALK:ammo	-	\d	-
+O	Haben wir genug Sprit für den Rückweg?	TALK:fuel	-	\d	-
+O	Wie viele Credits sind noch da?	ECONOMY,TALK:money	-	\d	-
+O	Was kostet uns der Krieg am Tag?	ECONOMY,TALK:money	-	\d	-
+O	Wo sind wir gerade?	LOCATION,WHERE,STATUS	-	{ort}	-
+O	Wann sind wir da?	WHEN,TALK:travel	-	-	-
+O	Was ist der schnellste Weg nach Naboo?	TALK:travel	sys:Naboo	\d	-
+O	Ist Christophsis in unserer Hand?	FRONT,WHO,DIPLOMACY	sys:Christophsis	Separatist|Konföderation|Republik	-
+O	Was passiert gerade bei Umbara?	FRONT,NEWS,OPERATION	sys:Umbara	Umbara	-
+O	Wie sieht es auf Ryloth aus?	FRONT,STATUS	sys:Ryloth	Ryloth	-
+O	Wo sind die Separatisten am aktivsten?	FRONT	-	{front}	-
+O	Wo brauchen sie uns am dringendsten?	FRONT,TALK:hardest,TALK:needs,ADVICE	-	-	-
+O	Haben wir Boden gutgemacht?	FRONT,OUTCOME	-	-	-
+O	Wer gehört zu meinem Stab?	WHO,WHO_CAN,STATUS	-	{stab}	-
+O	Wen können Sie empfehlen?	WHO_CAN,ADVICE	-	-	-
+O	Wer übernimmt die Wache?	WHO_CAN,WHO	-	-	-
+O	Wer kommandiert die Vigilanz?	WHO	-	-	-
+O	Wer ist auf der Brücke?	WHO	-	-	-
+O	Wie erfahren sind Sie?	ABOUT,CAREER,TRAINING	-	-	-
+O	Woher kommen Sie?	ABOUT	-	-	-
+O	Was empfehlen Sie?	ADVICE	-	-	-
+O	Was wäre Ihr Plan?	ADVICE,PLANS	-	-	-
+O	Worauf sollten wir uns konzentrieren?	ADVICE,PRIORITY,TALK:needs	-	-	-
+O	Sehen Sie eine andere Möglichkeit?	ADVICE,TALK:against	-	-	-
+O	Wie riskant ist der Angriff auf Geonosis?	TALK:against,TALK:ready	sys:Geonosis	-	h
+O	Wären wir stark genug für Umbara?	TALK:ready,ADVICE	sys:Umbara	-	h
+O	Was brauchen wir für einen Angriff auf Ryloth?	TALK:needs,TALK:ready,ADVICE	sys:Ryloth	-	h
+O	Machen Sie die Flotte startklar und fliegen Sie nach Naboo	MISSION	sys:Naboo	-	-
+O	Springen Sie nach Anaxes	MISSION	sys:Anaxes	-	-
+O	Wir fliegen nach Kuat	MISSION	sys:Kuat	-	-
+O	Neuer Kurs: Coruscant	MISSION	sys:Coruscant	-	-
+O	Blockade über Geonosis errichten	MISSION	sys:Geonosis,mission:BLOCKADE	-	-
+O	Übernehmen Sie den Schutz von Naboo	MISSION	sys:Naboo,mission:DEFEND	-	-
+O	Sichern Sie den Orbit von Christophsis	MISSION	sys:Christophsis,mission:DEFEND	-	-
+O	Alle Mann zurück, Rückzug!	MISSION	mission:RETREAT	-	-
+O	Bringen Sie die Lanze in die Werft	REPAIR	-	-	-
+O	Die Schäden müssen behoben werden	REPAIR,PRIORITY	-	-	-
+O	Wir brauchen neue Torpedos	SUPPLY,TALK:ammo	-	-	-
+O	Der Treibstoff geht zur Neige	SUPPLY,TALK:fuel	-	-	-
+O	Uns fehlen Leute, fordern Sie Ersatz an	CREW	-	-	-
+O	Kein Angriff ohne meine Zustimmung	HOLD,NO	-	-	h
+O	Wir greifen erst an, wenn die Verstärkung da ist	HOLD	-	-	h
+O	Umbara können wir vergessen	NO,TALK:abort,FRONT,OPINION,ADVICE	sys:Umbara	-	h
+O	Die Separatisten haben Ryloth angegriffen	FRONT,NEWS	sys:Ryloth	-	h
+O	Man sagt, wir verlegen bald nach Kuat	NEWS,OPERATION,PLANS,ADVICE,UNKNOWN,ACK	sys:Kuat	-	h
+O	Hat der Verband Ryloth erreicht?	OPERATION,WHERE,STATUS,OUTCOME	sys:Ryloth	-	h
+O	Müssen wir wirklich nach Umbara?	ADVICE,WHY,TALK:ready,TALK:against	sys:Umbara	-	h
+O	Ich will, dass niemand angreift	HOLD,NO	-	-	h
+O	Einsatz abbrechen	TALK:abort,CANCEL,NO	-	-	h
+O	Abbruch, sofort!	TALK:abort,NO	-	-	h
+O	Planänderung, wir bleiben hier	HOLD,TALK:abort	-	-	h
+O	Als Erstes die Vorräte	PRIORITY,SUPPLY	-	-	-
+O	Die Reparatur hat Vorrang vor allem anderen	PRIORITY,REPAIR	-	-	-
+O	Wie ist der Einsatz ausgegangen?	OUTCOME,OPERATION	-	-	-
+O	Berichten Sie vom letzten Gefecht	OUTCOME,MEMORY	-	-	-
+O	Warum haben wir verloren?	WHY,OUTCOME,TALK:avoid	-	-	-
+O	Hat sich der Aufwand gelohnt?	OUTCOME,OPINION	-	-	-
+O	Kommt die Landung voran?	OPERATION	-	-	-
+O	Was müssen wir heute noch erledigen?	TASKS,PLANS	-	-	-
+O	Woran arbeitet der Stab gerade?	TASKS	-	-	-
+O	Sind alle Aufträge abgeschlossen?	TASKS	-	-	-
+O	Wie geht es den Leuten?	TALK:morale,STATUS	-	-	-
+O	Gibt es Disziplinprobleme?	TALK:crewtrouble	-	-	-
+O	Die Besatzung hat sich eine Pause verdient	TALK:morale,TALK:rest,COMPLIMENT	-	-	-
+O	Richten Sie der Mannschaft meinen Dank aus	THANKS,COMPLIMENT	-	-	-
+O	Sauber gemacht	COMPLIMENT	-	-	-
+O	Ihre Leistung lässt zu wünschen übrig	INSULT,JUDGE	-	-	-
+O	Können Sie das übernehmen?	TALK:handle,WHO_CAN	-	-	-
+O	Regeln Sie das	TALK:handle	-	-	-
+O	Halten Sie mich auf dem Laufenden	TALK:later,TALK:handle	-	-	-
+O	Melden Sie sich, sobald es Neues gibt	TALK:later	-	-	-
+O	Das wäre alles	TALK:dismiss	-	-	-
+O	Rührt euch	TALK:dismiss	-	-	-
+O	Aye	YES,ACK	-	-	h
+O	Was genau heißt das?	CLARIFY,MORE,WHY	-	-	-
+O	Können Sie das genauer ausführen?	MORE,CLARIFY	-	-	-
+O	Welche Schiffe werden gerade gebaut?	REPAIR_STATE,TALK:ships	-	-	-
+O	Ist ein Werftplatz frei?	REPAIR_STATE,TALK:ships	-	\d	-
+O	Wann ist die Vigilanz wieder einsatzbereit?	REPAIR_STATE	-	-	h
+O	Vermissen Sie Ihre Heimat?	TALK:home	-	-	-
+O	Wie lange kennen wir uns schon?	MEMORY,RELATION,ABOUT	-	-	-
+S	Was haben wir letzte Woche geübt?	TRAINING,MEMORY	-	-	-
+S	Kommst du mit den Übungen zurecht?	TRAINING	-	-	-
+S	Welche Lektion fandest du am schwersten?	TRAINING	-	-	-
+S	Heute Abend Taktikstunde?	SERVICE:LESSON,MEET	tag:0,uhr:19	-	-
+S	Wir trainieren morgen früh Diplomatie	SERVICE:LESSON	tag:1,uhr:8	-	-
+S	Du musst geduldiger werden	TALK:cheer,TRAINING,INSULT	-	-	-
+S	Aus Fehlern lernt man	TALK:cheer,TRAINING	-	-	-
+S	Vertrau auf deine Gefühle	TALK:force,TALK:cheer	-	-	-
+S	Bist du nervös vor der Prüfung?	TRAINING,WELLBEING,TALK:fear	-	-	-
+S	Was hast du aus dem Einsatz gelernt?	TRAINING	-	-	-
+S	Du hast mich enttäuscht	INSULT	-	-	-
+S	Willst du heute die Übung leiten?	TRAINING,SERVICE:LESSON,YES	-	-	-
+K	Lage bei Ihnen?	TALK:doing,STATUS,FRONT	-	-	-
+K	Wie stark ist Ihre Flotte?	STATUS	-	\d	-
+K	Wir schicken Ihnen Entsatz	TALK:help.offer,TALK:doing	-	-	-
+K	Haben Sie Verluste?	OUTCOME,STATUS,TALK:doing,TALK:crewtrouble	-	-	-
+K	Ryloth braucht dringend Schiffe	REINFORCE	sys:Ryloth	-	-
+K	Können Sie einen Verband nach Naboo abstellen?	REINFORCE,MISSION	sys:Naboo	-	-
+K	Welche Befehle haben Sie zurzeit?	TASKS,STATUS,TALK:doing,PLANS	-	-	-
+V	Ich stehe zur Verfügung	EXPECT,ACK	-	-	-
+V	Was ist mein nächster Auftrag?	EXPECT,TASKS	-	-	-
+V	Auftrag abgeschlossen	OUTCOME,TASKS,ACK	-	-	h
+V	Habe ich Ihre Erwartungen erfüllt?	JUDGE	-	-	-
+V	Bin ich reif für mehr Verantwortung?	CAREER,TALK:mycareer,JUDGE	-	-	-
+V	Ich beantrage meine Versetzung	CAREER	-	-	-
+V	Ich brauche Urlaub	TALK:holiday,TALK:rest	-	-	-
+V	Ich muss Ihnen widersprechen	NO,OPINION	-	-	-
+V	Das kann ich nicht verantworten	NO,TALK:blame	-	-	h
+V	Wie entscheidet der Ausschuss?	COUNCIL	-	-	-
+V	Wer ist gegen meinen Antrag?	COUNCIL	-	-	-
+V	Gibt es Hoffnung auf einen Waffenstillstand?	DIPLOMACY,TALK:warend,COUNCIL	-	-	-
+V	Wie geht es der Bevölkerung?	ECONOMY,FRONT	-	-	-
+V	Gibt es Engpässe?	ECONOMY,TALK:stores	-	-	-

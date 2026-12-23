@@ -11,13 +11,13 @@ internal object ServiceIntent {
     data class Wish(val kind: ServiceDateKind, val focus: MentoringFocus?, val refused: Boolean)
 
     private val asks = Regex("\\b(?:lass uns|lassen sie uns|wollen wir|wollen sie|willst du|koennen wir|koennten wir|sollten wir|wir sollten|wir muessen|moechte ich|ich moechte|ich will|bitte|plane|planen|setz(?:e|en)?|trag(?:e|en)?|mach(?:en)? wir|hast du zeit|haben sie zeit|treffen wir uns|wie waere es mit|zeit fuer)\\b")
-    private val refuses = Regex("\\b(?:nicht|kein(?:e|en|er|es)?|niemals|nie|absagen|streich(?:e|en)?)\\b")
-    private val asksAbout = Regex("\\b(?:wie (?:lief|laeuft|war|ist|geht)|was (?:hast|haben|bringt|lerne)|warum|wieso|wann war|hat dir|hat ihnen)\\b")
+    private val refuses = Regex("\\b(?:nicht|kein(?:e|en|er|es)?|niemals|nie|absagen|streich(?:e|en)?|faellt|fallen|entfaellt|ausfallen)\\b")
+    private val asksAbout = Regex("\\b(?:wie (?:lief|laeuft|war|ist|geht)|was (?:hast|haben|bringt|lerne)|warum|wieso|wann war|hat dir|hat ihnen|was (?:ueben|trainieren|machen|lernen))\\b")
     private val words = listOf(
         ServiceDateKind.MEDITATION to Regex("\\b(?:meditier\\w*|meditation)\\b"),
         ServiceDateKind.INSPECTION to Regex("\\b(?:inspizier\\w*|inspektion|(?:truppe|truppen|verband|regiment|ausruestung|bereitschaft|einsatzbereitschaft) (?:pruefen|ansehen|abnehmen)|truppenbesuch)\\b"),
         ServiceDateKind.PERSONNEL to Regex("\\b(?:personalgespraech\\w*|gespraeche? mit (?:der truppe|den truppen|dem personal|den soldaten))\\b"),
-        ServiceDateKind.LESSON to Regex("\\b(?:trainier\\w*|training|ausbildungsstunde|lektion\\w*|unterricht\\w*|lehrstunde|uebungsstunde|ueben|ausbildung)\\b"),
+        ServiceDateKind.LESSON to Regex("\\b(?:trainier\\w*|training|ausbildungsstunde|taktikstunde|schwertstunde|lektion\\w*|unterricht\\w*|lehrstunde|uebungsstunde|ueben|ausbildung)\\b"),
         ServiceDateKind.BRIEFING to Regex("\\b(?:lagebesprechung|besprechung|briefing|lage durchgehen|lage besprechen)\\b"),
     )
     private val subjects = listOf(
@@ -32,7 +32,9 @@ internal object ServiceIntent {
         val named = words.firstOrNull { it.second.containsMatchIn(plain) }?.first ?: return null
         // "Heute Nachmittag üben wir Diplomatie": with a time and "wir" it is a wish even without a word for asking.
         val planned = Regex("\\b(?:ueben|trainieren|meditieren|besprechen) wir\\b|\\bwir (?:ueben|trainieren|meditieren|besprechen)\\b").containsMatchIn(plain) && Lexicon.moment(text, world.hour) != Moment()
-        if (asksAbout.containsMatchIn(plain) || !asks.containsMatchIn(plain) && !planned) return null
+        // "Heute Abend Taktikstunde?" and "Heute fällt der Unterricht aus": a day, the lesson, and nothing else.
+        val short = plain.trim().split(' ').size <= 6 && Lexicon.moment(text, world.hour) != Moment() && (text.trimEnd().endsWith('?') && !Regex("^ (?:hast|haben|bist|sind|warst|wie|was|wann|wo|wer|war|ist|hat)\\b").containsMatchIn(plain) || refuses.containsMatchIn(plain))
+        if (asksAbout.containsMatchIn(plain) || !asks.containsMatchIn(plain) && !planned && !short) return null
         if (ServiceDesk.partners(world).none { it.id == person }) return null
         // Somebody of the staff has no lessons with the player. For them training means the troops.
         val kind = if (named == ServiceDateKind.LESSON && ServiceDesk.allowed(world, person, named) != null && ServiceDesk.allowed(world, person, ServiceDateKind.INSPECTION) == null) ServiceDateKind.INSPECTION else named

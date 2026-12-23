@@ -63,6 +63,7 @@ internal object TalkLines {
         "talk.alive.hurt" to l("Gerade so. Die Ärzte behaupten, es wird.", "Ja, mit ein paar Nähten mehr als vorher."),
         "talk.warend" to l("Ich wünsche es mir. %front%, aber das Ende sieht für mich noch niemand.", "%front%. Daraus mache ich keine Vorhersage. Ich hoffe nur."),
         "talk.hope" to l("Ich auch. Hoffen kostet nichts, und es hilft.", "Dann sind wir schon zu zweit.", "Darauf halte ich mich fest."),
+        "talk.dream" to l("Träume habe ich auch. Zum Glück liest sie niemand als Befehl.", "Ein Traum. Gut, dass {du es sagst|Sie es sagen}, bevor jemand die Triebwerke anwirft.", "Was man nachts plant, sollte man morgens noch einmal ansehen."),
         "talk.sleep" to l("Ganz gut, danke. Träume habe ich, aber ich erinnere mich selten.", "Wenn man mich lässt, wie ein Stein. Und {du|Sie}?"),
         "talk.sleep.bad" to l("Zu wenig. Der Kopf macht abends weiter, wenn der Dienst schon vorbei ist.", "Nicht besonders. Es ist viel im Moment."),
         "talk.believe" to l("Ja. Und zwar nicht, weil es leicht aussieht, sondern weil ich dich kenne.", "Immer. Auch an den Tagen, an denen du es nicht tust."),

@@ -19,7 +19,12 @@ enum class Intent(val official: Boolean = false) {
     TRAINING, WHO_CAN, PRIORITY, HOLD, REPAIR_STATE, TASKS, JUDGE, EXPECT,
     /** The committee, its votes and agreements, see [CouncilDesk]. */
     COUNCIL,
+    /** Where somebody lives and who lives together, see [ascendancy.simulation.ai.HomeTalk]. */
+    HOUSEHOLD,
 }
+
+/** A thing that can be looked up, see [ascendancy.simulation.ai.FactTalk]. The [Intent] says what the question is about, this says which figure answers it. */
+enum class Fact { CLOCK, SHIPS, TROOPS, WINGS, PLACE, OWNER, WORLD, FIGHTS, LOST, ACCOUNT, AFFORD, YARD, STAFF, CHIEF, AIM, ENEMY }
 
 /** The meaning of one message together with everything in the world it names. */
 data class Reading(val intent: Intent, val system: EntityId? = null, val fleet: EntityId? = null, val ship: EntityId? = null, val person: EntityId? = null, val mission: MissionKind? = null,
@@ -27,7 +32,7 @@ data class Reading(val intent: Intent, val system: EntityId? = null, val fleet: 
     /** For [Intent.CLARIFY]: who or what may be meant, and what was asked about it. */
     val options: List<EntityId> = emptyList(), val about: Intent? = null, val theme: String? = null, val actionBlock: String? = null, val executeHour: Long? = null,
     /** Shared duty that was asked for, together with [moment]. */
-    val service: ServiceDateKind? = null, val focus: MentoringFocus? = null)
+    val service: ServiceDateKind? = null, val focus: MentoringFocus? = null, val fact: Fact? = null)
 
 /**
  * Reads German sentences with fixed rules: word stems with weights, and the names of systems, fleets, ships and people of this campaign.
@@ -73,11 +78,14 @@ object Intents {
     private val missions = listOf(MissionKind.RETREAT to listOf(" rueckzug", " zieh dich", " ziehen sie sich"), MissionKind.BLOCKADE to listOf(" blockier", " sperre den orbit"), MissionKind.ATTACK to listOf(" greif", " angriff"),
         MissionKind.PATROL to listOf(" patrouill"), MissionKind.DEFEND to listOf(" verteidig", " sicher", " verlege", " verlegt", " flieg", " kurs"))
 
+    private val numbered = Regex(" (?:[IVX]+|Prime|\\d+)$")
+
     fun read(w: WorldState, text: String, topic: String? = null): Reading {
         val words = plain(text)
         // "nach Kuat" must not match "Kuatal": names are compared as whole words.
         fun named(name: String) = plain(name).let { it.length > 4 && it in words }
-        val system = w.systems.filter { named(it.name) }.maxByOrNull { it.name.length }?.id
+        // "Brentaal" is enough for Brentaal IV.
+        val system = w.systems.filter { named(it.name) || numbered.containsMatchIn(it.name) && named(it.name.replace(numbered, "")) }.maxByOrNull { it.name.length }?.id
         val fleet = w.fleets.filter { w.attended(it) && named(it.name) }.maxByOrNull { it.name.length }?.id
         val ship = w.ships.filter { named(it.name) || named(it.name.substringAfter(' ', "")) }.maxByOrNull { it.name.length }?.id
         val person = w.people.filter { it.id != w.playerId && it.id !in w.hidden && (named(it.name) || named(it.name.substringAfterLast(' '))) }.maxByOrNull { it.name.length }?.id
