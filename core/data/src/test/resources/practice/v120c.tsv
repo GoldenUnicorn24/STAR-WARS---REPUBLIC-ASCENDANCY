@@ -1,0 +1,41 @@
+# Dritter Satz eigener Übungssätze für 1.2.0, geschrieben nach dem zweiten Umbau und vor seiner Messung.
+O	Welches Schiff führen Sie?	Und seit wann?	WHEN,MORE,ABOUT	-	-	kein
+F	Wie alt bist du?	Und wie heißt du mit vollem Namen?	ABOUT	-	{name}	kein
+O	Was ist Ihr Rang?	Und Ihre Aufgabe?	TASKS,ABOUT,ACTIVITY	-	{aufgabe}	kein
+O	Wer ist Anakin Skywalker?	Wie alt ist er?	ABOUT,WHO	-	-	kein
+O	Wer ist Anakin Skywalker?	Welchen Rang hat er?	ABOUT,WHO,CAREER	-	-	kein
+F	Ich habe heute schlecht geschlafen	Vielleicht wird es morgen besser	WORRY,ACK,TALK:maybe,TALK:hope,YES,GOALS	-	-	kein
+F	Was machst du heute Abend?	Kann ich dazukommen?	MEET,YES	-	-	-
+F	Wo bist du?	Wie lange noch?	WHEN,MORE	-	-	kein
+F	Wo bist du?	Dann komme ich zu dir	MEET,RETURN	-	-	-
+O	Wie ist die Lage bei Umbara?	Wer hält den Orbit?	FRONT,WHO	-	-	kein
+O	Wie ist die Lage bei Umbara?	Und bei Ryloth?	FRONT	sys:Ryloth	-	kein
+O	Reparieren Sie das Schiff	Halt, warten Sie noch damit	HOLD,NO,CANCEL	-	-	kein
+F	-	Verrätst du mir, wie alt du bist?	ABOUT	-	{alter}	kein
+O	-	Wie darf ich Sie ansprechen?	ABOUT	-	{name}	kein
+O	-	Welche Position haben Sie inne?	ABOUT,TASKS,CAREER	-	{aufgabe}	kein
+O	-	Was genau ist Ihre Aufgabe bei uns?	TASKS,ABOUT,ACTIVITY	-	{aufgabe}	kein
+O	-	Zu welcher Seite gehören Sie?	ABOUT	-	{seite}	kein
+V	-	Wer ist Ihr Chef?	WHO,ABOUT	-	-	kein
+V	-	Wie heißt Ihr Vorgesetzter?	WHO,ABOUT	-	-	kein
+O	-	Wie groß ist die Besatzung Ihres Schiffs?	STATUS,CREW,ABOUT	-	-	kein
+F	-	In welcher Stadt bist du grad?	LOCATION	-	{ort}	kein
+O	-	Ihre Position bitte	LOCATION	-	{ort}	kein
+O	-	Aus wie vielen Schiffen besteht Ihr Verband?	STATUS	-	{schiffe}	kein
+F	-	Kein Interesse, danke	NO,THANKS	-	-	kein
+F	-	Ich fühle mich gerade nicht gut	WORRY	-	-	kein
+F	-	Lass mich bitte in Ruhe	NO,INSULT,FAREWELL	-	-	kein
+O	-	Es wird heute nicht gestartet	HOLD,NO	-	-	kein
+O	-	Kein Schiff verlässt den Orbit	HOLD,NO	-	-	kein
+F	-	Hast du schon mal Pizza gegessen?	UNKNOWN,TALK:food,TALK:eaten,TALK:dish	-	-	kein
+F	-	Spielst du Fußball?	UNKNOWN,HOBBY	-	-	kein
+F	-	Kannst du mir die Hausaufgaben machen?	UNKNOWN	-	-	kein
+F	-	Was ist der Sinn des Lebens?	TALK:believe,TALK:life,GOALS,OPINION,UNKNOWN	-	-	kein
+F	-	Magst du Hunde?	UNKNOWN,HOBBY,OPINION,SMALLTALK	-	-	kein
+F	-	hsat du morgen zeit	MEET,AVAILABLE	tag:1	-	-
+F	-	treffne wir uns um 20 uhr	MEET	uhr:20	-	-
+O	-	wie its die lage bei umbara	FRONT	sys:Umbara	-	kein
+O	-	reprieren sie bitte die schiffe	REPAIR	-	-	-
+F	-	Übermorgen? Nein, da habe ich Dienst	NO,CANCEL,POSTPONE,PLANS	-	-	kein
+F	-	Ich kann dich gut leiden	AFFECTION,COMPLIMENT,TALK:likeme	-	-	kein
+F	-	Du hast bald Geburtstag, oder?	TALK:birthday,ABOUT	-	-	kein

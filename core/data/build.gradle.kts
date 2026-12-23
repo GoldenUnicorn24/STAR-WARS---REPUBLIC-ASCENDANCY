@@ -24,6 +24,7 @@ android {
                 test.addTestOutputListener { _, event ->
                     if (listOf("BALANCE", "KRAFT", "TAKT", "BILDFOLGE", "BEDIENUNG", "SPEICHER").any { event.message.startsWith("$it |") }) print("MESSWERT | " + event.message) else if (event.message.startsWith("MESSWERT |")) print(event.message)
                 }
+                test.systemProperty("showHoldout", System.getProperty("showHoldout") ?: "false")
                 test.systemProperty(
                     "robolectric.dependency.repo.url",
                     "https://maven-central.storage-download.googleapis.com/maven2",

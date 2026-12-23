@@ -112,6 +112,9 @@ internal object Phrasebook {
 
     /** Whether the word occurs in the sentences the table was made from, or in the small words of the language. */
     fun knows(word: String): Boolean { val x = same[word] ?: word; return "w:$x" in table.number || word in small || word in same }
+    private val threes: Set<String> by lazy { table.number.keys.filter { it.startsWith("w:") }.flatMapTo(HashSet()) { "<${it.drop(2)}>".windowed(3) } }
+    /** Three letters in a row that no known word has: "abned" has "bne". Real words that merely never came up seldom have any. */
+    fun odd(word: String): Boolean = "<$word>".windowed(3).any { it !in threes }
     /** Low for a common word. */
     fun rarity(word: String): Float = table.number["w:${same[word] ?: word}"]?.let { table.rarity[it] } ?: if (word in small) 0f else 9f
 

@@ -11,12 +11,13 @@ internal object PersonTalk {
     private const val BEFORE = "(?:und |also |aber |sag mal |sagen sie |sag |mal |darf ich fragen |darf ich wissen |ich wuesste gern |verrat mir |verraten sie mir |weisst du |wissen sie |koennen sie mir sagen |kannst du mir sagen |bitte |ach |hey |hallo |eigentlich |nochmal |noch mal )*"
     private const val YOU = "(?:du|sie|er|es|[a-z]+(?: [a-z]+){0,2})"
     private val facts: List<Triple<Fact, Intent, Regex>> = listOf(
-        Triple(Fact.NAME, Intent.ABOUT, Regex("^ ${BEFORE}wie (?:heisst|heissen|nennt man|nennen sie|lautet (?:dein|ihr) (?:voller )?name|ist (?:dein|ihr) (?:voller )?name|war (?:dein|ihr) name(?: noch(?: mal)?)?)\\b|\\bwelche[nrms]? (?:nach|vor)?namen?\\b|\\bwie (?:darf|soll|kann) ich (?:dich|sie) (?:nennen|ansprechen|anreden)\\b|\\bdein (?:voller )?name\\b|\\b(?:dein|ihr) nachname\\b")),
-        Triple(Fact.RANK, Intent.ABOUT, Regex("\\bwelche[nrms]? (?:dienst)?(?:rang|grad|dienstgrad|stellung)\\b.*\\b(?:du|sie|er|hast|haben|hat|bekleid\\w*|bist|ist|traegt|tragen|traegst)\\b|\\bwas (?:ist|war) (?:dein|ihr|sein) (?:aktueller |jetziger )?(?:dienst)?(?:rang|grad|dienstgrad)\\b|\\bwelchen (?:rang|dienstgrad) $|\\b(?:dein|ihr) (?:rang|dienstgrad) $")),
+        Triple(Fact.NAME, Intent.ABOUT, Regex("^ ${BEFORE}wie (?:heisst|heissen|nennt man|nennen sie|lautet (?:dein|ihr) (?:voller )?name|ist (?:dein|ihr) (?:voller )?name|war (?:dein|ihr) name(?: noch(?: mal)?)?)\\b|\\bwelche[nrms]? (?:nach|vor)?namen?\\b|\\bwie (?:darf|soll|kann|muss) ich (?:dich|sie) (?:bitte |eigentlich |hier )?(?:nennen|ansprechen|anreden)\\b|\\bdein (?:voller )?name\\b|\\b(?:dein|ihr) nachname\\b|\\bdeinen (?:vollen )?namen\\b|\\bmit wem (?:habe ich|spreche ich|rede ich|schreibe ich)\\b")),
+        Triple(Fact.SELF, Intent.ABOUT, Regex("^ ${BEFORE}(?:wer|was) (?:bist du|sind sie)(?: eigentlich| ueberhaupt| denn| genau| noch mal| nochmal)* $")),
+        Triple(Fact.RANK, Intent.ABOUT, Regex("\\bwelche[nrms]? (?:dienst)?(?:rang|grad|dienstgrad)\\b.*\\b(?:du|sie|er|hast|haben|hat|bekleid\\w*|bist|ist|traegt|tragen|traegst)\\b|\\bwas (?:ist|war) (?:dein|ihr|sein) (?:aktueller |jetziger )?(?:dienst)?(?:rang|grad|dienstgrad)\\b|\\bwelchen (?:rang|dienstgrad) $|\\b(?:dein|ihr) (?:rang|dienstgrad) $")),
         Triple(Fact.SHIP, Intent.ABOUT, Regex("\\bwelche[snm]? (?:schiff|kreuzer|bruecke) (?:kommandier\\w*|fuehr\\w*|fliegst|fliegen|befehlig\\w*|hast|haben|ist (?:dein|ihr)|gehoert (?:dir|ihnen)|untersteht (?:dir|ihnen))\\b|\\b(?:auf|an bord) welche[snm]? schiff (?:dien\\w*|bist|sind sie|fahr\\w*|fliegst|fliegen)\\b|\\bwie heisst (?:dein|ihr) schiff\\b")),
-        Triple(Fact.DUTY, Intent.TASKS, Regex("\\b(?:wofuer|fuer was) (?:bist du|sind sie|ist er|ist sie) .*\\b(?:zustaendig|verantwortlich|da|eingeteilt)\\b|\\b(?:worin besteht|was ist|was genau ist|wie lautet) (?:eigentlich |genau )?(?:dein|deine|ihr|ihre) (?:genaue |eigentliche |derzeitige )?(?:aufgabe|auftrag|job|funktion|posten|dienst|rolle)\\b|\\bwelche (?:aufgabe|aufgaben|funktion|rolle) (?:hast|haben|erfuell\\w*|uebernimmst|uebernehmen)\\b|\\bwas (?:machst du|machen sie|bist du|sind sie) (?:hier |eigentlich |hier eigentlich )?(?:beruflich|von beruf)\\b")),
+        Triple(Fact.DUTY, Intent.TASKS, Regex("\\b(?:wofuer|fuer was) (?:bist du|sind sie|ist er|ist sie) .*\\b(?:zustaendig|verantwortlich|da|eingeteilt)\\b|\\b(?:worin besteht|was ist|was genau ist|wie lautet) (?:eigentlich |genau )?(?:dein|deine|ihr|ihre) (?:genaue |eigentliche |derzeitige )?(?:aufgabe|auftrag|job|funktion|posten|dienst|rolle)\\b|\\bwelche[nrms]? (?:aufgabe|aufgaben|funktion|rolle|position|posten|stellung|amt) (?:hast|haben|erfuell\\w*|uebernimmst|uebernehmen)\\b|\\bwas (?:machst du|machen sie|bist du|sind sie) (?:hier |eigentlich |hier eigentlich )?(?:beruflich|von beruf)\\b")),
         Triple(Fact.AGE, Intent.ABOUT, Regex("\\bwie alt (?:bist|sind|ist|genau|du|sie)\\b|\\bwie alt .*\\b(?:bist|sind|ist|wirst|werden)\\b|\\b(?:dein|ihr) alter $|\\bwie viele jahre (?:bist|hast|zaehlst|sind sie)\\b|\\bwann (?:bist du|sind sie) geboren\\b")),
-        Triple(Fact.SIDE, Intent.ABOUT, Regex("\\b(?:auf wessen|auf welcher) seite\\b.*\\b(?:du|sie|er|stehst|steht|stehen|kaempf\\w*|bist)\\b|\\bzu (?:wem|welcher (?:seite|fraktion|partei)) gehoer\\w* (?:du|sie|er)\\b|\\bwelcher (?:fraktion|seite|partei) (?:gehoer\\w*|dien\\w*|bist)\\b|\\b(?:fuer wen|wem) (?:arbeite\\w*|kaempf\\w*|dien\\w*) (?:du|sie|er)\\b|\\bbist du (?:fuer die republik|separatist\\w*|ein separatist|eine separatistin)\\b")),
+        Triple(Fact.SIDE, Intent.ABOUT, Regex("\\b(?:auf wessen|auf welcher) seite\\b.*\\b(?:du|sie|er|stehst|steht|stehen|kaempf\\w*|bist)\\b|\\bzu (?:wem|welcher (?:seite|fraktion|partei)) gehoer\\w* (?:du|sie|er)\\b|\\bwelcher (?:fraktion|seite|partei) (?:gehoer\\w*|dien\\w*|bist)\\b|\\b(?:fuer wen|wem) (?:arbeite\\w*|kaempf\\w*|dien\\w*) (?:du|sie|er)\\b|\\b(?:dienst|dienen|kaempfst|kaempfen|gehoerst|gehoeren|stehst|stehen) (?:du|sie) .*\\b(?:republik|separatisten|konfoederation|jedi|feind|gegner)\\b|\\bbist du (?:fuer die republik|separatist\\w*|ein separatist|eine separatistin)\\b")),
         Triple(Fact.SUPERIOR, Intent.WHO, Regex("\\b(?:wem) (?:bist|sind|ist) (?:du|sie|er) .*\\b(?:unterstellt|zugeteilt|zugeordnet)\\b|\\bwem (?:untersteh\\w*|berichte\\w*|melde\\w*|gehorch\\w*) (?:du|sie|er)\\b|\\bwer (?:ist|war) .*\\b(?:dein|deine|ihr|ihre) (?:vorgesetzt\\w*|chef\\w*|kommandeur\\w*|befehlshaber\\w*|boss)\\b|\\bwer (?:gibt|erteilt) (?:dir|ihnen) (?:die |deine |ihre )?befehle\\b|\\bvon wem (?:bekommst|bekommen|erhaeltst|erhalten) (?:du|sie) .*\\bbefehle\\b|\\bwer (?:hat|steht) .*\\bueber (?:dir|ihnen)\\b")),
     )
 
@@ -24,11 +25,27 @@ internal object PersonTalk {
     private val foreign = Regex("\\b(?:excel|powerpoint|word dokument|windows|linux|macbook|iphone|android|smartphone|handy|handys|whatsapp|instagram|tiktok|youtube|facebook|twitter|google|googeln|wikipedia|internet|wlan|netflix|spotify|email|e mail|python|java|javascript|html|quellcode|chatgpt|computerspiel\\w*|playstation|xbox|" +
         "deutschland|frankreich|spanien|italien|england|amerika|usa|china|japan|russland|oesterreich|schweiz|europa|berlin|hamburg|muenchen|paris|london|rom|new york|bundeskanzler\\w*|bundestag|bundesliga|weltmeisterschaft|olympia\\w*|fussball\\w*|tennis|formel eins|aktie|aktien|aktienkurs\\w*|bitcoin|krypto\\w*|euro|dollar|steuererklaerung|finanzamt|" +
         "mathehausaufgabe\\w*|hausaufgabe\\w*|deutschaufsatz|referat|abitur|pizza|pfannkuchen|spaghetti|lasagne|bratwurst|weihnachten|ostern|halloween|bibel|goethe|shakespeare|napoleon|dinosaurier\\w*|auto kaufen|autobahn|mercedes|volkswagen|star wars|kinofilm|darth vader)\\b|\\bhauptstadt von\\b|\\b(?:schreib|programmier\\w*|erstell\\w*) .*\\b(?:programm|skript|code|webseite|app|gedicht)\\b|\\buebersetz\\w* .*\\b(?:ins|auf|nach)\\b.*\\b(?:englisch\\w*|deutsch\\w*|spanisch\\w*|franzoesisch\\w*)\\b|\\bwie viel ist \\d+")
-    private val machine = Regex("\\b(?:bist du|sind sie) (?:ein |eine |nur |wirklich |eigentlich |ueberhaupt |echt )*(?:echter? mensch|mensch|ki|kuenstliche intelligenz|bot|chatbot|computer|computerprogramm|programm|maschine|sprachmodell)\\b|\\b(?:rede|schreibe|spreche) ich (?:gerade |hier )?mit (?:einem |einer )(?:echten |richtigen )?(?:menschen|ki|bot|maschine|computer|programm)\\b|\\bbist du echt $")
+    private val machine = Regex("\\b(?:bist du|sind sie) (?:ein |eine |nur |wirklich |eigentlich |ueberhaupt |echt )*(?:echter? mensch|mensch|ki|kuenstliche intelligenz|bot|chatbot|computer|computerprogramm|programm|maschine|sprachmodell)\\b|\\b(?:rede|schreibe|spreche) ich (?:gerade |hier )?mit (?:einem |einer )(?:echten |richtigen )?(?:menschen|ki|bot|maschine|computer|programm)\\b|\\bbin ich .*\\b(?:mit|bei) (?:einer|einem) (?:ki|bot|computer|programm|maschine|menschen)\\b|\\bbist du echt $")
     private val alone = Regex("\\bniemand(?:en|em)? (?:mehr )?(?:sehen|treffen|sprechen|um mich)\\b|\\b(?:will|moechte|brauche|kann) .*\\b(?:keine gesellschaft|niemand(?:en|em)? )\\b|\\blass mich (?:bitte |einfach )?(?:allein|in ruhe)\\b|\\bwill (?:heute |jetzt |gerade |lieber )*(?:allein|meine ruhe)\\b")
     private val unkind = Regex("\\b(?:nicht|gar nicht|ueberhaupt nicht) (?:nett|fair|schoen|gut|okay|ok|in ordnung|freundlich|richtig|sehr nett|besonders nett) von (?:dir|ihnen)\\b|\\bwar (?:unfair|gemein|verletzend|unverschaemt) von (?:dir|ihnen)\\b")
-    private val unwell = Regex("\\bmir geht (?:es|s) .*\\bnicht (?:besonders|so gut|gut|toll|so toll|gerade gut|berauschend|so besonders)\\b|\\bich fuehle? mich (?:heute |gerade |nicht |gar nicht |ueberhaupt nicht )*(?:nicht wohl|nicht gut|elend|mies|schlecht|leer)\\b|\\bich habe? (?:heute |letzte nacht |wieder )*(?:schlecht|kaum|gar nicht|nicht) geschlafen\\b")
-    private val held = Regex("^ (?:nein |bitte |halt |stopp |stop |auf keinen fall |ich will )*(?:noch |jetzt |vorerst |heute )*(?:nicht|auf keinen fall|keinesfalls) (?:\\w+ ){0,2}(?:reparieren|versorgen|verlegen|verstaerken|aufklaeren|patrouillieren|auslaufen|landen|bombardieren|instandsetzen|abfliegen|losfliegen|angreifen)\\b")
+    private val unwell = Regex("\\bmir geht (?:es|s) .*\\bnicht (?:besonders|so gut|gut|toll|so toll|gerade gut|berauschend|so besonders)\\b|\\bich fuehle? mich (?:heute |gerade |nicht |gar nicht |ueberhaupt nicht )*(?:nicht wohl|nicht gut|elend|mies|schlecht|leer)\\b|\\bich kann (?:\\w+ ){0,3}nicht (?:ein)?schlafen\\b|\\bich habe? (?:heute |letzte nacht |wieder )*(?:schlecht|kaum|gar nicht|nicht) geschlafen\\b")
+    private val thanks = Regex("^ (?:und |ach |oh |ja |ok |okay |gut |also )*(?:vielen |herzlichen |besten |tausend |lieben )?dank(?:e)? (?:schoen |sehr )?(?:dir |ihnen |euch )?(?:sehr |vielmals )?fuer\\b")
+    private val excused = Regex("\\bich (?:muss|moechte|will|werde) .*\\babsagen\\b|\\bich sage? .*\\bab $|\\bich (?:kann|schaffe es) (?:heute|morgen|uebermorgen|am \\w+) (?:doch |leider )*nicht (?:kommen|dabei sein)?\\s?$")
+    private val unable = Regex("\\bich (?:kann|will|werde|moechte) (?:den|diesen|die|diese|das|ihren|deinen) (?:auftrag|einsatz|aufgabe|posten|stelle|befehl|angebot) (?:leider |so )?nicht (?:annehmen|uebernehmen|ausfuehren|antreten)\\b")
+    private val homeward = Regex("^ (?:und |bitte |los |jetzt )*(?:fahr|fahren|geh|gehen|flieg|fliegen) (?:sie |du )?(?:bitte |jetzt |mal |endlich )*(?:nach hause|heim|schlafen|ins bett)\\b")
+    private val listen = Regex("\\bhoer(?:en)? (?:sie )?(?:mir |mal )(?:bitte |einfach |nur |kurz |mal |doch )*zu\\b")
+    private val away = Regex("\\bich (?:bin|werde) (?:\\w+ ){0,5}(?:unterwegs|verreist|fort|auf reisen|nicht da|nicht zu hause)\\b")
+    private val none = Regex("^ (?:nein |bitte |stopp |halt |vorerst |heute |jetzt )*kein\\w* (?:reparatur\\w*|verlegung\\w*|angriff\\w*|landung\\w*|patrouille\\w*|blockade\\w*|versorgungsfluege|einsatz|einsaetze|start|starts|flug|fluege|abflug|schiff verlaesst|verband verlaesst)\\b")
+    private val coming = Regex("^ (?:dann |gut |ok |okay |und |ja )*(?:komme ich|ich komme) (?:dann |gleich |morgen |heute |nachher |mal |einfach )*(?:zu dir|bei dir vorbei|vorbei)\\b")
+    private val joining = Regex("^ (?:und )?(?:kann|darf|soll) ich (?:da |dann |mal |auch |vielleicht )*(?:mitkommen|dazukommen|mitmachen|dabei sein|mit)\\b")
+    private val wounded = Regex("\\b(?:verletzt|verwundet|verletzte|verwundete)\\b.*\\b(?:worden|gibt|gab|haben|wir)\\b|\\b(?:ist|sind|wurde|wurden|gibt es|gab es|haben wir) .*\\b(?:verletzt|verwundet|verletzte|verwundete)\\b")
+    private val broken = Regex("^ (?:und )?(?:muss|muessen) .*\\b(?:repariert|instandgesetzt|in die werft|ins dock)\\b")
+    private val whither = Regex("\\bwohin (?:fliegen|gehen|verlegen|springen|reisen|brechen|geht es) (?:wir )?")
+    private val building = Regex("\\b(?:bauen wir|wird) (?:gerade |zurzeit |im moment |noch |denn )*(?:etwas|was|ein schiff|schiffe|neue schiffe)(?: gebaut)?(?: gerade)? $")
+    private val calm = Regex("\\bich bin (?:dir )?(?:gar |ueberhaupt |doch |dir )*nicht (?:mehr )?(?:sauer|boese|wuetend|veraergert|enttaeuscht|beleidigt)\\b")
+    private val dislike = Regex("^ (?:ach |nein |also |aber )*ich (?:mag|moechte|esse|trinke) (?:eigentlich |leider )?(?:kein|keine|keinen) (?!er|sie)\\w+")
+    private val recalled = Regex("\\b(?:denke|gedacht|erinnere mich|erinnert)\\b.*\\b(?:unser\\w*|letzten|letztes|damals)\\b.*\\b(?:abend|treffen|essen|gespraech|spaziergang|ausflug|tag|mal)\\b")
+    private val held = Regex("^ (?:nein |bitte |halt |stopp |stop |auf keinen fall |unter keinen umstaenden |keinesfalls |ich will )*(?:noch |jetzt |vorerst |heute )*(?:(?<=unter keinen umstaenden )|nicht |auf keinen fall |keinesfalls )(?:\\w+ ){0,2}(?:reparieren|versorgen|verlegen|verstaerken|aufklaeren|patrouillieren|auslaufen|landen|bombardieren|instandsetzen|abfliegen|losfliegen|angreifen)\\b")
     private val done = Regex("^ $BEFORE(?:haben|habt|hast|ist|sind|wurde|wurden|war|waren) (?:sie |ihr |du |wir )?.*\\b(aufgeklaert|erkundet|ausgekundschaftet|patrouilliert|verteidigt|gesichert|blockiert|abgeriegelt|angegriffen|versorgt|verlegt|angelaufen|eskortiert)\\b")
     /** "Heute nicht, aber morgen gern": what counts is what is said after the no. */
     private val instead = Regex("^(.*\\b(?:nicht|kein\\w*|schlecht|gar nicht|unmöglich|ungünstig)\\b[^.!?]*?)(?:,|\\.|;| –| -)?\\s*(?:aber|sondern|dafür|lieber|wie wäre es|wie wär's|wie wäre|geht|dann)\\s+(.+)$", RegexOption.IGNORE_CASE)
@@ -37,6 +54,28 @@ internal object PersonTalk {
         val s = Intents.plain(text); val asks = text.trimEnd().endsWith('?')
         if (machine.containsMatchIn(s)) return Reading(Intent.ABOUT, fact = Fact.REAL)
         if (foreign.containsMatchIn(s) && w.people.none { it.id != w.playerId && Intents.plain(it.name) in s } && w.systems.none { it.name.length > 3 && Intents.plain(it.name) in s }) return Reading(Intent.UNKNOWN, fact = Fact.FOREIGN)
+        // Set phrases with one meaning, whatever other word is in them.
+        if (thanks.containsMatchIn(s)) return Reading(Intent.THANKS)
+        if (!asks) {
+            if (excused.containsMatchIn(s)) return Reading(Intent.CANCEL)
+            if (unable.containsMatchIn(s)) return Reading(Intent.NO)
+            if (homeward.containsMatchIn(s)) return Reading(Intent.TALK, theme = "rest")
+            if (listen.containsMatchIn(s)) return Reading(Intent.TALK, theme = "talkmore")
+            if (away.containsMatchIn(s)) return Reading(Intent.PLANS, fact = Fact.AWAY)
+            if (none.containsMatchIn(s)) return Intents.read(w, text, chat.topic).copy(intent = Intent.HOLD, theme = null, mission = null)
+            if (coming.containsMatchIn(s)) return Reading(Intent.MEET, moment = Lexicon.moment(text, w.hour), what = Lexicon.activity(text))
+        } else {
+            if (joining.containsMatchIn(s)) return Reading(Intent.MEET, moment = Lexicon.moment(text, w.hour), what = Lexicon.activity(text))
+            if (wounded.containsMatchIn(s)) return Reading(Intent.OUTCOME)
+            if (broken.containsMatchIn(s)) return Intents.read(w, text, chat.topic).copy(intent = Intent.REPAIR_STATE, theme = null, mission = null)
+            if (whither.containsMatchIn(s)) return Reading(Intent.OPERATION)
+            if (building.containsMatchIn(s)) return Reading(Intent.REPAIR_STATE, fact = Fact.YARD)
+        }
+        if (calm.containsMatchIn(s)) return Reading(Intent.TALK, theme = "angry", fact = Fact.RELIEF)
+        if (dislike.containsMatchIn(s) && !asks) return Reading(Intent.NO, fact = Fact.DISLIKE)
+        if (recalled.containsMatchIn(s) && !asks) return Reading(Intent.MEMORY)
+        if (Regex("\\bmelde (?:gehorsamst )?(?:vollzug|auftrag (?:ausgefuehrt|erledigt|erfuellt))\\b").containsMatchIn(s)) return Reading(Intent.ACK)
+        if (Regex("\\bwer (?:vertritt|ersetzt) (?:dich|sie)\\b").containsMatchIn(s)) return Reading(Intent.WHO_CAN)
         if (unkind.containsMatchIn(s)) return Reading(Intent.TALK, theme = "angry")
         if (alone.containsMatchIn(s) && !asks) return Reading(Intent.NO, fact = Fact.ALONE)
         if (unwell.containsMatchIn(s) && !asks) return Reading(Intent.WORRY)
@@ -53,12 +92,14 @@ internal object PersonTalk {
         return null
     }
 
+    internal fun unwell(text: String) = Intents.plain(text).let { unwell.containsMatchIn(it) || Regex("\\bich (?:bin|fuehle mich) (?:\\w+ ){0,2}(?:muede|erschoepft|krank|kaputt|fertig|allein|einsam|traurig)\\b").containsMatchIn(it) }
+
     /** The part after "aber" and the day it means. The day that was turned down only helps to understand "am Tag danach". */
     fun turned(text: String, hour: Long): Pair<String, Moment>? {
         val m = instead.find(text.trim()) ?: return null; val no = Lexicon.moment(m.groupValues[1], hour); val yes = Lexicon.moment(m.groupValues[2], hour); val rest = Intents.plain(m.groupValues[2])
         val next = Regex("\\b(?:tag|abend) (?:danach|darauf|drauf|spaeter)\\b").containsMatchIn(rest)
-        val day = when { next -> (no.day ?: 0) + 1; else -> yes.day ?: if (yes.clock != null) no.day else null } ?: return null
-        return m.groupValues[2] to Moment(day.coerceIn(0, 14), yes.clock)
+        val day = when { next -> (no.day ?: 0) + 1; else -> yes.day ?: if (yes.clock != null) no.day else null }; if (day == null && yes.clock == null) return null
+        return m.groupValues[2] to Moment(day?.coerceIn(0, 14), yes.clock)
     }
 
     private fun name(w: WorldState, id: EntityId) = w.peopleById[id]?.name ?: "niemandem"
@@ -71,6 +112,10 @@ internal object PersonTalk {
         val rank = rank(w, p.id); val ship = w.ships.firstOrNull { it.commanderId == p.id }; val age = GalacticCalendar.age(p, w.hour)
         return when (r.fact) {
             Fact.NAME -> if (near) one("${p.name}. Hast du das wirklich vergessen, oder ist das ein Test?", "${p.name}, wie gestern. Alles in Ordnung bei dir?") else "${listOfNotNull(rank, p.name).joinToString(" ")}. ${one("So steht es auch in der Liste.", "Der Nachname genügt im Dienst.")}"
+            Fact.SELF -> "${p.name}, ${listOfNotNull(rank, p.duty).joinToString(", ")}. " + if (near) one("Das weißt du doch.", "Schon vergessen?") else "Ich stamme von ${w.system(p.origin).name}."
+            Fact.AWAY -> if (near) one("Dann pass auf dich auf. Schreib, wenn du wieder da bist.", "Wie lange? Ich halte dir den Abend danach frei.") else "Notiert. Ihre Nachrichten erreichen mich trotzdem."
+            Fact.RELIEF -> if (near) one("Gut. Das hat mich nämlich beschäftigt.", "Dann ist es ja gut. Ich war mir nicht sicher.") else "Das höre ich gern. Dann können wir weitermachen."
+            Fact.DISLIKE -> if (near) one("Dann lassen wir das. Was wäre dir lieber?", "In Ordnung, muss ja nicht sein. Worauf hast du Lust?") else "Zur Kenntnis genommen."
             Fact.RANK -> if (rank == null) (if (self) one("Keinen. Ich diene in keiner Rangordnung.", "Einen Rang habe ich nicht, nur eine Aufgabe: ${p.duty}.") else "$he hat keinen Rang.") else if (self) one("$rank. Zurzeit ${p.duty}.", "Ich bin $rank, eingesetzt als ${p.duty}.") else "${p.name} ist $rank, eingesetzt als ${p.duty}."
             Fact.SHIP -> if (ship == null) (if (self) p.aboard?.let { w.fleetsById[it] }?.let { "Ein eigenes Kommando habe ich nicht. Ich bin an Bord, ${it.name}." } ?: "Keines. Ich habe zurzeit kein Schiff unter mir." else "${p.name} führt zurzeit kein Schiff.")
                 else w.fleetsById[ship.fleetId].let { fleet -> "${if (self) "Die" else "${p.name} führt die"} ${ship.name}, ${w.hullsById[ship.hullId]?.name ?: "Kriegsschiff"}${fleet?.let { " im Verband ${it.name}" } ?: ""}. Hülle ${ship.condition} Prozent, Besatzung ${ship.systems.crew}." }

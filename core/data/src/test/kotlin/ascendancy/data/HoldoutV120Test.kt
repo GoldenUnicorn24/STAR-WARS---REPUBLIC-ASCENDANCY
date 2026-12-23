@@ -53,9 +53,9 @@ class HoldoutV120Test {
         fun plain(s: String) = s.lowercase().replace(Regex("[^a-zäöüß ]"), " ").trim().replace(Regex(" +"), " ")
         val mine = lines.map { plain(it.text) }; assertEquals("no sentence twice", mine.size, mine.distinct().size)
         val known = HashSet<String>()
-        for (f in listOf("PhraseExamples.kt", "PhraseExamplesMore.kt")) File("../simulation/src/test/kotlin/ascendancy/simulation/ai/$f").readLines().forEach { known += plain(it) }
+        for (f in listOf("PhraseExamples.kt", "PhraseExamplesMore.kt", "PhraseExamplesV120.kt")) File("../simulation/src/test/kotlin/ascendancy/simulation/ai/$f").readLines().forEach { known += plain(it) }
         for (f in listOf("holdout/v110.tsv", "practice/v110.tsv", "practice/v110b.tsv", "practice/v110c.tsv", "practice/v110d.tsv")) javaClass.getResource("/$f")!!.readText().lines().forEach { l -> l.split('\t').getOrNull(1)?.let { known += plain(it) } }
-        javaClass.getResource("/practice/v120.tsv")?.readText()?.lines()?.forEach { l -> l.split('\t').getOrNull(2)?.let { known += plain(it) } }
+        for (f in listOf("v120", "v120b", "v120c")) javaClass.getResource("/practice/$f.tsv")!!.readText().lines().forEach { l -> l.split('\t').getOrNull(2)?.let { known += plain(it) } }
         val same = mine.filter { it in known }; println("MESSWERT | V120 | ${lines.size} Zeilen gegen ${known.size} bekannte Sätze, gleich: ${same.size}"); assertEquals("$same", 0, same.size)
     }
 
@@ -64,7 +64,7 @@ class HoldoutV120Test {
         assertEquals("never an order out of a doubt, a refusal or a question", 0, s.unsafe)
     }
 
-    @Test fun practice() { val r = javaClass.getResource("/practice/v120.tsv") ?: return; val s = measure("ÜBUNG 120", load("/practice/v120.tsv"), true); assertEquals("$r", 0, s.unsafe) }
+    @Test fun practice() { for ((name, file) in listOf("ÜBUNG 120" to "v120", "ÜBUNG 120b" to "v120b", "ÜBUNG 120c" to "v120c")) { val s = measure(name, load("/practice/$file.tsv"), true); assertEquals(file, 0, s.unsafe) } }
 
     internal fun measure(title: String, lines: List<Line>, show: Boolean): Sums {
         val base = friendly(); val pupil = apprentice(); val officer = ChatDesk.staff(base).first { p -> base.ships.any { it.commanderId == p.id } }.id

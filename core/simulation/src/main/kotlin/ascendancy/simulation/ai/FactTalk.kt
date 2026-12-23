@@ -85,7 +85,7 @@ internal object FactTalk {
             Fact.PLACE -> place(w, p, own)
             Fact.OWNER -> r.system?.let { owner(w, it) }
             Fact.WORLD -> r.system?.let { world(w, it) }
-            Fact.NAME, Fact.RANK, Fact.SHIP, Fact.DUTY, Fact.AGE, Fact.SIDE, Fact.SUPERIOR, Fact.DONE, Fact.REAL, Fact.FOREIGN, Fact.ALONE -> PersonTalk.answer(w, chat, p, r)
+            Fact.NAME, Fact.RANK, Fact.SHIP, Fact.DUTY, Fact.AGE, Fact.SIDE, Fact.SUPERIOR, Fact.SELF, Fact.DONE, Fact.REAL, Fact.FOREIGN, Fact.ALONE, Fact.AWAY, Fact.RELIEF, Fact.DISLIKE -> PersonTalk.answer(w, chat, p, r)
             Fact.CHANCE -> r.system?.let { FollowUp.chance(w, it, own) }
             Fact.MEANT -> Pointers.answer(w, chat, p, r)
             Fact.FIGHTS -> fights(w)

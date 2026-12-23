@@ -1,0 +1,65 @@
+# Zweiter Satz eigener Übungssätze für 1.2.0, geschrieben nach dem ersten Umbau und vor seiner Messung.
+F	-	Sag mir bitte noch mal deinen Namen	ABOUT	-	{name}	kein
+V	-	Mit wem habe ich das Vergnügen?	ABOUT,WHO	-	{name}	kein
+O	-	Als was dienen Sie hier?	ABOUT,TASKS,ACTIVITY	-	{aufgabe}	kein
+O	-	Seit wann führen Sie Ihr Schiff?	ABOUT,WHEN,CAREER,MEMORY,TALK:since,STATUS	-	-	kein
+V	-	Und Ihr Dienstgrad?	ABOUT,CAREER	-	{rang}	kein
+O	-	Darf ich Ihr Alter erfahren?	ABOUT	-	{alter}	kein
+F	-	wie alt bsit du	ABOUT	-	{alter}	kein
+O	-	Dienen Sie der Republik?	ABOUT,OPINION,TALK:side	-	{seite}	kein
+O	-	Wer erteilt Ihnen die Befehle?	WHO,ABOUT	-	-	kein
+F	-	Wie alt ist Mace Windu?	ABOUT,WHO	person:Mace Windu	-	kein
+O	-	Welchen Rang hat Anakin Skywalker?	ABOUT,WHO,CAREER	person:Anakin Skywalker	-	kein
+O	-	Welches Schiff gehört Ihnen?	ABOUT,STATUS	-	-	kein
+F	-	kannst du hetue abend	MEET,AVAILABLE	tag:0	-	-
+O	-	Zusatnd der Besatzug bitte	STATUS,CREW,TALK:morale	-	-	kein
+O	-	Repariren Sie das Schif	REPAIR	-	-	-
+O	-	Schiken Sie Nachschub	SUPPLY,REINFORCE	-	-	-
+F	-	gutne morgen	GREETING	-	-	kein
+F	-	vieln dank für alles	THANKS	-	-	kein
+F	-	was mahcst du morgen	PLANS,ACTIVITY,AVAILABLE,MEET	-	-	-
+F	Hast du heute Abend Zeit?	Schade. Und am Freitag?	MEET,AVAILABLE,POSTPONE	-	-	-
+F	Hast du heute Abend Zeit?	Wo treffen wir uns dann?	PLANS,WHERE,LOCATION,MEET	-	-	-
+F	Ich bin müde	Seit drei Tagen schon	WORRY,WHEN,MORE,TALK:sleep,TALK:since,UNKNOWN	-	-	kein
+O	Klären Sie Umbara auf	Nein, doch nicht	NO,CANCEL,HOLD	-	-	kein
+O	Klären Sie Umbara auf	Moment, wie stark ist der Gegner dort?	FRONT,STATUS,CLARIFY,WHO	-	-	kein
+O	Was brauchen Sie?	Wofür genau?	WHY,MORE,TALK:needs	-	-	kein
+F	Kennst du Anakin Skywalker?	Ist er ein guter Pilot?	OPINION,WHO	-	-	kein
+F	Was machst du in deiner Freizeit?	Darf ich mal mitkommen?	MEET,HOBBY,YES	-	-	-
+O	-	Unter keinen Umständen landen	HOLD,NO	-	-	kein
+O	-	Ich habe nicht vor, Umbara anzugreifen	HOLD,NO	-	-	kein
+O	-	Wir greifen Umbara nicht an, verstanden?	HOLD,NO,ADVICE	-	-	kein
+O	-	Der Verband soll Umbara nicht verlassen	HOLD,NO	-	-	kein
+F	-	Ich bin nicht sauer auf dich	TALK:angry,ACK,THANKS,APOLOGY,RELATION,COMFORT	-	-	kein
+F	-	Es ist nicht so, dass ich keine Zeit hätte	AVAILABLE,TALK:maybe,MEET,UNKNOWN,PLANS	-	-	kein
+F	-	Ich mag keine Partys	HOBBY,OPINION,SMALLTALK,TALK:talkmore,UNKNOWN,NO	-	-	kein
+F	-	Morgen nicht, lieber am Freitag	POSTPONE,MEET	-	-	-
+F	-	Nicht um acht, sondern um neun Uhr	POSTPONE,MEET	uhr:21	-	-
+F	-	Kannst du Klavier spielen?	HOBBY,TALK:music,UNKNOWN	-	-	kein
+F	-	Wie wird das Wetter in München?	UNKNOWN	-	-	kein
+F	-	Wer ist Bundeskanzler?	UNKNOWN	-	-	kein
+F	-	Hilfst du mir bei den Hausaufgaben?	UNKNOWN,HELP	-	-	kein
+F	-	Wie viel ist 17 mal 4?	UNKNOWN	-	-	kein
+O	-	Installieren Sie bitte das Update	UNKNOWN	-	-	kein
+F	-	Bin ich mit einer KI verbunden?	ABOUT,UNKNOWN	-	-	kein
+F	-	asdf jklö	UNKNOWN	-	-	kein
+F	-	Was kostet ein Döner?	UNKNOWN,ECONOMY	-	-	kein
+O	-	Was haben Sie heute noch vor, und wer vertritt Sie?	PLANS,WHO,ACTIVITY,WHO_CAN	-	-	kein
+F	-	Wer bist du und was machst du hier?	ABOUT,ACTIVITY,TASKS	-	{name}	kein
+O	-	Ist Ihr Schiff einsatzbereit, und wo liegt es?	STATUS,LOCATION,WHERE,REPAIR_STATE	-	{ort}	kein
+S	-	Wer ist dein Meister?	WHO,ABOUT,RELATION	-	-	kein
+S	-	Was kannst du schon gut?	TRAINING,ABOUT,HELP,CAREER,HOBBY	-	-	kein
+S	-	Willst du heute mit mir meditieren?	SERVICE:MEDITATION,MEET	tag:0	-	-
+S	-	Ruh dich heute aus	COMFORT,WORRY,TALK:sleep,ADVICE,ACK	-	-	kein
+S	-	Ich habe Zweifel, ob du bereit bist	JUDGE,TRAINING,WORRY,TALK:ready	-	-	kein
+K	-	Welche Partei stellt den Kanzler?	COUNCIL,WHO	-	-	kein
+K	-	Wer führt den Senat?	COUNCIL,WHO	-	-	kein
+V	-	Haben Sie einen Auftrag für mich?	EXPECT,TASKS	-	-	kein
+V	-	Ich melde Vollzug	ACK,STATUS,EXPECT,OUTCOME,TASKS	-	-	kein
+V	-	Darf ich offen sprechen?	TALK:talkmore,YES,HELP,ADVICE	-	-	kein
+F	-	Ich habe heute an unseren letzten Abend gedacht	MEMORY,AFFECTION	-	-	kein
+F	-	Bist du mir noch böse?	TALK:angry,RELATION	-	-	kein
+F	-	Ich hätte da eine Frage	HELP,TALK:talkmore,ACK,SMALLTALK	-	-	kein
+F	-	Glückwunsch zur Beförderung!	CONGRATULATE	-	-	kein
+O	-	Wer vertritt Sie, wenn Sie ausfallen?	WHO,WHO_CAN	-	-	kein
+O	-	Reicht unsere Stärke für Umbara?	FRONT,ADVICE,OUTCOME,STATUS,TALK:ready,JUDGE	sys:Umbara	-	kein

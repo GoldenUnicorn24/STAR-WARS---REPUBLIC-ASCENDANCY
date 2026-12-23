@@ -10,12 +10,12 @@ import kotlin.math.abs
 import kotlin.math.ln
 
 /**
- * Works out the table of [Phrasebook] from the own sentences in [examples] and [moreExamples]. For every subject one line is laid through the space of sentence
+ * Works out the table of [Phrasebook] from the own sentences in [examples], [moreExamples] and [examplesV120]. For every subject one line is laid through the space of sentence
  * parts with the widest margin to all others (dual coordinate descent, squared loss). Fixed order, no chance: the same sentences always give the same table.
  * After a change of the sentences or of the parts: ./gradlew :core:simulation:test --tests '*PhraseTrainer' -DlearnTalk=true
  */
 class PhraseTrainer {
-    private val sentences = (examples.toList() + moreExamples.toList()).flatMap { (label, lines) -> lines.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { label to it } }.distinctBy { Intents.plain(it.second) }
+    private val sentences = (examples.toList() + moreExamples.toList() + examplesV120.toList()).flatMap { (label, lines) -> lines.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { label to it } }.distinctBy { Intents.plain(it.second) }
 
     private fun learn(): Phrasebook.Table {
         val raw = sentences.map { Phrasebook.raw(it.second) }; val seen = LinkedHashMap<String, Int>(); for (f in raw) for (k in f.keys) seen.merge(k, 1, Int::plus)

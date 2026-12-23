@@ -24,8 +24,11 @@ internal object OrderForm {
     /** "Würden Sie bitte …" and "Können Sie …" ask politely for something to be done. */
     private val polite = Regex("^ (?:und |bitte |gut |ok |okay |hey |hallo )*(?:kannst|koennen|koenntest|koennten|wuerdest|wuerden) (?:du|sie) ")
 
+    /** "Sobald möglich" asks for haste and is no condition. */
+    private val haste = Regex(" sobald (?:wie )?(?:moeglich|es geht|sie koennen|du kannst|ihr koennt)\\b")
+
     fun of(text: String): Form {
-        val s = Intents.plain(text)
+        val s = haste.replace(Intents.plain(text), " sofort")
         return when {
             dream.containsMatchIn(s) -> Form.DREAM
             enemy.containsMatchIn(s) || attacked.containsMatchIn(s) -> Form.ENEMY
@@ -63,6 +66,8 @@ internal object OrderForm {
     private val kinds = listOf(
         MissionKind.RETREAT to Regex("\\b(?:zurueckziehen|rueckzug|zieht euch|ziehen sie sich|zieh dich|abdrehen|absetzen)\\b|\\bzieh\\w* .*\\bab $"),
         MissionKind.BLOCKADE to Regex("\\b(?:riegel\\w* .*\\bab|abriegeln|sperr\\w*|blockier\\w*|blockade|abschnuer\\w*|macht? .*\\bdicht)\\b"),
+        MissionKind.ESCORT to Regex("\\b(?:eskortier\\w*|geleit\\w*|begleit\\w* .*\\bkonvoi)\\b"),
+        MissionKind.INTERCEPT to Regex("\\b(?:fang\\w* .*\\bab|abfangen|abgefangen)\\b"),
         MissionKind.PATROL to Regex("\\b(?:patrouille|patrouillier\\w*|streife)\\b"),
         MissionKind.ATTACK to Regex("\\b(?:greif\\w*|angreifen|stuerm\\w*|erober\\w*|nehmen sie .*\\bein|einnehmen|schlag\\w* .*\\bzu)\\b"),
         MissionKind.DEFEND to Regex("\\b(?:schuetz\\w*|verteidig\\w*|sicher\\w*|deck\\w*|abschirm\\w*|beschuetz\\w*|verleg\\w*|aufbrechen|brich|brechen sie|flieg\\w*|kurs|anlaufen|bezieh\\w* stellung|begib|begeben sie|marsch\\w*|spring\\w*|sprung|nach)\\b"),

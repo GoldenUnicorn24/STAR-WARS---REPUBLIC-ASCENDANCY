@@ -5,19 +5,28 @@ import ascendancy.simulation.Intents
 
 /**
  * Slips of the keys, mended before anything is read: "abned", "nachschbu", "gehtsdir". Only a word that is neither known nor a name is touched, and only when one slip of
- * the kind fingers make leads to a known word. Real words that merely look alike ("Tisch" and "Fisch") stay as they are. The message itself is stored as it was written.
+ * the kind fingers make leads to a known word. It also has to look wrong, see [Phrasebook.odd]: "Frauen" and "trauen" are both words. The message itself is stored as it was written.
  */
 internal object Spelling {
+    /** Real words the rule would take for a slip. Checked once against the thirty thousand most frequent words of the language, see docs/V1.2_IMPLEMENTATION_REPORT.md. */
+    private val real = ("aachen abfangen abgeschossen abheben absicht absprechen aktivisten asche assen atome aufheben bebaut becher beilagen beschossen biber biden biker bohne bohren busch " +
+        "daenen dehnen einzige erlaubten erlebten faber fichten ficken fische fischen flachen freude freuden fuhren gaebe galaxie ganzem gassen geboten gelungen genre genua gewagt " +
+        "geweiht gezeugt glaubten gluck gruss hacken halfen handle hecht hecke heer hetzen hofer hoher hohle hohlen homer horst jeher jochen junger kantone kevin kittel knochen " +
+        "knopf kurzem lagune lebten leiht lesben lumpen mahnung meter meyer milch mochte mochten netzes osten peine pfosten pisst problems reiht rhein riechen riecht robert rohren " +
+        "ruth sahen saugt schach schacht scham schimmer schiss schmutz schrott schultz schweden schwule seuche siebten socken stephen streben stuck systems taschen tassen taugt " +
+        "toben trust ueberlebten uebten ufer ufern unsre vaeter verfolgten walten walter warnen warnte weder widder wimmer wirfst wolken yacht zarten zoelle zucken").split(' ').toSet()
     private const val KEYS = "qwertzuiop|asdfghjkl|yxcvbnm"
     private val beside: Map<Char, Set<Char>> = KEYS.split('|').let { rows -> buildMap { rows.forEachIndexed { r, row -> row.forEachIndexed { i, c -> put(c, (listOfNotNull(row.getOrNull(i - 1), row.getOrNull(i + 1)) + listOf(-1, 1).flatMap { d -> rows.getOrNull(r + d)?.let { o -> listOfNotNull(o.getOrNull(i), o.getOrNull(i - d)) }.orEmpty() }).toSet()) } } } }
     /** Short words that are often glued to the one before. */
     private val tails = listOf("dir", "du", "mir", "ihnen", "sie", "es", "ihr", "dich", "mich", "heute", "morgen")
-    private val umlauts = listOf("ae" to "a", "oe" to "o", "ue" to "u")
+    private val shortened = mapOf("gehts" to "geht es", "laeufts" to "laeuft es", "gibts" to "gibt es", "passts" to "passt es", "klappts" to "klappt es", "stehts" to "steht es")
+    private val spoken = mapOf("heut" to "heute", "morgn" to "morgen", "nochma" to "nochmal", "vllt" to "vielleicht", "bisschn" to "bisschen")
 
     fun mend(w: WorldState, text: String): String {
         val names by lazy { (w.people.flatMap { it.name.split(' ') } + w.systems.flatMap { it.name.split(' ') } + w.ships.flatMap { it.name.split(' ') } + w.fleets.flatMap { it.name.split(' ') } + w.organizations.flatMap { it.name.split(' ') } + w.factions.flatMap { it.name.split(' ') }).mapTo(HashSet()) { Intents.plain(it).trim() } }
         return Regex("\\p{L}+").replace(text) { m -> val word = Intents.plain(m.value).trim()
-            if (word.length < 4 || Phrasebook.knows(word) || Concepts.of(word).isNotEmpty() || Intents.covers(word) || word in names) m.value else (known(word) ?: glued(word) ?: m.value) }
+            val short = tails.firstNotNullOfOrNull { t -> word.removeSuffix(t).takeIf { it != word }?.let { shortened[it] }?.let { "$it $t" } } ?: spoken[word]
+            if (short != null) short else if (word.length < 4 || Phrasebook.knows(word) || word in shortened || Concepts.of(word).isNotEmpty() || Intents.covers(word) || !Phrasebook.odd(word) || word in real || word in names) m.value else (known(word) ?: glued(word) ?: m.value) }
     }
 
     private fun known(word: String): String? {
@@ -34,7 +43,7 @@ internal object Spelling {
         return best(near)
     }
     /** An ending is grammar and no slip: "Schiffs" and "Schiffe", "gute" and "guten" are left alone. Letters in the middle and doubled ones are slips. */
-    private fun slip(word: String, other: String): Boolean { val short = minOf(word.length, other.length); val same = word.commonPrefixWith(other).length; return same < short - 1 || other.length > word.length && other.last() == other[other.length - 2] || word.last() == word[word.length - 2] && same >= short }
+    private fun slip(word: String, other: String): Boolean { val short = minOf(word.length, other.length); val same = word.commonPrefixWith(other).length; return same < short - 1 || other.length > word.length && same == word.length - 1 && other[same] == 'e' && word.last() in "nrlm" || other.length > word.length && other.last() == other[other.length - 2] || word.last() == word[word.length - 2] && same >= short }
     private fun best(all: Set<String>) = all.filter { Phrasebook.knows(it) }.minByOrNull { Phrasebook.rarity(it) }
     private fun glued(word: String): String? = tails.firstNotNullOfOrNull { t -> word.removeSuffix(t).takeIf { it != word && it.length >= 3 && Phrasebook.knows(it) }?.let { "$it $t" } }
 }

@@ -33,7 +33,8 @@ internal object ServiceIntent {
         // "Heute Nachmittag üben wir Diplomatie": with a time and "wir" it is a wish even without a word for asking.
         val planned = Regex("\\b(?:ueben|trainieren|meditieren|besprechen) wir\\b|\\bwir (?:ueben|trainieren|meditieren|besprechen)\\b").containsMatchIn(plain) && Lexicon.moment(text, world.hour) != Moment()
         // "Heute Abend Taktikstunde?" and "Heute fällt der Unterricht aus": a day, the lesson, and nothing else.
-        val short = plain.trim().split(' ').size <= 6 && Lexicon.moment(text, world.hour) != Moment() && (text.trimEnd().endsWith('?') && !Regex("^ (?:hast|haben|bist|sind|warst|wie|was|wann|wo|wer|war|ist|hat)\\b").containsMatchIn(plain) || refuses.containsMatchIn(plain))
+        val order = Regex("^ (?:morgen|uebermorgen|heute|am \\w+|um \\w+)\\b.*\\b(?:inspektion|lagebesprechung|besprechung|meditation|lektion|taktikstunde|training)(?: bitte)? $").containsMatchIn(plain) && !text.trimEnd().endsWith('?')
+        val short = order || plain.trim().split(' ').size <= 6 && Lexicon.moment(text, world.hour) != Moment() && (text.trimEnd().endsWith('?') && !Regex("^ (?:hast|haben|bist|sind|warst|wie|was|wann|wo|wer|war|ist|hat)\\b").containsMatchIn(plain) || refuses.containsMatchIn(plain))
         if (asksAbout.containsMatchIn(plain) || !asks.containsMatchIn(plain) && !planned && !short) return null
         if (ServiceDesk.partners(world).none { it.id == person }) return null
         // Somebody of the staff has no lessons with the player. For them training means the troops.

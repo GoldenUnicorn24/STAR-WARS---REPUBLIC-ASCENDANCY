@@ -50,6 +50,9 @@ internal object FollowUp {
         val before = chat.messages.lastOrNull { it.author == w.playerId && w.hour - it.hour <= HOURS }?.text ?: return null
         val context = if (w.hour - chat.context.hour <= HOURS) chat.context else ChatContext(); val asks = text.trimEnd().endsWith('?')
         if (after.containsMatchIn(s)) return Reading(Intent.MORE)
+        if (asks && Regex("^ (?:und |aber )*(?:wofuer|wozu|fuer was)(?: denn| genau| eigentlich)* $").containsMatchIn(s)) return Reading(Intent.WHY)
+        // "Seit drei Tagen schon" adds to what was said and is no date for anything.
+        if (!asks && Regex("^ (?:und |ach |schon |eigentlich )*seit (?!wann)").containsMatchIn(s) && Lexicon.moment(text, w.hour).clock == null) return Reading(if (chat.topic == Intent.WORRY.name || PersonTalk.unwell(before)) Intent.WORRY else Intent.MORE)
         // The person may have been named by the other side: "Ich würde Captain Tal nehmen."
         if (count >= 3 && asks && why.containsMatchIn(s)) (context.person ?: chat.messages.lastOrNull { it.author != w.playerId && w.hour - it.hour <= HOURS }?.text?.let { t -> w.people.firstOrNull { p -> p.id != w.playerId && p.id !in w.hidden && p.name in t }?.id })?.let { return Reading(Intent.WHY, person = it) }
         val named = Intents.read(w, text, null)
