@@ -457,8 +457,7 @@ internal fun Profile(
             Deed("Training", Glyphs.TrendingUp, "profile_training") { open(Detail(DetailKind.PERSON, person.id, EntityId("tab.skills"))) },
             Deed("Politik", Glyphs.AccountBalance, "profile_council") { open(Detail(DetailKind.COUNCIL)) },
             Deed("Geschichte", Glyphs.History, "profile_story") { open(Detail(DetailKind.STORY)) })) }
-        if (world.officialAssignments.isNotEmpty()) item(key = "opening_assignment") { Column { AssignmentRows(world, world.playerId, open, document = false) } }
-        item(key = "offices") { Column { ResponsibilityPanel(world, open) } }
+        // What comes next is what this page is opened for. The offices one already holds follow after it.
         if (reviews.isEmpty()) item(key = "career_none") {
             Column(Modifier.testTag("career_next")) {
                 OsSection("Nächster Schritt")
@@ -498,6 +497,8 @@ internal fun Profile(
                 }
             }
         }
+        if (world.officialAssignments.isNotEmpty()) item(key = "opening_assignment") { Column { AssignmentRows(world, world.playerId, open, document = false) } }
+        item(key = "offices") { Column { ResponsibilityPanel(world, open) } }
         item(key = "succession") { SuccessionPanel(world, model) }
         item(key = "politics") { Column { OsSection("Politik"); CouncilRow(world, open) } }
         item(key = "story") { StoryPanel(world, open) }

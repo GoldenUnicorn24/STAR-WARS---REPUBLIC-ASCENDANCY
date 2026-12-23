@@ -33,13 +33,14 @@ class TapsV110Test : UiFlow(LifePath.JEDI_GENERAL) {
         var swipes = 0; val steps = if (old) way.before else way.now
         steps.forEachIndexed { i, m ->
             compose.waitForIdle(); runCatching { compose.waitUntil(1_500) { idle(); visible(m) } }; var tries = 0
-            while (!visible(m) && tries++ < 14) { compose.onRoot().performTouchInput { swipe(androidx.compose.ui.geometry.Offset(width * 0.5f, height * 0.72f), androidx.compose.ui.geometry.Offset(width * 0.5f, height * 0.22f), 260) }; repeat(6) { idle() }; compose.waitForIdle(); swipes++ }
+            while (!visible(m) && tries++ < 14) { compose.onRoot().performTouchInput { val x = width * 0.5f; down(androidx.compose.ui.geometry.Offset(x, height * 0.72f)); repeat(10) { k -> moveTo(androidx.compose.ui.geometry.Offset(x, height * (0.72f - 0.05f * (k + 1))), 30) }; advanceEventTime(300); up() }; repeat(6) { idle() }; compose.waitForIdle(); swipes++ }
             assertTrue("${way.name}: Schritt ${i + 1} nicht erreicht", visible(m)); if (i < steps.lastIndex) { Host.breath(compose); compose.onAllNodes(m).onFirst().performClick(); settle { true } }
         }
         println("MESSWERT | WEG | ${BuildConfig.VERSION_NAME} | ${way.name} | ${steps.size} | $swipes")
         repeat(6) { if (!seen("nav_TODAY")) { compose.activity.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; idle(); compose.waitForIdle(); Host.breath(compose) } }
         // The next way begins as after the start of the app: Kommando on its first register, the first page at its top.
-        tab("nav_MANAGE"); compose.onAllNodes(register("Lage")).onFirst().performClick(); compose.waitForIdle()
+        fun top() { compose.onAllNodesWithTag("campaign_list").onFirst().performScrollToIndex(0); compose.waitForIdle() }
+        tab("nav_MANAGE"); compose.onAllNodes(register("Lage")).onFirst().performClick(); compose.waitForIdle(); top(); tab("nav_PROFILE"); top()
         tab("nav_TODAY"); compose.onAllNodesWithTag("campaign_list").onFirst().performScrollToIndex(0); compose.waitForIdle(); return steps.size to swipes
     }
 
@@ -54,10 +55,10 @@ class TapsV110Test : UiFlow(LifePath.JEDI_GENERAL) {
             Way("Training planen", listOf(profile, t("profile_skills")), listOf(profile, t("profile_training"))),
             Way("Politik öffnen", listOf(manage, t("manage_council")), listOf(profile, t("profile_council"))),
             Way("Nahestehender Person schreiben", listOf(holo, t("chat_${ascendancy.model.Chats.direct(ascendancy.model.EntityId(near)).value}") or t("chat_new_$near") or t("person_$near"), t("chat_input")), listOf(holo, t("near_$near"), t("chat_input"))),
-            Way("Akte einer nahestehenden Person", listOf(holo, t("chat_${ascendancy.model.Chats.direct(ascendancy.model.EntityId(near)).value}") or t("chat_new_$near") or t("person_$near"), t("chat_head")), listOf(holo, t("near_$near"), t("chat_head"))),
-            Way("Verband verlegen", listOf(manage, starts("fleet_card_"), t("course")), listOf(manage, starts("fleet_card_"), t("course"))),
+            Way("Verband verlegen", listOf(manage, starts("fleet_card_"), t("course")), listOf(manage, t("fleet_course"))),
             Way("Zustand eines Schiffs", listOf(manage, starts("fleet_card_"), starts("fleet_ship_")), listOf(manage, starts("fleet_card_"), starts("fleet_ship_"))),
-            Way("Nächster Laufbahnschritt", listOf(profile, t("career_next")), listOf(profile, t("career_next"))))
+            Way("Nächster Laufbahnschritt", listOf(profile, t("career_next")), listOf(profile, t("career_next"))),
+            Way("Akte einer nahestehenden Person", listOf(holo, t("chat_${ascendancy.model.Chats.direct(ascendancy.model.EntityId(near)).value}") or t("chat_new_$near") or t("person_$near"), t("chat_menu"), part("Akte: ")), listOf(holo, t("near_$near"), t("chat_head"))))
         val found = ways.map { count(it) }; println("MESSWERT | WEG | ${BuildConfig.VERSION_NAME} | Summe | ${found.sumOf { it.first }} | ${found.sumOf { it.second }}")
         if (!old) assertTrue("$found", found.all { it.first <= 3 })
     }

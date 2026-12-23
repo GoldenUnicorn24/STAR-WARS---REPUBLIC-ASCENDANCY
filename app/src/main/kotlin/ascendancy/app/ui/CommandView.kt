@@ -90,7 +90,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
     val yards = world.shipyards.filter { world.canCommission(world.playerId, it) && (office == null || office.yards.any { y -> y.id == it.id }) }
     item(key = "head") {
         val seat = posts.firstOrNull()?.post
-        Focus(seat?.let { world.organizationsById[it.organizationId]?.name } ?: "Dein Dienst", if (military) (first?.title ?: "Kommando") else "Dienst", Modifier.bleed(top = 16.dp), first?.tint ?: Republic.Metal, height = if (first != null) 208.dp else 184.dp,
+        Focus(seat?.let { world.organizationsById[it.organizationId]?.name } ?: "Dein Dienst", if (military) (first?.title ?: "Kommando") else "Dienst", Modifier.bleed(top = 16.dp), first?.tint ?: Republic.Metal, height = if (first != null) 200.dp else 160.dp,
             top = { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
                 seat?.let { world.organizationsById[it.organizationId] }?.let { OrganizationEmblem(it, world, size = 40) }
                 Text(seat?.name ?: world.player.duty, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Os.text) } },

@@ -216,12 +216,17 @@ internal fun FleetRow(world: WorldState, fleet: Fleet, open: (Detail) -> Unit) {
     val fighting = world.inBattle(fleet)
     val mission = world.missions.lastOrNull { it.fleetId == fleet.id && it.status == MissionStatus.ACTIVE }
     val supply = ships.minOfOrNull { it.stock } ?: 0
-    OsRow(
-        fleet.name, "${ships.size} ${if (ships.size == 1) "Schiff" else "Schiffe"} · ${world.location(fleet)}\n" + (mission?.let { "${it.kind.label} ${world.system(it.targetSystemId).name}" } ?: if (fighting) "Im Gefecht" else "Kein Einsatzbefehl") + if (supply < 40 && ships.isNotEmpty()) " · Vorrat knapp" else "",
-        Modifier.testTag("fleet_card_${fleet.id.value}"), value = if (ships.isEmpty()) "leer" else "${ships.sumOf { it.readiness } / ships.size} %",
-        state = when { fighting -> "Gefecht"; fleet.voyage != null -> "unterwegs"; else -> "bereit" }, tint = if (fighting) Os.danger else if (fleet.voyage != null) Os.action else Os.quiet,
+    val ready = if (ships.isEmpty()) 0 else ships.sumOf { it.readiness } / ships.size
+    // The most frequent wish with an idle fleet has its own button. It opens the same course page as the file, one step earlier.
+    val idle = !fighting && fleet.voyage == null && ships.isNotEmpty() && ships.none(world::inRepair) && world.canCommand(world.playerId, fleet)
+    Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { OsRow(
+        fleet.name, "${ships.size} ${if (ships.size == 1) "Schiff" else "Schiffe"} · ${world.location(fleet)}${if (idle) ", $ready % bereit" else ""}\n" + (mission?.let { "${it.kind.label} ${world.system(it.targetSystemId).name}" } ?: if (fighting) "Im Gefecht" else "Kein Einsatzbefehl") + if (supply < 40 && ships.isNotEmpty()) " · Vorrat knapp" else "",
+        Modifier.testTag("fleet_card_${fleet.id.value}"), value = if (ships.isEmpty()) "leer" else if (idle) null else "$ready %",
+        state = when { fighting -> "Gefecht"; fleet.voyage != null -> "unterwegs"; idle -> null; else -> "bereit" }, tint = if (fighting) Os.danger else if (fleet.voyage != null) Os.action else Os.quiet,
         onHold = { quick(QuickTarget.FleetTarget(fleet.id)) }, lead = { ClassThumb(hull?.artwork) },
-    ) { open(Detail(DetailKind.FLEET, fleet.id)) }
+    ) { open(Detail(DetailKind.FLEET, fleet.id)) } }
+        if (idle) IconButton({ open(Detail(DetailKind.COURSE, fleet.id)) }, Modifier.size(Os.touch).testTag("fleet_course")) { Icon(Glyphs.AltRoute, "Kurs setzen für ${fleet.name}", Modifier.size(22.dp), tint = Os.action) }
+    }
 }
 
 // ------------------------------------------------------------------ Truppen
