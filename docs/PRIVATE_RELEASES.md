@@ -15,6 +15,7 @@
 | 27 / 1.0.0 Test | `8429630`, lokal gebaut | Debug-Signatur `d467cdfa…6a66`, App-ID `.preview100`, 49.606.638 Bytes, SHA-256 `5895006d62552ef35956b01e7eda77f6a43d21ec98c58d41391498270d056b2f`. | Nur privat an Leon. Kein Update der regulären App. |
 | 27 / 1.0.0 regulär | – | **SIGNING BLOCKED**, der dauerhafte Schlüssel lag nicht vor. | Nicht gebaut. |
 | 28 / 1.1.0 Test | `5ae0253`, lokal gebaut | Debug-Signatur `d467cdfa…6a66`, App-ID `.preview110`, 50.927.087 Bytes, SHA-256 `a85c69a4520b56bc4618b2abc50a7dd6746b542730b32e6afa710a73a1c4c754`. | Nur privat an Leon. Kein Update der regulären App. |
+| 29 / 1.2.0 Test | `43f3bd7`, lokal gebaut | Debug-Signatur `d467cdfa…6a66`, App-ID `.preview120`, 52.942.251 Bytes, SHA-256 `525230a2db7d007cfcd42072bea7e99939254de375ae05f59624e7f567a0e30c`. | Nur privat an den Projekteigentümer. Kein Update der regulären App. |
 
 Die GitHub-API meldete null Releases, einen öffentlichen Repository-Status und grüne Jobs `verify` und `emulator` für den historischen Lauf. Die Cloud meldet keine Secret-Bindungen. Der GitHub-Connector konnte die Secret-Namen nicht abrufen (HTTP 403). Diese Beobachtungen betrafen den vorherigen Signaturkandidaten. Die folgenden Abschnitte halten die freigegebene neue Basis und die bestätigte Buildnummer fest. [Identitätsdatei](../config/release-identity.json) · [Historischer Abnahmebericht](qa/release-upgrade/UPGRADE_ACCEPTANCE_REPORT.md) · [CI-Lauf](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/actions/runs/50392166290)
 
