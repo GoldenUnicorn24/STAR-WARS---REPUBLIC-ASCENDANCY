@@ -20,14 +20,23 @@ class AudioTourDeviceTest : SpaceFlow(2, 1, "ton") {
     private fun part(name: String, seconds: Long = 7) { Thread.sleep(1_200); mark("$name an"); Thread.sleep(seconds * 1_000); mark("$name aus") }
     private fun mix(master: Int = 100, music: Int = 35, effects: Int = 70, ui: Int = 40, air: Int = 0) { val app = vm; compose.runOnIdle { app.volumes(music = music, effects = effects, ui = ui, air = air, master = master) } }
 
+    /** One second and a half times two of 1000 Hz at a tenth of full scale, past the mixer of the game. */
+    private fun tone() { val rate = 48_000; val data = ShortArray(rate * 3) { (kotlin.math.sin(2 * Math.PI * 1_000 * it / rate) * 3_276.7).toInt().toShort() }
+        val track = android.media.AudioTrack.Builder().setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build())
+            .setAudioFormat(android.media.AudioFormat.Builder().setSampleRate(rate).setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT).setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).build()).setTransferMode(android.media.AudioTrack.MODE_STATIC).setBufferSizeInBytes(data.size * 2).build()
+        track.write(data, 0, data.size); track.play(); Thread.sleep(600); mark("eichton an"); Thread.sleep(1_800); mark("eichton aus"); Thread.sleep(1_000); track.release() }
+
     @Test fun everyPlaceIsRecorded() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("audio") == "1")
         compose.waitUntil(120_000) { compose.onAllNodes(hasTestTag("continue_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
-        mix(master = 0); Thread.sleep(1_500); part("stumm-hauptmenue")
+        // A tone of known strength first: what of it arrives says how much the system itself takes away.
+        mix(master = 0); Thread.sleep(1_500); tone(); part("stumm-hauptmenue")
         mix(); part("standard-hauptmenue", 12)
         begin(); mark("gefecht bereit"); mix(music = 100, effects = 0, ui = 0); part("nur-musik-gefecht", 10)
         mix(music = 0, effects = 100, ui = 0); part("nur-effekte-pause", 5)
-        tag("battle_pause").performClick(); part("nur-effekte-gefecht", 14); compose.runOnUiThread { vm.playBattle(0) }; Thread.sleep(800)
+        // The fleets need half a minute until the first shot. Only then there is something to hear.
+        val app = vm; compose.runOnUiThread { app.playBattle(2) }; val end = System.currentTimeMillis() + 90_000; while (app.battle.value?.let { it.salvos.isEmpty() && !it.finished } == true && System.currentTimeMillis() < end) Thread.sleep(200)
+        compose.runOnUiThread { app.playBattle(1) }; mark("erster Schuss"); part("nur-effekte-gefecht", 14); compose.runOnUiThread { vm.playBattle(0) }; Thread.sleep(800)
         mix(); tag("battle_pause").performClick(); part("standard-gefecht", 14); compose.runOnUiThread { vm.playBattle(0) }; Thread.sleep(800)
         mix(master = 0); part("stumm-gefecht", 5); mix()
         tag("battle_leave").performClick(); repeat(8) { compose.waitForIdle(); if (!seen("nav_TODAY")) { compose.activity.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; Thread.sleep(700) } }; tag("nav_TODAY")
