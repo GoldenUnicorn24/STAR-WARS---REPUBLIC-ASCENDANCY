@@ -161,20 +161,19 @@ internal fun GroundScreen(world: WorldState, session: GroundSession, model: Camp
                 Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = 10.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     if (over) Outcome(session, model) { model.concludeGround(session.operationId) { concluded(session.operationId) } }
                     else {
-                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.weight(1f)) { Selection(shown, shown.squads.filter { it.id in chosen }, if (aim == GroundAim.NONE) null else aim.hint) }
-                            if (chosen.isNotEmpty()) BattleKey("Abwählen", "ground_none", modifier = Modifier.widthIn(min = 76.dp)) { selected = emptyList(); aim = GroundAim.NONE }
-                            else BattleKey("Alle", "ground_all", modifier = Modifier.widthIn(min = 64.dp), enabled = !session.finished) { selected = session.squads.filter { it.commanded && it.active }.map { it.id } }
-                        }
+                        SquadStrip(shown, chosen, { touch(it) }, { toggle(it) }) {
+                            BattleKey(if (chosen.isEmpty()) "Alle" else "Keine", if (chosen.isEmpty()) "ground_all" else "ground_none", modifier = Modifier.width(64.dp).height(52.dp), enabled = !session.finished) {
+                                if (chosen.isEmpty()) selected = session.squads.filter { it.commanded && it.active }.map { it.id } else { selected = emptyList(); aim = GroundAim.NONE } } }
+                        Box(Modifier.heightIn(min = 34.dp)) { Selection(shown, shown.squads.filter { it.id in chosen }, if (aim == GroundAim.NONE) null else aim.hint) }
                         val ready = chosen.isNotEmpty() && !session.finished
                         val large = density.fontScale > 1.25f
                         Row(Modifier.fillMaxWidth().then(if (large) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             fun each(share: Float) = if (large) Modifier.widthIn(min = 96.dp) else Modifier.weight(share)
-                            BattleKey("Bewegen", "ground_move", aim == GroundAim.MOVE, ready, modifier = each(1.2f)) { aim = if (aim == GroundAim.MOVE) GroundAim.NONE else GroundAim.MOVE }
-                            BattleKey("Angriff", "ground_attack", aim == GroundAim.ATTACK, ready, modifier = each(1.1f)) { aim = if (aim == GroundAim.ATTACK) GroundAim.NONE else GroundAim.ATTACK }
-                            BattleKey("Halten", "ground_hold", false, ready, modifier = each(1f)) { order(SquadOrder.HOLD) }
-                            BattleKey("Rückzug", "ground_retreat", false, ready, Republic.Amber, each(1.15f)) { confirm = "retreat" }
-                            BattleKey("Mehr", "ground_orders", drawer == GroundDrawer.ORDERS, !session.finished, modifier = each(0.9f)) { drawer = if (drawer == GroundDrawer.ORDERS) GroundDrawer.NONE else GroundDrawer.ORDERS }
+                            Command("Bewegen", Glyphs.AltRoute, "ground_move", aim == GroundAim.MOVE, ready, modifier = each(1.2f)) { aim = if (aim == GroundAim.MOVE) GroundAim.NONE else GroundAim.MOVE }
+                            Command("Angriff", Glyphs.Crosshair, "ground_attack", aim == GroundAim.ATTACK, ready, modifier = each(1.1f)) { aim = if (aim == GroundAim.ATTACK) GroundAim.NONE else GroundAim.ATTACK }
+                            Command("Halten", Glyphs.Shield, "ground_hold", false, ready, modifier = each(1f)) { order(SquadOrder.HOLD) }
+                            Command("Rückzug", Glyphs.Orbit, "ground_retreat", false, ready, Republic.Amber, each(1.15f)) { confirm = "retreat" }
+                            Command("Mehr", Glyphs.MoreHoriz, "ground_orders", drawer == GroundDrawer.ORDERS, !session.finished, modifier = each(0.9f)) { drawer = if (drawer == GroundDrawer.ORDERS) GroundDrawer.NONE else GroundDrawer.ORDERS }
                         }
                     }
                 }
@@ -200,6 +199,23 @@ internal fun GroundScreen(world: WorldState, session: GroundSession, model: Camp
                 Surface(shape = Republic.SmallCorner, color = Republic.Base.copy(alpha = 0.9f)) { Text(text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Republic.Amber, style = MaterialTheme.typography.labelMedium) }
             }
         }
+    }
+}
+
+/** The own squads with their strength and their nerves, always in sight. Those still on board stand at the end. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SquadStrip(s: GroundSession, chosen: Set<String>, touch: (GroundSquad) -> Unit, hold: (GroundSquad) -> Unit, lead: @Composable () -> Unit) {
+    val own = s.squads.filter { it.attacker == s.playerAttacks && it.commanded }.sortedBy { it.reserve }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("squad_strip"), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        lead()
+        own.forEach { q -> val on = q.id in chosen
+            Column(Modifier.width(96.dp).height(52.dp).clip(Republic.SmallCorner).background(if (on) Republic.BlueDim else Republic.Raised.copy(alpha = if (q.active) 0.9f else 0.35f))
+                .combinedClickable(enabled = q.active, onLongClickLabel = "Zur Gruppe hinzufügen", onLongClick = { hold(q) }) { touch(q) }.semantics { selected = on }.testTag("strip_${q.id}").padding(horizontal = Os.s, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
+                Text(name(q), style = MaterialTheme.typography.labelMedium, color = if (q.active) Republic.Paper else Republic.Subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (q.active) BattleBar(q.percent, if (q.percent > 60) Republic.Mint else if (q.percent > 30) Republic.Amber else Republic.Red)
+                Text(when { q.destroyed -> "ausgefallen"; q.gone -> "in Sicherheit"; q.reserve -> "an Bord"; q.shaken -> "weicht zurück"; else -> "Moral ${mood(q.morale)}" }, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified), color = if (q.destroyed) Republic.Red else if (q.shaken) Republic.Amber else Republic.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } }
     }
 }
 

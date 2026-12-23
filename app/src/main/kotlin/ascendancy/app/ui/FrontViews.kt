@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -15,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import ascendancy.designsystem.*
 import ascendancy.model.*
 import ascendancy.simulation.FrontDesk
+import ascendancy.simulation.Strategy
 
 private fun tint(kind: FrontDesk.Kind) = when (kind) {
     FrontDesk.Kind.THREAT -> Os.danger; FrontDesk.Kind.ROUTE, FrontDesk.Kind.WEAK -> Os.warning; FrontDesk.Kind.OFFENSIVE -> Os.action; FrontDesk.Kind.REBUILD -> Os.good }
@@ -55,9 +57,31 @@ internal fun HotspotCard(world: WorldState, spot: FrontDesk.Hotspot, open: (Deta
     }
 }
 
+/** What every side wants at the moment and on which figures that rests, and what has changed on the map, with the cause the chronicle gives. */
+@Composable
+private fun BigPicture(world: WorldState, open: (Detail) -> Unit) {
+    val sides = remember(world) { world.factions.map { Strategy.of(world, it.id) }.filter { it.worlds > 0 }.sortedWith(compareByDescending<Strategy.Picture> { it.faction == world.player.factionId }.thenByDescending { it.worlds }) }
+    Column(Modifier.testTag("big_picture")) {
+        OsSection("Das große Bild")
+        sides.take(3).forEach { v -> val f = world.factions.first { it.id == v.faction }; var more by rememberSaveable(f.id.value) { mutableStateOf(f.id == world.player.factionId) }
+            Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Begründung") { more = !more }.testTag("aim_${f.id.value}").padding(vertical = Os.m), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Overline(f.name, allegianceColor(f.allegiance)); Text(v.aim.label, style = MaterialTheme.typography.headlineSmall, color = Os.text); Text(v.aim.text, style = Os.body, color = Os.quiet)
+                // Of the other side only what can be seen from outside is said.
+                if (more) Text(if (f.id == world.player.factionId || f.allegiance == Allegiance.NEUTRAL) v.facts.joinToString(", ") + "." else v.facts.filter { "Lager" !in it }.joinToString(", ").ifBlank { "Mehr ist von außen nicht zu sehen" } + ". Bestände des Gegners sind nicht bekannt.", style = Os.note, color = Os.text) }
+            RepublicHairline() }
+        val changes = remember(world) { Strategy.changes(world) }
+        OsSection("Was sich verändert hat", note = "14 Tage")
+        if (changes.isEmpty()) Caption("Die Front steht seit zwei Wochen still.")
+        var all by rememberSaveable { mutableStateOf(false) }; val list = if (all) changes else changes.take(5)
+        DayLine(list.mapIndexed { i, c -> Slot(if (world.hour - c.hour < 24) "Heute" else "${(world.hour - c.hour) / 24} T.", c.text, "Grund: ${c.because}", "change_$i", tint = if (c.mine) Republic.Navy else Republic.Red) { open(Detail(DetailKind.SYSTEM, c.system)) } })
+        if (changes.size > 5) QuietAction(if (all) "Weniger" else "${changes.size - 5} weitere", true) { all = !all }
+    }
+}
+
 @Composable
 internal fun FrontFile(world: WorldState, open: (Detail) -> Unit) {
     val spots = remember(world) { FrontDesk.of(world) }
+    BigPicture(world, open)
     Text("Was auf der eigenen Seite in Gefahr ist, angegriffen oder wieder aufgebaut wird. Alles stammt aus der Karte dieser Stunde.", style = Os.body, color = Os.quiet)
     if (spots.isEmpty()) EmptyStatePanel(Glyphs.Public, "Keine gefährdete Welt", "Zurzeit meldet kein Kommando deiner Seite einen Angriff, eine Sperre oder Schäden.")
     for (kind in FrontDesk.Kind.entries) {

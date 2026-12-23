@@ -1,6 +1,10 @@
 package ascendancy.app.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -94,7 +98,7 @@ internal fun CouncilFile(world: WorldState, model: CampaignViewModel, open: (Det
     if (c.treaties.isNotEmpty()) { OsSection("Abkommen"); c.treaties.filter { it.open }.forEach { TreatyRow(world, it, open) }; c.treaties.filter { !it.open }.asReversed().take(6).forEach { TreatyRow(world, it, open) } }
     OsSection("Mitglieder", note = "Mehrheit der Anwesenden")
     c.members.forEach { m -> world.peopleById[m.personId]?.let { p -> val bond = world.relationshipsByPerson[world.playerId].orEmpty().find { it.to == p.id }
-        OsRow(p.name, m.focus.label, Modifier.testTag("council_member"), state = when { p.id in world.captivity -> "Verhindert"; bond == null -> "Noch nicht bekannt"; else -> "Vertrauen ${bond.trust}" }, lead = { PersonPortrait(world, p.id, 44) }) { open(Detail(DetailKind.PERSON, p.id)) } } }
+        OsRow(p.name, m.focus.label, Modifier.testTag("council_member"), state = when { p.id in world.captivity -> "Verhindert"; bond == null -> "Noch nicht bekannt"; else -> "Vertrauen ${bondWord(0, bond.trust)}" }, lead = { PersonPortrait(world, p.id, 44) }) { open(Detail(DetailKind.PERSON, p.id)) } } }
     if (done.isNotEmpty()) Disclosure("Frühere Beschlüsse", "${done.size}", "council_closed") { done.take(12).forEach { MotionRow(world, it, open) } }
     if (c.seat != CouncilSeat.NONE) QuietAction("Amt niederlegen", !model.busy, Modifier.testTag("council_resign")) { model.submit { id, actor -> CouncilOrder.StepDown(id, actor) } }
     Caption("Der Haushalt gehört dem Ausschuss und wächst alle 30 Tage um ${number(Council.GRANT)} Credits. Dein Dienstkonto bleibt davon getrennt. Gremium und Zahlen sind Teil dieses Spiels, keine Kanonangabe.")
@@ -106,6 +110,7 @@ internal fun MotionFile(world: WorldState, m: Motion, model: CampaignViewModel, 
     val full = Modifier.fillMaxWidth(); val place = world.system(m.placeId)
     Stage("${if (m.petition) "Petition" else "Antrag"} · ${m.step.label}", m.kind.label, Modifier.bleed(top = 16.dp).testTag("motion_file"), place.name, height = 188.dp, tint = m.tint(), media = { SceneBackdrop(if (m.kind == MotionKind.TREATY) SceneArt.Council else null, world.placeArt(m.placeId), m.tint()) })
     Text(m.reason, style = MaterialTheme.typography.bodyLarge, color = Os.text)
+    MotionPath(world, m)
     if (m.kind != MotionKind.TREATY) { FactLine("Umfang", "${m.scale.label}, ${number(m.credits)} Credits"); FactLine("Eingebracht von", if (m.sponsorId == world.playerId) "Dir" else world.peopleById[m.sponsorId]?.name.orEmpty()) }
     else world.council.treaties.find { it.id == m.treatyId }?.let { TreatyRow(world, it, open) }
     if (m.step == MotionStep.PREPARING) {
@@ -113,6 +118,7 @@ internal fun MotionFile(world: WorldState, m: Motion, model: CampaignViewModel, 
         Column(full.plate().padding(Os.l).testTag("motion_forecast"), verticalArrangement = Arrangement.spacedBy(Os.xs)) {
             Eyebrow("STAND VOR DER ABSTIMMUNG", if (yes > no) Os.good else Os.warning)
             Text("$yes dafür, $no dagegen, $open1 offen", style = Os.title, color = Os.text)
+            Bench(world, m)
             Caption("Abstimmung ${ChatDesk.moment(world, m.voteHour)}. Nötig sind mehr Stimmen dafür als dagegen, und mehr als die Hälfte der Sitze muss anwesend sein. Bis dahin kann sich jede Haltung noch etwas verschieben.")
         }
         if (mine) {
@@ -127,6 +133,11 @@ internal fun MotionFile(world: WorldState, m: Motion, model: CampaignViewModel, 
         return
     }
     if (m.end != null) Column(full.plate().padding(Os.l), verticalArrangement = Arrangement.spacedBy(Os.xs)) { Eyebrow("ERGEBNIS", m.tint()); Text(m.end!!.label, style = Os.title, color = Os.text); Text("${m.result}.", Modifier.testTag("motion_result"), style = Os.body, color = Os.text) }
+    // A no is not the end. What weighed most is said, and what could be tried instead.
+    if (m.petition || m.sponsorId == world.playerId) remember(world, m) { CouncilDesk.second(world, m) }?.let { next -> Column(Modifier.testTag("motion_second"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
+        OsSection("Ein anderer Weg"); Text("Am schwersten wog: ${next.why}.", style = Os.body, color = Os.text)
+        val outlook = CouncilDesk.forecast(world, CouncilDesk.draft(world, next.kind, next.place, next.scale)); FactLine("Möglich wäre", next.text); FactLine("Heutiger Stand", "${outlook.first} dafür, ${outlook.second} dagegen, ${outlook.third} offen", tint = if (outlook.first > outlook.second) Os.good else Os.warning)
+        PrimaryAction("Stattdessen beantragen", { model.submit { id, actor -> CouncilOrder.Propose(id, actor, next.kind, next.place, next.scale) } }, full.testTag("motion_instead"), Glyphs.Article, !model.busy) } }
     if (m.step == MotionStep.RUNNING) {
         OsSection("Umsetzung")
         world.peopleById[m.executorId]?.let { p -> OsRow(p.name, "Verantwortlich · Verwaltung ${p.skills[Skill.ADMINISTRATION]}", Modifier.testTag("motion_executor"), lead = { PersonPortrait(world, p.id, 44) }) { open(Detail(DetailKind.PERSON, p.id)) } }
@@ -140,6 +151,25 @@ internal fun MotionFile(world: WorldState, m: Motion, model: CampaignViewModel, 
             Text(v.ballot.label, style = Os.note, color = v.ballot.tint()) } } }
     FileLink(place.name, "Systemakte mit den aktuellen Werten", Glyphs.Public) { open(Detail(DetailKind.SYSTEM, m.placeId)) }
     OsSection("Verlauf"); m.log.asReversed().forEach { LogLine(timestamp(it.hour), it.text) }
+}
+
+/** Where a motion stands on its way, with the day of every step. */
+@Composable
+private fun MotionPath(world: WorldState, m: Motion) { val done = m.end != null; val refused = m.end in setOf(MotionEnd.REJECTED, MotionEnd.QUORUM, MotionEnd.WITHDRAWN)
+    val steps = listOfNotNull("Eingebracht" to m.startHour, "Abstimmung" to m.voteHour, if (refused || m.kind == MotionKind.TREATY) null else "Abschluss" to (m.endHour ?: m.dueHour?.takeIf { m.step == MotionStep.RUNNING } ?: (m.voteHour + m.kind.days * 24L)))
+    val at = when (m.step) { MotionStep.PREPARING -> 0; MotionStep.RUNNING -> 1; else -> if (done) steps.lastIndex else 1 }
+    Row(Modifier.fillMaxWidth().testTag("motion_path"), horizontalArrangement = Arrangement.spacedBy(Os.xs)) { steps.forEachIndexed { i, (name, hour) ->
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Os.xs)) { Box(Modifier.fillMaxWidth().height(3.dp).background(if (refused && i == steps.lastIndex) Os.danger else if (i <= at) Os.good else Republic.Elevated))
+            Text(name, style = MaterialTheme.typography.labelLarge, color = if (i <= at) Os.text else Os.quiet); Text(galacticDate(hour).substringAfter("· ").substringBefore(" ·"), style = Os.note, color = Os.quiet) } } }
+}
+
+/** The whole committee in one row. The ring says how somebody stands today, the sign below says it without color. */
+@Composable
+private fun Bench(world: WorldState, m: Motion) = Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("motion_bench"), horizontalArrangement = Arrangement.spacedBy(Os.s)) {
+    world.council.members.forEach { member -> val stance = remember(world, m) { CouncilDesk.stance(world, m, member) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Box(Modifier.border(2.dp, stance.tint(), androidx.compose.foundation.shape.CircleShape).padding(3.dp)) { PersonPortrait(world, member.personId, 38) }
+            Text(if (member.personId in world.captivity) "fehlt" else if (stance.ballot == Ballot.YES) "dafür" else if (stance.ballot == Ballot.NO) "dagegen" else "offen", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified), color = stance.tint()) } }
 }
 
 /** One member before the vote: the position, why, and what a talk would bring. */
@@ -176,7 +206,11 @@ internal fun MotionPlanner(world: WorldState, wanted: EntityId?, model: Campaign
     shown.forEach { s -> val e = s.economy!!; val active = s.id == place.id
         Row(Modifier.fillMaxWidth().plate(if (active) Republic.Raised else Republic.Base, edge = if (active) Republic.Blue else Republic.Edge).clickable(role = Role.RadioButton) { placeId = s.id.value }.semantics { selected = active }.testTag("motion_place_${s.id.value}").heightIn(min = 56.dp).padding(horizontal = Os.m, vertical = Os.s), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Text(s.name, style = MaterialTheme.typography.titleSmall, color = Os.text)
-                Text(when (kind) { MotionKind.SUPPLY -> "Vorrat ${e.stock.alloy} Legierung, ${e.stock.fuel} Treibstoff" + if (e.shortage) ", Engpass" else ""; MotionKind.INFRASTRUCTURE -> "Infrastruktur ${e.infrastructure} %, Sicherheit ${e.security} %"; else -> "Sicherheit ${e.security} %" + if (e.rebuild != null) ", im Wiederaufbau" else "" }, style = Os.note, color = Os.quiet) }
+                Text(when (kind) { MotionKind.SUPPLY -> "Vorrat ${e.stock.alloy} Legierung, ${e.stock.fuel} Treibstoff" + if (e.shortage) ", Engpass" else ""; MotionKind.INFRASTRUCTURE -> "Infrastruktur ${e.infrastructure} %, Sicherheit ${e.security} %"
+                    MotionKind.REGION -> "${s.region}: ${CouncilDesk.region(world, s).size} Systeme, im Mittel ${CouncilDesk.region(world, s).map { it.economy!!.infrastructure }.average().toInt()} % Infrastruktur" + (CouncilDesk.waiting(world, s)?.let { ". Warten muss: $it" } ?: "")
+                    MotionKind.CONVOYS -> CouncilDesk.short(world, s).let { needy -> "Bekommen: ${needy.joinToString { it.name }}. Abgeben: ${CouncilDesk.donors(world, needy).joinToString { it.name }.ifEmpty { "niemand" }}" }
+                    MotionKind.YARD -> CouncilDesk.yard(world, s)?.let { "${it.name}: ${it.slots} ${if (it.slots == 1) "Platz" else "Plätze"}, ${world.ordersListByYard[it.id].orEmpty().size} Aufträge" } ?: "Keine eigene Werft"
+                    else -> "Sicherheit ${e.security} %" + if (e.rebuild != null) ", im Wiederaufbau" else "" }, style = Os.note, color = Os.quiet) }
             CouncilDesk.need(world, s, kind).let { Text(when { it >= 14 -> "Dringend"; it >= 3 -> "Bedarf"; else -> "Gut versorgt" }, style = Os.note, color = when { it >= 14 -> Os.danger; it >= 3 -> Os.warning; else -> Os.quiet }) }
         } }
     Eyebrow("UMFANG"); FilterLine(MotionScale.entries.map { it.label }, scale.label) { label -> scaleName = MotionScale.entries.first { it.label == label }.name }
@@ -230,7 +264,7 @@ internal fun TreatyPlanner(world: WorldState, model: CampaignViewModel, close: (
     val problem = CouncilDesk.check(world, draft); val view = remember(world, draft) { CouncilDesk.prospects(world, draft) }
     Column(Modifier.fillMaxWidth().plate().padding(Os.l).testTag("treaty_outlook"), verticalArrangement = Arrangement.spacedBy(Os.xs)) {
         Eyebrow("EINSCHÄTZUNG"); Text(CouncilDesk.outlook(view.score), style = Os.title, color = if (view.score >= 55) Os.good else if (view.score >= 30) Os.warning else Os.danger)
-        FactLine("Gegenüber", world.peopleById[draft.envoyId]?.name.orEmpty()); Reasons(view.reasons)
+        FactLine("Gegenüber", world.peopleById[draft.envoyId]?.name.orEmpty()); remember(world, partner.id) { Strategy.of(world, partner.id) }.let { FactLine("Ziel der anderen Seite", it.aim.label) }; Reasons(view.reasons)
         Caption("Die Antwort kommt nach anderthalb Tagen. Danach muss der Ausschuss zustimmen.")
     }
     PrimaryAction("Angebot überbringen", { model.submitNaval(close) { id, actor -> CouncilOrder.Offer(id, actor, kind, partner.id, pair.first.id, pair.second.id, days, gift) } }, Modifier.fillMaxWidth().testTag("treaty_confirm"), Glyphs.Handshake, problem == null && !model.busy, problem)

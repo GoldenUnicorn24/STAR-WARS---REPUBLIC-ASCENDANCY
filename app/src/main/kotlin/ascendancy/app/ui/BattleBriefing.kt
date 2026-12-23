@@ -16,7 +16,7 @@ import ascendancy.model.*
 import ascendancy.simulation.*
 
 /** What a battle is about, said once before it begins. Every line comes from the campaign, there is no scene to sit through. */
-internal data class Briefing(val aim: String, val own: String, val foe: String, val odds: String, val risks: List<String>)
+internal data class Briefing(val aim: String, val own: String, val foe: String, val odds: String, val risks: List<String>, val task: String? = null)
 
 internal fun briefing(w: WorldState, session: TacticalSession): Briefing? {
     val battle = w.battles.find { it.id == session.battleId } ?: return null
@@ -33,7 +33,7 @@ internal fun briefing(w: WorldState, session: TacticalSession): Briefing? {
         else -> "Den Orbit von ${place.name} gewinnen. Der Boden wird davon getrennt entschieden."
     }
     fun count(attacker: Boolean): String {
-        val units = session.units.filter { it.attacker == attacker }; val ships = units.filter { !it.squadron }
+        val units = session.units.filter { it.attacker == attacker }; val ships = units.filter { it.warship }
         val classes = ships.groupBy { className(it.classId) }.entries.sortedByDescending { e -> UnitWeight.of(e.value.first().classId) }.take(3).joinToString { (name, list) -> if (list.size == 1) name else "${list.size} $name" }
         val craft = units.filter { it.squadron }.sumOf { TacticalEngine.crafts(it) }
         return "${ships.size} ${if (ships.size == 1) "Schiff" else "Schiffe"}: $classes" + if (craft > 0) " · $craft Jäger" else ""
@@ -47,7 +47,7 @@ internal fun briefing(w: WorldState, session: TacticalSession): Briefing? {
         mine.flatMap { w.tenders(it) }.let { l -> if (l.isNotEmpty()) add("${l.joinToString { it.name }} ${if (l.size == 1) "wartet" else "warten"} hinter der Linie.") }
         if (w.player.aboard in mine) add("Du bist selbst an Bord.")
     }
-    return Briefing(aim, count(session.playerAttacks), count(!session.playerAttacks), "${forecast.minWinPct}–${forecast.maxWinPct} %", risks)
+    return Briefing(aim, count(session.playerAttacks), count(!session.playerAttacks), "${forecast.minWinPct}–${forecast.maxWinPct} %", risks, session.task?.let { "${it.kind.brief} Ladung: ${it.cargo.alloy} Legierung, ${it.cargo.fuel} Treibstoff." })
 }
 
 private object UnitWeight { fun of(id: EntityId) = WeaponCatalog.of(id).length }
@@ -58,7 +58,8 @@ internal fun BriefingCard(world: WorldState, session: TacticalSession, modifier:
     Column(modifier.widthIn(max = 380.dp).plate(Republic.Base.copy(alpha = 0.94f), edge = Republic.Metal.copy(alpha = 0.5f)).padding(horizontal = Os.l, vertical = Os.m).testTag("battle_briefing"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Os.s)) {
             Overline("Lage über ${world.system(session.systemId).name}")
-            Text(text.aim, style = MaterialTheme.typography.titleMedium, color = Os.text)
+            Text(text.aim, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = Os.text)
+            session.task?.let { t -> Column(Modifier.testTag("briefing_task")) { Text(t.kind.label, style = MaterialTheme.typography.titleSmall, color = Republic.Metal); Text(text.task.orEmpty(), style = Os.body, color = Os.text) } }
             FactLine("Eigene Seite", text.own); FactLine("Gegner", text.foe); FactLine("Aussicht laut Stab", text.odds)
             text.risks.forEach { Text(it, style = Os.body, color = Os.warning) }
         }

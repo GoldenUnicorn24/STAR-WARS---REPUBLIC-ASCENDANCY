@@ -192,7 +192,7 @@ internal fun Battlefield(
     val sides = remember(session.battleId) { session.units.associate { it.fleetId to world.fleetsById[it.fleetId]?.factionId?.value } }
     val text = rememberTextMeasurer(cacheSize = 32)
     val grow = remember(session.tick / 20, session.battleId) { grown(session) }.also { view.grow = it }
-    val label = "Gefechtskarte. " + session.units.filter { it.active && !it.squadron }.joinToString { "${it.name}: Hülle ${it.hullPct} Prozent" }
+    val label = "Gefechtskarte. " + session.units.filter { it.active && it.warship }.joinToString { "${it.name}: Hülle ${it.hullPct} Prozent" }
 
     Canvas(
         modifier.testTag("battlefield").onSizeChanged { view.area = Size(it.width.toFloat(), it.height.toFloat()) }.semantics { contentDescription = label }
@@ -405,8 +405,10 @@ internal fun Battlefield(
                         meter(Offset(at.x - bar / 2, low + 4 * px), bar, unit.hullPct, conditionColor(unit.hullPct), px)
                     }
                     side(Offset(at.x - bar / 2 - 6 * px, low + 3.5f * px), foe, tint, px)
-                    if (unit.id in selected || few || camera.scale * 1_450 > 70 * px) {
-                        val name = text.measure(unit.name, NameStyle, maxLines = 1)
+                    // The closer the view, the more is said: far out only who matters, then every name, close by also class and state.
+                    val reach = camera.scale * 1_450 / px; val near = reach > 118
+                    if (unit.id in selected || unit.ward || few || reach > 70) {
+                        val name = text.measure(if (near && !unit.ward) "${unit.name}\n${className(unit.classId)} · Hülle ${unit.hullPct}" else unit.name, NameStyle, maxLines = 2)
                         // Two ships side by side: the name moves a little to the free side, or one line lower. One that finds no room waits.
                         search@ for (line in 0..1) for (shift in SIDES) {
                             val left = (at.x + (shift - 0.5f) * name.size.width).coerceIn(4 * px, maxOf(4 * px, size.width - name.size.width - 4 * px))

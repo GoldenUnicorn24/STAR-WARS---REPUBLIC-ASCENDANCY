@@ -11,6 +11,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -75,7 +77,7 @@ internal fun TacticalScreen(
     var shown by remember(session.battleId) { mutableStateOf(session) }
     val view = remember(session.battleId) { BattleView() }
     LaunchedEffect(model.followBattle, model.animationsEnabled) { view.follow = model.followBattle && model.animationsEnabled }
-    val own = shown.units.filter { it.commanded && !it.squadron }
+    val own = shown.units.filter { it.commanded && it.warship }
     val chosen = selected.map(::EntityId).filter { id -> session.unitsById[id]?.active == true }.toSet()
     val group = session.units.filter { it.id in chosen }
     val ships = group.filter { !it.squadron }.map { it.id }.toSet()
@@ -100,7 +102,7 @@ internal fun TacticalScreen(
         if (kind != null) aim = Aim.NONE
     }
     fun toggle(unit: TacticalUnit) {
-        if (!unit.commanded || !unit.active) return
+        if (!unit.commanded || !unit.active || unit.ward) return
         val id = unit.id.value
         selected = if (id in selected) selected - id else selected + id
         inspectedHardpoint = null
@@ -108,7 +110,7 @@ internal fun TacticalScreen(
     fun touch(unit: TacticalUnit) {
         when {
             aim == Aim.ATTACK && unit.attacker != session.playerAttacks -> if (!unit.docked) order(TacticalOrderKind.ATTACK, target = unit.id)
-            unit.commanded && unit.active -> {
+            unit.commanded && unit.active && !unit.ward -> {
                 val id = unit.id.value
                 selected = if (chosen == setOf(unit.id)) emptyList() else if (aim == Aim.NONE) listOf(id) else (selected + id).distinct()
                 inspectedHardpoint = null
@@ -164,19 +166,22 @@ internal fun TacticalScreen(
                 else -> Unit
             }
         }
-        Surface(Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { header = it.height }, color = Republic.Oled.copy(alpha = 0.8f)) {
-            Row(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(start = 2.dp, end = 8.dp).heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                IconButton(leave, Modifier.size(48.dp).testTag("battle_leave")) { Icon(Glyphs.ArrowBack, "Zurück zur Kampagne", tint = Republic.Paper) }
-                Column(Modifier.weight(1f)) {
-                    Text("Gefecht über ${world.system(session.systemId).name}", style = MaterialTheme.typography.titleSmall, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${phase(shown, model.battleSpeed, over)} · ${clock(shown)}", style = MaterialTheme.typography.labelMedium, color = Republic.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Surface(Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { header = it.height }, color = Republic.Oled.copy(alpha = 0.86f)) {
+            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(bottom = Os.s)) {
+                Row(Modifier.padding(start = 2.dp, end = Os.s).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    IconButton(leave, Modifier.size(48.dp).testTag("battle_leave")) { Icon(Glyphs.ArrowBack, "Zurück zur Kampagne", tint = Republic.Paper) }
+                    Column(Modifier.weight(1f)) {
+                        Text(world.system(session.systemId).name, style = MaterialTheme.typography.titleMedium, color = Republic.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${phase(shown, model.battleSpeed, over)} · ${clock(shown)}", style = MaterialTheme.typography.labelMedium, color = Republic.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (!session.finished) {
+                        Key(if (model.battleSpeed == 2) "2×" else "1×", "battle_fast", active = false, modifier = Modifier.width(48.dp)) { model.playBattle(if (model.battleSpeed == 2) 1 else 2) }
+                        Key(if (model.battleSpeed == 0) "Start" else "Pause", "battle_pause", active = model.battleSpeed == 0, modifier = Modifier.width(76.dp)) {
+                            model.playBattle(if (model.battleSpeed == 0) 1 else 0) }
+                    }
                 }
-                if (!session.finished) {
-                    Key(if (model.battleSpeed == 2) "2×" else "1×", "battle_fast", active = false, modifier = Modifier.width(48.dp)) { model.playBattle(if (model.battleSpeed == 2) 1 else 2) }
-                    Key(if (model.battleSpeed == 0) "Start" else "Pause", "battle_pause", active = model.battleSpeed == 0, modifier = Modifier.width(72.dp)) {
-                        model.playBattle(if (model.battleSpeed == 0) 1 else 0) }
-                }
+                Balance(shown, Modifier.padding(horizontal = Os.m))
+                TaskLine(shown, Modifier.padding(horizontal = Os.m))
             }
         }
         if (meter) view.meter?.let { text ->
@@ -260,26 +265,25 @@ internal fun TacticalScreen(
                     }
                 }
             }
-            Surface(Modifier.onSizeChanged { console = it.height }, color = Republic.Oled.copy(alpha = 0.9f), border = BorderStroke(0.75.dp, Republic.Hairline)) {
-                Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    if (over) Outcome(shown, model) { model.concludeBattle(session.battleId) { concluded(session.battleId) } }
+            Surface(Modifier.onSizeChanged { console = it.height }, color = Republic.Oled.copy(alpha = 0.92f), border = BorderStroke(0.75.dp, Republic.Hairline)) {
+                Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    if (over) Box(Modifier.padding(horizontal = 10.dp)) { Outcome(shown, model) { model.concludeBattle(session.battleId) { concluded(session.battleId) } } }
                     else {
-                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.weight(1f)) { Selection(shown, shown.units.filter { it.id in chosen }, if (aim == Aim.NONE) null else aim.hint) }
-                            if (chosen.isNotEmpty()) Key("Abwählen", "battle_none", modifier = Modifier.widthIn(min = 76.dp)) { selected = emptyList(); inspectedHardpoint = null; aim = Aim.NONE }
-                            else Key("Alle", "battle_all", modifier = Modifier.widthIn(min = 64.dp), enabled = !session.finished) { selected = own.filter { it.active }.map { it.id.value }; inspectedHardpoint = null }
-                        }
+                        // The own ships stand here all the time, with their state. One touch chooses, holding adds. Nobody has to hunt them on the map.
+                        ShipStrip(shown, chosen, aim, { touch(it) }, { toggle(it) }) {
+                            Key(if (chosen.isEmpty()) "Alle" else "Keine", if (chosen.isEmpty()) "battle_all" else "battle_none", modifier = Modifier.width(64.dp).height(56.dp), enabled = !session.finished) {
+                                if (chosen.isEmpty()) selected = own.filter { it.active }.map { it.id.value } else { selected = emptyList(); aim = Aim.NONE }; inspectedHardpoint = null } }
+                        Box(Modifier.padding(horizontal = 10.dp).heightIn(min = 34.dp)) { Selection(shown, shown.units.filter { it.id in chosen }, if (aim == Aim.NONE) null else aim.hint) }
                         val ready = chosen.isNotEmpty() && !session.finished
                         // With very large type the keys keep their full words and scroll instead.
                         val large = density.fontScale > 1.25f
-                        Row(Modifier.fillMaxWidth().then(if (large) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).then(if (large) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             fun each(share: Float) = if (large) Modifier.widthIn(min = 96.dp) else Modifier.weight(share)
-                            Key("Bewegen", "battle_move", aim == Aim.MOVE, ready, modifier = each(1.2f)) { aim = if (aim == Aim.MOVE) Aim.NONE else Aim.MOVE }
-                            Key("Angriff", "battle_attack", aim == Aim.ATTACK, ready, modifier = each(1.1f)) { aim = if (aim == Aim.ATTACK) Aim.NONE else Aim.ATTACK }
-                            Key("Halten", "battle_hold", false, ready, modifier = each(1f)) { order(TacticalOrderKind.HOLD) }
-                            Key("Rückzug", "battle_retreat", false, ships.isNotEmpty() && !session.finished, Republic.Amber, each(1.15f)) { confirm = "retreat" }
-                            Key("Mehr", "battle_orders", drawer == Drawer.ORDERS, !session.finished, modifier = each(0.9f)) { drawer = if (drawer == Drawer.ORDERS) Drawer.NONE else Drawer.ORDERS }
+                            Command("Bewegen", Glyphs.AltRoute, "battle_move", aim == Aim.MOVE, ready, modifier = each(1.15f)) { aim = if (aim == Aim.MOVE) Aim.NONE else Aim.MOVE }
+                            Command("Angriff", Glyphs.Crosshair, "battle_attack", aim == Aim.ATTACK, ready, modifier = each(1f)) { aim = if (aim == Aim.ATTACK) Aim.NONE else Aim.ATTACK }
+                            Command("Halten", Glyphs.Shield, "battle_hold", false, ready, modifier = each(1f)) { order(TacticalOrderKind.HOLD) }
+                            Command("Rückzug", Glyphs.Orbit, "battle_retreat", false, ships.isNotEmpty() && !session.finished, Republic.Amber, each(1.1f)) { confirm = "retreat" }
+                            Command("Mehr", Glyphs.MoreHoriz, "battle_orders", drawer == Drawer.ORDERS, !session.finished, modifier = each(0.9f)) { drawer = if (drawer == Drawer.ORDERS) Drawer.NONE else Drawer.ORDERS }
                         }
                     }
                 }
@@ -307,6 +311,62 @@ internal fun TacticalScreen(
     }
 }
 
+/** Both sides in one bar: how much hull and shield is left on each of them. Freighters do not count, they do not fight. */
+@Composable
+private fun Balance(s: TacticalSession, modifier: Modifier) { fun sum(side: Boolean) = s.units.filter { it.attacker == side && it.warship && it.active }.sumOf { (it.hull + it.shields).toLong() }
+    fun count(side: Boolean) = s.units.count { it.attacker == side && it.warship && it.active }
+    val own = sum(s.playerAttacks); val foe = sum(!s.playerAttacks); val share = if (own + foe == 0L) 0.5f else own.toFloat() / (own + foe)
+    Row(modifier.fillMaxWidth().testTag("battle_balance").semantics(mergeDescendants = true) { contentDescription = "Eigene Kräfte ${(share * 100).toInt()} Prozent" }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.s)) {
+        Text("${count(s.playerAttacks)}", style = MaterialTheme.typography.titleSmall, color = Republic.Navy)
+        Row(Modifier.weight(1f).height(5.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) { Box(Modifier.weight(share.coerceIn(0.02f, 0.98f)).fillMaxHeight().background(Republic.Navy)); Box(Modifier.weight((1f - share).coerceIn(0.02f, 0.98f)).fillMaxHeight().background(Republic.Red)) }
+        Text("${count(!s.playerAttacks)}", style = MaterialTheme.typography.titleSmall, color = Republic.Red)
+    } }
+
+/** What this battle is about besides the orbit, how far it has come and how long it still takes. */
+@Composable
+private fun TaskLine(s: TacticalSession, modifier: Modifier) { val t = s.task ?: return; val wards = s.units.filter { it.ward }; val away = wards.count { it.escaped }; val lost = wards.count { it.destroyed }
+    val left = ((t.ticks - s.tick) / TacticalSession.TICKS_PER_SECOND).coerceAtLeast(0); val clock = "%d:%02d".format(left / 60, left % 60)
+    val text = when (t.kind) {
+        BattleTaskKind.CONVOY -> "$away von ${t.ships} Frachtern gesprungen" + if (lost > 0) ", $lost verloren" else ""
+        BattleTaskKind.INTERCEPT -> (if (away + lost == t.ships) "Kein Frachter mehr da" else "${t.ships - away - lost} von ${t.ships} Frachtern noch zu holen") + if (lost > 0) ", $lost zerstört" else ""
+        BattleTaskKind.HOLD -> if (s.held) "Das Depot ist geräumt. Du darfst dich absetzen." else "Halten, bis das Depot geräumt ist" }
+    val tint = when (t.kind) { BattleTaskKind.CONVOY -> if (lost * 2 >= t.ships) Republic.Red else if (lost > 0) Republic.Amber else Republic.Mint; BattleTaskKind.INTERCEPT -> if (away * 2 >= t.ships) Republic.Red else Republic.Amber; BattleTaskKind.HOLD -> if (s.held) Republic.Mint else Republic.Amber }
+    Column(modifier.fillMaxWidth().padding(top = Os.s).testTag("battle_task")) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.s)) { Text(t.kind.label, style = MaterialTheme.typography.labelLarge, color = Republic.Metal); Text(text, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 2)
+            if (left > 0 && !s.held && away + lost < t.ships) Text(clock, style = MaterialTheme.typography.labelLarge, color = Republic.Paper) }
+        if (t.kind == BattleTaskKind.HOLD && !s.held) Gauge(s.tick * 100 / t.ticks, Modifier.fillMaxWidth().padding(top = Os.xs), Republic.Amber)
+    } }
+
+/** Every own ship with its shields, its hull and what it is doing. Wings follow the ships they fly from. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun ShipStrip(s: TacticalSession, chosen: Set<EntityId>, aim: Aim, touch: (TacticalUnit) -> Unit, hold: (TacticalUnit) -> Unit, lead: @Composable () -> Unit) {
+    val ships = s.units.filter { it.commanded && it.warship }; val wings = s.units.filter { it.commanded && it.squadron }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp).testTag("ship_strip"), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        lead()
+        (ships + wings).forEach { u -> val on = u.id in chosen
+            Column(Modifier.width(if (u.squadron) 84.dp else 104.dp).height(56.dp).clip(Republic.SmallCorner).background(if (on) Republic.BlueDim else Republic.Raised.copy(alpha = if (u.active) 0.9f else 0.35f))
+                .drawBehind { if (on) drawRect(Republic.Blue, size = androidx.compose.ui.geometry.Size(size.width, 2.dp.toPx())) }
+                .combinedClickable(enabled = u.active, onLongClickLabel = "Zur Gruppe hinzufügen", onLongClick = { hold(u) }) { touch(u) }.semantics { selected = on }.testTag("strip_${u.id.value}").padding(horizontal = Os.s, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
+                Text(u.name.removePrefix("RS ").removePrefix("CS ").removePrefix("Staffel "), style = MaterialTheme.typography.labelMedium, color = if (u.active) Republic.Paper else Republic.Subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!u.active) Text(if (u.destroyed) "zerstört" else "abgesetzt", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp), color = if (u.destroyed) Republic.Red else Republic.Amber)
+                else if (u.squadron) Text("${TacticalEngine.crafts(u)} · ${if (u.docked) "Hangar" else "fliegt"}", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp), color = Republic.Muted, maxLines = 1)
+                else { Bar(u.shieldPct, Republic.Navy); Bar(u.hullPct, conditionColor(u.hullPct))
+                    Text(condition(u) ?: when (u.order) { TacticalOrderKind.ATTACK -> "greift an"; TacticalOrderKind.MOVE -> "in Fahrt"; TacticalOrderKind.HOLD -> "hält"; TacticalOrderKind.RETREAT -> "setzt sich ab"; else -> "frei" }, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp), color = Republic.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            } }
+    }
+}
+
+/** An order with its sign. High enough for a thumb that does not look. */
+@Composable
+internal fun Command(label: String, icon: ImageVector, tag: String, active: Boolean = false, enabled: Boolean = true, tint: Color = Republic.Blue, modifier: Modifier = Modifier, onClick: () -> Unit) = Surface(
+    onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 58.dp).semantics { selected = active }.testTag(tag), shape = Republic.SmallCorner, color = if (active) tint else Republic.Raised.copy(alpha = if (enabled) 0.95f else 0.4f)) {
+    val ink = if (active) Republic.Oled else if (!enabled) Republic.Subtle else if (tint == Republic.Amber) tint else Republic.Paper
+    Column(Modifier.padding(horizontal = 2.dp, vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
+        Icon(icon, null, Modifier.size(20.dp), tint = if (active) Republic.Oled else if (enabled) tint else Republic.Subtle)
+        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false, color = ink) }
+}
+
 private fun phase(session: TacticalSession, speed: Int, over: Boolean): String {
     val fighting = session.shots.isNotEmpty() || session.salvos.isNotEmpty() || session.units.any { !it.squadron && it.shields < it.shieldsMax && it.target != null }
     return when {
@@ -325,13 +385,13 @@ private fun clock(session: TacticalSession): String {
 /** Both sides next to each other. A tap selects or gives the target, holding adds to the group. */
 @Composable
 private fun Roster(session: TacticalSession, shown: TacticalSession, chosen: Set<EntityId>, aiming: Boolean, touch: (TacticalUnit) -> Unit, toggle: (TacticalUnit) -> Unit) {
-    fun part(attacker: Boolean) = shown.units.filter { it.attacker == attacker }.let { all -> all.filter { !it.squadron } + all.filter { it.squadron } }
+    fun part(attacker: Boolean) = shown.units.filter { it.attacker == attacker }.let { all -> all.filter { it.warship } + all.filter { it.ward } + all.filter { it.squadron } }
     val targets = chosen.mapNotNull { session.unitsById[it]?.target }.toSet()
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((title, side, tint) in listOf(Triple("EIGENE", session.playerAttacks, Republic.Blue), Triple("GEGNER", !session.playerAttacks, Republic.Red))) {
             val units = part(side)
             LazyColumn(Modifier.weight(1f).testTag(if (side == session.playerAttacks) "roster_own" else "roster_enemy"), contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                item { Eyebrow("$title · ${units.count { it.active && !it.squadron }}", tint) }
+                item { Eyebrow("$title · ${units.count { it.active && it.warship }}", tint) }
                 items(units, key = { it.id.value }) { unit ->
                     val mine = side == session.playerAttacks
                     UnitChip(unit, if (mine) unit.id in chosen else unit.id in targets, tint, if (mine) unit.commanded else aiming && !unit.docked, { touch(unit) }, { toggle(unit) })
@@ -343,7 +403,7 @@ private fun Roster(session: TacticalSession, shown: TacticalSession, chosen: Set
 
 @Composable
 private fun QuickPick(session: TacticalSession, group: List<TacticalUnit>, pick: (List<TacticalUnit>) -> Unit) {
-    val ready = session.units.filter { it.commanded && it.active }
+    val ready = session.units.filter { it.commanded && it.active && !it.ward }
     Eyebrow("SCHNELLE AUSWAHL", Republic.Subtle)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for ((word, tag, list) in listOf(Triple("Alle Schiffe", "ships", ready.filter { !it.squadron }), Triple("Schwere Schiffe", "heavy", ready.filter { !it.squadron }.let { all -> all.filter { it.hullMax * 2 >= all.maxOf { s -> s.hullMax } } }), Triple("Geleitschiffe", "escorts", ready.filter { !it.squadron }.let { all -> all.filter { it.hullMax * 2 < all.maxOf { s -> s.hullMax } } }),
@@ -508,16 +568,19 @@ private fun Bar(value: Int, color: Color) = Box(Modifier.fillMaxWidth().height(3
 
 @Composable
 private fun Outcome(session: TacticalSession, model: CampaignViewModel, conclude: () -> Unit) {
-    fun left(attacker: Boolean) = session.units.count { it.attacker == attacker && it.active && !it.squadron }
+    fun left(attacker: Boolean) = session.units.count { it.attacker == attacker && it.active && it.warship }
     val ownLeft = left(session.playerAttacks)
     val enemyLeft = left(!session.playerAttacks)
     val title = when {
         ownLeft > 0 && enemyLeft == 0 -> "Der Orbit gehört dir"
-        ownLeft == 0 && enemyLeft > 0 -> if (session.units.any { it.commanded && !it.squadron && it.escaped }) "Verband hat sich abgesetzt" else "Gefecht verloren"
+        ownLeft == 0 && enemyLeft > 0 -> if (session.units.any { it.commanded && it.warship && it.escaped }) "Verband hat sich abgesetzt" else "Gefecht verloren"
         else -> "Keine Entscheidung"
     }
     Column(Modifier.fillMaxWidth().testTag("battle_outcome"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, color = Republic.Paper)
+        Text(title, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+        session.task?.let { t -> val wards = session.units.filter { it.ward }
+            Text(when (t.kind) { BattleTaskKind.CONVOY -> "Konvoi: ${wards.count { it.escaped }} von ${t.ships} Frachtern durch, ${wards.count { it.destroyed }} verloren."; BattleTaskKind.INTERCEPT -> "Nachschub: ${wards.count { it.escaped }} entkommen, ${wards.count { it.destroyed }} zerstört, ${wards.count { it.active }} gestellt."
+                BattleTaskKind.HOLD -> if (session.held) "Das Depot ist geräumt." else "Das Depot wurde nicht rechtzeitig geräumt." }, Modifier.testTag("outcome_task"), style = MaterialTheme.typography.bodyLarge, color = Republic.Metal) }
         Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             for ((label, side) in listOf("Eigene Seite" to session.playerAttacks, "Gegner" to !session.playerAttacks)) {
                 Eyebrow(label.uppercase(), if (side == session.playerAttacks) Republic.Blue else Republic.Red)

@@ -334,6 +334,13 @@ private fun QuickBuild(world: WorldState, yard: Shipyard, model: ascendancy.app.
     chosen?.let { hull -> SeriesSheet(world, model, "BAUAUFTRAG · ${yard.name.uppercase()}", "${hull.name}-Klasse", "Bauauftrag verbindlich erteilen", hull.cost, { chosen = null }, { id, actor, count -> ascendancy.simulation.BulkOrder.Ships(id, actor, yard.id, hull.id, count) }) }
 }
 
+/** Everything that is being built or repaired in the yards the player answers for, in the order in which it will be ready. */
+@Composable
+private fun YardJobs(world: WorldState, open: (Detail) -> Unit) { val jobs = remember(world) { ascendancy.simulation.Stockroom.of(world).jobs }; if (jobs.isEmpty()) return
+    Column(Modifier.testTag("yard_jobs")) { OsSection("Im Bau", note = "${jobs.count { !it.waiting }} in Arbeit, ${jobs.count { it.waiting }} wartend")
+        DayLine(jobs.take(6).map { j -> Slot(if (j.waiting) "Danach" else j.hours!!.let { if (it < 48) "$it Std." else "${it / 24} Tg." }, j.title, j.place, "job_${j.order.value}", now = !j.waiting && j.hours!! <= 24, soft = j.waiting) { open(Detail(DetailKind.YARD, j.yard)) } })
+        if (jobs.size > 6) Caption("${jobs.size - 6} weitere in den Akten der Werften.") } }
+
 internal fun LazyListScope.productionRegister(world: WorldState, model: ascendancy.app.CampaignViewModel, open: (Detail) -> Unit) {
     val all = world.rules.mode == GameMode.CREATIVE
     val yards = world.shipyards.filter { all || it.factionId == world.player.factionId }.sortedByDescending { world.canCommission(world.playerId, it) }
@@ -345,7 +352,7 @@ internal fun LazyListScope.productionRegister(world: WorldState, model: ascendan
             Triple("in Arbeit", "${active.size}", Os.text), Triple("wartend", "${queued.size}", Os.text)))
     }
     if (yards.none { world.canCommission(world.playerId, it) }) item(key = "yard_no") { Caption("Bauaufträge darf nur ein Amt mit Werftfreigabe erteilen. Die Akten kannst du einsehen.") }
-    yards.filter { world.canCommission(world.playerId, it) }.minWithOrNull(compareBy({ world.activeOrdersAt(it.id).size >= it.slots }, { world.queuedOrdersAt(it.id).size }))?.let { yard -> item(key = "yard_quick") { QuickBuild(world, yard, model) } }
+    yards.filter { world.canCommission(world.playerId, it) }.minWithOrNull(compareBy({ world.activeOrdersAt(it.id).size >= it.slots }, { world.queuedOrdersAt(it.id).size }))?.let { yard -> item(key = "yard_quick") { QuickBuild(world, yard, model) }; item(key = "yard_stock") { StockLines(world, open) }; item(key = "yard_jobs") { YardJobs(world, open) } }
     item(key = "yard_head") { OsSection("Werften") }
     if (yards.isEmpty()) item(key = "yard_none") { Caption("Es sind keine Werften registriert.") }
     items(yards, key = { it.id.value }) { yard -> YardRow(world, yard, open) }
