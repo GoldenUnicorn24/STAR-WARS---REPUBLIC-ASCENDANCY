@@ -584,9 +584,7 @@ private fun Outcome(session: TacticalSession, model: CampaignViewModel, conclude
     Column(Modifier.fillMaxWidth().testTag("battle_outcome"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
         if (task != null) Presence(if (task) "Auftrag erfüllt" else "Auftrag nicht erfüllt", if (task) Republic.Mint else Republic.Amber, Modifier.testTag("outcome_verdict"))
-        session.task?.let { t -> val wards = session.units.filter { it.ward }
-            Text(when (t.kind) { BattleTaskKind.CONVOY -> "Konvoi: ${wards.count { it.escaped }} von ${t.ships} Frachtern durch, ${wards.count { it.destroyed }} verloren."; BattleTaskKind.INTERCEPT -> "Nachschub: ${wards.count { it.escaped }} entkommen, ${wards.count { it.destroyed }} zerstört, ${wards.count { it.active }} gestellt."
-                BattleTaskKind.HOLD -> if (session.held) "Das Depot ist geräumt." else "Das Depot wurde nicht rechtzeitig geräumt." }, Modifier.testTag("outcome_task"), style = MaterialTheme.typography.bodyLarge, color = Republic.Metal) }
+        BattleTasks.outcome(session)?.let { Text(it, Modifier.testTag("outcome_task"), style = MaterialTheme.typography.bodyLarge, color = Republic.Metal) }
         Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             for ((label, side) in listOf("Eigene Seite" to session.playerAttacks, "Gegner" to !session.playerAttacks)) {
                 Eyebrow(label.uppercase(), if (side == session.playerAttacks) Republic.Blue else Republic.Red)

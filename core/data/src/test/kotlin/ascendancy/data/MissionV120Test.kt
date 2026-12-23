@@ -22,6 +22,12 @@ class MissionV120Test {
         val (_, s) = session(BattleTaskKind.INTERCEPT); assertTrue(BattleTasks.verdict(s.end(own = true, foe = false) { _, u -> u })!!.success); val shot = BattleTasks.verdict(s.end(own = true, foe = false) { _, u -> u.copy(hull = 0) })!!; assertFalse(shot.success); assertEquals(4, shot.lost)
         assertFalse("the escort still stands", BattleTasks.verdict(s.end(own = true, foe = true) { _, u -> u })!!.success)
     }
+    /** Whoever leaves has captured nothing, even if the freighters are still in sight. */
+    @Test fun theFiguresFollowTheVerdict() {
+        val (_, s) = session(BattleTaskKind.INTERCEPT); val left = s.end(own = false, foe = true) { _, u -> u }; assertFalse(BattleTasks.verdict(left)!!.success); assertEquals("Nachschub: 0 aufgebracht, 0 zerstört, 4 entkommen.", BattleTasks.outcome(left))
+        assertEquals("Nachschub: 3 aufgebracht, 1 zerstört, 0 entkommen.", BattleTasks.outcome(s.end(own = true, foe = false) { i, u -> if (i == 0) u.copy(hull = 0) else u }))
+        val (_, c) = session(BattleTaskKind.CONVOY); assertEquals("Konvoi: 3 von 4 Frachtern durch, 1 verloren.", BattleTasks.outcome(c.end(own = false, foe = true) { i, u -> if (i < 3) u.copy(escaped = true) else u.copy(hull = 0) }))
+    }
     @Test fun theDepotOnlyNeedsTime() { val (_, s) = session(BattleTaskKind.HOLD); assertTrue(BattleTasks.verdict(s.copy(held = true).end(own = false, foe = true) { _, u -> u })!!.success); assertFalse(BattleTasks.verdict(s.copy(tick = 300).end(own = false, foe = true) { _, u -> u })!!.success) }
 
     @Test fun theMostPressingComesFirst() {

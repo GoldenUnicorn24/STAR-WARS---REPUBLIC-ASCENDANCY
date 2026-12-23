@@ -46,6 +46,14 @@ object BattleTasks {
     /** The same answer the report will give, for the page that ends the battle. */
     fun verdict(s: TacticalSession): BattleTaskResult? = result(s, s.units.any { it.attacker == s.playerAttacks && it.warship && it.active } && s.units.none { it.attacker != s.playerAttacks && it.warship && it.active })
 
+    /** The figures under the headline of a battle that is over. They come from the same count as the verdict, so that page and report never say two things. */
+    fun outcome(s: TacticalSession): String? { val r = verdict(s) ?: return null; val rest = (r.total - r.saved - r.lost).coerceAtLeast(0)
+        return when (r.kind) {
+            BattleTaskKind.CONVOY -> "Konvoi: ${r.saved} von ${r.total} Frachtern durch, ${r.lost} verloren."
+            BattleTaskKind.INTERCEPT -> "Nachschub: ${r.saved} aufgebracht, ${r.lost} zerstört, $rest entkommen."
+            BattleTaskKind.HOLD -> if (r.saved == r.total) "Das Depot ist geräumt." else "Räumung: ${r.saved} von ${r.total} Transporten fort, der Rest blieb zurück."
+        } }
+
     /** What has become of the task, read from the end of the session. */
     internal fun result(s: TacticalSession, victory: Boolean): BattleTaskResult? {
         val t = s.task ?: return null; val wards = s.units.filter { it.ward }; val total = t.ships
