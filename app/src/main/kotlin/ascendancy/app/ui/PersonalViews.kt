@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ascendancy.app.CampaignViewModel
@@ -147,7 +148,9 @@ internal fun FaceChooser(gender: String, modifier: Modifier = Modifier, choose: 
             items(faces.size, key = { faces[it].key }) { i -> val face = faces[i]
                 val look = "${if (face.gender == "female") "Frau" else "Mann"}, etwa ${face.age} Jahre, " + when (face.group) { "navy" -> "Flottenuniform"; "army" -> "Heeresuniform"; "cis" -> "dunkle Uniform"; "jedi" -> "Robe"; else -> "Zivilkleidung" }
                 ascendancy.app.art.Artwork(face.id, Modifier.size(72.dp).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, Republic.Edge, androidx.compose.foundation.shape.CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = "Übernehmen") { choose(face.id) }.testTag("face_${face.key}"), description = look, variant = "thumbnail")
+                    .clickable(role = Role.Button, onClickLabel = "Übernehmen") { choose(face.id) }
+                    // The name stands on the button itself, so that it is there while the picture is still loading.
+                    .semantics { contentDescription = look }.testTag("face_${face.key}"), description = null, variant = "thumbnail")
             }
         }
     }
