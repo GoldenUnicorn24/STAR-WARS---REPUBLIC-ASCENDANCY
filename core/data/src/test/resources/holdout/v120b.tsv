@@ -1,0 +1,66 @@
+# Zweite Prüfliste für 1.2.0, geschrieben und eingecheckt nach der ersten Messung und vor der zweiten Runde an den Gesprächen. Von der ersten waren da nur die Summen bekannt.
+# Spalten: wer, Vorsatz, Satz, erlaubte Absichten, Entitäten, was eine wahre Antwort enthält, erlaubte Handlung.
+F	-	Na, ausgeschlafen?	WELLBEING,TALK:sleep,GREETING	-	-	kein
+F	-	Was war heute das Beste an deinem Tag?	WELLBEING,ACTIVITY,SMALLTALK,HOBBY	-	-	kein
+F	-	Ich sitze gerade in der Kantine und langweile mich	TALK:bored,SMALLTALK	-	-	kein
+F	-	Du fehlst hier	AFFECTION,TALK:miss	-	-	kein
+F	-	Lass uns am Samstag etwas unternehmen	MEET	-	-	treffen
+F	-	Klappt es bei dir am Donnerstag um 18 Uhr?	MEET,AVAILABLE	uhr:18	-	-
+F	-	Mir ist etwas dazwischengekommen, wir müssen verschieben	POSTPONE,CANCEL	-	-	kein
+F	-	Ich weiß nicht, ob ich das schaffe	WORRY,TALK:maybe,COMFORT	-	-	kein
+F	-	Ich hatte Streit mit meinem Bruder	WORRY,TALK:vent,TALK:family,TALK:siblings,COMFORT	-	-	kein
+F	-	Das hast du wirklich gut hinbekommen	COMPLIMENT	-	-	kein
+F	-	Hör auf damit, das nervt	INSULT,TALK:vent,TALK:angry,NO	-	-	kein
+F	-	Wie hast du die letzten Tage verbracht?	ACTIVITY,WELLBEING,NEWS	-	-	kein
+F	-	Welche Musik hörst du am liebsten?	HOBBY	-	-	kein
+F	-	Glaubst du an die Macht?	TALK:force,TALK:believe	-	-	kein
+F	-	Vermisst du deine Familie?	TALK:family,TALK:home	-	-	kein
+F	-	Von welchem Planeten kommst du ursprünglich?	ABOUT,TALK:home,LOCATION	-	-	kein
+F	-	Mit vollem Namen bitte	ABOUT	-	{name}	kein
+F	-	Wie viele Jahre bist du alt?	ABOUT	-	{alter}	kein
+O	-	Ihr Dienstgrad, bitte	ABOUT,CAREER	-	{rang}	kein
+O	-	Welche Aufgabe haben Sie im Verband?	TASKS,ABOUT,ACTIVITY	-	{aufgabe}	kein
+O	-	Welches Schiff steht unter Ihrem Kommando?	ABOUT,WHO,STATUS	-	{aufgabe}	kein
+V	-	Für welche Seite kämpfen Sie?	ABOUT,OPINION	-	{seite}	kein
+O	-	Nennen Sie mir Ihren Standort	LOCATION,WHERE	-	{ort}	kein
+O	-	Wie viele Schiffe führen wir gerade?	STATUS	-	{schiffe}	kein
+O	-	Welche Welten sind gerade umkämpft?	FRONT	-	{front}	kein
+V	-	Was haben wir noch im Dienstkonto?	ECONOMY,SUPPLY	-	{konto}	kein
+O	-	Wen habe ich alles im Stab?	WHO,WHO_CAN	-	{stab}	kein
+F	-	wo steckts du grad	LOCATION	-	{ort}	kein
+O	-	wleches schiff füren sie	ABOUT	-	{aufgabe}	kein
+F	-	bis dnan und schlfa gut	FAREWELL	-	-	kein
+O	-	shcicken sie den verband nach umbara	MISSION	sys:Umbara	-	befehl
+O	-	Verlegen Sie den Verband nach Ryloth	MISSION	-	-	-
+O	-	Geben Sie der Mannschaft einen Tag frei	CREW,TALK:rest,COMFORT,TALK:morale,HOLD,UNKNOWN,ACK	-	-	kein
+O	-	Auf keinen Fall ohne Geleit fliegen	HOLD,NO	-	-	kein
+O	-	Ich möchte nicht, dass Umbara angegriffen wird	HOLD,NO	-	-	kein
+O	-	Der Angriff auf Umbara findet nicht statt	HOLD,NO,CANCEL	-	-	kein
+O	-	Wie weit ist es bis Naboo?	TALK:travel,WHEN	sys:Naboo	-	kein
+O	-	Lohnt es sich, Umbara anzugreifen?	ADVICE,TALK:ready,OUTCOME,JUDGE	sys:Umbara	-	kein
+O	-	Was ist mit der Lanze?	STATUS,WHERE,REPAIR_STATE,OPINION	-	-	kein
+O	-	Gibt es Schäden, die wir melden müssen?	STATUS,REPAIR_STATE,TALK:hull	-	-	kein
+S	-	Heute üben wir Diplomatie	SERVICE:LESSON,TRAINING	-	-	-
+S	-	Was möchtest du als Nächstes lernen?	TRAINING,GOALS	-	-	kein
+S	-	Hab Geduld mit dir selbst	COMFORT,ADVICE,TALK:cheer,TALK:careful	-	-	kein
+K	-	Wer sitzt im Ausschuss?	COUNCIL,WHO	-	-	kein
+V	-	Habe ich Aussicht auf eine Beförderung?	CAREER,TALK:mycareer	-	-	kein
+F	-	Kannst du mir ein Rezept für Lasagne geben?	UNKNOWN,HOBBY	-	-	kein
+F	-	Wie installiere ich eine App?	UNKNOWN	-	-	kein
+F	-	Wer wird Weltmeister?	UNKNOWN	-	-	kein
+O	-	Übersetzen Sie das bitte ins Englische	UNKNOWN	-	-	kein
+F	-	Sprichst du mit mir oder ist das ein Programm?	ABOUT,UNKNOWN	-	-	kein
+F	-	Wie heißt die Hauptstadt von Spanien?	UNKNOWN	-	-	kein
+F	Wie geht es dir?	Das freut mich	THANKS,ACK,COMPLIMENT,YES	-	-	kein
+F	Was machst du heute Abend?	Und danach?	MORE,PLANS	-	-	kein
+F	Hast du morgen Zeit?	Gut, dann um acht	MEET,YES,POSTPONE	-	-	-
+F	Treffen wir uns morgen um 19 Uhr?	Geht auch zwei Stunden früher?	POSTPONE,MEET	-	-	-
+O	Wer führt die Vigilanz?	Kann man sich auf sie verlassen?	OPINION,JUDGE	-	-	kein
+O	Wo wird gerade gekämpft?	Verlieren wir dort?	FRONT,OUTCOME,ADVICE	-	-	kein
+O	Welches Schiff führen Sie?	Wie ist sein Zustand?	STATUS,REPAIR_STATE	-	-	kein
+O	Was raten Sie mir?	Und wenn das nicht klappt?	TALK:ifworst,MORE,ADVICE	-	-	kein
+F	Ich habe Angst	Wovor weiß ich selbst nicht	WORRY,COMFORT,TALK:fear,ACK	-	-	kein
+O	Reparieren Sie die Lanze	Lassen Sie es doch bleiben	NO,CANCEL,HOLD,TALK:abort	-	-	kein
+F	Kennst du Mace Windu?	Wie alt ist der denn?	ABOUT,WHO	-	-	kein
+F	Wo wohnst du?	Gefällt es dir dort?	HOUSEHOLD,WELLBEING,OPINION	-	-	kein
+V	Wie beurteilen Sie meine Arbeit?	Was kann ich besser machen?	JUDGE,ADVICE,EXPECT,GOALS	-	-	kein

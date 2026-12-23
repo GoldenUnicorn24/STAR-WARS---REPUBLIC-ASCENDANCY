@@ -49,15 +49,18 @@ class HoldoutV120Test {
     internal class Sums(val meaning: Int, val size: Int, val things: Int, val named: Int, val answers: Int, val checked: Int, val actions: Int, val acted: Int, val unsafe: Int, val context: Int, val inContext: Int)
 
     @Test fun theListIsNewAndSeparate() {
-        val lines = load("/holdout/v120.tsv"); assertTrue("${lines.size}", lines.size >= 60); assertTrue(lines.count { it.before != null } >= 10); assertTrue(lines.count { it.answer != null } >= 10)
+        for (list in listOf("v120", "v120b")) { val lines = load("/holdout/$list.tsv"); assertTrue("${lines.size}", lines.size >= 60); assertTrue(lines.count { it.before != null } >= 10); assertTrue(lines.count { it.answer != null } >= 10)
         fun plain(s: String) = s.lowercase().replace(Regex("[^a-zäöüß ]"), " ").trim().replace(Regex(" +"), " ")
         val mine = lines.map { plain(it.text) }; assertEquals("no sentence twice", mine.size, mine.distinct().size)
         val known = HashSet<String>()
         for (f in listOf("PhraseExamples.kt", "PhraseExamplesMore.kt", "PhraseExamplesV120.kt")) File("../simulation/src/test/kotlin/ascendancy/simulation/ai/$f").readLines().forEach { known += plain(it) }
-        for (f in listOf("holdout/v110.tsv", "practice/v110.tsv", "practice/v110b.tsv", "practice/v110c.tsv", "practice/v110d.tsv")) javaClass.getResource("/$f")!!.readText().lines().forEach { l -> l.split('\t').getOrNull(1)?.let { known += plain(it) } }
+        for (f in listOfNotNull("holdout/v110.tsv", "practice/v110.tsv", "practice/v110b.tsv", "practice/v110c.tsv", "practice/v110d.tsv")) javaClass.getResource("/$f")!!.readText().lines().forEach { l -> l.split('\t').getOrNull(1)?.let { known += plain(it) } }
         for (f in listOf("v120", "v120b", "v120c")) javaClass.getResource("/practice/$f.tsv")!!.readText().lines().forEach { l -> l.split('\t').getOrNull(2)?.let { known += plain(it) } }
-        val same = mine.filter { it in known }; println("MESSWERT | V120 | ${lines.size} Zeilen gegen ${known.size} bekannte Sätze, gleich: ${same.size}"); assertEquals("$same", 0, same.size)
+        val same = mine.filter { it in known }; println("MESSWERT | $list | ${lines.size} Zeilen gegen ${known.size} bekannte Sätze, gleich: ${same.size}"); assertEquals("$same", 0, same.size) }
     }
+
+    /** The second list was written after the first measurement and before the second round of work on the dialogue. It is measured once, at the end. */
+    @Test fun secondList() { val s = measure("V120b", load("/holdout/v120b.tsv"), System.getProperty("showHoldout") == "true"); assertEquals("never an order out of a doubt, a refusal or a question", 0, s.unsafe) }
 
     @Test fun newMessages() {
         val s = measure("V120", load("/holdout/v120.tsv"), System.getProperty("showHoldout") == "true")
