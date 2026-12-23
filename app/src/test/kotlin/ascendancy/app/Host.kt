@@ -14,6 +14,9 @@ internal object Host {
     const val PATIENCE = 60_000L
     fun fresh(): ExternalResource = FreshAppRule()
     fun idle() = ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS)
+    /** A sheet is a window of its own and gets the gesture first. */
+    fun <A : ComponentActivity> back(compose: AndroidComposeTestRule<*, A>) = compose.runOnUiThread { val sheet = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        if (sheet != null && sheet.isShowing) (sheet as? androidx.activity.ComponentDialog)?.onBackPressedDispatcher?.onBackPressed() ?: sheet.cancel() else compose.activity.onBackPressedDispatcher.onBackPressed() }
     fun typed(compose: AndroidComposeTestRule<*, *>) = compose.waitForIdle()
     fun breath(compose: AndroidComposeTestRule<*, *>) = (compose as androidx.compose.ui.test.junit4.ComposeTestRule).breath()
     /** Pictures of the test host, not of a device. */

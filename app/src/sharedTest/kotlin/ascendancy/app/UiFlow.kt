@@ -45,7 +45,8 @@ abstract class UiFlow(private val path: LifePath?, private val prepare: (WorldSt
         // A button that is locked while the app loads or saves is waited for. One that stays locked is a finding.
         runCatching { compose.waitUntil(Host.PATIENCE / 3) { idle(); compose.onAllNodes(hasTestTag(value) and isEnabled()).fetchSemanticsNodes().isNotEmpty() } }; node.assertIsEnabled().performClick(); compose.waitForIdle() }
     protected fun words(value: String) { compose.onAllNodes(hasText(value) and hasClickAction()).onFirst().let { runCatching { it.performScrollTo() }; it.performClick() }; compose.waitForIdle() }
-    protected fun tab(value: String) { tag(value).performClick(); compose.waitForIdle() }
+    /** Files lie over the main pages. Whoever wants another main page goes back first, as on the phone. */
+    protected fun tab(value: String) { repeat(6) { if (!seen(value) && (seen("clock") || seen("campaign_list"))) swipeBack() }; tag(value).performClick(); compose.waitForIdle() }
     protected fun listed(value: String) { compose.waitForIdle(); compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag(value)); compose.waitForIdle() }
     protected fun reads(value: String, text: String) { tag(value).performScrollTo(); assertTrue("„$text“ fehlt in $value", compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()) }
     /** Something else may stop the clock on the way. Then it is pressed again, as a player would. */
@@ -58,7 +59,7 @@ abstract class UiFlow(private val path: LifePath?, private val prepare: (WorldSt
         fun all(node: androidx.compose.ui.semantics.SemanticsNode) { node.config.getOrNull(SemanticsProperties.Text)?.forEach { found.append(it.text).append(' ') }; node.children.forEach { all(it) } }
         all(tag(value).fetchSemanticsNode()); return found.toString() }
     /** The way out of a sheet that has no arrow of its own: the back gesture of the phone. */
-    protected fun swipeBack() { compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle(); Host.breath(compose) }
+    protected fun swipeBack() { Host.back(compose); compose.waitForIdle(); Host.breath(compose) }
 
     /** Saves under a name, leaves for the main menu, loads this very save there and comes back to the campaign. Every step is a touch. */
     protected fun saveLeaveAndLoad(name: String): WorldState {
@@ -69,5 +70,27 @@ abstract class UiFlow(private val path: LifePath?, private val prepare: (WorldSt
         return before
     }
     protected fun back() { compose.onNodeWithContentDescription("Zurück").performClick(); compose.waitForIdle() }
+    /** Asks somebody for an evening until both agree: a yes counts at once, another suggestion is accepted in the conversation, a no leads to another activity. */
+    protected fun agree(person: EntityId, shots: String): Rendezvous {
+        val chat = Chats.direct(person)
+        for (choice in listOf(null) + Leisure.entries.map { it.label }) {
+            if (world.rendezvous.any { it.personId == person }) break
+            if (choice != null) { if (!seen("invite_panel")) tap("home_invite"); if (compose.onAllNodes(hasText(choice) and hasClickAction()).fetchSemanticsNodes().isEmpty()) continue; words(choice) }
+            if (compose.onAllNodes((hasTestTag("invite_send") or hasAnyAncestor(hasTestTag("invite_send"))) and isNotEnabled()).fetchSemanticsNodes().isNotEmpty()) continue
+            tap("invite_send"); settle { world.chats.find { it.id == chat }?.messages?.lastOrNull()?.author == person }
+            val open = world.chats.first { it.id == chat }.messages.lastOrNull { it.proposal?.state == ProposalState.OPEN }
+            if (open != null) { tap("home_mail"); words(world.peopleById.getValue(person).name); tag("proposal_${open.id}"); shot("$shots-vorschlag"); tap("proposal_yes"); settle { world.rendezvous.any { it.personId == person } }; back(); back() }
+        }
+        shot("$shots-verabredet"); return world.rendezvous.first { it.personId == person }
+    }
+    /** Moves the clock by the buttons of the time sheet until something has happened. */
+    protected fun until(label: String, done: () -> Boolean) { repeat(16) { if (!done()) { tab("nav_TODAY"); if (!seen("time_target_0")) tap("clock"); tag("time_target_0")
+        val aim = compose.onAllNodes(hasText(label, substring = true) and hasClickAction()).fetchSemanticsNodes().isNotEmpty(); if (aim) compose.onAllNodes(hasText(label, substring = true) and hasClickAction()).onFirst().performScrollTo().performClick() else tag("time_target_0").performScrollTo().performClick()
+        compose.waitForIdle(); settle { true }; if (seen("time_target_0")) swipeBack() } }; assertTrue("$label führt nicht ans Ziel: ${world.hour}", done()) }
+    /** The clock forward to the next thing that happens, whatever it is. */
+    protected fun pass() { tab("nav_TODAY"); tap("clock"); tag("time_target_0"); tap("time_target_0"); settle { true }; if (seen("time_target_0")) swipeBack() }
+    protected fun there(value: String) = runCatching { listed(value) }.isSuccess && compose.onAllNodes(hasTestTag(value) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+    /** Pages that scroll as a whole have no list. Then the node itself is brought into view. */
+    protected fun listedIn(value: String) { if (seen("campaign_list")) runCatching { listed(value) }; tag(value).performScrollTo() }
     protected fun shot(name: String) = Host.shot(compose, name)
 }

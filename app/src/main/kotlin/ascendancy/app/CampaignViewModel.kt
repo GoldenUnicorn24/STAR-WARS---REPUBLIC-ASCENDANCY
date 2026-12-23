@@ -364,6 +364,10 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
                     is TacticalOrder -> notice
                     // Decisions in a story or a committee are no commands.
                     is ascendancy.simulation.TaleOrder, is ascendancy.simulation.CouncilOrder, is ascendancy.simulation.SuccessionOrder -> "Festgehalten"
+                    // Private life gives no orders. Somebody was asked, and somebody has answered.
+                    is ascendancy.simulation.HomeOrder.Invite -> { val name = result.world.people.find { it.id == command.person }?.name?.substringBefore(' ').orEmpty()
+                        when { result.world.rendezvous.size > checkNotNull(world.value).rendezvous.size -> "$name kommt gern"; result.world.chats.find { it.id == ascendancy.model.Chats.direct(command.person) }?.messages?.lastOrNull()?.proposal != null -> "$name schlägt etwas anderes vor"; else -> "$name hat abgesagt" } }
+                    is ascendancy.simulation.HomeOrder -> event?.effect ?: "Festgehalten"
                     is ascendancy.simulation.RouteOrder -> event?.effect ?: "Kurs geändert"
                     else -> "Auftrag erteilt"
                 }

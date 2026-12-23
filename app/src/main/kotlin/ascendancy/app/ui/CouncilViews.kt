@@ -92,9 +92,12 @@ internal fun CouncilFile(world: WorldState, model: CampaignViewModel, open: (Det
         if (seat == CouncilSeat.CHAIR && missing == null) { val votes = remember(world) { CouncilDesk.election(world) }
             SecondaryAction("Für den Vorsitz kandidieren", { model.submit { id, actor -> CouncilOrder.StandForChair(id, actor) } }, full.testTag("council_stand"), Glyphs.Star, !model.busy); Caption("Voraussichtlich ${votes.count { it.ballot == Ballot.YES } + 1} von ${votes.size + 1} Stimmen für dich.") }
     }
-    val open1 = c.motions.filter { it.step == MotionStep.PREPARING || it.step == MotionStep.RUNNING }; val done = c.motions.filter { it !in open1 }.asReversed()
+    val open1 = c.motions.filter { it.step == MotionStep.PREPARING || it.step == MotionStep.RUNNING }; // An own motion that was refused stays in sight for two weeks, because there may be another way.
+    val refused = remember(world) { c.motions.lastOrNull { it.end == MotionEnd.REJECTED && it.sponsorId == world.playerId || it.end == MotionEnd.REJECTED && it.petition }?.takeIf { world.hour - it.voteHour <= 14 * 24 && c.motions.none { n -> n.startHour > it.voteHour && (n.petition || n.sponsorId == world.playerId) } && CouncilDesk.second(world, it) != null } }
+    val done = c.motions.filter { it !in open1 && it != refused }.asReversed()
     OsSection("Tagesordnung")
-    if (open1.isEmpty()) Caption("Gerade liegt kein Antrag vor.") else open1.forEach { MotionRow(world, it, open) }
+    if (open1.isEmpty() && refused == null) Caption("Gerade liegt kein Antrag vor.") else open1.forEach { MotionRow(world, it, open) }
+    refused?.let { m -> Overline("Abgelehnt, ein anderer Weg ist offen"); MotionRow(world, m, open) }
     if (c.treaties.isNotEmpty()) { OsSection("Abkommen"); c.treaties.filter { it.open }.forEach { TreatyRow(world, it, open) }; c.treaties.filter { !it.open }.asReversed().take(6).forEach { TreatyRow(world, it, open) } }
     OsSection("Mitglieder", note = "Mehrheit der Anwesenden")
     c.members.forEach { m -> world.peopleById[m.personId]?.let { p -> val bond = world.relationshipsByPerson[world.playerId].orEmpty().find { it.to == p.id }

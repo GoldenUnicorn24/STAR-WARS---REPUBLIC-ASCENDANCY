@@ -150,10 +150,10 @@ internal fun InvitePanel(world: WorldState, model: CampaignViewModel, person: En
 private fun PlacePanel(world: WorldState, model: CampaignViewModel) = Column(Modifier.fillMaxWidth().testTag("place_panel"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
     val now = world.home.residence; val lives = world.home.household?.let { world.peopleById[it.personId] }; val partner = world.partnerOf(world.playerId)
     OsSection("Wohnen", note = "${number(world.accounts.find { it.id == world.player.accountId }?.balance?.credits ?: 0)} Credits privat")
-    Caption(if (now == null) "Der Dienst stellt dir überall eine Unterkunft. Etwas Eigenes bezahlst du selbst, alle dreißig Tage." else "${now.kind.label} auf ${world.system(now.systemId).name}, seit ${galacticDate(now.sinceHour)}. Nächste Miete ${galacticDate(now.paidUntil)}.")
+    Caption(if (now == null) "Der Dienst stellt dir überall eine Unterkunft. Etwas Eigenes bezahlst du selbst, alle dreißig Tage. Beim Einzug sind zwei Mieten fällig." else "${now.kind.label} auf ${world.system(now.systemId).name}, seit ${galacticDate(now.sinceHour)}. Nächste Miete ${galacticDate(now.paidUntil)}.")
     HomeKind.entries.forEach { kind -> val stop = remember(world, kind) { HomeDesk.block(world, kind) }; val here = (now?.kind ?: HomeKind.SERVICE) == kind && (now == null || now.systemId == world.player.locationId)
-        Path(kind.label, if (here) kind.text else stop ?: kind.text, here, Modifier.testTag("home_${kind.name}"), state = if (here) null else if (kind.rent == 0L) "frei" else "${kind.rent} Cr", tint = if (stop == null) Os.quiet else Os.faint, enabled = !here && stop == null && !model.busy) {
-            model.submit { id, actor -> HomeOrder.Move(id, actor, kind) } } }
+        Path(kind.label, if (here) kind.text else stop ?: kind.text, here, Modifier.testTag("home_${kind.name}"), state = if (here) null else if (kind.rent == 0L) "frei" else "${kind.rent} Cr", tint = if (stop == null) Os.quiet else Os.faint, enabled = (here || stop == null) && !model.busy) {
+            if (!here) model.submit { id, actor -> HomeOrder.Move(id, actor, kind) } } }
     if (lives != null) { FactLine("Mitbewohner", lives.name); QuietAction("Auszug besprechen", !model.busy, Modifier.testTag("home_part")) { model.submit { id, actor -> HomeOrder.Part(id, actor, lives.id, false) } } }
     else if (partner != null) { val stop = remember(world) { HomeDesk.togetherBlock(world, partner.id) }
         SecondaryAction("${partner.name.substringBefore(' ')} fragen, ob ihr zusammenzieht", { model.submit { id, actor -> HomeOrder.LiveTogether(id, actor, partner.id) } }, Modifier.fillMaxWidth().testTag("home_together"), Glyphs.Heart, stop == null && !model.busy, stop) }

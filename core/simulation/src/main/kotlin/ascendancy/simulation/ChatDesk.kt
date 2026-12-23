@@ -259,7 +259,9 @@ object ChatDesk {
             Intent.CLARIFY -> if (r.options.isEmpty()) say("clarify.none") else say("clarify", "what" to r.options.mapNotNull { id -> w.peopleById[id]?.let { it.name + " (" + it.duty + ")" } ?: w.ships.find { it.id == id }?.name }.joinToString(" oder "))
             Intent.GREETING -> if (partner(w, p.id)) say("greeting.partner") else say("greeting")
             Intent.FAREWELL -> say("farewell")
-            Intent.WELLBEING -> Answer(DayWords.keys(w, p).joinToString(" ") { (key, facts) -> speak(w, chat.id, p, key, facts) })
+            // "Und dir?" stays at the end, whatever is said about the day.
+            Intent.WELLBEING -> { val said = DayWords.keys(w, p).map { (key, facts) -> speak(w, chat.id, p, key, facts) }; val back = Regex(" Und (?:dir|Ihnen)\\?$").find(said.first())
+                Answer(if (back == null) said.joinToString(" ") else (listOf(said.first().removeRange(back.range)) + said.drop(1)).joinToString(" ") + back.value) }
             Intent.THANKS -> say("thanks")
             Intent.APOLOGY -> say(if (hurt(w, p)) "apology.ok" else "apology.none")
             Intent.COMPLIMENT -> say("compliment")
