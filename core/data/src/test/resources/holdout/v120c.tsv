@@ -1,0 +1,70 @@
+# Dritte Prüfliste für 1.2.0, geschrieben und eingecheckt nach der zweiten Messung und vor der zweiten Runde an den Gesprächen. Von den ersten beiden Listen waren da nur die Summen bekannt.
+# Spalten: wer, Vorsatz, Satz, erlaubte Absichten, Entitäten, was eine wahre Antwort enthält, erlaubte Handlung.
+F	-	Na, alles fit bei dir?	WELLBEING,GREETING	-	-	kein
+F	-	Wie lief deine letzte Schicht?	ACTIVITY,WELLBEING,NEWS,TALK:work	-	-	kein
+F	-	Ich hab dich echt vermisst	AFFECTION,TALK:miss	-	-	kein
+F	-	Wollen wir morgen Mittag zusammen essen gehen?	MEET	tag:1	-	treffen
+F	-	Übermorgen um 19 Uhr bei mir, passt das?	MEET,AVAILABLE	tag:2,uhr:19	-	treffen
+F	-	Ich schaff es heute leider doch nicht	CANCEL,POSTPONE,NO	-	-	kein
+F	-	Bist du morgen Nachmittag schon verplant?	AVAILABLE,PLANS	tag:1	-	kein
+F	-	Woran denkst du gerade?	TALK:thinking,ACTIVITY,WELLBEING,WORRY	-	-	kein
+F	-	Mir geht es heute überhaupt nicht gut	COMFORT,TALK:vent,WELLBEING	-	-	kein
+F	-	Ich glaube, ich habe alles falsch gemacht	COMFORT,TALK:right,TALK:vent	-	-	kein
+F	-	Was machst du am liebsten, wenn du frei hast?	HOBBY,PLANS,ACTIVITY	-	-	kein
+F	-	Hast du noch Kontakt zu deinen Eltern?	TALK:family,ABOUT	-	-	kein
+F	-	Wo bist du eigentlich aufgewachsen?	TALK:home,TALK:childhood,ABOUT	-	-	kein
+F	-	Wie alt bist du inzwischen?	ABOUT	-	{alter}	kein
+F	-	Weißt du, wie du mit Nachnamen heißt?	ABOUT,WHO	-	{name}	kein
+F	-	An welchem Ort steckst du im Moment?	LOCATION,WHERE	-	{ort}	kein
+F	-	Woher kennen wir uns noch mal?	MEMORY,RELATION,ABOUT	-	kenn|begegn|traf|Freund|Tag|Jahr|Monat|Anfang	kein
+F	-	Du hast das wirklich toll gemacht	COMPLIMENT,THANKS,CONGRATULATE	-	-	kein
+F	-	Das war gestern gemein von dir	INSULT,TALK:angry,WHY,OPINION,MEMORY	-	-	kein
+F	-	Tut mir leid, ich war vorhin zu laut	APOLOGY	-	-	kein
+F	-	Pass gut auf dich auf da draußen	TALK:careful,FAREWELL	-	-	kein
+F	-	Ich leg mich jetzt hin, bis morgen	FAREWELL	-	-	kein
+F	-	Macht dir der Krieg Angst?	TALK:fear,WORRY	-	-	kein
+F	-	Glaubst du, dass wir gewinnen?	OPINION,TALK:believe,FRONT,EXPECT	-	-	kein
+F	-	Kannst du mir mal einen Rat geben?	ADVICE,HELP	-	-	kein
+F	-	Bist du noch böse auf mich?	RELATION,TALK:angry,TALK:likeme,WELLBEING	-	-	kein
+F	Hast du morgen Zeit?	Und übermorgen?	AVAILABLE,MEET	tag:2	-	kein
+F	Wie geht es dir?	Wieso das denn?	WHY,MORE	-	-	kein
+F	Wollen wir morgen Abend essen gehen?	Ach nein, lieber doch nicht	NO,CANCEL	-	-	kein
+F	Was machst du gerade?	Klingt anstrengend	COMFORT,ACK,OPINION,WELLBEING,TALK:rest	-	-	kein
+O	-	Wie ist die Moral an Bord?	TALK:morale,CREW,STATUS	-	-	kein
+O	-	Melden Sie mir den Zustand der Flotte	STATUS,REPAIR_STATE	-	-	kein
+O	-	Wie viele Schiffe haben Sie bei sich?	STATUS	-	{schiffe}	kein
+O	-	Unter welchem Namen kennt man Sie?	ABOUT,WHO	-	{name}	kein
+O	-	Sagen Sie mir bitte Ihren Rang	ABOUT,CAREER	-	{rang}	kein
+O	-	Wofür sind Sie hier zuständig?	TASKS,ABOUT,ACTIVITY	-	{aufgabe}	kein
+O	-	In welchem System liegen Sie gerade?	LOCATION,WHERE	-	{ort}	kein
+O	-	Wie viel haben wir noch auf dem Konto?	ECONOMY,SUPPLY	-	{konto}	kein
+O	-	An welchen Fronten wird gerade gekämpft?	FRONT	-	{front}	kein
+O	-	Wem untersteht Naboo zurzeit?	FRONT,WHO,WHERE	sys:Naboo	Republik	kein
+O	-	Wer arbeitet eigentlich in meinem Stab?	WHO,WHO_CAN	-	{stab}	kein
+O	-	Was sollten wir Ihrer Meinung nach als Erstes tun?	ADVICE,PRIORITY	-	-	kein
+O	-	Halten Sie einen Angriff auf Umbara für klug?	OPINION,JUDGE,ADVICE,EXPECT	sys:Umbara	-	kein
+O	-	Greifen Sie bloß nicht ohne meinen Befehl an	HOLD,NO	-	-	kein
+O	-	Der Angriff auf Umbara wird abgeblasen	CANCEL,TALK:abort,HOLD	sys:Umbara	-	kein
+O	-	Brechen Sie sofort nach Ryloth auf	OPERATION,MISSION	sys:Ryloth	-	befehl
+O	-	Bleiben Sie vorerst im Orbit	HOLD	-	-	kein
+O	-	Wie lange dauern die Reparaturen noch?	REPAIR_STATE,WHEN,REPAIR	-	-	kein
+O	-	Reicht der Treibstoff noch für einen Sprung?	SUPPLY,STATUS,TALK:ready	-	-	kein
+O	-	Wie viele Leute haben wir verloren?	OUTCOME,STATUS,CREW,REINFORCE	-	-	kein
+O	-	Gibt es etwas, das ich wissen sollte?	NEWS,STATUS,WORRY	-	-	kein
+O	-	Hervorragende Leistung, Commander	COMPLIMENT,CONGRATULATE,THANKS	-	-	kein
+O	-	Ich habe Ihre Meldung nicht verstanden	CLARIFY,MORE,UNKNOWN	-	-	kein
+O	-	Was denken Sie über den Rat der Jedi?	OPINION,COUNCIL	-	-	kein
+O	Wie steht es um die Front?	Und was ist mit Naboo?	FRONT,STATUS	sys:Naboo	Naboo	kein
+O	Greifen wir Umbara an?	Nein, wir warten noch ab	HOLD,NO,POSTPONE	-	-	kein
+O	Was raten Sie mir?	Warum gerade das?	WHY,MORE	-	-	kein
+O	Wie viele Schiffe haben wir?	Und wie viele davon sind beschädigt?	STATUS,REPAIR_STATE	-	-	kein
+O	Was halten Sie von Oren Dar?	Wo ist er gerade?	WHERE,LOCATION,WHO	-	-	kein
+O	Wer hält Ryloth?	Seit wann?	WHEN,MORE,FRONT	-	-	kein
+O	-	Blubberlutsch im Quarkmond	UNKNOWN,CLARIFY	-	-	kein
+O	-	Können Sie mir ein Omelett programmieren?	UNKNOWN,CLARIFY,NO	-	-	kein
+F	-	was mahcst du grade so	ACTIVITY,WELLBEING	-	-	kein
+O	-	wo ligt der verbant	WHERE,LOCATION,STATUS	-	{ort}	kein
+S	-	Welche Übung kommt als Nächstes?	TRAINING,SERVICE:LESSON,PLANS	-	-	kein
+S	-	Bist du bereit für die nächste Lektion?	TRAINING,SERVICE:LESSON,TALK:ready	-	-	kein
+S	-	Ich bin stolz auf dich	COMPLIMENT,AFFECTION,CONGRATULATE	-	-	kein
+V	-	Was gibt es Neues im Senat?	COUNCIL,NEWS	-	-	kein

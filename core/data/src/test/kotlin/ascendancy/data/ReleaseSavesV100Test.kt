@@ -17,7 +17,7 @@ class ReleaseSavesV100Test {
     private fun bytes(name: String) = GZIPInputStream(checkNotNull(javaClass.classLoader!!.getResourceAsStream("legacy/$name-campaign.json.gz")) { name }).use { it.readBytes() }
 
     @Test fun everyReleasedVersionGoesOn() {
-        for (name in listOf("v044", "v050", "v060", "v070", "v080", "v100")) {
+        for (name in listOf("v044", "v050", "v060", "v070", "v080", "v100", "v110")) {
             val raw = bytes(name); val text = raw.decodeToString().replace("\\\"", "\""); val opened = SaveCodec.decode(raw); var w = opened.world; SaveCodec.validate(w); val mira = Encounters.companion; val fleet = EntityId("fleet.first"); val chat = Chats.direct(mira)
             // What the old file says about the own life is what the new version shows.
             assertEquals(name, "Ari Sol", w.player.name); assertEquals("Mira Vale", w.peopleById.getValue(mira).name); assertTrue("$name: die Beziehung bleibt", w.relationshipsByPerson[w.playerId].orEmpty().any { it.to == mira })
