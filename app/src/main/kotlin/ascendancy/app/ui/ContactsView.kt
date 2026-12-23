@@ -113,7 +113,7 @@ internal fun People(world: WorldState, open: (Detail) -> Unit) {
         if (shown.isEmpty()) item(key = "none") { Caption("Niemand passt zu Suche und Filter.") }
         items(shown, key = { it.id.value }) { npc ->
             OsRow(npc.name, listOfNotNull(world.primaryRank(npc.id)?.name, npc.duty).distinct().joinToString(" · ") + "\n" + (organizations(npc.id).firstOrNull()?.let { world.organizationsById[it]?.name } ?: allegianceLabel(world.allegianceOf(npc))),
-                Modifier.testTag("person_${npc.id.value}"), state = bonds[npc.id]?.let { "Vertrauen ${it.trust}" }, lead = { PersonPortrait(world, npc.id, 40) },
+                Modifier.testTag("person_${npc.id.value}"), state = bonds[npc.id]?.let { "Vertrauen: ${bondWord(0, it.trust)}" }, lead = { PersonPortrait(world, npc.id, 40) },
                 onHold = { openQuick(QuickTarget.PersonTarget(npc.id)) }) { open(Detail(DetailKind.PERSON, npc.id)) }
         }
     }
@@ -151,7 +151,7 @@ internal fun CloseContact(world: WorldState, person: Person, open: (Detail) -> U
             }
             RowArrow()
         }
-        FactLine("Persönlich", (kind?.let(::relationshipTypeLabel) ?: if (person.id in world.unmet) "noch nicht begegnet" else "Bekanntschaft aus dem Dienst") + (bond?.let { " · Vertrauen ${it.trust}" } ?: ""))
+        FactLine("Persönlich", (kind?.let(::relationshipTypeLabel) ?: if (person.id in world.unmet) "noch nicht begegnet" else "Bekanntschaft aus dem Dienst") + (bond?.let { " · Vertrauen: ${bondWord(0, it.trust)}" } ?: ""))
         FactLine("Dienst", listOfNotNull(rank?.name, post?.name ?: person.duty, post?.let { world.organizationsById[it.organizationId]?.name }).distinct().joinToString(" · "))
         val ship = world.ships.find { it.commanderId == person.id }
         val troops = world.groundFormations.find { it.commanderId == person.id }

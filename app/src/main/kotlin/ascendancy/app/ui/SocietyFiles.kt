@@ -1534,67 +1534,12 @@ internal fun ChronicleFile(world: WorldState, open: (Detail) -> Unit) {
     val recentAndMilestones = remember(world.chronicle) {
         (world.chronicle.recent.asReversed() + world.chronicle.milestones.asReversed()).distinctBy { it.id }
     }
-    val totalArchiveCount = remember(world.chronicle) { world.chronicle.archive.sumOf { it.count } }
-
-    // Real category counts derived strictly from actual chronicle records (zero fabricated charts!)
-    val bucketCounts = remember(world.chronicle) {
-        val map = mutableMapOf(
-            "Karriere" to 0L,
-            "Organisation" to 0L,
-            "Beziehung" to 0L,
-            "Militär" to 0L,
-            "Politik" to 0L,
-            "System" to 0L,
-        )
-        world.chronicle.recent.forEach { ev ->
-            val b = chronicleBucket(ev.kind)
-            map[b] = (map[b] ?: 0L) + 1L
-        }
-        world.chronicle.archive.forEach { rec ->
-            val b = chronicleBucket(rec.kind)
-            map[b] = (map[b] ?: 0L) + rec.count
-        }
-        map
-    }
-    val totalTracked = bucketCounts.values.sum().coerceAtLeast(1L)
-
-    CompactMetricStrip(
-        listOf(
-            Triple("AKTUELL", world.chronicle.recent.size.toString(), Republic.Blue),
-            Triple("WICHTIG", world.chronicle.milestones.size.toString(), Republic.Mint),
-            Triple("ARCHIV", totalArchiveCount.toString(), Republic.Muted),
-        ),
-    )
-
-    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-        Eyebrow("VERTEILUNG DER EINTRÄGE", Republic.Muted)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .clip(Republic.Pill)
-                .background(Republic.Raised),
-        ) {
-            listOf(
-                "Karriere" to Republic.Blue,
-                "Organisation" to Republic.Mint,
-                "Beziehung" to Republic.Rose,
-                "Militär" to Republic.Crimson,
-                "Politik" to Republic.Metal,
-                "System" to Republic.Amber,
-            ).forEach { (bucket, color) ->
-                val count = bucketCounts[bucket] ?: 0L
-                if (count > 0L) {
-                    Box(Modifier.weight(count.toFloat() / totalTracked.toFloat()).fillMaxHeight().background(color))
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Karriere ${bucketCounts["Karriere"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Blue)
-            Text("Org ${bucketCounts["Organisation"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Mint)
-            Text("Beziehung ${bucketCounts["Beziehung"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Rose)
-            Text("Militär ${bucketCounts["Militär"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Crimson)
-            Text("Politik ${bucketCounts["Politik"]}", style = MaterialTheme.typography.labelSmall, color = Republic.Metal)
+    // The latest thing that happened to the player or somebody close, with what led to it. The rest of the page is for looking things up.
+    val near = remember(world) { world.relationshipsByPerson[world.playerId].orEmpty().filter { it.types.any { t -> t in setOf(RelationshipType.FRIEND, RelationshipType.CLOSE_FRIEND, RelationshipType.PARTNER, RelationshipType.SPOUSE, RelationshipType.FAMILY) } }.map { it.to }.toSet() }
+    remember(world) { recentAndMilestones.firstOrNull { world.playerId in it.people } ?: recentAndMilestones.firstOrNull { e -> e.people.any { it in near } } }?.let { last ->
+        Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { open(Detail(DetailKind.EVENT, last.id)) }.testTag("chronicle_last").padding(vertical = Os.s), verticalArrangement = Arrangement.spacedBy(Os.xs)) {
+            Overline("Zuletzt · ${galacticDate(last.hour)}", eventKindColor(last.kind)); Text(last.effect, style = MaterialTheme.typography.headlineSmall, color = Os.text)
+            if (last.cause.isNotBlank()) Text("Der Grund: ${last.cause}", style = Os.body, color = Os.quiet)
         }
     }
 
@@ -1617,16 +1562,13 @@ internal fun ChronicleFile(world: WorldState, open: (Detail) -> Unit) {
         onSelect = { category = it },
     )
 
-    ScrollableTabs(
-        options = listOf("Alle", "Letzte 30 Tg.", "Meilensteine"),
-        selected = scope,
-        onSelect = { scope = it },
-    )
+    FilterLine(listOf("Alle", "Ich und meine Leute", "Letzte 30 Tage", "Meilensteine"), scope) { scope = it }
 
     val filtered = recentAndMilestones.filter { ev ->
         val matchesCategory = category == "Alle" || chronicleBucket(ev.kind) == category
         val matchesScope = when (scope) {
-            "Letzte 30 Tg." -> world.hour - ev.hour <= 30 * GalacticCalendar.DAY
+            "Ich und meine Leute" -> world.playerId in ev.people || ev.people.any { it in near }
+            "Letzte 30 Tage" -> world.hour - ev.hour <= 30 * GalacticCalendar.DAY
             "Meilensteine" -> ev.featured || ev in world.chronicle.milestones
             else -> true
         }
@@ -1644,28 +1586,19 @@ internal fun ChronicleFile(world: WorldState, open: (Detail) -> Unit) {
     if (filtered.isEmpty()) {
         EmptyStatePanel(Glyphs.History, "Keine passenden Chronikeinträge", "Passe Kategorie, Zeitraum oder Suchbegriff an.")
     } else {
-        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-            filtered.take(40).forEachIndexed { idx, event ->
-                val peopleNames = event.people.mapNotNull { world.peopleById[it]?.name }.take(2)
-                val orgName = event.organizations.firstOrNull()?.let { world.organizationsById[it]?.name }
-                val sysName = event.systemId?.let { world.systemsById[it]?.name }
-                val meta = listOfNotNull(
-                    event.cause.takeIf { it.isNotBlank() },
-                    peopleNames.takeIf { it.isNotEmpty() }?.joinToString(", "),
-                    orgName,
-                    sysName,
-                ).joinToString(" · ")
-                TimelineEntryRow(
-                    date = galacticDate(event.hour),
-                    category = event.kind.label,
-                    categoryColor = eventKindColor(event.kind),
-                    title = event.effect,
-                    subtitle = meta,
-                    isLast = idx == minOf(filtered.size, 40) - 1,
-                    onClick = { open(Detail(DetailKind.EVENT, event.id)) },
-                )
-            }
+        var shown by rememberSaveable(category, scope, query) { mutableStateOf(40) }
+        filtered.take(shown).groupBy { it.hour / GalacticCalendar.DAY }.forEach { (day, events) ->
+            OsSection(when (world.hour / GalacticCalendar.DAY - day) { 0L -> "Heute"; 1L -> "Gestern"; else -> galacticDate(day * GalacticCalendar.DAY) }, note = if (events.size == 1) null else "${events.size} Einträge")
+            DayLine(events.map { event ->
+                val who = event.people.filter { it != world.playerId }.mapNotNull { world.peopleById[it]?.name }.take(2); val place = event.systemId?.let { world.systemsById[it]?.name }
+                Slot("${(event.hour % GalacticCalendar.DAY).toString().padStart(2, '0')}:00", event.effect,
+                    listOfNotNull(event.cause.takeIf { it.isNotBlank() && it != event.effect }, listOfNotNull(event.kind.label, who.takeIf { it.isNotEmpty() }?.joinToString(), place).joinToString(" · ")).joinToString("\n"),
+                    "chronicle_entry", tint = eventKindColor(event.kind)) { open(Detail(DetailKind.EVENT, event.id)) }
+            })
         }
+        if (filtered.size > shown) SecondaryAction("Weitere ${minOf(40, filtered.size - shown)} zeigen", { shown += 40 }, Modifier.fillMaxWidth().testTag("chronicle_more"))
+        val older = remember(world.chronicle) { world.chronicle.archive.sumOf { it.count } }
+        if (older > 0) Caption("${number(older)} ältere Ereignisse sind nur noch gezählt, nicht mehr einzeln nachzulesen.")
     }
 }
 
@@ -1679,7 +1612,7 @@ internal fun EventFile(world: WorldState, event: WorldEvent, open: (Detail) -> U
         }
         Text(event.effect, style = MaterialTheme.typography.headlineSmall, color = Republic.Paper)
         if (event.cause.isNotBlank()) {
-            Caption("Auslöser: ${event.cause}")
+            Text("Der Grund: ${event.cause}", style = Os.body, color = Os.text)
         }
     }
 

@@ -42,10 +42,13 @@ fun Focus(
                 Box(Modifier.matchParentSize().clipToBounds(), content = media)
                 Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Republic.Ground.copy(alpha = if (top == null) 0.5f else 0.9f), 0.24f to Republic.Ground.copy(alpha = if (top == null) 0.2f else 0.74f), 0.46f to Republic.Ground.copy(alpha = 0.06f), 0.62f to Republic.Ground.copy(alpha = 0.55f), 0.86f to Republic.Ground.copy(alpha = 0.95f), 1f to Republic.Ground)))
             }
-            if (top != null) Box(Modifier.fillMaxWidth().padding(horizontal = side, vertical = Os.m), content = top)
-            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = side, end = side, top = if (top == null) Os.l else 76.dp, bottom = Os.s), verticalArrangement = Arrangement.spacedBy(Os.xs)) {
-                Overline(overline, tint)
-                Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+            // Head and title share one column. Whatever the head needs with large type, the title moves down and never lies under it.
+            Column(Modifier.fillMaxWidth().heightIn(min = room), verticalArrangement = Arrangement.SpaceBetween) {
+                if (top != null) Box(Modifier.fillMaxWidth().padding(horizontal = side, vertical = Os.m), content = top) else Spacer(Modifier.height(Os.l))
+                Column(Modifier.fillMaxWidth().padding(start = side, end = side, bottom = Os.s), verticalArrangement = Arrangement.spacedBy(Os.xs)) {
+                    Overline(overline, tint)
+                    Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
+                }
             }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = side), verticalArrangement = Arrangement.spacedBy(Os.m), content = content)
@@ -92,7 +95,10 @@ fun DayLine(slots: List<Slot>, modifier: Modifier = Modifier, end: (@Composable 
 data class Deed(val label: String, val icon: ImageVector, val tag: String, val enabled: Boolean = true, val act: () -> Unit)
 
 @Composable
-fun Deeds(deeds: List<Deed>, modifier: Modifier = Modifier) = BarType { Row(modifier.fillMaxWidth().drawBehind {
+fun Deeds(deeds: List<Deed>, modifier: Modifier = Modifier) = if (largeType() && deeds.size > 2) Column(modifier.fillMaxWidth()) { deeds.chunked(2).forEach { DeedRow(it, Modifier) } } else DeedRow(deeds, modifier)
+
+@Composable
+private fun DeedRow(deeds: List<Deed>, modifier: Modifier) = BarType { Row(modifier.fillMaxWidth().drawBehind {
     drawLine(Republic.Hairline, Offset(0f, 0f), Offset(size.width, 0f), 0.75.dp.toPx()); drawLine(Republic.Hairline, Offset(0f, size.height), Offset(size.width, size.height), 0.75.dp.toPx()) }) {
     deeds.forEach { d ->
         val tint = if (d.enabled) Republic.Blue else Republic.Subtle
@@ -105,10 +111,13 @@ fun Deeds(deeds: List<Deed>, modifier: Modifier = Modifier) = BarType { Row(modi
 
 /** A state in words. Five short strokes show where the word stands on its scale, the number itself stays inside the simulation. */
 @Composable
-fun Word(label: String, word: String, step: Int, modifier: Modifier = Modifier, tint: Color = Republic.Metal) = Row(modifier.fillMaxWidth().heightIn(min = 40.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
-    Text(label, Modifier.weight(0.9f), style = Os.body, color = Os.quiet)
-    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(5) { i -> Box(Modifier.size(width = 10.dp, height = 3.dp).background(if (i < step) tint else Republic.Elevated, RoundedCornerShape(1.dp))) } }
-    Text(word, Modifier.weight(1.1f), style = MaterialTheme.typography.titleSmall, color = Os.text)
+fun Word(label: String, word: String, step: Int, modifier: Modifier = Modifier, tint: Color = Republic.Metal) {
+    val strokes: @Composable () -> Unit = { Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(5) { i -> Box(Modifier.size(width = 10.dp, height = 3.dp).background(if (i < step) tint else Republic.Elevated, RoundedCornerShape(1.dp))) } } }
+    val line = modifier.fillMaxWidth().heightIn(min = 40.dp).semantics(mergeDescendants = true) {}
+    // With large type the name gets a line of its own, so that no word is broken in the middle.
+    if (largeType()) Column(line.padding(vertical = Os.xs)) { Text(label, style = Os.body, color = Os.quiet)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) { strokes(); Text(word, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Os.text) } }
+    else Row(line, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) { Text(label, Modifier.weight(0.9f), style = Os.body, color = Os.quiet); strokes(); Text(word, Modifier.weight(1.1f), style = MaterialTheme.typography.titleSmall, color = Os.text) }
 }
 
 /** A choice that decides what the rest of the page is about. The chosen one shows its scene, the others stay one line. */

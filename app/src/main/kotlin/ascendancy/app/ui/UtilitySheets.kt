@@ -145,13 +145,13 @@ internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {
 
     SheetColumn {
         Text("Einstellungen", style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
-        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
+        OsSection("Bedienung")
+        Column(Modifier.fillMaxWidth()) {
             PremiumSwitchRow(
                 title = "Haptisches Feedback",
                 subtitle = "Kurze Rückmeldung bei Zeitsteuerung und Aktionen.",
                 checked = model.haptics,
                 onCheckedChange = model::toggleHaptics,
-                icon = Glyphs.Bolt,
                 modifier = Modifier.testTag("haptic_toggle").semantics { contentDescription = "Haptisches Feedback" },
             )
             RepublicHairline()
@@ -160,8 +160,6 @@ internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {
                 subtitle = "Hält die Spielzeit bei Versorgungsstörungen oder Gefechtskontakt an.",
                 checked = model.crisisPause,
                 onCheckedChange = model::toggleCrisisPause,
-                icon = Glyphs.WarningAmber,
-                accent = Republic.Amber,
                 modifier = Modifier.testTag("crisis_toggle").semantics { contentDescription = "Automatische Krisenpause" },
             )
             RepublicHairline()
@@ -170,14 +168,12 @@ internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {
                 subtitle = "Dezente Übergänge und Parallaxe im Hauptmenü.",
                 checked = model.animationsEnabled,
                 onCheckedChange = model::toggleAnimations,
-                icon = Glyphs.Sliders,
-                accent = Republic.Mint,
                 modifier = Modifier.testTag("animations_toggle").semantics { contentDescription = "Animationen" },
             )
         }
 
         SoundSettings(model)
-        Text("Gefechtsdarstellung", style = Os.title, color = Os.text)
+        OsSection("Gefechtsdarstellung")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ascendancy.app.battle.BattleQuality.entries.forEach { level -> PremiumFilterChip(level.label, model.battleQuality == level, { model.chooseQuality(level) }, Modifier.testTag("settings_quality_${level.name}")) }
         }
@@ -185,29 +181,17 @@ internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {
         PremiumSwitchRow("Kamera folgt dem Gefecht", if (model.animationsEnabled) "Sie zeigt deine Auswahl und ihr Ziel. Sobald du die Ansicht verschiebst, gehört sie dir." else "Braucht eingeschaltete Animationen.", model.followBattle, model::follow, Modifier.testTag("follow_switch"))
         PremiumSwitchRow("Bei Rucklern vereinfachen", "Nimmt Effekte aus einem Gefecht, das dein Gerät nicht flüssig zeichnet. Regeln und Tempo bleiben gleich.", model.autoQuality, model::toggleAutoQuality, Modifier.testTag("settings_auto_quality"))
 
-        Text("Updates", style = Os.title, color = Os.text)
+        OsSection("Updates")
         UpdateCenterSection()
 
-        Text("Hilfe", style = Os.title, color = Os.text)
+        OsSection("Hilfe")
         OsRow("Einführung erneut ansehen", "Fünf kurze Seiten. Deine Spielstände bleiben unberührt.", Modifier.testTag("intro_replay"),
             lead = { Icon(Glyphs.Article, null, Modifier.size(22.dp), tint = Os.action) }, onClick = replayIntro)
 
-        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Oled.copy(alpha = 0.45f)) {
-            Eyebrow("LOKALER GRAFIKBESTAND · OFFLINE", Republic.Blue)
-            CompactMetricStrip(
-                listOf(
-                    Triple("GESAMT", "${model.art.count()} WebP", Republic.Paper),
-                    Triple("SCHIFFE / E.", "$shipAssets / $unitCount", Republic.Blue),
-                    Triple("PL. / ORG / P.", "$planetCount / $orgCount / $portraitCount", Republic.Mint),
-                ),
-            )
-            Caption("Systemweite Einstellungen für reduzierte Bewegung werden stets respektiert. Alle Spielstände und Grafiken bleiben vollständig offline auf diesem Gerät.")
-        }
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Eyebrow("V${BuildConfig.VERSION_NAME} · FRIENDS PLAYTEST", Republic.Muted)
-            Eyebrow("SAVE-FORMAT ${ascendancy.data.SaveCodec.VERSION}", Republic.Subtle)
-        }
+        OsSection("Deine Daten")
+        Text("Alles bleibt auf diesem Gerät: Spielstände, Bilder und Einstellungen. Die App hat keinen Internetzugriff, kein Konto und keine Werbung.", Modifier.testTag("privacy_note"), style = Os.body, color = Os.text)
+        FactLine("Bilder im Paket", "${model.art.count()}: $shipAssets Schiffe, $unitCount Einheiten, $planetCount Welten, $orgCount Organisationen, $portraitCount Porträts")
+        FactLine("Version", "${BuildConfig.VERSION_NAME}, Spielstandformat ${ascendancy.data.SaveCodec.VERSION}")
         InlineNotice(model)
     }
 }
@@ -947,7 +931,7 @@ internal fun EntityQuickActionSheet(
 private fun SoundSettings(model: CampaignViewModel) {
     var told by remember { mutableStateOf<String?>(null) }
     fun trial(channel: SoundChannel) { told = null; model.tryOut(channel) { told = it } }
-    Text("Ton", style = Os.title, color = Os.text)
+    OsSection("Ton")
     val preset = model.soundPreset
     FilterLine(ascendancy.app.audio.SoundPreset.entries.map { it.label }, preset?.label.orEmpty()) { label -> told = null; model.choose(ascendancy.app.audio.SoundPreset.entries.first { it.label == label }) }
     Caption(preset?.text ?: "Eigene Einstellung.", Modifier.testTag("sound_preset"))

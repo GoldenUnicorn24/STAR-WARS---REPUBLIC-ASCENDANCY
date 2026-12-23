@@ -486,6 +486,7 @@ private fun ShipFile(world: WorldState, ship: Ship, open: (Detail) -> Unit, mode
         }
 
         "Details" -> {
+            ClassStanding(world, hull.id)
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
                 Eyebrow("REGISTRIERTE STAMMDATEN", Republic.Blue)
                 KeyValueRow("Schiffsklasse", hull.name)
@@ -883,6 +884,8 @@ private fun BuildFile(world: WorldState, yard: Shipyard, hull: Hull, model: Camp
         RepublicHairline()
         BudgetComparisonRow("Legierung", balance.alloy, cost.alloy, alloyAfter)
     }
+
+    ClassStanding(world, hull.id)
 
     if (quote is Quote.Blocked) {
         RepublicPanel(Modifier.fillMaxWidth(), color = Republic.AmberDim) {

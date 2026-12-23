@@ -55,7 +55,7 @@ private fun StaffMemberRow(world: WorldState, person: Person, open: (Detail) -> 
     val post = ServicePosts.current(world, person.id)?.name ?: world.mentorRelationships.firstOrNull { it.studentId == person.id && it.mentorId == world.playerId && it.status == MentorStatus.ACTIVE }?.let { "In deiner Ausbildung" } ?: person.duty
     val trust = world.relationshipsByPerson[world.playerId].orEmpty().firstOrNull { it.to == person.id }?.trust
     val place = person.aboard?.let { world.fleetsById[it] }?.let { world.location(it) } ?: world.systemsById[person.locationId]?.name.orEmpty()
-    OsRow(person.name, listOf("$post · $place".let { if (it.length > 44) post else it }, "Führung ${person.skills[Skill.LEADERSHIP]} · Taktik ${person.skills[Skill.TACTICS]}" + (trust?.let { " · Vertrauen $it" } ?: "")).joinToString("\n"),
+    OsRow(person.name, listOf("$post · $place".let { if (it.length > 44) post else it }, "Führung ${person.skills[Skill.LEADERSHIP]} · Taktik ${person.skills[Skill.TACTICS]}" + (trust?.let { " · Vertrauen: ${bondWord(0, it)}" } ?: "")).joinToString("\n"),
         Modifier.testTag("staff_${person.id.value}"), state = duty.text, tint = if (duty.free) Os.good else Os.warning, lead = { PersonPortrait(world, person.id, 44) }) { open(Detail(DetailKind.PERSON, person.id)) }
 }
 

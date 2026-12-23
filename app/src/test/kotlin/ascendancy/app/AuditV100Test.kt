@@ -26,6 +26,9 @@ class AuditV100Test : UiFlow(LifePath.JEDI_GENERAL, { it.copy(council = ascendan
 
     private fun look(name: String) {
         compose.waitForIdle(); pages++; shot("audit-$size-$name"); val density = compose.density.density; val root = compose.activity.window.decorView; val w = root.width.toFloat(); val h = root.height.toFloat()
+        // Words never lie on other words. Two texts that share more than a sliver of the same ground are a finding.
+        val texts = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { n -> val b = runCatching { n.boundsInWindow }.getOrNull()?.takeIf { it.height > 4f && it.width > 4f } ?: return@mapNotNull null; Triple(n, b, n.config[SemanticsProperties.Text].joinToString(" ") { it.text }) }.filter { it.third.isNotBlank() }
+        for ((i, one) in texts.withIndex()) for (two in texts.drop(i + 1)) { val c = one.second.intersect(two.second); if (c.width > 6f && c.height > 6f * density && one.first.root == two.first.root && "map" !in name && name != "s09-karte" && name != "s09-ebenen") found += "$size $name: übereinander: „${one.third.take(30)}“ und „${two.third.take(30)}“" }
         val nodes = compose.onAllNodes(hasClickAction() and isEnabled()).fetchSemanticsNodes()
         for (n in nodes) { val b = runCatching { n.boundsInRoot }.getOrNull() ?: continue; if (b.top <= 1f || b.bottom >= h - 1f || b.left < 0f || b.right > w || b.width <= 0f) continue; touched++
             val c = n.config; val words = (c.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + c.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + listOfNotNull(c.getOrNull(SemanticsProperties.EditableText)?.text)).joinToString(" "); val id = c.getOrNull(SemanticsProperties.TestTag) ?: words.take(40)
@@ -43,6 +46,11 @@ class AuditV100Test : UiFlow(LifePath.JEDI_GENERAL, { it.copy(council = ascendan
         tab("nav_GALAXY"); look("s09-karte"); tag("map_filter_toggle").performClick(); look("s09-ebenen"); tag("map_filter_toggle").performClick()
         tab("nav_MANAGE"); for ((t, s) in listOf("Lage" to "s07-lage", "Stab" to "s07-stab", "Einsätze" to "s10-einsaetze", "Flotten" to "s10-flotten", "Truppen" to "s10-truppen", "Produktion" to "s11-produktion")) { compose.onAllNodes(hasText(t) and isSelectable()).onFirst().let { runCatching { it.performScrollTo() }; it.performClick() }; look(s) }
         compose.onAllNodes(hasText("Lage") and isSelectable()).onFirst().let { runCatching { it.performScrollTo() }; it.performClick() }; tap("manage_council"); look("s13-ausschuss"); back()
+        // The pages that 1.1.0 has added or rebuilt.
+        tap("manage_council"); tap("council_propose"); look("s13-antrag"); back(); back()
+        tap("command_front"); look("s18-front"); back(); tap("command_build"); look("s11-werft"); tap("quick_order_hull.pelta"); look("s11-bestellung"); Host.back(compose); compose.waitForIdle(); back(); tap("command_task"); look("s07-auftrag"); back()
+        val ship = world.ships.first { x -> world.canCommand(world.playerId, world.fleet(x.fleetId)) }; tap("fleet_card_${ship.fleetId.value}"); look("s09-verband"); tap("fleet_ship_${ship.id.value}"); look("s09-schiff"); words("Details"); tag("class_standing").performScrollTo(); look("s09-klasse"); back(); back()
+        tab("nav_PROFILE"); tap("open_quarters"); look("s14-privat"); for (part in listOf("home_invite", "home_place", "home_plans")) { tap(part); look("s14-$part") }; back(); tap("profile_file"); look("s05-akte"); back()
         for ((file, s) in listOf(DetailPage.CHRONICLE to "s14-chronik")) open(file).also { look(s) }
         repeat(6) { if (!seen("continue_campaign")) { compose.activity.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; idle(); compose.waitForIdle() } }
         tag("continue_campaign"); compose.onNodeWithContentDescription("Einstellungen").performScrollTo().performClick(); compose.waitForIdle(); tag("follow_switch"); look("s16-einstellungen")

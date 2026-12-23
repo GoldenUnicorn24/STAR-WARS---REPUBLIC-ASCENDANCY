@@ -359,7 +359,7 @@ internal fun ContactList(world: WorldState, open: (Detail) -> Unit, except: Enti
         val kind = bond.types.maxByOrNull(::closeness)
         RepublicRow(person.name, listOfNotNull(kind?.let(::relationshipTypeLabel),
             if (world.together(world.playerId, person.id)) "im selben System" else if (world.travelling(person.id)) "auf Reisen" else world.system(person.locationId).name,
-            "Vertrauen ${bond.trust}").joinToString(" · "),
+            "Vertrauen: ${bondWord(0, bond.trust)}").joinToString(" · "),
             Modifier.testTag("contact_${person.id.value}"),
             leading = { PersonPortrait(world, person.id, 42) }, onClick = { open(Detail(DetailKind.PERSON, person.id)) }, trailing = { RowArrow() })
         RepublicHairline()

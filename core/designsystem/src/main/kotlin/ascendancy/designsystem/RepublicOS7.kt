@@ -1,6 +1,7 @@
 package ascendancy.designsystem
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -110,7 +111,7 @@ private val RoundedStroke = androidx.compose.foundation.shape.RoundedCornerShape
 @Composable
 fun Overline(text: String, color: Color = Republic.Metal, modifier: Modifier = Modifier) =
     // Shown in capitals, but read aloud and found as it was written.
-    Text(text.uppercase(), modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp), color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(text.uppercase(), modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = if (largeType()) 0.4.sp else 1.4.sp, hyphens = androidx.compose.ui.text.style.Hyphens.Auto), color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
 /** Lets a child of a padded list or column run to the edges of the screen. [top] is the padding above the first child. */
 fun Modifier.bleed(side: Dp = Republic.Inset, top: Dp = 0.dp): Modifier = layout { child, limits ->
@@ -144,7 +145,8 @@ fun Stage(
     Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = Republic.Inset, end = Republic.Inset, top = if (media == null) Os.m else if (low) 44.dp else 84.dp, bottom = Os.xs),
         verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Os.m + 2.dp)) {
         lead?.invoke()
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        // Large type climbs far up the picture. Then the words bring their own dark ground.
+        Column(Modifier.weight(1f).then(if (media != null && largeType()) Modifier.background(Brush.verticalGradient(0f to Republic.Oled.copy(alpha = 0.72f), 1f to Republic.Oled.copy(alpha = 0.2f)), RoundedCornerShape(4.dp)).padding(horizontal = Os.xs) else Modifier), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (overline != null) Overline(overline, tint)
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Republic.Muted)

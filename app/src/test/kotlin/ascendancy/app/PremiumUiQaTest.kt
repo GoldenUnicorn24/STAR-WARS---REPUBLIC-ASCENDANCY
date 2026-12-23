@@ -59,7 +59,8 @@ class PremiumUiQaTest {
             // PixelCopy callbacks can block under Robolectric. Render the actual activity
             // hierarchy with native graphics and sample the image node in window coordinates.
             target.assertIsDisplayed()
-            val center = target.fetchSemanticsNode().boundsInWindow.center
+            // The own file shows the picture as wide as the page and darkens it behind the name. There the clear part on the right is looked at.
+            val center = target.fetchSemanticsNode().boundsInWindow.let { b -> if (b.width > 600) androidx.compose.ui.geometry.Offset(b.left + b.width * 0.8f, b.top + b.height * 0.35f) else b.center }
             val pixel = compose.runOnIdle {
                 val root = activity.window.decorView
                 val frame = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)

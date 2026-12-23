@@ -10,6 +10,10 @@ object ServiceReview {
     /** One condition of a promotion with its present value. The same limits as in [next], all of them instead of only the first that is missing. */
     data class Need(val label: String, val have: String, val need: String, val met: Boolean)
 
+    /** Whole days that are behind, and days that are asked for. A begun day counts for neither side. */
+    private fun days(hours: Long) = hours / 24
+    private fun needed(hours: Long) = (hours + 23) / 24
+
     fun needs(w: WorldState, review: Review): List<Need> {
         val org = review.position.organizationId
         val membership = CareerRules.membership(w, w.playerId, org) ?: return emptyList()
@@ -20,7 +24,7 @@ object ServiceReview {
             if (review.supervisor == null) add(Need("Vorgesetzte Person", "keine", "mit Ernennungsrecht", false))
             if (next.track in setOf(ServiceTrack.ENLISTED, ServiceTrack.WORK)) add(number("Erfolgreiche Dienste", w.service.successes.toLong(), 8))
             else add(Need("Ausbilderqualifikation", if (w.service.instructor) "vorhanden" else "fehlt", "nötig", w.service.instructor))
-            add(number("Dienstzeit", w.hour - membership.joinedHour, next.serviceHours.toLong(), " h"))
+            add(days(w.hour - membership.joinedHour).let { have -> Need("Dienstzeit", if (have == 1L) "1 Tag" else "$have Tage", "${needed(next.serviceHours.toLong())} Tage", w.hour - membership.joinedHour >= next.serviceHours) })
             add(number("Beurteilung", membership.assessment.toLong(), next.assessment.toLong()))
             add(number("Erfahrung", w.player.condition.experience.toLong(), next.experience.toLong()))
             add(number("Ruf", w.player.condition.reputation.toLong(), 15))
@@ -54,7 +58,7 @@ object ServiceReview {
             boss == null -> "Keine Ernennungsbefugnis verfügbar"
             next.track in setOf(ServiceTrack.ENLISTED, ServiceTrack.WORK) && w.service.successes < 8 -> "Erfolgreiche Dienste: ${w.service.successes}/8"
             next.track !in setOf(ServiceTrack.ENLISTED, ServiceTrack.WORK) && !w.service.instructor -> "Ausbilderqualifikation fehlt"
-            w.hour - membership.joinedHour < next.serviceHours -> "Dienstzeit: ${w.hour - membership.joinedHour}/${next.serviceHours} h"
+            w.hour - membership.joinedHour < next.serviceHours -> "Dienstzeit: ${days(w.hour - membership.joinedHour)} von ${needed(next.serviceHours.toLong())} Tagen"
             membership.assessment < next.assessment -> "Beurteilung: ${membership.assessment}/${next.assessment}"
             w.player.condition.experience < next.experience -> "Erfahrung: ${w.player.condition.experience}/${next.experience}"
             w.player.condition.reputation < 15 -> "Mindestens 15 Ruf nötig"
