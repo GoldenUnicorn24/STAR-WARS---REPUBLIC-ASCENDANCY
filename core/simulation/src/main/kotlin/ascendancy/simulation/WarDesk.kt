@@ -79,7 +79,7 @@ object WarDesk {
         for (id in now - start.blockades.keys) {
             val s = w.system(id)
             val fleets = hostiles(w, s.controllerId, id)
-            w = w.recordEvent(EventKind.BLOCKADE, fleets.minByOrNull { it.value }, "Blockade", "${w.factions.first { it.id == w.fleet(fleets.first()).factionId }.name} sperren den Orbit von ${s.name}",
+            w = w.recordEvent(EventKind.BLOCKADE, fleets.minByOrNull { it.value }, "Blockade", "${w.factions.first { it.id == w.fleet(fleets.first()).factionId }.name}: Der Orbit von ${s.name} ist gesperrt",
                 organizations = fleets.mapNotNull { w.fleet(it).organizationId }.toSet(), systemId = id)
         }
         for (id in start.blockades.keys - now) w = w.recordEvent(EventKind.BLOCKADE, id, "Blockade", "Der Orbit von ${w.system(id).name} ist wieder frei", systemId = id)

@@ -38,7 +38,7 @@ object BattleTasks {
         val fleet = (if (attacker) b.attackerFleetIds else b.defenderFleetIds).minBy { it.value }
         val rear = (edge * 45 / 100).coerceAtLeast(700); val x = if (attacker) rear else width - rear
         val top = height * 10 / 100; val goal = height * 92 / 100; val speed = ((goal - top) / t.ticks + 1).coerceAtLeast(4)
-        return (0 until t.ships).map { i -> TacticalUnit(EntityId("ward.${b.id.value}.$i"), fleet, FREIGHTER, "Frachter ${i + 1}", attacker, false, x = x + (i % 2) * 520 * (if (attacker) -1 else 1), y = top - i * 90 + 200,
+        return (0 until t.ships).map { i -> TacticalUnit(EntityId("ward.${b.id.value}.$i"), fleet, FREIGHTER, "Frachter ${i + 1}", attacker, false, x = x + (i % 2) * 620 * (if (attacker) -1 else 1), y = (top + 240 - i * 250).coerceAtLeast(120),
             hull = 620 * scale, hullMax = 620 * scale, shields = 90 * scale, shieldsMax = 90 * scale, damage = 0, range = 0, speed = speed, reload = 0, canJump = true, headingX = 0, headingY = 100, heading = 900, turn = 24,
             order = TacticalOrderKind.MOVE, goalX = x, goalY = goal, ward = true) }
     }
@@ -59,6 +59,18 @@ object BattleTasks {
         val saved = if (won) t.ships - dice else if (draw) t.ships / 2 else if (t.kind == BattleTaskKind.HOLD && b.phase == BattlePhase.RESOLUTION) t.ships / 2 else dice
         return tell(t.kind, saved, t.ships, if (t.kind == BattleTaskKind.INTERCEPT) dice.coerceAtMost(t.ships - saved) else t.ships - saved) }
     private fun tell(kind: BattleTaskKind, saved: Int, total: Int, lost: Int) = BattleTaskResult(kind, saved, total, lost, "${if (saved * 2 > total) kind.won else if (saved > 0) "Nur zum Teil geglückt" else kind.lost}, $saved von $total ${if (kind == BattleTaskKind.HOLD) "Transporten" else "Frachtern"}" + if (kind == BattleTaskKind.INTERCEPT && lost > 0) ", $lost zerstört" else "")
+
+    /** The same figures [settle] books, in words. A report that says what was won must not leave the reader to look for it. */
+    internal fun told(w: WorldState, b: SpaceBattle, r: BattleTaskResult): BattleTaskResult {
+        val t = b.task ?: return r; val alloy = t.cargo.alloy * r.saved / r.total; val fuel = t.cargo.fuel * r.saved / r.total; val goods = "$alloy Legierung und $fuel Treibstoff"
+        val first = when (t.kind) {
+            BattleTaskKind.INTERCEPT -> if (alloy + fuel == 0L) "Nichts davon kommt bei dir an." else if (w.rules.unlimitedResources) "Aufgebracht: $goods." else "$goods gehen auf dein Dienstkonto."
+            else -> if (alloy + fuel == 0L) "Das Lager von ${w.system(t.toId).name} geht leer aus." else "$goods liegen jetzt im Lager von ${w.system(t.toId).name}."
+        }
+        val place = w.system(if (t.kind == BattleTaskKind.INTERCEPT) b.systemId else t.toId).name
+        val then = when { t.kind == BattleTaskKind.INTERCEPT && r.success -> "Die Sicherheit auf $place sinkt."; t.kind == BattleTaskKind.INTERCEPT -> null; r.success -> "Die Sicherheit auf $place steigt."; else -> "Die Sicherheit auf $place sinkt." }
+        return r.copy(effect = listOfNotNull(first, then, if (r.success) "Dein Ansehen wächst." else "Die Dienststelle vermerkt es.").joinToString(" "))
+    }
 
     /** Books the goods once. Nothing is created: what is saved, taken, lost and escaped adds up to what was loaded. */
     internal fun settle(w: WorldState, b: SpaceBattle, r: BattleTaskResult?): WorldState {

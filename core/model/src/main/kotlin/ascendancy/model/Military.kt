@@ -329,7 +329,9 @@ data class BattleTask(
 
 /** [saved] of [total] parts of the cargo went the way the player wanted. [lost] parts are gone for both sides. */
 @Serializable
-data class BattleTaskResult(val kind: BattleTaskKind, val saved: Int, val total: Int, val lost: Int, val text: String) {
+data class BattleTaskResult(val kind: BattleTaskKind, val saved: Int, val total: Int, val lost: Int, val text: String,
+    /** What was booked for it: goods, security, reputation. Null in reports of older versions. */
+    val effect: String? = null) {
     val success get() = saved * 2 > total
 }
 

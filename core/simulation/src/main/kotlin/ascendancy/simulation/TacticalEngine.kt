@@ -316,7 +316,7 @@ object TacticalEngine {
             if (defenders.isEmpty()) battle.defenderFleetIds else emptySet()
         fun survivors(attacker: Boolean) = session.units.count { it.attacker == attacker && it.warship && !it.destroyed }
         val escaped = session.units.filter { it.escaped && it.warship }.map { it.name }
-        val outcome = BattleTasks.result(session, victor == world.player.factionId)
+        val outcome = BattleTasks.result(session, victor == world.player.factionId)?.let { BattleTasks.told(world, battle, it) }
         val rounds = battle.roundLog + session.log + buildList {
             if (escaped.isNotEmpty()) add("Abgesetzt: ${escaped.joinToString()}")
             if (outcome != null) add("${outcome.kind.label}: ${outcome.text}")

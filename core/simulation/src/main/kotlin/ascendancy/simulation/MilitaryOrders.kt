@@ -590,7 +590,7 @@ object CombatEngine {
         }
         val (settled, report) = settle(nextWorld, battle, victor, defeated, survivingAtk.size, survivingDef.size,
             destroyedNames, damagedNames, sqLosses, nextLog, nextId)
-        val outcome = BattleTasks.result(world, battle, victor) ?: return Triple(settled, report, nextLog)
+        val outcome = BattleTasks.result(world, battle, victor)?.let { BattleTasks.told(world, battle, it) } ?: return Triple(settled, report, nextLog)
         val told = report.copy(task = outcome)
         return Triple(BattleTasks.settle(settled, battle, outcome).copy(battleReports = settled.battleReports.map { if (it.id == told.id) told else it }), told, nextLog)
     }

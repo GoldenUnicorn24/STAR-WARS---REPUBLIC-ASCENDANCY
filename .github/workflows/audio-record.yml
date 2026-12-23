@@ -50,14 +50,14 @@ jobs:
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
           sleep 30; pactl list sink-inputs | head -30 | tee out/inputs.txt
           P=com.goldenunicorn24.republicascendancy
-          for apk in apks/*-test.apk; do name=$(basename "$apk" -test.apk)
+          for name in $(grep -v "^#" tools/qa/AUDIO | cut -d" " -f1); do apk="apks/$name-test.apk"; [ -f "$apk" ] || continue
             adb uninstall $P >/dev/null 2>&1 || true; adb uninstall $P.test >/dev/null 2>&1 || true
             adb install -r -t "apks/$name.apk" >/dev/null; adb install -r -t "$apk" >/dev/null; adb logcat -c
             # Both clocks are written down, so that the marks in the log find their place in the recording.
             echo "CLOCK | $name | $(date +%s%3N) | $(adb shell date +%s%3N | tr -d '\r')" | tee -a out/result.txt
             date +%s%3N > "out/$name.start"; parec -d rec.monitor --format=s16le --rate=48000 --channels=2 --latency-msec=50 > "out/$name.raw" & REC=$!
-            timeout 600 adb shell am instrument -w -e audio 1 -e class ascendancy.app.AudioTourDeviceTest $P.test/androidx.test.runner.AndroidJUnitRunner | tail -6 | tee -a out/result.txt
-            kill $REC || true; sleep 1; adb logcat -d | grep -oE "AUDIO_MARK.*" > "out/$name.marks"; wc -l "out/$name.marks"; ls -l "out/$name.raw"
+            timeout 600 adb shell am instrument -w -e audio 1 -e class ascendancy.app.AudioTourDeviceTest $P.test/androidx.test.runner.AndroidJUnitRunner > "out/$name.txt" || true; head -c 1500 "out/$name.txt"; tail -4 "out/$name.txt" | tee -a out/result.txt
+            kill $REC || true; sleep 1; adb logcat -d | grep -oE "(AUDIO_MARK|SAME_WORLD).*" > "out/$name.marks" || true; wc -l "out/$name.marks"; ls -l "out/$name.raw"
             sox -t raw -r 48000 -e signed -b 16 -c 2 "out/$name.raw" "out/$name.flac"; rm "out/$name.raw"
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

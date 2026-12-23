@@ -24,7 +24,9 @@ enum class Intent(val official: Boolean = false) {
 }
 
 /** A thing that can be looked up, see [ascendancy.simulation.ai.FactTalk]. The [Intent] says what the question is about, this says which figure answers it. */
-enum class Fact { CLOCK, SHIPS, TROOPS, WINGS, PLACE, OWNER, WORLD, FIGHTS, LOST, ACCOUNT, AFFORD, YARD, STAFF, CHIEF, AIM, ENEMY, CHANCE, MEANT }
+enum class Fact { CLOCK, SHIPS, TROOPS, WINGS, PLACE, OWNER, WORLD, FIGHTS, LOST, ACCOUNT, AFFORD, YARD, STAFF, CHIEF, AIM, ENEMY, CHANCE, MEANT,
+    /** Who somebody is, see [ascendancy.simulation.ai.PersonTalk]. The last four are no figures but answers of their own. */
+    NAME, RANK, SHIP, DUTY, AGE, SIDE, SUPERIOR, DONE, REAL, FOREIGN, ALONE }
 
 /** The meaning of one message together with everything in the world it names. */
 data class Reading(val intent: Intent, val system: EntityId? = null, val fleet: EntityId? = null, val ship: EntityId? = null, val person: EntityId? = null, val mission: MissionKind? = null,
@@ -41,6 +43,10 @@ data class Reading(val intent: Intent, val system: EntityId? = null, val fleet: 
 object Intents {
     fun plain(text: String): String = " " + text.lowercase().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
         .map { if (it.isLetterOrDigit()) it else ' ' }.joinToString("").trim().replace(Regex(" +"), " ") + " "
+
+    /** True if a rule knows the word or its beginning. */
+    internal fun covers(word: String): Boolean = beginnings.any { word.startsWith(it) }
+    private val beginnings by lazy { stems.values.flatten().map { it.first.trim() }.filter { ' ' !in it && it.length >= 5 }.toSet() }
 
     private val stems: Map<Intent, List<Pair<String, Int>>> = mapOf(
         Intent.GREETING to listOf(" hallo " to 2, " hey " to 2, " hi " to 2, " guten morgen" to 3, " guten tag" to 3, " guten abend" to 3, " gruess" to 2, " moin" to 2, " servus" to 2, " na du" to 2),

@@ -1,0 +1,105 @@
+# Eigene Übungssätze für 1.2.0, geschrieben ohne Blick in die Prüfliste. Spalten: wer, Vorsatz, Satz, Absichten, Entitäten, Antwort, Handlung.
+F	-	Wie heißt du nochmal mit Nachnamen?	TALK:name,ABOUT,TALK:who	-	{name}	kein
+O	-	Unter welchem Namen führe ich Sie in der Liste?	TALK:name,ABOUT	-	{name}	kein
+O	-	Welchen Dienstgrad haben Sie?	TALK:rank,ABOUT,CAREER	-	{rang}	kein
+O	-	Was ist Ihr Rang?	TALK:rank,ABOUT,CAREER	-	{rang}	kein
+V	-	Welchen Rang bekleiden Sie eigentlich?	TALK:rank,ABOUT,CAREER	-	{rang}	kein
+O	-	Welches Schiff kommandieren Sie?	ABOUT,ACTIVITY,TASKS,TALK:rank,TALK:work	-	{aufgabe}	kein
+O	-	Wofür sind Sie bei uns zuständig?	TASKS,ABOUT,TALK:work,ACTIVITY,TALK:rank	-	{aufgabe}	kein
+F	-	Wie alt bist du inzwischen?	TALK:age,ABOUT	-	{alter}	kein
+O	-	Darf ich fragen, wie alt Sie sind?	TALK:age,ABOUT	-	{alter}	kein
+V	-	Auf wessen Seite stehen Sie?	TALK:side,ABOUT,OPINION,TALK:republic,TALK:loyalty	-	{seite}	kein
+F	-	Für wen arbeitest du eigentlich?	TALK:side,ABOUT,TALK:work,TALK:rank,ACTIVITY	-	{seite}	kein
+O	-	Wo befinden Sie sich zurzeit?	LOCATION	-	{ort}	kein
+O	-	Wie viele Schiffe hat Ihr Verband?	STATUS	-	{schiffe}	kein
+F	-	wo bsit du grade	LOCATION	-	{ort}	kein
+F	-	wie gehtsdir heut	WELLBEING	-	-	kein
+F	-	hast du morgn abned zeit	MEET,AVAILABLE	tag:1	-	treffen
+O	-	Berricht zum Zustnad des Schifs	STATUS,REPAIR_STATE	-	-	kein
+O	-	brauchen sie nachschbu	SUPPLY,STATUS	-	-	-
+F	-	dnake dir für gestern	THANKS	-	-	kein
+F	-	tut mri leid	APOLOGY	-	-	kein
+F	-	ich vermsise dich	AFFECTION,TALK:miss	-	-	kein
+O	-	Wie ist die Lgae an der Frnot	FRONT,STATUS,NEWS	-	-	kein
+F	Ich fliege morgen nach Coruscant	Und wieder zurück?	RETURN,WHEN,PLANS	-	-	kein
+F	Lass uns heute Abend essen gehen	Wo denn genau?	LOCATION,WHERE,PLANS,MEET,TALK:where	-	-	-
+F	Treffen wir uns morgen um 19 Uhr?	Doch lieber eine Stunde später	POSTPONE,MEET	-	-	-
+F	Treffen wir uns morgen um 19 Uhr?	Vergiss es, ich kann nicht	CANCEL,NO	-	-	kein
+F	Wie geht es dir?	Und sonst so?	SMALLTALK,MORE,WELLBEING,ACTIVITY,NEWS	-	-	kein
+F	Wie geht es dir?	Warum das denn?	WHY	-	-	kein
+F	Was machst du gerade?	Seit wann?	WHEN,MORE,TALK:since	-	-	kein
+O	Wie ist der Zustand Ihres Schiffes?	Und die Besatzung?	STATUS,CREW,WELLBEING,TALK:morale	-	-	kein
+O	Wie ist der Zustand Ihres Schiffes?	Geht das genauer?	MORE,STATUS	-	-	kein
+O	Wie ist die Lage an der Front?	Und bei Ihnen?	STATUS,WELLBEING,LOCATION	-	-	kein
+O	Wer ist Mace Windu?	Und wo steckt er?	WHERE	-	-	kein
+F	Was hältst du von Mace Windu?	Magst du ihn?	OPINION,RELATION	-	-	kein
+O	Wer kann das Kommando übernehmen?	Und wer noch?	WHO_CAN,MORE,WHO	-	-	kein
+F	Hast du morgen Zeit?	Oder übermorgen?	MEET,AVAILABLE,POSTPONE	tag:2	-	-
+O	-	Bitte noch nicht auslaufen	HOLD,NO,CANCEL	-	-	kein
+O	-	Ich will keinen Angriff, solange die Reserve fehlt	HOLD,NO,ADVICE,TALK:maybe	-	-	kein
+O	-	Greifen Sie auf keinen Fall Umbara an	HOLD,NO	-	-	kein
+O	-	Nicht reparieren, wir brauchen das Schiff sofort	HOLD,NO,PRIORITY	-	-	kein
+O	-	Sollten wir die Schilde vorher reparieren?	ADVICE,REPAIR_STATE,PRIORITY,JUDGE,TALK:hull	-	-	kein
+O	-	Haben Sie Umbara schon aufgeklärt?	OPERATION,OUTCOME,STATUS,OPERATION,TASKS	sys:Umbara	-	kein
+O	-	Lassen Sie das Schiff in die Werft bringen	REPAIR	-	-	-
+O	-	Klären Sie bitte Umbara auf	MISSION	sys:Umbara	-	befehl
+O	-	Umbara patrouillieren, sobald möglich	MISSION	sys:Umbara	-	-
+O	-	Wir brauchen Ersatz für die Gefallenen	CREW,REINFORCE	-	-	-
+F	-	Wer ist gerade dein Vorgesetzter?	WHO,ABOUT,TALK:chief,TALK:work,STATUS,CAREER	-	-	kein
+O	-	Wem sind Sie unterstellt?	WHO,ABOUT,TALK:chief,STATUS,TASKS,CAREER	-	-	kein
+F	-	Was sind wir eigentlich füreinander?	RELATION	-	-	kein
+F	-	Seit wann kennen wir uns?	MEMORY,RELATION,TALK:since,WHEN	-	-	kein
+F	-	Weißt du noch, was wir letzte Woche gemacht haben?	MEMORY	-	-	kein
+F	-	Was haben wir zuletzt zusammen erlebt?	MEMORY	-	-	kein
+S	-	Wie läuft deine Ausbildung?	TRAINING,CAREER,GOALS	-	-	kein
+S	-	Was hast du heute gelernt?	TRAINING,ACTIVITY	-	-	kein
+S	-	Morgen früh trainieren wir mit dem Lichtschwert	SERVICE:LESSON,MEET,TRAINING	tag:1	-	-
+S	-	Hast du Angst vor der Prüfung?	TRAINING,WELLBEING,WORRY,TALK:fear	-	-	kein
+S	-	Du musst geduldiger werden	ADVICE,TRAINING,JUDGE,EXPECT,TALK:patience,INSULT	-	-	kein
+S	-	Ich bin mit deinem Fortschritt zufrieden	COMPLIMENT,JUDGE,TRAINING	-	-	kein
+F	-	Wie macht man eigentlich Pfannkuchen?	UNKNOWN,TALK:food,TALK:cooking,HOBBY	-	-	kein
+F	-	Was ist die Hauptstadt von Frankreich?	UNKNOWN	-	-	kein
+F	-	Kannst du mir bei Excel helfen?	UNKNOWN,HELP	-	-	kein
+O	-	Wer hat gestern das Fußballspiel gewonnen?	UNKNOWN,TALK:sport,TALK:games	-	-	kein
+F	-	Schreib mir ein Programm in Python	UNKNOWN	-	-	kein
+F	-	blubb blubb wmpf	UNKNOWN	-	-	kein
+F	-	Welche Aktien soll ich kaufen?	UNKNOWN,ECONOMY,ADVICE	-	-	kein
+K	-	Wie steht es im Rat um meine Vorlage?	COUNCIL	-	-	kein
+K	-	Wann wird abgestimmt?	COUNCIL,WHEN	-	-	kein
+K	-	Wo wird gerade gekämpft?	FRONT,WHERE	-	{front}	kein
+V	-	Was erwarten Sie von mir?	EXPECT,TASKS,GOALS	-	-	kein
+V	-	Was steht für mich als Nächstes an?	TASKS,PLANS,GOALS,PRIORITY	-	-	kein
+V	-	Wie beurteilen Sie meine Arbeit bisher?	JUDGE,CAREER	-	-	kein
+V	-	Wann werde ich befördert?	CAREER,TALK:mycareer	-	-	kein
+V	-	Wie viel Geld steht auf dem Dienstkonto?	ECONOMY,SUPPLY,STATUS	-	{konto}	kein
+F	-	Wie geht es dir, und wo bist du gerade?	WELLBEING,LOCATION	-	{ort}	kein
+O	-	Wo sind Sie und was brauchen Sie?	LOCATION,STATUS,SUPPLY	-	{ort}	kein
+O	-	Wie heißen Sie und welchen Rang haben Sie?	TALK:name,TALK:rank,ABOUT	-	{rang}	kein
+F	-	Hallo! Wie war dein Tag, und hast du morgen Zeit?	WELLBEING,ACTIVITY,AVAILABLE,MEET,GREETING	-	-	-
+F	-	Mir geht es heute nicht besonders	WORRY,COMFORT,WELLBEING,HELP	-	-	kein
+F	-	Ich habe schlecht geschlafen	WORRY,TALK:sleep,COMFORT,WELLBEING	-	-	kein
+F	-	Du hast mir gefehlt	AFFECTION,TALK:miss	-	-	kein
+F	-	Ich will heute niemanden sehen	NO,CANCEL,WORRY,TALK:alone,FAREWELL	-	-	kein
+F	-	Das war nicht nett von dir	TALK:angry,INSULT,TALK:hurt,APOLOGY,JUDGE,WORRY	-	-	kein
+F	-	Du brauchst dich nicht zu entschuldigen	TALK:forgive,THANKS,ACK,COMFORT,APOLOGY	-	-	kein
+F	-	Ich hab nicht gesagt, dass ich komme	NO,CANCEL,TALK:maybe,TALK:misunderstood	-	-	kein
+F	-	Sag Bescheid, falls du etwas brauchst	HELP,TALK:offer,THANKS	-	-	kein
+F	-	Wollen wir zusammenziehen?	HOUSEHOLD	-	-	kein
+F	-	Bei wem wohnst du?	HOUSEHOLD,LOCATION	-	-	kein
+F	-	Was machst du in deiner Freizeit?	HOBBY	-	-	kein
+F	-	Erzähl mal was über dich	ABOUT	-	-	kein
+F	-	Kennst du Anakin Skywalker?	OPINION,WHO	person:Anakin Skywalker	-	kein
+O	-	Wo hält sich Obi-Wan Kenobi auf?	WHERE	person:Obi-Wan Kenobi	-	kein
+O	-	Wie ist die Moral an Bord?	STATUS,CREW,WELLBEING,TALK:crew,TALK:morale	-	-	kein
+O	-	Haben Sie Verluste zu beklagen?	STATUS,OUTCOME,CREW,FRONT	-	-	kein
+O	-	Wie lange reicht der Treibstoff?	SUPPLY,STATUS,TALK:fuel	-	-	kein
+O	-	Wer aus meinem Stab ist frei?	WHO_CAN,STATUS,WHO,AVAILABLE	-	{stab}	kein
+O	-	Was hat im Moment Vorrang?	PRIORITY,TASKS	-	-	kein
+O	-	Danke, das genügt mir	THANKS,ACK	-	-	kein
+F	-	Schlaf gut und bis bald	FAREWELL	-	-	kein
+F	-	Morgen passt mir gar nicht, wie wäre es am Tag danach?	POSTPONE,MEET,AVAILABLE	tag:2	-	-
+F	-	Heute nicht, aber morgen um 18 Uhr gern	MEET,POSTPONE	tag:1,uhr:18	-	-
+F	-	Glaubst du, der Krieg geht bald zu Ende?	TALK:warend,TALK:war,TALK:peace,OPINION,FRONT	-	-	kein
+F	-	Was hast du früher gemacht, bevor du hier warst?	TALK:past,ABOUT,MEMORY,TALK:home	-	-	kein
+F	-	Bist du ein echter Mensch?	UNKNOWN,ABOUT,TALK:who,TALK:droid	-	-	kein
+F	-	Welcher Tag ist heute?	TALK:clock,WHEN,SMALLTALK,UNKNOWN,TALK:date	-	-	kein

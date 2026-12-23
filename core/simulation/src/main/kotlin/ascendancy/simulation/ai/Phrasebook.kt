@@ -110,6 +110,11 @@ internal object Phrasebook {
         return s.trim() + if (text.trimEnd().endsWith('?')) "?" else ""
     }
 
+    /** Whether the word occurs in the sentences the table was made from, or in the small words of the language. */
+    fun knows(word: String): Boolean { val x = same[word] ?: word; return "w:$x" in table.number || word in small || word in same }
+    /** Low for a common word. */
+    fun rarity(word: String): Float = table.number["w:${same[word] ?: word}"]?.let { table.rarity[it] } ?: if (word in small) 0f else 9f
+
     val size get() = table.sentences
     val labels get() = table.labels
 }

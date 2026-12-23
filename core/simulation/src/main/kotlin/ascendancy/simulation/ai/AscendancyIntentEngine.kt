@@ -21,7 +21,14 @@ object AscendancyIntentEngine {
     /** Reads the table of sentences ahead of time, on a thread that nobody waits for. */
     fun prepare() = Phrasebook.prepare()
 
-    fun read(world: WorldState, chat: Chat, text: String): List<Reading> = both(world, chat, text) ?: complete(understood(world, chat, text), text)
+    fun read(world: WorldState, chat: Chat, text: String): List<Reading> { val clear = Spelling.mend(world, text); return both(world, chat, clear) ?: complete(turned(world, chat, clear) ?: understood(world, chat, clear), clear) }
+
+    /** "Heute nicht, aber morgen um sechs gern" is an appointment for tomorrow. The no only counts for the day it was said about. */
+    private fun turned(world: WorldState, chat: Chat, text: String): List<Reading>? { val (rest, moment) = PersonTalk.turned(text, world.hour) ?: return null
+        val whole = understood(world, chat, text).singleOrNull() ?: return null; if (whole.intent.official || whole.intent == Intent.HOLD || whole.service != null || OrderForm.of(rest) == OrderForm.Form.ORDER && understood(world, chat, rest).any { it.intent.official }) return null
+        val dated = world.rendezvous.any { it.personId in chat.members } || chat.topic == Intent.MEET.name || chat.topic == Intent.POSTPONE.name
+        if (whole.intent !in setOf(Intent.MEET, Intent.POSTPONE, Intent.AVAILABLE, Intent.CANCEL, Intent.NO, Intent.PLANS, Intent.UNKNOWN, Intent.YES)) return null
+        return listOf(Reading(if (world.rendezvous.any { it.personId in chat.members }) Intent.POSTPONE else if (dated || whole.intent != Intent.UNKNOWN) Intent.MEET else return null, moment = moment, what = Lexicon.activity(text))) }
     private fun complete(readings: List<Reading>, text: String) = readings.map { r -> FactTalk.complete(evening(dated(r, text), text), text) }
 
     /** Two whole questions in one sentence. Only if both are understood and neither has anything to do with an order or an appointment. */
@@ -49,6 +56,7 @@ object AscendancyIntentEngine {
                 actionBlock = "Verstanden. Ich trage nichts ein.".takeIf { wish.refused }))
         }
         Pointers.find(world, chat, text)?.let { return listOf(it) }
+        PersonTalk.find(world, chat, text)?.let { return listOf(it) }
         FollowUp.find(world, chat, text)?.let { return listOf(it) }
         HomeTalk.find(world, chat, text)?.let { return listOf(it) }
         FactTalk.find(world, chat, text)?.let { return listOf(it) }

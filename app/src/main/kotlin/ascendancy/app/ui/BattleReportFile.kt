@@ -51,7 +51,17 @@ internal fun BattleReportFile(world: WorldState, report: BattleReport, open: (De
         Triple("Einsatzzeit", if (report.led) "${report.durationHours} h" else duration(report.endHour - report.startHour), Os.text),
     ), Modifier.testTag("report_figures"))
     val holds = system.orbitalControllerId == mine
+    // The task comes first: a battle can be lost and its task fulfilled, and the other way round.
+    val task = report.task?.takeIf { verdict != Verdict.FOREIGN }
+    if (task != null) Column(Modifier.testTag("report_task"), verticalArrangement = Arrangement.spacedBy(Os.xs)) {
+        Eyebrow("AUFTRAG", if (task.success) Os.good else if (task.saved > 0) Os.warning else Os.danger)
+        Text(task.kind.label, style = MaterialTheme.typography.titleMedium, color = Os.text)
+        Text("${task.text}.", style = MaterialTheme.typography.bodyLarge, color = Os.text)
+        task.effect?.let { Text(it, style = Os.body, color = Os.quiet) }
+    }
     if (verdict != Verdict.FOREIGN) Text(when {
+        task != null -> when (report.victorFactionId) { mine -> "Dazu kontrolliert deine Seite den Orbit von ${system.name}."; null -> "Der Orbit von ${system.name} bleibt umkämpft."
+            else -> "Den Orbit von ${system.name} hat der Gegner${if (holds) ". Inzwischen ist er wieder in eigener Hand" else ""}." }
         report.victorFactionId == mine -> "Ziel erreicht. Deine Seite kontrolliert den Orbit von ${system.name}."
         report.victorFactionId == null -> "Ziel offen. Beide Seiten halten noch Schiffe über ${system.name}."
         else -> "Ziel nicht erreicht. Der Gegner hält den Orbit von ${system.name}${if (holds) ", inzwischen ist er wieder in eigener Hand" else ""}."

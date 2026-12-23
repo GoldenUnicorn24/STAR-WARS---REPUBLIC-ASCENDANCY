@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
  * The marks in the log say which second belongs to which place and to which slider. tools/audio/listen.py measures the recording.
  */
 @RunWith(AndroidJUnit4::class)
-class AudioTourDeviceTest : SpaceFlow(4, 4, "ton") {
+class AudioTourDeviceTest : SpaceFlow(2, 1, "ton") {
     private fun mark(text: String) { Log.i("RepublicOS", "AUDIO_MARK ${System.currentTimeMillis()} $text") }
     /** The first second belongs to the change before it. */
     private fun part(name: String, seconds: Long = 7) { Thread.sleep(1_200); mark("$name an"); Thread.sleep(seconds * 1_000); mark("$name aus") }

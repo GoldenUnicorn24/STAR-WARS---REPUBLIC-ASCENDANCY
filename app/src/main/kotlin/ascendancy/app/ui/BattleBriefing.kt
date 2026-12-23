@@ -26,7 +26,12 @@ internal fun briefing(w: WorldState, session: TacticalSession): Briefing? {
     val place = w.system(session.systemId); val side = w.player.factionId
     val operation = w.jointOperations.firstOrNull { it.open && it.target == place.id && it.factionId == side }
     val duty = w.service.active?.takeIf { !it.phase.terminal && it.system == place.id }
-    val aim = when {
+    val aim = when (session.task?.kind) {
+        BattleTaskKind.CONVOY -> "Den Konvoi für ${w.system(session.task!!.toId).name} durchbringen."
+        BattleTaskKind.HOLD -> "Über ${place.name} aushalten, bis das Depot geräumt ist."
+        BattleTaskKind.INTERCEPT -> "Den Nachschub von ${place.name} aufbringen."
+        null -> null
+    } ?: when {
         operation != null -> "${operation.name}: den Orbit von ${place.name} freikämpfen."
         duty != null -> "${duty.title}. Die feindlichen Schiffe müssen den Orbit verlassen."
         place.controllerId == side && place.id in w.blockades -> "Die Sperre über ${place.name} brechen."
@@ -48,7 +53,8 @@ internal fun briefing(w: WorldState, session: TacticalSession): Briefing? {
         mine.flatMap { w.tenders(it) }.let { l -> if (l.isNotEmpty()) add("${l.joinToString { it.name }} ${if (l.size == 1) "wartet" else "warten"} hinter der Linie.") }
         if (w.player.aboard in mine) add("Du bist selbst an Bord.")
     }
-    return Briefing(aim, count(session.playerAttacks), count(!session.playerAttacks), "${forecast.minWinPct}–${forecast.maxWinPct} %", risks, session.task?.let { "${it.kind.brief} Ladung: ${it.cargo.alloy} Legierung, ${it.cargo.fuel} Treibstoff." })
+    val orbit = if (session.task == null) "" else if (place.controllerId == side) " Getrennt davon zählt, wer den Orbit behält." else " Getrennt davon zählt, wer den Orbit gewinnt."
+    return Briefing(aim, count(session.playerAttacks), count(!session.playerAttacks), "${forecast.minWinPct}–${forecast.maxWinPct} %", risks, session.task?.let { "${it.kind.brief} Ladung: ${it.cargo.alloy} Legierung, ${it.cargo.fuel} Treibstoff.$orbit" })
 }
 
 private object UnitWeight { fun of(id: EntityId) = WeaponCatalog.of(id).length }
@@ -58,6 +64,9 @@ internal fun taskScene(kind: BattleTaskKind): String = when (kind) {
     BattleTaskKind.CONVOY, BattleTaskKind.INTERCEPT -> "scene.convoy"
 }
 
+/** The part of the picture that shows what the task is about: the freighters fly in its upper half, the depot lies on its lower edge. */
+internal fun taskAim(kind: BattleTaskKind) = if (kind == BattleTaskKind.HOLD) androidx.compose.ui.BiasAlignment(0f, 0.35f) else androidx.compose.ui.BiasAlignment(0f, -0.45f)
+
 @Composable
 internal fun BriefingCard(world: WorldState, session: TacticalSession, modifier: Modifier, begin: () -> Unit, close: () -> Unit) {
     val text = remember(session.battleId) { briefing(world, session) } ?: return
@@ -66,7 +75,7 @@ internal fun BriefingCard(world: WorldState, session: TacticalSession, modifier:
             Overline("Lage über ${world.system(session.systemId).name}")
             Text(text.aim, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = Os.text)
             session.task?.let { t -> Column(Modifier.testTag("briefing_task"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
-                ordered(taskScene(t.kind), null)?.let { Artwork(it, Modifier.fillMaxWidth().height(80.dp).testTag("briefing_task_art")) }
+                ordered(taskScene(t.kind), null)?.let { Artwork(it, Modifier.fillMaxWidth().height(96.dp).testTag("briefing_task_art"), alignment = taskAim(t.kind)) }
                 Text(t.kind.label, style = MaterialTheme.typography.titleSmall, color = Republic.Metal)
                 Text(text.task.orEmpty(), style = Os.body, color = Os.text)
             } }
