@@ -104,3 +104,26 @@ abstract class SecondWayFlow : UiFlow(LifePath.CITIZEN, { w -> CouncilDesk.conve
         val second = world.council.motions.last(); assertTrue(second.credits < first.credits || second.kind != first.kind || second.placeId != first.placeId); shot("politik-10-neuer-antrag")
     }
 }
+
+/**
+ * Six weeks of a career, played with the buttons of the first page: whatever is offered is looked at and done, otherwise the clock goes on to the next event.
+ * In between the game is saved, left and loaded, and after it a button is pressed twice in a row. Nothing may be done twice, and nothing may get stuck.
+ */
+abstract class LongPlayFlow(path: LifePath, private val days: Int = 42) : UiFlow(path) {
+    @Test fun sixWeeksWithTheButtonsOfTheFirstPage() {
+        enter(); val done = mutableMapOf<String, Int>(); var round = 0; var stuck = 0; val start = world.account.balance.credits; val spent = { world.ledger.fold(world.archivedLedger) { sum, it -> sum + it.change }.credits }
+        while (world.hour < days * 24 && round++ < 260) {
+            val hour = world.hour; val serial = world.nextId; tab("nav_TODAY")
+            val wanted = listOf("first_day_next", "welcome_WARM", "first_duty_0", "first_day_go", "first_day_close", "council_accept", "duty_file", "duty_step", "duty_careful", "duty_accept", "duty_time", "staff_debrief_PRAISE", "commission_accept")
+            val button = wanted.firstOrNull { (done[it] ?: 0) < 60 && there(it) }
+            if (button != null) { done.merge(button, 1, Int::plus); val before = world; tap(button)
+                // The second tap follows at once, as an impatient thumb does it.
+                if (seen(button)) runCatching { compose.onAllNodesWithTag(button).onFirst().performClick() }; settle { true }; assertTrue("$button", world.nextId >= before.nextId); if (world.tactical != null || world.ground != null) { swipeBack(); swipeBack() } }
+            else { done.merge("Zeit", 1, Int::plus); pass() }
+            stuck = if (world.hour == hour && world.nextId == serial) stuck + 1 else 0; assertTrue("Es geht nicht weiter: $button in Stunde ${world.hour}, ${vm.notice}", stuck < 8)
+            if (round % 25 == 0) { val before = saveLeaveAndLoad("Woche ${world.hour / 168} · $round"); assertEquals(before.hour, world.hour); assertEquals(before.service, world.service); assertEquals(before.ledger, world.ledger); assertEquals(before.people, world.people) }
+        }
+        println("MESSWERT | LANGE SITZUNG | ${world.player.duty} | Tag ${world.hour / 24} nach $round Schritten | $done"); assertTrue("Tag ${world.hour / 24}", world.hour >= days * 24)
+        assertEquals("jeder Credit hat einen Eintrag", start + spent(), world.account.balance.credits); ascendancy.data.SaveCodec.validate(world)
+    }
+}
