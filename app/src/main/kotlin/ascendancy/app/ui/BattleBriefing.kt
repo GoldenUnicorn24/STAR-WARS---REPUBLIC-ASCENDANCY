@@ -79,3 +79,6 @@ internal fun BriefingCard(world: WorldState, session: TacticalSession, modifier:
         }
     }
 }
+
+/** True for the freighters of a task. They use the numbers of a small hull and are drawn as what they are. */
+internal fun hasFreighterLook(unit: TacticalUnit) = ascendancy.app.battle.SpriteCatalog.asset(ascendancy.app.battle.SpriteCatalog.visualClass(unit)) == AssetId("ship.freighter")

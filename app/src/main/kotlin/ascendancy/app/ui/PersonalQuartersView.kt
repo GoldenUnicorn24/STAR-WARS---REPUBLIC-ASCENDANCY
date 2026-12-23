@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -112,9 +113,12 @@ internal fun MomentMood.tint() = when (this) { MomentMood.SPECIAL -> Republic.Ro
 /** One evening: with whom, where, how it was, and the sentence that is left of it. */
 @Composable
 internal fun MomentRow(world: WorldState, m: SharedMoment, open: (Detail) -> Unit) = Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { open(Detail(DetailKind.PERSON, m.personId)) }.testTag("moment_${m.hour}").padding(vertical = Os.m), horizontalArrangement = Arrangement.spacedBy(Os.m)) {
+    // Who was there matters more than the table. The picture of the evening stands behind the face, not in its place.
     val mealArt = if (m.activity == Leisure.MEAL) ordered("scene.evening-out", null) else null
-    if (mealArt != null) Artwork(mealArt, Modifier.width(72.dp).aspectRatio(16f / 9f).testTag("moment_meal_art"))
-    else PersonPortrait(world, m.personId, 44)
+    Box(Modifier.width(if (mealArt != null) 84.dp else 44.dp), contentAlignment = Alignment.BottomStart) {
+        if (mealArt != null) Artwork(mealArt, Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(Republic.SmallCorner).testTag("moment_meal_art"))
+        PersonPortrait(world, m.personId, if (mealArt != null) 32 else 44)
+    }
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(m.note, style = MaterialTheme.typography.bodyLarge, color = Os.text)
         Text(listOfNotNull(world.peopleById[m.personId]?.name?.substringBefore(' '), m.activity?.label, world.systemsById[m.systemId]?.name, galacticDate(m.hour)).joinToString(" · "), style = Os.note, color = Os.quiet)

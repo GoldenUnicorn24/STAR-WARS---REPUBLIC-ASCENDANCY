@@ -29,6 +29,7 @@ import ascendancy.model.CommanderPortrait
 import ascendancy.model.EntityId
 import ascendancy.model.Person
 import ascendancy.model.WorldState
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -265,6 +266,10 @@ fun currentArtCatalog(): ArtCatalog = LocalArt.current
 fun hasArtwork(id: AssetId?, variant: String = "hero"): Boolean =
     id != null && LocalArt.current.path(id, variant) != null
 
+/** The file that is really on the screen. Nobody hears it read aloud; tests use it to tell the ordered picture from the one that stands in for it. */
+val DrawnArt = androidx.compose.ui.semantics.SemanticsPropertyKey<String>("DrawnArt")
+private var androidx.compose.ui.semantics.SemanticsPropertyReceiver.drawnArt by DrawnArt
+
 @Composable
 fun Artwork(
     id: AssetId,
@@ -310,7 +315,7 @@ fun Artwork(
         Image(
             bitmap = image,
             contentDescription = description,
-            modifier = modifier.alpha(alpha),
+            modifier = modifier.alpha(alpha).semantics { drawnArt = path },
             alignment = alignment,
             contentScale = contentScale,
         )
