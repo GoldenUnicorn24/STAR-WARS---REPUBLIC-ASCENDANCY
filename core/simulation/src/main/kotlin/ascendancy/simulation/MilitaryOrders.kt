@@ -591,7 +591,9 @@ object CombatEngine {
         }
         val (settled, report) = settle(nextWorld, battle, victor, defeated, survivingAtk.size, survivingDef.size,
             destroyedNames, damagedNames, sqLosses, nextLog, nextId)
-        return Triple(settled, report, nextLog)
+        val outcome = BattleTasks.result(world, battle, victor) ?: return Triple(settled, report, nextLog)
+        val told = report.copy(task = outcome)
+        return Triple(BattleTasks.settle(settled, battle, outcome).copy(battleReports = settled.battleReports.map { if (it.id == told.id) told else it }), told, nextLog)
     }
 
     /** A squadron after a sortie in which [shot] of its craft were hit. A third of them limps home, some pilots are picked up. */

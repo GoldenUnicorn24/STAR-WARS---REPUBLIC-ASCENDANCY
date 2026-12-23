@@ -26,6 +26,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         val guns = unit.weapons.mapNotNull { state -> profile.byId[state.id]?.let { Gun(it, state.cooldown, state.ammo, state.out, state.target) } }
         val salt = unit.id.value.hashCode()
         val squadron = unit.squadron
+        val ward = unit.ward
         var x = unit.x; var y = unit.y; var heading = unit.heading
         /** Where everybody else sees it during this step. Nobody gains from moving first. */
         var px = x; var py = y
@@ -68,8 +69,9 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
     private val width = session.width
     private val height = session.height
 
-    private val finished get() = now >= TacticalSession.MAX_TICKS || crafts.none { it.unit.attacker && it.active && !it.squadron } ||
-        crafts.none { !it.unit.attacker && it.active && !it.squadron }
+    private var held = session.held
+    private val finished get() = now >= TacticalSession.MAX_TICKS || crafts.none { it.unit.attacker && it.active && it.unit.warship } ||
+        crafts.none { !it.unit.attacker && it.active && it.unit.warship }
 
     private fun roll(a: Int, b: Int, c: Int): Int {
         var z = session.seed + a * -7046029254386353131L + b * 2685821657736338717L + c * -4417276706812531889L
@@ -95,7 +97,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         var left = ticks
         while (left-- > 0 && !finished) step()
         return session.copy(tick = now, units = crafts.map { it.store() }, salvos = if (finished) emptyList() else salvos.toList(),
-            impacts = impacts.filter { now - it.tick < 8 }, log = log.takeLast(40), tallies = tallies.values.toList(), serial = serial)
+            impacts = impacts.filter { now - it.tick < 8 }, log = log.takeLast(40), tallies = tallies.values.toList(), serial = serial, held = held)
     }
 
     private fun step() {
@@ -103,13 +105,15 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         settle()
         attackers = crafts.filter { it.unit.attacker && it.present }
         defenders = crafts.filter { !it.unit.attacker && it.present }
-        val attackerHealth = attackers.sumOf { if (it.squadron) 0L else it.health.toLong() }
-        val defenderHealth = defenders.sumOf { if (it.squadron) 0L else it.health.toLong() }
+        val attackerHealth = attackers.sumOf { if (it.squadron || it.ward) 0L else it.health.toLong() }
+        val defenderHealth = defenders.sumOf { if (it.squadron || it.ward) 0L else it.health.toLong() }
+        if (session.task?.kind == BattleTaskKind.HOLD && !held && now >= session.task!!.ticks && crafts.any { it.unit.attacker == session.playerAttacks && it.present && it.unit.warship }) {
+            held = true; line("Das Depot ist geräumt. Der Rückzug ist frei") }
         for (craft in crafts) {
             if (!craft.active) continue
             if (craft.disrupted > 0) craft.disrupted--
             craft.ion = (craft.ion - craft.unit.hullMax / 4_000 - 1).coerceAtLeast(0)
-            if (craft.squadron) fly(craft) else {
+            if (craft.ward) haul(craft) else if (craft.squadron) fly(craft) else {
                 if (automatic(craft)) command(craft, if (craft.unit.attacker) attackerHealth * 100 / defenderHealth.coerceAtLeast(1) else defenderHealth * 100 / attackerHealth.coerceAtLeast(1))
                 steer(craft)
             }
@@ -136,9 +140,17 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         } else craft.order = TacticalOrderKind.FREE
     }
 
+    /** Freighters keep their course to the jump point, whatever happens around them. */
+    private fun haul(craft: Craft) {
+        val dx = craft.goalX - craft.x; val dy = craft.goalY - craft.y
+        if (Trig.distance(dx, dy) <= craft.unit.speed * 6) { craft.escaped = true; line("${craft.unit.name} ist gesprungen"); return }
+        advance(craft, Trig.bearing(dx, dy), 100)
+        craft.y = craft.y.coerceIn(craft.length / 2, height - craft.length / 2)
+    }
+
     /** Distance, hull and kind of the target in one number. Lower is better. */
     private fun worth(craft: Craft, other: Craft): Int = distance(craft, other) + craft.health.coerceAtMost(1) * other.hullPct * 14 +
-        if (other.squadron) 9_000 else if (craft.profile.role == CombatRole.ESCORT && other.length > 1_000) 900 else 0
+        if (other.squadron) 9_000 else if (other.ward) -1_400 else if (craft.profile.role == CombatRole.ESCORT && other.length > 1_000) 900 else 0
 
     private fun pick(craft: Craft): Craft? {
         val held = craft.target?.let(byId::get)?.takeIf { it.present && it.unit.attacker != craft.unit.attacker }

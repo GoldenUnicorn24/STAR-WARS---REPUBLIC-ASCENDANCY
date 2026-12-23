@@ -112,8 +112,8 @@ object TacticalEngine {
             }
         }
         return TacticalSession(battle.id, battle.systemId, playerAttacks,
-            seed, units = units,
-            log = listOf("Feindkontakt über ${world.system(battle.systemId).name}"), rules = TacticalSession.HANGARS, width = width, height = height)
+            seed, units = units + BattleTasks.wards(battle, playerAttacks, width, height, edge, SCALE), task = battle.task,
+            log = listOfNotNull("Feindkontakt über ${world.system(battle.systemId).name}", battle.task?.let { "${it.kind.label}: ${it.kind.brief}" }), rules = TacticalSession.HANGARS, width = width, height = height)
     }
 
     /** Ticks a full tank lasts. Long-range craft stay out longer. */
@@ -135,7 +135,7 @@ object TacticalEngine {
             val unit = session.unitsById[id] ?: return Quote.Blocked(Rejection.INVALID)
             val fleet = world.fleetsById[unit.fleetId]
             if (unit.attacker != session.playerAttacks || fleet == null || !world.canCommand(order.actor, fleet)) return Quote.Blocked(Rejection.AUTHORITY)
-            if (!unit.active) return Quote.Blocked(Rejection.INVALID)
+            if (!unit.active || unit.ward) return Quote.Blocked(Rejection.INVALID)
             if (order.kind == TacticalOrderKind.RETREAT && !unit.squadron && (!unit.canJump || unit.engineLoss >= 70)) return Quote.Blocked(Rejection.SYSTEM_DAMAGED)
             if (order.kind == TacticalOrderKind.RECALL && !unit.squadron || order.kind == TacticalOrderKind.RETREAT && unit.squadron) return Quote.Blocked(Rejection.INVALID)
         }
@@ -215,7 +215,7 @@ object TacticalEngine {
     /** Compares the campaign before and after, so the report shows exactly what was booked. */
     private fun record(before: WorldState, after: WorldState, session: TacticalSession, victory: Boolean) = BattleRecord(
         session.tick / TacticalSession.TICKS_PER_SECOND, session.commands, session.playerAttacks,
-        session.units.map { unit ->
+        session.units.filter { !it.ward }.map { unit ->
             if (unit.squadron) UnitRecord(unit.id, unit.classId, unit.name, unit.attacker, unit.carrierId,
                 before.squadronsById[unit.id]?.strength ?: 0, after.squadronsById[unit.id]?.strength ?: 0, escaped = unit.escaped,
                 damaged = (after.squadronsById[unit.id]?.damaged ?: 0) - (before.squadronsById[unit.id]?.damaged ?: 0).coerceAtMost(after.squadronsById[unit.id]?.damaged ?: 0), sorties = unit.sorties)
@@ -301,7 +301,7 @@ object TacticalEngine {
                     experience = (group.experience + 6).coerceAtMost(100))
             }
         }
-        fun remaining(attacker: Boolean) = session.units.filter { it.attacker == attacker && !it.squadron && it.active }
+        fun remaining(attacker: Boolean) = session.units.filter { it.attacker == attacker && it.warship && it.active }
         val attackers = remaining(true)
         val defenders = remaining(false)
         val victor = when {
@@ -311,19 +311,21 @@ object TacticalEngine {
         }
         val leaving = (if (attackers.isEmpty()) battle.attackerFleetIds else emptySet()) +
             if (defenders.isEmpty()) battle.defenderFleetIds else emptySet()
-        fun survivors(attacker: Boolean) = session.units.count { it.attacker == attacker && !it.squadron && !it.destroyed }
-        val escaped = session.units.filter { it.escaped && !it.squadron }.map { it.name }
+        fun survivors(attacker: Boolean) = session.units.count { it.attacker == attacker && it.warship && !it.destroyed }
+        val escaped = session.units.filter { it.escaped && it.warship }.map { it.name }
+        val outcome = BattleTasks.result(session, victor == world.player.factionId)
         val rounds = battle.roundLog + session.log + buildList {
             if (escaped.isNotEmpty()) add("Abgesetzt: ${escaped.joinToString()}")
+            if (outcome != null) add("${outcome.kind.label}: ${outcome.text}")
             add("Persönlich geführt · ${session.tick / TacticalSession.TICKS_PER_SECOND} s Gefecht · ${hours(session)} h Einsatzzeit · ${session.commands} Befehle")
         }
         return CombatEngine.settle(world.copy(ships = ships, squadrons = squadrons, tactical = null, orders = world.orders.filterNot { it.repairOf in destroyedIds }, emergencyOrders = world.emergencyOrders.filterNot { it.shipId in destroyedIds },
             groundFormations = CombatEngine.stranded(world, ships, battle.attackerFleetIds + battle.defenderFleetIds)), battle, victor, leaving,
             survivors(true), survivors(false), destroyed.map { it.name }, damaged, squadronLosses, rounds, nextId)
             .let { (state, report) ->
-                val led = report.copy(led = true, durationHours = hours(session),
+                val led = report.copy(led = true, task = outcome, durationHours = hours(session),
                     record = if (session.rules < TacticalSession.BATTERIES) null else record(world, state, session, victor == world.player.factionId))
-                state.copy(battleReports = state.battleReports.map { if (it.id == led.id) led else it }) to led
+                BattleTasks.settle(state, battle, outcome).copy(battleReports = state.battleReports.map { if (it.id == led.id) led else it }) to led
             }
     }
 }

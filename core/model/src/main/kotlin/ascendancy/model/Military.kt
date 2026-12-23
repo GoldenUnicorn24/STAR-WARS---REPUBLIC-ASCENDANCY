@@ -310,6 +310,29 @@ data class CombatForecast(
     val factors: List<String>,
 )
 
+/** What a battle is about besides the orbit. The goods are real: they are taken from a real depot when the battle begins and end up somewhere when it is over. */
+@Serializable
+enum class BattleTaskKind(val label: String, val brief: String, val won: String, val lost: String) {
+    CONVOY("Konvoi schützen", "Frachter ziehen hinter deiner Linie zum Sprungpunkt. Was durchkommt, füllt das Lager des Systems.", "Der Konvoi ist durch", "Der Konvoi ist verloren"),
+    HOLD("Räumung decken", "Der Gegner ist stärker. Halte durch, bis das Depot geräumt ist. Danach darfst du dich absetzen.", "Die Räumung ist geglückt", "Das Depot fiel, bevor es geräumt war"),
+    INTERCEPT("Nachschub abfangen", "Gegnerische Frachter wollen entkommen. Vertreibst du ihre Begleitung, bringst du sie auf. Zerstörte Fracht nützt niemandem.", "Der Nachschub ist aufgebracht", "Der Nachschub ist entkommen"),
+}
+
+@Serializable
+data class BattleTask(
+    val kind: BattleTaskKind, val cargo: Resources, val ships: Int,
+    /** Where the goods came from and where they go if all works out. */
+    val fromId: EntityId, val toId: EntityId,
+    /** Ticks of a led battle: the way of the freighters, or the time the evacuation takes. */
+    val ticks: Int,
+)
+
+/** [saved] of [total] parts of the cargo went the way the player wanted. [lost] parts are gone for both sides. */
+@Serializable
+data class BattleTaskResult(val kind: BattleTaskKind, val saved: Int, val total: Int, val lost: Int, val text: String) {
+    val success get() = saved * 2 > total
+}
+
 @Serializable
 data class SpaceBattle(
     val id: EntityId,
@@ -328,6 +351,7 @@ data class SpaceBattle(
     val roundLog: List<String> = emptyList(),
     /** Ships and squadrons as they entered the battle, so that the report can show what each of them lost. */
     val roster: List<UnitRecord> = emptyList(),
+    val task: BattleTask? = null,
 )
 
 @Serializable
@@ -355,6 +379,7 @@ data class BattleReport(
     val durationHours: Int = 0,
     val attackerFleetIds: Set<EntityId> = emptySet(),
     val defenderFleetIds: Set<EntityId> = emptySet(),
+    val task: BattleTaskResult? = null,
     /** Measured values of a battle that was led in person since 0.3.5. The staff resolution has none, and invents none. */
     val record: BattleRecord? = null,
     /** State of every unit before and after a battle the staff resolved. */

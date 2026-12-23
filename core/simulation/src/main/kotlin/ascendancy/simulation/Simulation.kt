@@ -1123,8 +1123,9 @@ object Simulation {
                 roundLog = listOf("Feindkontakt im Orbit von ${system.name} ($atkShips vs. $defShips Schiffe)"),
                 roster = attackers.flatMap { CombatEngine.roster(world, it.id, true) } + defenders.flatMap { CombatEngine.roster(world, it.id, false) },
             )
-            world = world.copy(battles = world.battles + battle)
-            if (WarDesk.concerns(world, battle.attackerFleetIds + battle.defenderFleetIds)) post(DispatchKind.BATTLE, battle.id, systemId, "Raumgefecht über ${system.name} eröffnet", battle.id)
+            val (supplied, tasked) = BattleTasks.assign(world, battle)
+            world = supplied.copy(battles = supplied.battles + tasked)
+            if (WarDesk.concerns(world, battle.attackerFleetIds + battle.defenderFleetIds)) post(DispatchKind.BATTLE, battle.id, systemId, "Raumgefecht über ${system.name} eröffnet" + (tasked.task?.let { ". Auftrag: ${it.kind.label}" } ?: ""), battle.id)
             world = world.recordEvent(
                 EventKind.CONFLICT, battle.id, "Feindkontakt", "Raumgefecht über ${system.name} begonnen",
                 organizations = (attackers + defenders).mapNotNull { it.organizationId }.toSet(),

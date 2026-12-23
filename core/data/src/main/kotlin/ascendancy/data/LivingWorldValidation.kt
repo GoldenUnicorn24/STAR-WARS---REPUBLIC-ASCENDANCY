@@ -282,7 +282,7 @@ internal fun validateLivingWorld(world: WorldState) {
         val fleets = battle.attackerFleetIds + battle.defenderFleetIds
         require(session.units.distinctBy { it.id }.size == session.units.size && session.units.all {
             it.fleetId in fleets && it.hull in 0..it.hullMax && it.shields in 0..it.shieldsMax && it.hullMax > 0 &&
-                (if (it.squadron) it.id in world.squadronsById else it.id in shipIds)
+                (if (it.ward) session.task != null && it.weapons.isEmpty() && !it.commanded else if (it.squadron) it.id in world.squadronsById else it.id in shipIds)
         }) { "Ungültige Gefechtsteilnehmer." }
         require(session.rules in 1..TacticalSession.HANGARS && session.width in 8_000..200_000 && session.height in 8_000..200_000) { "Unbekannte Gefechtsregeln." }
         val present = session.units.map { it.id }.toSet()

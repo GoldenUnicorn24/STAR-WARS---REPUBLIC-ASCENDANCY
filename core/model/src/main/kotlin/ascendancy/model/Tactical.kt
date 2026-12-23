@@ -105,7 +105,11 @@ data class TacticalUnit(
     val magazine: Int = 0,
     /** Ship: free hangar slots for squadrons that lost their carrier. */
     val berths: Int = 0,
+    /** A freighter without guns, see [BattleTask]. It takes no orders and does not decide who holds the orbit. */
+    val ward: Boolean = false,
 ) {
+    /** A ship that can win or lose the battle. */
+    val warship get() = !squadron && !ward
     val squadron get() = carrierId != null
     val destroyed get() = hull <= 0
     val active get() = !destroyed && !escaped
@@ -163,10 +167,13 @@ data class TacticalSession(
     val impacts: List<Impact> = emptyList(),
     val tallies: List<WeaponTally> = emptyList(),
     val serial: Int = 0,
+    val task: BattleTask? = null,
+    /** [BattleTaskKind.HOLD]: the evacuation was finished while own ships were still there. */
+    val held: Boolean = false,
 ) {
     val unitsById by lazy { units.associateBy { it.id } }
-    val finished get() = tick >= MAX_TICKS || units.none { it.attacker && it.active && !it.squadron } ||
-        units.none { !it.attacker && it.active && !it.squadron }
+    val finished get() = tick >= MAX_TICKS || units.none { it.attacker && it.active && it.warship } ||
+        units.none { !it.attacker && it.active && it.warship }
 
     companion object {
         const val WIDTH = 16_000
