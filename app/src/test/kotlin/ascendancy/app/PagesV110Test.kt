@@ -24,7 +24,8 @@ class PagesV110Test : UiFlow(LifePath.JEDI_GENERAL, { w -> CouncilDesk.convene(w
 
     @Test @Config(sdk = [34], qualifiers = "w360dp-h2300dp-xhdpi") fun creation() {
         compose.waitUntil(60_000) { idle(); seen("continue_campaign") }; tap("new_campaign"); tap("templates"); shot("lang-karriere"); tap("v1.JEDI_GENERAL"); shot("lang-figur")
-        tap("setup_CIRCLE"); shot("lang-begleitung-wahl"); tap("role_PADAWAN"); compose.onAllNodesWithText("Vorname").onFirst().performTextInput("Lina"); compose.onAllNodesWithText("Nachname").onFirst().performTextInput("Vale"); compose.waitForIdle()
+        tap("setup_CIRCLE"); shot("lang-begleitung-wahl"); tap("role_PADAWAN"); field("Vorname").performTextInput("Lina"); field("Nachname").performTextInput("Vale"); compose.waitForIdle()
         compose.waitUntil(30_000) { idle(); seen("day_one_0") }; shot("lang-begleitung-padawan"); tap("role_PADAWAN"); tap("role_FRIEND"); compose.waitUntil(30_000) { idle(); seen("day_one_0") }; Thread.sleep(800); idle(); shot("lang-begleitung-freund"); tap("setup_DOSSIER"); shot("lang-startakte")
     }
+    private fun field(label: String) = compose.onNode(hasSetTextAction() and hasContentDescription(label))
 }

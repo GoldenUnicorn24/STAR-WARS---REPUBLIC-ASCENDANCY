@@ -276,7 +276,7 @@ private fun OwnCommand(world: WorldState, model: CampaignViewModel, go: (Destina
             val training = world.trainingOrders.count { it.targetFormationId == unit.id }
             OsRow(unit.name, "${number(troops.sumOf { it.manpower.toLong() })} Soldaten${if (troops.size > 1) " in ${troops.size} Verbänden" else ""}" + if (training > 0) " · $training in Ausbildung" else "",
                 Modifier.testTag("today_troops"), value = "${unit.readiness} %", state = "bereit", tint = Os.condition(unit.readiness),
-                lead = { Icon(Glyphs.Flag, null, Modifier.size(22.dp), tint = Os.action) }) { open(Detail(DetailKind.FORMATION, unit.id)) }
+                lead = { SignThumb(Glyphs.Flag) }) { open(Detail(DetailKind.FORMATION, unit.id)) }
         }
     }
 }

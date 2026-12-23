@@ -12,17 +12,22 @@ object DayOne {
     data class Scene(val time: String, val title: String, val text: String)
     /** [seen]: the pages on which the person can be found from the first hour. [next]: what can be done at once. */
     data class Preview(val place: String, val scenes: List<Scene>, val seen: List<String>, val next: List<String>) {
-        fun named(name: String): Preview { val first = name.trim().substringBefore(' ').ifBlank { return this }; val last = name.trim().substringAfterLast(' ')
-            fun String.put() = replace("$FIRST $LAST", name.trim()).replace(LAST, last).replace(FIRST, first)
+        fun named(name: String, own: String): Preview { val whole = name.trim().ifBlank { "Die Person" }; val first = whole.substringBefore(' ').let { if (name.isBlank()) whole else it }; val last = whole.substringAfterLast(' '); val me = own.trim().ifBlank { "Vorschau" }
+            fun String.put() = replace("$FIRST $LAST", whole).replace(LAST, last).replace(FIRST, first).replace("Nova Vorschau", me).replace("Vorschau", me.substringAfterLast(' ')).replace("Nova", me.substringBefore(' '))
             return copy(scenes = scenes.map { it.copy(title = it.title.put(), text = it.text.put()) }, next = next.map { it.put() }) }
     }
 
     /** The part of a draft the preview depends on. Typing a name or choosing a picture does not change it. */
-    fun key(draft: OriginDraft): OriginDraft = draft.copy(name = "Vorschau", portrait = null, note = "", stepIndex = 0, page = SetupPage.IDENTITY, companion = draft.companion.copy(name = "$FIRST $LAST", portrait = null, fullBody = null, note = ""))
+    fun key(draft: OriginDraft): OriginDraft = draft.copy(name = "Nova Vorschau", portrait = null, note = "", stepIndex = 0, page = SetupPage.IDENTITY, companion = draft.companion.copy(name = "$FIRST $LAST", portrait = null, fullBody = null, note = ""))
 
-    /** The ways to have met that fit the chosen role. The role, the rank and what both are to each other stay three separate things. */
+    /**
+     * The ways to have met that fit the chosen role. The role, the rank and what both are to each other stay three separate things.
+     * An assignment on the first day excludes meeting by chance later. Whoever trains, leads or holds somebody does not begin as their partner.
+     */
     fun meetings(draft: OriginDraft): List<MeetingKind> { val role = CompanionRoles.of(draft); if (role == CompanionRole.NONE) return emptyList(); val base = key(draft); val now = Encounters.problems(base).toSet()
-        return MeetingKind.entries.filter { m -> val d = CompanionRoles.settle(base.copy(companion = base.companion.copy(meeting = m))); m == draft.companion.meeting || d.companion.meeting == m && CompanionRoles.of(d) == role && (Encounters.problems(d) - now).isEmpty() } }
+        val fitting = when (role) { CompanionRole.PADAWAN, CompanionRole.COMMANDER -> setOf(MeetingKind.BRIEFING, MeetingKind.PROFESSIONAL, MeetingKind.FRIENDS, MeetingKind.CHILDHOOD); CompanionRole.COLLEAGUE -> setOf(MeetingKind.BRIEFING, MeetingKind.PROFESSIONAL, MeetingKind.FRIENDS, MeetingKind.CHILDHOOD, MeetingKind.EXISTING)
+            CompanionRole.FRIEND -> setOf(MeetingKind.FRIENDS, MeetingKind.CHILDHOOD, MeetingKind.PROFESSIONAL, MeetingKind.EXISTING); CompanionRole.INDEPENDENT -> setOf(MeetingKind.CHANCE, MeetingKind.SERVICE, MeetingKind.ACADEMY); CompanionRole.ENEMY -> setOf(MeetingKind.ENEMY); CompanionRole.CAPTIVE -> setOf(MeetingKind.CAPTIVE); else -> emptySet() }
+        return MeetingKind.entries.filter { m -> val d = CompanionRoles.settle(base.copy(companion = base.companion.copy(meeting = m))); m == draft.companion.meeting || m in fitting && d.companion.meeting == m && CompanionRoles.of(d) == role && (Encounters.problems(d) - now).isEmpty() } }
 
     fun of(draft: OriginDraft): Preview? {
         val safe = key(draft).let { if (StartAge.problem(it) == null) it else it.copy(age = StartAge.suggested(it)) }

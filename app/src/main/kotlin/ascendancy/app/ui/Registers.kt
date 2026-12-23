@@ -317,7 +317,7 @@ internal fun YardRow(world: WorldState, yard: Shipyard, open: (Detail) -> Unit) 
     val next = jobs.minByOrNull { it.readyHour }
     OsRow(yard.name, world.system(yard.systemId).name + "\n" + (next?.let { "${shipyardOrderDisplay(world, it).name} bis ${timestamp(it.readyHour)}" } ?: "Kein Auftrag in Arbeit"), Modifier.testTag("yard_${yard.id.value}"),
         value = "${(yard.slots - jobs.size).coerceAtLeast(0)} frei", state = if (yard.systemId in world.blockades) "gesperrt" else "${world.queuedOrdersAt(yard.id).size} warten", tint = if (yard.systemId in world.blockades) Os.danger else Os.quiet,
-        lead = { if (next != null) ClassThumb(shipyardOrderDisplay(world, next).artwork, craft = next.squadronClassId != null) else Box(Modifier.size(64.dp, 42.dp), contentAlignment = Alignment.Center) { Icon(Glyphs.Construction, null, Modifier.size(22.dp), tint = Os.quiet) } }) { open(Detail(DetailKind.YARD, yard.id)) }
+        lead = { if (next != null) ClassThumb(shipyardOrderDisplay(world, next).artwork, craft = next.squadronClassId != null) else SignThumb(Glyphs.Construction) }) { open(Detail(DetailKind.YARD, yard.id)) }
 }
 
 /** The classes ordered last, and what the account can pay for. One tap for the preview, one to confirm. Everything else stands in the file of the yard. */

@@ -36,6 +36,10 @@ internal fun ClassThumb(art: AssetId?, craft: Boolean = false) {
 @Composable
 internal fun PlaceThumb(world: WorldState, place: EntityId?) = Box(Modifier.size(72.dp, 48.dp).plate(Republic.Raised, Republic.SmallPlate), contentAlignment = Alignment.Center) { PlaceBackdrop(world.placeArt(place), Republic.Metal) }
 
+/** A sign on the same ground and in the same width as the pictures beside which it stands. */
+@Composable
+internal fun SignThumb(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color = Os.action) = Box(Modifier.size(72.dp, 48.dp).plate(Republic.Raised, Republic.SmallPlate), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(22.dp), tint = tint) }
+
 /** Queue and free slips first, then the catalog. One list for ships, one for squadrons, never mixed. */
 @Composable
 internal fun ShipyardFile(world: WorldState, yard: Shipyard, model: CampaignViewModel, open: (Detail) -> Unit) {

@@ -168,7 +168,7 @@ private fun Chain(world: WorldState, led: List<Fleet>, others: Int, troops: List
         } }
         led.take(4).forEachIndexed { i, fleet -> Level(own + 1, last = troops.isEmpty() && i == minOf(led.size, 4) - 1) { FleetRow(world, fleet, open) } }
         troops.take(3).forEachIndexed { i, unit -> Level(own + 1, last = i == minOf(troops.size, 3) - 1) {
-            OsRow(unit.name, "${number(unit.manpower.toLong())} Soldaten · ${world.system(unit.systemId).name}", Modifier.testTag("chain_${unit.id.value}"), value = "${unit.readiness} %", state = "bereit", tint = Os.condition(unit.readiness), lead = { Icon(Glyphs.Flag, null, Modifier.size(22.dp), tint = Os.action) }) { open(Detail(DetailKind.FORMATION, unit.id)) } } }
+            OsRow(unit.name, "${number(unit.manpower.toLong())} Soldaten · ${world.system(unit.systemId).name}", Modifier.testTag("chain_${unit.id.value}"), value = "${unit.readiness} %", state = "bereit", tint = Os.condition(unit.readiness), lead = { SignThumb(Glyphs.Flag) }) { open(Detail(DetailKind.FORMATION, unit.id)) } } }
         val hidden = others + (led.size - 4).coerceAtLeast(0) + (troops.size - 3).coerceAtLeast(0)
         if (hidden > 0) Caption("$hidden weitere Verbände in den Registern. Unterstellte Kommandos führen ihre selbst.")
     }

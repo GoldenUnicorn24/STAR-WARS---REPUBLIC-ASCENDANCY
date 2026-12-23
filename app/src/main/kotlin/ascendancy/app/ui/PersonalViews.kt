@@ -106,7 +106,7 @@ internal fun FirstDayPreview(draft: OriginDraft) {
     LaunchedEffect(key) { ready = false; kotlinx.coroutines.delay(220); shown = aside(kotlinx.coroutines.Dispatchers.Default) { DayOne.of(key) }; ready = true }
     Column(Modifier.fillMaxWidth().testTag("day_one"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
         OsSection("So beginnt dein erster Tag", note = shown?.place)
-        val view = shown?.named(draft.companion.name.takeIf { draft.circle == CircleMode.PARTNER }.orEmpty())
+        val view = shown?.named(draft.companion.name.takeIf { draft.circle == CircleMode.PARTNER }.orEmpty(), draft.name)
         if (view == null) { Caption(if (ready) "Die Angaben passen noch nicht zusammen. Den Grund findest du oben." else "Der erste Tag wird vorbereitet …"); return@Column }
         DayLine(view.scenes.mapIndexed { i, s -> Slot("${i + 1}", s.title, "${s.time}: ${s.text}", "day_one_$i", tint = if (i == 0) Republic.Blue else null) })
         FactLine("Zu finden unter", view.seen.joinToString())

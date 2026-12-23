@@ -35,7 +35,7 @@ internal fun ServiceAccount(world: WorldState, open: (Detail) -> Unit) {
     val note = if (world.rules.unlimitedResources) "Unbegrenzte Mittel im Kreativmodus" else
         "${number(world.account.balance.alloy)} Legierung · ${number(world.account.balance.fuel)} Treibstoff\nNächste Zuteilung in ${duration(Finance.nextAllocation(world) - world.hour)}: +${number(daily.credits)} Cr"
     OsRow("Dienstkonto", note, Modifier.testTag("today_account"), value = "${number(world.account.balance.credits)} Cr",
-        lead = { Icon(Glyphs.AccountBalance, null, Modifier.size(22.dp), tint = Os.action) }) { open(Detail(DetailKind.LEDGER)) }
+        lead = { SignThumb(Glyphs.AccountBalance) }) { open(Detail(DetailKind.LEDGER)) }
 }
 
 /** The help of this campaign. It is offered once, can be put away at any time and never gives an order itself. */
