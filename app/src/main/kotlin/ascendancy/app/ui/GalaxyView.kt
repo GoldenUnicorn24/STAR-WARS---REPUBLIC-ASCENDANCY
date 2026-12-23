@@ -7,6 +7,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.*
@@ -227,6 +230,8 @@ internal fun Galaxy(
                         openSystem = { id -> if (wide) open(Detail(DetailKind.SYSTEM, id)) else previewSystemId = id.value },
                         openFleet = { open(Detail(DetailKind.FLEET, it)) },
                     )
+                    // The three signs are explained where they stand. Everything else is one touch away and lies over the map, not in a menu.
+                    if (wide || previewSystem == null) MapKey(Modifier.align(Alignment.BottomStart).padding(8.dp))
                     if (!wide && previewSystem != null) SystemPreviewOverlay(world, previewSystem, model, open, { previewSystemId = null }, Modifier.align(Alignment.BottomCenter).padding(8.dp))
                 }
             }
@@ -356,6 +361,27 @@ private fun GalaxyLegend() = FlowRow(horizontalArrangement = Arrangement.spacedB
     LegendSign("du (Ring mit Spitze)") { drawCircle(Republic.Mint, size.height * 0.42f, Offset(size.width / 2, size.height * 0.6f), style = Stroke(1.4.dp.toPx())) }
     LegendLine(Republic.Amber, "Krise oder Gefecht", true)
 }
+
+/** Shape and word for every side, always on the map. A touch opens the complete legend above it. */
+@Composable
+private fun MapKey(modifier: Modifier) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(modifier.widthIn(max = 280.dp).plate(Republic.Base.copy(alpha = 0.9f)).testTag("map_key").animateContentSize()) {
+        if (open) Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()).padding(horizontal = Os.m, vertical = Os.s).testTag("map_key_all")) { GalaxyLegend() }
+        Row(Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = if (open) "Legende schließen" else "Ganze Legende zeigen") { open = !open }.heightIn(min = 48.dp).padding(horizontal = Os.m).testTag("map_key_toggle"),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
+            if (open) Text("Schließen", style = Os.note, color = Os.action) else {
+                KeySign("Republik") { c, r -> drawCircle(Republic.Blue, r * 0.7f, c) }
+                KeySign("Neutral") { c, r -> drawCircle(Republic.Metal, r * 0.75f, c, style = Stroke(1.6.dp.toPx())) }
+                KeySign("KUS") { c, r -> val p = androidx.compose.ui.graphics.Path().apply { moveTo(c.x, c.y - r); lineTo(c.x + r, c.y); lineTo(c.x, c.y + r); lineTo(c.x - r, c.y); close() }; drawPath(p, Republic.Red) }
+                Icon(Glyphs.ExpandLess, "Ganze Legende", Modifier.size(16.dp), tint = Os.action)
+            }
+        }
+    }
+}
+@Composable
+private fun KeySign(label: String, draw: androidx.compose.ui.graphics.drawscope.DrawScope.(Offset, Float) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+    Canvas(Modifier.size(12.dp)) { draw(center, size.minDimension / 2) }; Text(label, style = Os.note, color = Os.text) }
 
 @Composable
 private fun LegendMark(color: Color, label: String) = Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {

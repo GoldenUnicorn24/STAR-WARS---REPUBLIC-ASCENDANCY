@@ -174,7 +174,8 @@ class LogisticsTest {
     }
 
     @Test fun onlyTheSquadronsThatFlewCarryTheBattle() {
-        val (w, session) = Skirmish.session(Skirmish.Side(listOf("venator", "venator"), listOf("v-19", "arc-170", "v-19", "v-wing")), Skirmish.Side(listOf("munificent", "recusant", "lucrehulk"), listOf("vulture", "hyena", "vulture")), 5)
+        val (w, session) = Skirmish.session(Skirmish.Side(listOf("venator", "venator"), listOf("v-19", "arc-170", "v-19", "v-wing")), Skirmish.Side(listOf("munificent", "recusant", "lucrehulk"), listOf("vulture", "hyena", "vulture")), 2)
+        // Seed 5 stood here until 1.2.0. Since squadrons are worth their price that battle ends before a tank is empty; with seed 2 four of six still go back and start again.
         assertEquals(TacticalSession.HANGARS, session.rules)
         val kept = session.units.first { it.commanded && it.squadron }.id
         var s = (TacticalEngine.command(w, session, TacticalCommand(w.playerId, setOf(kept), TacticalOrderKind.RECALL)) as Quote.Available).value

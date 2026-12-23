@@ -191,6 +191,11 @@ data class WarshipProfile(
 object WeaponCatalog {
     /** Damage per 10 seconds and point of class strength on the optimal bearing. Keeps tactical and strategic combat aligned. */
     const val OUTPUT = 46
+    /**
+     * The same for a squadron. Up to 1.1.0 this was 24, half of what a ship got for a point of strength, although a squadron only fires on the way in: measured over a whole battle a V-19 uses
+     * 32 of 100 possible laser salvos, an ARC-170 14, a Venator 54 to 81. Carriers paid for a hangar that brought half its price. See CarrierV120Test.
+     */
+    const val CRAFT_OUTPUT = 40
 
     private fun hp(
         id: String,
@@ -294,7 +299,7 @@ object WeaponCatalog {
         vararg hardpoints: Hardpoint,
     ): WarshipProfile {
         val id = EntityId("craft.$key")
-        return scaled(WarshipProfile(id, variant, role, speed, 120, 60, aspect, hardpoints.toList()), SquadronCatalog.specs.getValue(id).attack * 24)
+        return scaled(WarshipProfile(id, variant, role, speed, 120, 60, aspect, hardpoints.toList()), SquadronCatalog.specs.getValue(id).attack * CRAFT_OUTPUT)
     }
 
     /** Calibrates per-bolt damage from relative weights so the optimal firing arc matches class strength. */

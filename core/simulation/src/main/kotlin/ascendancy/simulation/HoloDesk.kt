@@ -62,7 +62,7 @@ object HoloDesk {
         // The careers of strangers are in the chronicle. News are the known ones, the leaders and whoever serves with the player.
         val circle = w.relationshipsByPerson[w.playerId].orEmpty().map { it.to }.toSet() + w.membershipsByPerson[w.playerId].orEmpty().map { it.organizationId }.toSet().let { own -> w.memberships.filter { it.organizationId in own }.map { it.personId } }
         fun known(e: WorldEvent) = e.kind.category() != HoloCategory.PEOPLE || e.kind == EventKind.CASUALTY || e.people.any { it in circle || it == w.playerId || w.peopleById[it]?.important == true }
-        val events = w.chronicle.recent.filter { e -> e.kind.category() != null && known(e) && e.people.none { it in hidden } &&
+        val events = w.chronicle.recent.filter { e -> e.kind.category() != null && known(e) && !(e.hour == 0L && w.playerId in e.people && e.cause.startsWith("Vorgeschichte")) /* The own prologue stands in the own file. */ && e.people.none { it in hidden } &&
             // Quarrels and small postings are private or belong to the files, not to the news.
             !(e.kind == EventKind.CONFLICT && e.systemId == null) && !(e.kind in setOf(EventKind.CONFLICT, EventKind.RELATIONSHIP) && e.cause in setOf("Nachricht", "Verabredung")) }
         return events.groupBy { e -> val category = e.kind.category()!!

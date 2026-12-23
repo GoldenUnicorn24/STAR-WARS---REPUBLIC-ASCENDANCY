@@ -59,12 +59,14 @@ internal object PersonTalk {
         if (!asks) {
             if (excused.containsMatchIn(s)) return Reading(Intent.CANCEL)
             if (unable.containsMatchIn(s)) return Reading(Intent.NO)
+            if (Regex("\\bauf keinen fall (?:an|los|auf|ab) $").containsMatchIn(s)) return Reading(Intent.NO)
             if (homeward.containsMatchIn(s)) return Reading(Intent.TALK, theme = "rest")
             if (listen.containsMatchIn(s)) return Reading(Intent.TALK, theme = "talkmore")
             if (away.containsMatchIn(s)) return Reading(Intent.PLANS, fact = Fact.AWAY)
             if (none.containsMatchIn(s)) return Intents.read(w, text, chat.topic).copy(intent = Intent.HOLD, theme = null, mission = null)
             if (coming.containsMatchIn(s)) return Reading(Intent.MEET, moment = Lexicon.moment(text, w.hour), what = Lexicon.activity(text))
         } else {
+            if (Regex("^ ${BEFORE}was steht (?:bei (?:dir|ihnen) )?(?:heute|morgen|noch|diese woche)(?: noch| alles| bei (?:dir|ihnen))* an $").containsMatchIn(s)) return Reading(Intent.PLANS)
             if (joining.containsMatchIn(s)) return Reading(Intent.MEET, moment = Lexicon.moment(text, w.hour), what = Lexicon.activity(text))
             if (wounded.containsMatchIn(s)) return Reading(Intent.OUTCOME)
             if (broken.containsMatchIn(s)) return Intents.read(w, text, chat.topic).copy(intent = Intent.REPAIR_STATE, theme = null, mission = null)
