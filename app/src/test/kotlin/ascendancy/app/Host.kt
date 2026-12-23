@@ -14,6 +14,7 @@ internal object Host {
     const val PATIENCE = 60_000L
     fun fresh(): ExternalResource = FreshAppRule()
     fun idle() = ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS)
+    fun typed(compose: AndroidComposeTestRule<*, *>) = compose.waitForIdle()
     fun breath(compose: AndroidComposeTestRule<*, *>) = (compose as androidx.compose.ui.test.junit4.ComposeTestRule).breath()
     /** Pictures of the test host, not of a device. */
     fun <A : ComponentActivity> shot(compose: AndroidComposeTestRule<*, A>, name: String) {

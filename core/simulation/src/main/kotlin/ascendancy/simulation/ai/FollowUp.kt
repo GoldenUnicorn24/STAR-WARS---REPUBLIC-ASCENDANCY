@@ -18,8 +18,34 @@ internal object FollowUp {
     private val after = Regex("^ (?:und |aber |ja )*(?:danach|dann|was dann|was danach|was kommt (?:dann|danach)|wie geht es (?:dann|danach) weiter|was wird (?:daraus|dann|danach)(?: werden)?) $")
     private val weight = Regex("^ (?:aber |bitte |und )*(?:es|das) (?:ist|waere) (?:mir |uns |wirklich |sehr |echt )*(?:wichtig|dringend|eilig|ernst) $")
 
+    private val counsel = Regex("^ (?:und |aber |also |na )*was (?:meinst du|meinen sie|denkst du|denken sie|sagst du|sagen sie)(?: dazu)? $")
+    private val glad = Regex("^ (?:das|es) hat mich (?:sehr |echt |wirklich |richtig |so )*(?:gefreut|beruehrt|erleichtert) $")
+    private val cared = Regex("\\b(?:kuemmert|sorgt) sich (?:da |dort |gerade |schon )?(?:jemand|wer|einer)\\b|\\bwer (?:kuemmert sich|sorgt sich|macht das)\\b")
+    private val worn = Regex("\\b(?:macht|setzt|nimmt) (?:es |das |dir|ihnen|dich|sie)\\b.*\\b(?:zu schaffen|zu|mit) $")
+    private val failures = Regex("\\b(?:ausfaelle|ausfaellen|abgaenge|krankmeldungen)\\b")
+    private val ruledOut = Regex("^ (?:bitte |nein )*(?:verleg\\w*|flieg\\w*|schick\\w*|entsend\\w*|setz\\w*|bring\\w*|brech\\w*)\\b.*\\b(?:nicht|niemanden|keine\\w*)\\b.*\\bnach\\b")
+    private val whatIf = Regex("^ (?:und |aber )*was (?:passiert|waere|geschieht|ist|droht)(?: denn)? wenn wir\\b")
+
+    /** Short everyday sentences with one meaning, whoever says them and whenever. */
+    private fun fixed(w: WorldState, text: String, s: String): Reading? {
+        val asks = text.trimEnd().endsWith('?')
+        return when {
+            s.isNotBlank() && s.all { it.isDigit() || it == ' ' } -> Reading(Intent.UNKNOWN)
+            counsel.containsMatchIn(s) -> Reading(Intent.ADVICE)
+            glad.containsMatchIn(s) -> Reading(Intent.THANKS)
+            asks && cared.containsMatchIn(s) -> Reading(Intent.WHO_CAN)
+            asks && worn.containsMatchIn(s) -> Reading(Intent.WELLBEING)
+            asks && failures.containsMatchIn(s) -> Reading(Intent.STATUS, fact = Fact.SHIPS)
+            // The place that was ruled out is named again, so that nobody has to wonder which order was meant.
+            !asks && ruledOut.containsMatchIn(s) -> Intents.read(w, text, null).system?.let { Reading(Intent.NO, system = it, actionBlock = "Verstanden. Nach ${w.system(it).name} bricht kein Verband auf.") }
+            asks && whatIf.containsMatchIn(s) -> Intents.read(w, text, null).system?.let { Reading(Intent.ADVICE, system = it, fact = Fact.CHANCE) }
+            else -> null
+        }
+    }
+
     fun find(w: WorldState, chat: Chat, text: String): Reading? {
         val s = Intents.plain(text); val count = s.trim().split(' ').size
+        fixed(w, text, s)?.let { return it }
         if (count > 7) return null
         val before = chat.messages.lastOrNull { it.author == w.playerId && w.hour - it.hour <= HOURS }?.text ?: return null
         val context = if (w.hour - chat.context.hour <= HOURS) chat.context else ChatContext(); val asks = text.trimEnd().endsWith('?')

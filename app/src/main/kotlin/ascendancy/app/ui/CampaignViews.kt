@@ -523,11 +523,11 @@ internal fun Profile(
             RepublicSectionHeader("Kampagne", "SYSTEM & ARCHIV")
             Spacer(Modifier.height(6.dp))
             RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
-                RepublicRow("Speicherstände", "Manuell sichern, laden, importieren oder exportieren", icon = Glyphs.Save, onClick = saves, trailing = { RowArrow() })
+                RepublicRow("Speicherstände", "Manuell sichern, laden, importieren oder exportieren", Modifier.testTag("to_saves"), icon = Glyphs.Save, onClick = saves, trailing = { RowArrow() })
                 RepublicHairline()
                 RepublicRow("Einstellungen", "Haptik, Krisenpause, Animationen & Grafikbestand", icon = Glyphs.Tune, onClick = settings, trailing = { RowArrow() })
                 RepublicHairline()
-                RepublicRow("Hauptmenü", "Der letzte Simulationsstand ist automatisch gesichert.", icon = Glyphs.Home, onClick = menu, trailing = { RowArrow() })
+                RepublicRow("Hauptmenü", "Der letzte Simulationsstand ist automatisch gesichert.", Modifier.testTag("to_menu"), icon = Glyphs.Home, onClick = menu, trailing = { RowArrow() })
             }
         }
     }

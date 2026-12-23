@@ -338,7 +338,7 @@ internal fun SaveSheet(model: CampaignViewModel, world: WorldState?, loaded: () 
                         PremiumPrimaryButton(
                             label = "Laden",
                             onClick = { model.restore(slot, loaded) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).testTag("slot_load"),
                             enabled = !slot.damaged && !model.busy,
                         )
                         PremiumSecondaryButton(

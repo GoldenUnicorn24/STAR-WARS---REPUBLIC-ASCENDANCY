@@ -14,6 +14,7 @@ internal object Host {
             runBlocking { ascendancy.data.CampaignRepository(context).apply { writePreference("intro", "done"); close() } } }
     }
     fun idle() = Unit
+    fun typed(compose: AndroidComposeTestRule<*, *>) { compose.waitForIdle(); androidx.test.espresso.Espresso.closeSoftKeyboard(); compose.waitForIdle() }
     fun breath(compose: AndroidComposeTestRule<*, *>) { compose.waitForIdle(); Thread.sleep(350) }
-    fun <A : ComponentActivity> shot(compose: AndroidComposeTestRule<*, A>, name: String) { compose.waitForIdle(); captureQaScreenshot(InstrumentationRegistry.getInstrumentation(), "v100-$name") }
+    fun <A : ComponentActivity> shot(compose: AndroidComposeTestRule<*, A>, name: String) { compose.waitForIdle(); captureQaScreenshot(InstrumentationRegistry.getInstrumentation(), "v110-$name") }
 }

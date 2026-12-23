@@ -39,7 +39,7 @@ class ChatTest {
 
     @Test fun everySentenceIsCompleteInBothForms() {
         val person = start().player
-        val facts = listOf("name", "place", "duty", "ship", "hull", "stock", "ready", "command", "ships", "fleets", "task", "fleet", "front", "news", "advice", "battle", "outcome", "date", "rank", "next", "what", "when", "order", "reason", "note", "plan", "who", "with", "where", "other", "security").associateWith { "Wert" }
+        val facts = listOf("home", "name", "place", "duty", "ship", "hull", "stock", "ready", "command", "ships", "fleets", "task", "fleet", "front", "news", "advice", "battle", "outcome", "date", "rank", "next", "what", "when", "order", "reason", "note", "plan", "who", "with", "where", "other", "security").associateWith { "Wert" }
         for (key in Voices.keys) for (p in listOf(person, person.copy(personality = CharacterPersonality(empathy = 80)), person.copy(personality = CharacterPersonality(assertiveness = 80)))) for (familiar in listOf(true, false)) for (seed in 0L..5L) {
             val text = Voices.say(key, p, familiar, seed, facts)
             assertTrue("$key: $text", text.isNotBlank() && text.none { it in "{}|%" } && text.first().let { !it.isLetter() || it.isUpperCase() } && "  " !in text)

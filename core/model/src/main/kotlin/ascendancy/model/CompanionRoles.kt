@@ -128,6 +128,8 @@ object CompanionRoles {
         return when {
             c.meeting == MeetingKind.ENEMY -> CompanionRole.ENEMY
             c.meeting == MeetingKind.CAPTIVE -> CompanionRole.CAPTIVE
+            // A Padawan stays a Padawan when the own career changes afterwards. The page then says why it is not possible, and never makes a Commander out of them.
+            c.career == CompanionCareer.JEDI && c.rank == "rank.jedi.padawan" && c.posting == ServicePosting.SUBORDINATE -> CompanionRole.PADAWAN
             c.career == CompanionCareer.JEDI && c.grade.level <= 2 && c.posting in setOf(ServicePosting.SUBORDINATE, ServicePosting.SAME_UNIT, ServicePosting.DEPUTY) && mentor(draft) -> CompanionRole.PADAWAN
             c.posting in setOf(ServicePosting.DEPUTY, ServicePosting.SUBORDINATE, ServicePosting.SHIP, ServicePosting.FORMATION) -> CompanionRole.COMMANDER
             c.posting == ServicePosting.SAME_UNIT -> CompanionRole.COLLEAGUE
