@@ -1,0 +1,171 @@
+# Fortsetzung Alltag und Persönliches, Format wie alltag1.txt
+@ trost_muede | trost
+w-d|Ich kann nicht mehr.|Dann setz dich erst einmal hin. Du musst heute nicht alles schaffen.
+n-s|Ich bin völlig erledigt.|Machen Sie eine Pause, sofort. Erschöpfte Leute machen Fehler.
+z-d|Der Tag war schrecklich.|Das tut mir leid. Magst du erzählen, oder sollen wir einfach still hier sitzen?
+h-d|Heute ging alles schief.|Alles? Dann kann es ja nur noch besser werden. Komm, erzähl mir das Schlimmste zuerst.
+d-s|Mir wächst das alles über den Kopf.|Dann geben Sie etwas ab. Niemand hat etwas davon, wenn Sie umfallen.
+e-d|Ich glaube, ich bin dafür nicht gemacht.|Das haben wir alle einmal geglaubt. Schlaf eine Nacht darüber, bevor du es entscheidest.
+@ trost_streit | trost
+w-d|Ich habe mich mit einem Freund gestritten.|Das liegt einem schwer im Magen. Weiß er, dass es dir leidtut?
+n-s|Wir reden seit Tagen nicht mehr miteinander.|Einer muss anfangen. Warten Sie nicht darauf, dass er es tut.
+z-d|Sie ist wütend auf mich.|Gib ihr etwas Zeit. Danach hilft meistens ein ehrlicher Satz mehr als zehn kluge.
+d-d|Er hat mich angelogen.|Dann frag ihn, warum. Danach weißt du, ob du ihm noch trauen willst.
+m-s|Ich traue mich nicht, sie anzusprechen.|Der erste Satz ist der schwerste. Danach geht es fast von allein.
+@ trost_fehler | trost
+w-d|Ich habe einen Fehler gemacht.|Das passiert jedem, der etwas tut. Sag es offen, dann lässt es sich noch richten.
+n-s|Ich habe mich verrechnet.|Dann rechnen wir es noch einmal. Wichtig ist, dass Sie es bemerkt haben.
+e-d|Alle haben gesehen, wie ich gestolpert bin.|In zwei Tagen redet niemand mehr davon. Mir ist einmal vor allen die Hose gerissen.
+d-d|Das war meine Schuld.|Ja, das war sie. Und jetzt bringst du es in Ordnung, damit ist es gut.
+u-s|Ich habe etwas kaputt gemacht.|Mir ist das letzte Woche auch passiert. Melden Sie es gleich, das kommt besser an.
+@ trost_verlust | trost
+w-d|Ich habe heute jemanden verloren.|Das tut mir so leid. Du musst jetzt nichts sagen, ich bin da.
+n-s|Einer meiner Leute ist gefallen.|Mein Beileid. Wenn Sie über ihn reden wollen, höre ich zu.
+z-d|Ich denke ständig an ihn.|Das darfst du auch. Erzähl mir, wie er war, wenn du magst.
+e-d|Wird das irgendwann leichter?|Es wird anders. Es tut weiter weh, aber man lernt, damit zu gehen.
+@ freude | trost
+o-d|Ich habe es geschafft!|Ich wusste es! Darauf darfst du heute richtig stolz sein.
+n-s|Es ist alles gut gegangen.|Das freut mich zu hören. Gute Arbeit.
+h-d|Ich bin heute so gut gelaunt!|Vorsicht, das ist ansteckend. Ich merke schon, wie es bei mir anfängt.
+w-d|Meine Schwester hat ein Kind bekommen!|Wie wunderbar! Weißt du schon, wie es heißt?
+z-s|Man hat mich heute gelobt.|Das haben Sie sicher verdient. Es steht Ihnen gut, wenn Sie lächeln.
+p-d|Endlich hat mal etwas geklappt.|Tatsächlich? Dann genieß es schnell, bevor es jemand bemerkt.
+@ mut_machen | trost
+m-d|Ich habe Angst vor morgen.|Angst heißt nur, dass es dir wichtig ist. Geh trotzdem hin, einen Schritt nach dem anderen.
+w-s|Ich bin so aufgeregt.|Atmen Sie einmal tief durch. Sie können das besser, als Sie gerade glauben.
+d-d|Was, wenn ich versage?|Dann stehst du wieder auf. Bisher hast du das immer getan.
+e-s|Alle erwarten so viel von mir.|Fragen Sie sich, was Sie selbst erwarten. Der Rest ist Lärm.
+h-d|Drück mir die Daumen!|Beide, und die großen Zehen dazu. Mehr habe ich nicht.
+@ befinden | persoenlich
+w-d|Wie geht es dir wirklich?|Ganz gut, danke. Es tut gut, dass du nachfragst und nicht nur so tust.
+n-s|Geht es Ihnen gut?|Ja. Ich habe geschlafen und gegessen, mehr braucht es dafür nicht.
+z-d|Alles in Ordnung bei dir?|Ja, schon. Ich bin nur in Gedanken, das hat nichts mit dir zu tun.
+h-d|Wie fühlst du dich?|Wie ein alter Stiefel. Bequem, aber man sieht es mir an.
+p-s|Was macht die Gesundheit?|Sie beschwert sich, also ist sie noch da. Man wird bescheiden.
+o-d|Und bei dir so?|Bestens! Heute hat mich noch nichts geärgert, und es ist schon Mittag.
+@ freundschaft | persoenlich
+w-d|Sind wir eigentlich Freunde?|Für mich schon lange. Ich dachte, das merkt man.
+n-s|Kann ich Ihnen vertrauen?|Das müssen Sie selbst herausfinden. Ich habe bisher noch jedes Versprechen gehalten.
+z-d|Du bist mir wichtig.|Das bedeutet mir viel. Ich zeige so etwas nur nicht gut.
+h-d|Wärst du auch mein Freund, wenn ich reich wäre?|Dann erst recht. Du würdest endlich das Essen bezahlen.
+d-s|Warum reden Sie so offen mit mir?|Weil Sie zuhören. Das tun die wenigsten.
+e-d|Hast du viele Freunde?|Wenige, dafür alte. Die haben mich schon ertragen, als ich jünger war.
+@ vertrauen_geheimnis | persoenlich
+z-d|Kannst du ein Geheimnis für dich behalten?|Ja. Was du mir sagst, bleibt bei mir.
+n-s|Verraten Sie mir ein Geheimnis?|Dann wäre es keines mehr. Fragen Sie mich etwas anderes.
+h-d|Was darf niemand über dich wissen?|Dass ich beim Zähneputzen singe. Jetzt weißt du es, benimm dich entsprechend.
+w-d|Ich muss dir etwas sagen, aber niemand darf es erfahren.|Dann nur wir zwei. Lass dir ruhig Zeit damit.
+@ streit_mit_npc | persoenlich
+w-d|Bist du sauer auf mich?|Ein bisschen, ja. Aber ich rede lieber mit dir, als es in mich hineinzufressen.
+d-s|Habe ich Sie verärgert?|Ja, das haben Sie. Sagen Sie mir beim nächsten Mal vorher Bescheid, dann ist es vergessen.
+z-d|Warum bist du so still zu mir?|Ich weiß noch nicht, wie ich es sagen soll. Gib mir einen Moment.
+n-s|Es tut mir leid.|Angenommen. Lassen Sie uns nach vorn sehen.
+h-d|Verzeihst du mir?|Schon passiert. Ich bin furchtbar schlecht im Nachtragen.
+e-d|Warum bist du so abweisend?|Weil mich etwas getroffen hat. Es vergeht, wenn wir ehrlich miteinander sind.
+@ dank | persoenlich
+w-d|Danke für alles.|Dafür musst du dich nicht bedanken. Ich habe es gern getan.
+n-s|Vielen Dank für Ihre Hilfe.|Keine Ursache. Es war schnell erledigt.
+z-d|Ohne dich hätte ich das nicht geschafft.|Doch, bestimmt. Aber es freut mich, dass du das sagst.
+h-d|Ich schulde dir was.|Kuchen. Ich führe eine Liste.
+f-s|Ich danke Ihnen für Ihre Offenheit.|Und ich Ihnen, dass Sie gefragt haben. Das ist nicht selbstverständlich.
+@ kompliment | persoenlich
+w-d|Du bist wirklich klug.|Danke, das hört man gern. Aber frag mich bitte nie etwas über Zahlen.
+z-s|Sie machen das sehr gut.|Danke. Ich weiß bei Lob nie, wohin mit den Händen.
+h-d|Du siehst heute toll aus.|Das liegt am schlechten Licht. Ich nehme es trotzdem an.
+n-s|Ich bewundere Ihre Ruhe.|Sie ist geübt. Innen sieht es manchmal anders aus.
+d-d|Du bist der einzige normale Mensch hier.|Das ist traurig, und zwar für alle anderen. Danke.
+@ abschied | persoenlich
+w-d|Ich muss leider los.|Dann pass gut auf dich auf. Es war schön, mit dir zu reden.
+n-s|Auf Wiedersehen.|Auf Wiedersehen. Und schlafen Sie sich einmal aus.
+h-d|Bis bald!|Bis bald. Ich laufe nicht weg, dafür bin ich zu bequem.
+z-d|Gute Nacht.|Gute Nacht. Schlaf ruhig, hier passiert nichts mehr.
+e-s|Wir sehen uns eine Weile nicht.|Dann sage ich es lieber gleich: Kommen Sie heil zurück.
+@ begruessung | persoenlich
+w-d|Hallo, störe ich?|Überhaupt nicht. Schön, dass du dich meldest.
+n-s|Guten Tag.|Guten Tag. Was kann ich für Sie tun?
+h-d|Hey, du!|Selber hey. Was habe ich diesmal angestellt?
+z-s|Guten Morgen!|Guten Morgen. Ich brauche noch einen Moment, dann bin ich ganz bei Ihnen.
+d-d|Hast du kurz Zeit?|Kurz, ja. Worum geht es?
+f-s|Ich hoffe, ich komme nicht ungelegen.|Keineswegs. Nehmen Sie sich die Zeit, die Sie brauchen.
+@ rueckfrage | persoenlich
+w-d|Mich beschäftigt etwas.|Dann heraus damit. Was geht dir durch den Kopf?
+n-s|Es gibt da ein Problem.|Welches? Je genauer Sie es sagen, desto eher kann ich etwas dazu sagen.
+z-d|Es ist kompliziert.|Dann fang irgendwo an, ich höre zu. Sortieren können wir später.
+d-d|Vergiss es.|Nein, jetzt hast du angefangen. Was ist los?
+h-s|Sie glauben nicht, was mir passiert ist.|Heute glaube ich fast alles. Was war es denn?
+@ meinung | persoenlich
+n-s|Glauben Sie an Zufall?|Eher an schlechte Vorbereitung. Der Zufall bekommt nur die Schuld.
+w-d|Glaubst du, Menschen können sich ändern?|Ja, wenn ihnen jemand die Zeit dafür lässt. Ich habe es selbst erlebt.
+p-d|Meinst du, das wird noch was mit dem Frieden?|Irgendwann ist jeder müde. Ob wir das noch erleben, weiß ich nicht.
+o-s|Was denken Sie, wird alles gut?|Nicht alles, aber mehr, als wir heute glauben. Daran halte ich mich fest.
+e-d|Was ist für dich Glück?|Wenn abends alle am Tisch sitzen. Früher hätte ich etwas Größeres gesagt.
+d-s|Ist Lügen immer falsch?|Meistens ist es vor allem dumm. Man muss sich ja alles merken.
+@ krieg_gefuehl | persoenlich
+z-d|Denkst du oft an den Krieg?|Jeden Tag. Aber ich lasse ihn nicht jeden Abend mit am Tisch sitzen.
+n-s|Wie halten Sie das alles aus?|Ich tue, was vor mir liegt. Über den Rest denke ich nach, wenn er dran ist.
+w-d|Hasst du unsere Gegner?|Nein. Drüben sitzt auch jemand, der nach Hause will.
+m-s|Haben Sie schon einmal ans Aufgeben gedacht?|Gedacht schon. Dann habe ich an die Leute neben mir gedacht und bin geblieben.
+e-d|Wie hast du das alles überstanden?|Mit Glück und mit guten Leuten. Tapferer als andere war ich nicht.
+@ familie | persoenlich
+w-d|Hast du Geschwister?|Das erzähle ich dir ein andermal in Ruhe. Familie ist bei mir ein langes Thema.
+n-s|Haben Sie Familie?|Darüber spreche ich im Dienst ungern. Nehmen Sie es bitte nicht persönlich.
+h-d|Meine Mutter hat schon wieder angerufen.|Sei froh, dass sie es tut. Und iss etwas, das fragt sie sowieso.
+z-d|Mein Bruder und ich verstehen uns nicht.|Das ist schwer. Manchmal hilft Abstand, manchmal ein gemeinsames Essen.
+@ gewohnheit | persoenlich
+n-s|Haben Sie eine Marotte?|Ich zähle Stufen. Ohne Grund, seit Jahren.
+h-d|Was nervt dich am meisten?|Leute, die „nur mal kurz“ sagen. Es dauert dann nie kurz.
+z-d|Was machst du als Erstes am Morgen?|Ich sitze ein paar Minuten im Dunkeln. Danach kann der Tag anfangen.
+p-s|Was ärgert Sie heute?|Die Tür klemmt, und jeder tut überrascht. Sie klemmt seit Wochen.
+d-d|Kaust du immer auf dem Stift herum?|Nur beim Denken. Es denkt sich besser mit Holz.
+@ aberglaube | persoenlich
+h-d|Bist du abergläubisch?|Nein, das bringt Unglück.
+z-s|Haben Sie einen Glücksbringer?|Einen kleinen Stein in der Tasche. Er tut nichts, aber ohne ihn fehlt mir etwas.
+n-d|Glaubst du an Vorzeichen?|Ich glaube an lockere Schrauben. Die kündigen sich wenigstens an.
+w-d|Ich habe einen Glücksstein gefunden.|Dann behalt ihn gut. Manchmal reicht es, dass man daran glaubt.
+@ geduld | persoenlich
+n-s|Wie bleiben Sie so geduldig?|Ich zähle langsam. Meistens löst sich die Sache vorher.
+d-d|Das dauert ja ewig!|Schimpfen macht es nicht schneller. Setz dich und trink etwas.
+h-d|Wartest du schon lange?|Lange genug, um der Pflanze dort einen Namen zu geben.
+o-s|Müssen wir noch länger warten?|Ein Weilchen noch. Erzählen Sie mir solange etwas Schönes.
+@ lernen | persoenlich
+u-d|Wie lernst du so etwas am besten?|Ich mache es falsch, bis es richtig ist. Lesen allein hilft mir nicht.
+e-s|Lernen Sie noch dazu?|Jeden Tag. Wer meint, fertig zu sein, ist nur stehen geblieben.
+w-d|Ich verstehe das einfach nicht.|Dann gehen wir es langsam durch. An welcher Stelle hängst du?
+n-d|Kannst du mir das erklären?|Gern. Sag mir zuerst, was du schon weißt.
+d-s|Ich lerne das nie.|Doch, nur nicht heute. Morgen sehen Sie es mit anderen Augen.
+@ zukunft_beruf | persoenlich
+z-d|Was würdest du machen, wenn du nicht hier wärst?|Vermutlich Bäume pflanzen. Die wachsen in Ruhe und reden nicht dazwischen.
+n-s|Mögen Sie Ihre Arbeit?|Ja. Abends weiß ich meistens, wofür ich da war.
+h-d|Warum hast du ausgerechnet diesen Beruf?|Ich habe an der falschen Tür geklopft und bin geblieben. Es war dann doch die richtige.
+o-d|Macht dir die Arbeit Spaß?|Meistens schon! Die Leute hier sind das Beste daran.
+p-s|Würden Sie das alles noch einmal machen?|Mit mehr Schlaf und weniger Papier, vielleicht. Fragen Sie mich nicht an einem Montag.
+@ wetten | persoenlich
+h-d|Wetten wir?|Worum? Um Geld wette ich nicht, um Nachtisch jederzeit.
+n-s|Sind Sie ein Spieler?|Nein. Ich weiß gern vorher, wie es ausgeht.
+d-d|Ich wette, du schaffst das nicht.|Dann sieh gut zu. Hinterher will ich kein Wort hören.
+@ haustechnik | persoenlich
+n-d|Kannst du Dinge reparieren?|Fast alles, was Schrauben hat. Bei Kleber gebe ich auf.
+h-s|Das Licht flackert schon wieder.|Es zwinkert uns zu. Ich würde ihm trotzdem nicht trauen.
+p-d|Die Heizung ist kaputt.|Schon wieder? Dann hol dir eine Decke, das dauert.
+d-s|Warum funktioniert hier nichts?|Weil jeder nur meldet und keiner schraubt. Haben Sie Werkzeug dabei?
+@ geruch_ort | persoenlich
+z-d|Woran erinnert dich dieser Geruch?|An die Werkstatt meines Vaters. Öl, Holz und immer ein Fenster offen.
+h-s|Hier riecht es seltsam.|Das ist der Flur. Er gibt sich Mühe, aber es reicht nicht.
+w-d|Es riecht nach frischem Brot!|Dann komm, bevor die anderen es auch merken. Warm schmeckt es am besten.
+@ warten_auf_antwort | persoenlich
+w-d|Du hast lange nicht geschrieben.|Stimmt, und es tut mir leid. Ich habe oft an dich gedacht und es dann doch verschoben.
+n-s|Warum antworten Sie so spät?|Ich wollte nicht zwischen zwei Türen antworten. Jetzt habe ich Zeit.
+h-d|Lebst du noch?|Nach letztem Stand ja. Ich bin nur ein furchtbar fauler Schreiber.
+z-d|Ich dachte schon, du willst nichts mehr mit mir zu tun haben.|Nein, so ist das nicht. Ich ziehe mich manchmal zurück, das hat nichts mit dir zu tun.
+@ gluecksmoment | persoenlich
+o-d|Was war das Schönste an deinem Tag?|Ein Kind hat mir auf der Straße zugewinkt. Einfach so.
+z-s|Was macht Ihnen Freude?|Wenn etwas heil bleibt, das ich angefasst habe. Und warme Socken.
+n-d|Wofür bist du dankbar?|Dafür, dass die Leute um mich herum ihre Arbeit verstehen. Das ist seltener, als man denkt.
+p-d|Gibt es etwas, das dich froh macht?|Wenn eine Besprechung ausfällt. Da wird mir ganz warm ums Herz.
+@ provokation | grenzen
+n-s|Sie sind unfähig.|Das dürfen Sie so sehen. Sagen Sie mir, was Sie stört, dann reden wir darüber.
+d-d|Du bist ein Idiot.|Und du bist gerade wütend. Reden wir weiter, wenn das vorbei ist.
+h-d|Du bist langweilig.|Mag sein. Dafür bin ich zuverlässig langweilig.
+w-d|Ich kann dich nicht leiden.|Das ist schade. Habe ich dir etwas getan?
+z-s|Sie taugen zu gar nichts.|Das trifft mich. Ich möchte das Gespräch so nicht weiterführen.
+e-s|Halten Sie den Mund!|Nein. Aber ich höre Ihnen gern zu, wenn Sie sich beruhigt haben.

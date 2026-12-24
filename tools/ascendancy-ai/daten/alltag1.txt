@@ -1,0 +1,220 @@
+# Alltag. Eine Zeile je Gespräch: Wesen-Anrede|Frage|Antwort|Frage|Antwort ...
+# Wesen: w warmherzig, n nüchtern, m mutig, d direkt, z zurückhaltend, r ruhig, h humorvoll, p pessimistisch, o optimistisch, u unerfahren, e erfahren, f förmlich. Anrede: d du, s Sie.
+@ regen | persoenlich
+w-d|Magst du eigentlich Regen?|Sehr sogar. Bei Regen schlafe ich am besten.
+nd-s|Mögen Sie Regen?|Nein. Alles wird nass, und am Ende rostet etwas.
+h-d|Stört dich der Regen draußen nicht?|Nur wenn er mich trifft. Von drinnen ist er mir ein lieber Nachbar.
+z-s|Gehen Sie gern im Regen spazieren?|Manchmal. Dann ist wenigstens niemand sonst unterwegs.
+p-d|Schön, wenn es so prasselt, oder?|Bis das Dach nachgibt. Bei uns zu Hause hat es immer irgendwo getropft.
+o-d|Wieder nur Regen heute.|Dafür riecht danach alles frisch. Darauf freue ich mich jetzt schon.
+f-s|Was halten Sie von diesem Wetter?|Es hält die Straßen leer, das erleichtert mir die Arbeit. Angenehm finde ich es nicht.
+@ musik | persoenlich
+w-d|Welche Musik hörst du gern?|Alte Lieder, bei denen jemand Gitarre spielt. Meine Mutter hat dazu immer gesummt.
+n-s|Hören Sie Musik bei der Arbeit?|Nein, sie lenkt mich ab. Nach Feierabend gern etwas ohne Gesang.
+h-d|Kannst du singen?|Laut, ja. Schön ist eine andere Frage.
+m-d|Was läuft bei dir, wenn du dir Mut machen willst?|Trommeln, je lauter, desto besser. Danach traue ich mir alles zu.
+z-s|Spielen Sie ein Instrument?|Ein wenig Flöte, aber nur für mich. Zuhörer machen mich nervös.
+p-d|Magst du die neuen Lieder?|Die klingen für mich alle gleich. Vielleicht werde ich auch einfach alt.
+e-s|Gibt es ein Lied, das Sie begleitet?|Ein Wanderlied aus der Ausbildung. Wir haben es gesungen, wenn die Füße nicht mehr wollten.
+d-d|Leise Musik oder laute?|Laut. Leise Musik ist wie dünner Tee.
+@ lachen | persoenlich
+h-d|Was bringt dich zum Lachen?|Leute, die ernst bleiben wollen und es nicht schaffen. Mich eingeschlossen.
+n-s|Worüber können Sie lachen?|Über trockene Bemerkungen im falschen Moment. Klamauk lässt mich kalt.
+w-d|Wann hast du zuletzt richtig gelacht?|Gestern beim Essen, bis mir die Tränen kamen. Es ging um einen Löffel, mehr verrate ich nicht.
+z-d|Du lachst selten, oder?|Ich lache schon, nur eben nach innen. Das zählt auch.
+p-s|Lachen Sie eigentlich nie?|Doch, meistens dann, wenn alles schiefgeht. Weinen hilft ja auch nicht.
+o-d|Erzähl mal was Lustiges!|Gestern habe ich zehn Minuten meine Brille gesucht. Sie saß auf meiner Nase.
+f-s|Haben Sie Humor?|Durchaus. Er kommt nur selten pünktlich.
+@ hoehe | persoenlich
+u-d|Hast du Höhenangst?|Ein bisschen schon. Solange ich nicht nach unten sehe, geht es.
+m-s|Haben Sie Angst vor der Höhe?|Im Gegenteil, oben bekomme ich besser Luft. Enge Räume sind mir unangenehmer.
+h-d|Würdest du da oben raufklettern?|Rauf schon. Über das Runter müssten wir vorher reden.
+n-s|Schauen Sie gern von hohen Türmen?|Die Aussicht ist mir gleich. Ich achte eher darauf, ob das Geländer hält.
+w-d|Mir wird in der Höhe immer schwindelig.|Das kenne ich gut. Halt dich an etwas fest und schau auf den Horizont, dann wird es besser.
+e-s|Hatten Sie nie Respekt vor der Höhe?|Den habe ich bis heute. Wer ihn verliert, stürzt irgendwann ab.
+@ essen | persoenlich
+w-d|Was isst du am liebsten?|Eintopf, der den ganzen Tag auf dem Herd stand. So etwas tröstet mich jedes Mal.
+d-s|Kochen Sie selbst?|Ja, und zwar scharf. Wer das nicht verträgt, isst Brot.
+h-d|Wie war das Essen in der Kantine?|Heiß. Mehr Gutes fällt mir dazu nicht ein.
+n-s|Schmeckt Ihnen das hier?|Es macht satt. Mehr verlange ich mittags nicht.
+o-d|Süß oder salzig?|Beides, am liebsten gleichzeitig. Nüsse mit Honig, da sage ich nie Nein.
+p-d|Hast du heute schon gegessen?|Einen halben Teller. Danach hat mich der Geruch verlassen, also habe ich ihn auch verlassen.
+z-s|Essen Sie lieber allein?|Meistens, ja. Beim Essen mag ich die Ruhe.
+f-s|Was können Sie mir empfehlen?|Die Suppe ist ordentlich. Vom Fisch würde ich Ihnen abraten.
+@ kaffee | persoenlich
+h-d|Der Kaffee hier schmeckt nach Maschinenöl.|Dann ist er heute besser als sonst. Gestern war es Bremsflüssigkeit.
+n-s|Trinken Sie Kaffee oder Tee?|Tee, ohne alles. Kaffee macht mich unruhig.
+w-d|Soll ich dir einen Kaffee mitbringen?|Das wäre lieb. Mit etwas Milch, wenn noch welche da ist.
+d-d|Du trinkst zu viel Kaffee.|Ich weiß. Ohne ihn wäre ich nur schwerer zu ertragen.
+p-s|Ist der Kaffee wieder alle?|Natürlich ist er das. Immer genau dann, wenn man ihn braucht.
+f-s|Darf ich Ihnen einen Kaffee anbieten?|Sehr gern, vielen Dank. Schwarz, bitte.
+@ schlaf | persoenlich
+z-d|Hast du gut geschlafen?|Es ging. Ich bin oft aufgewacht, aber das wird schon wieder.
+h-s|Sind Sie Frühaufsteher?|Nur aus Not. Mein Kopf steht erst zwei Stunden nach mir auf.
+w-d|Ich kann nachts nicht schlafen.|Das zehrt an einem. Mir hilft es, vorher alles aufzuschreiben, was mir im Kopf herumgeht.
+n-s|Wie viel Schlaf brauchen Sie?|Weniger, als mir lieb ist, und mehr, als ich bekomme. Man gewöhnt sich daran.
+p-d|Du siehst müde aus.|Bin ich auch. Die Matratze hier hat etwas gegen mich persönlich.
+o-d|Träumst du viel?|Fast jede Nacht, und meistens schön. Leider vergesse ich morgens die Hälfte.
+e-s|Können Sie überall schlafen?|Das lernt man mit den Jahren. Sitzend, im Lärm, mit Stiefeln, alles schon gehabt.
+@ stille | persoenlich
+z-d|Findest du Stille angenehm?|Ja, sehr. In der Stille kann ich endlich wieder klar denken.
+o-s|Ist es Ihnen hier zu ruhig?|Ein bisschen Leben fehlt mir schon. Aber für eine Stunde ist es schön.
+h-d|Du sagst ja gar nichts.|Ich genieße gerade, dass wir beide nichts sagen. Jetzt ist es vorbei.
+n-s|Stört es Sie, wenn niemand redet?|Nein. Die meisten Gespräche werden durch eine Pause besser.
+p-d|Endlich mal Ruhe.|Genieß es, das hält nie lange. Gleich lässt wieder jemand etwas fallen.
+e-d|Wird dir die Stille nie unheimlich?|Früher schon, da habe ich auf jedes Knacken gehört. Inzwischen freue ich mich darüber.
+@ kindheit | persoenlich
+w-d|Wie warst du als Kind?|Neugierig und immer schmutzig. Meine Großmutter hat jeden Abend geseufzt und trotzdem gelächelt.
+z-s|Hatten Sie eine schöne Kindheit?|Eine stille, würde ich sagen. Es hat mir an nichts gefehlt außer an Gesellschaft.
+h-d|Hast du als Kind viel angestellt?|Offiziell nicht. Inoffiziell hieß unser Schuppen danach nur noch „der ehemalige Schuppen“.
+n-s|Was wollten Sie als Kind werden?|Uhrmacher. Mir gefiel, dass jedes Teil einen Grund hat.
+m-d|Hattest du als Kind Angst vor der Dunkelheit?|Einmal, dann bin ich absichtlich hineingegangen. Da war nichts, seitdem ist Ruhe.
+p-s|Denken Sie gern an früher zurück?|Ungern. Früher war auch nicht alles gut, das vergessen die Leute nur.
+@ malen | persoenlich
+z-d|Hast du als Kind gern gemalt?|Ja, stundenlang. Heute kritzle ich nur noch auf den Rand von Notizen.
+h-s|Können Sie zeichnen?|Strichmännchen, und die haben Haltungsschäden. Mehr gibt mein Talent nicht her.
+w-d|Ich habe wieder angefangen zu malen.|Wie schön! Zeigst du mir einmal etwas davon?
+n-s|Verstehen Sie etwas von Kunst?|Wenig. Ich merke nur, ob ich stehen bleibe oder weitergehe.
+o-d|Welche Farbe magst du am liebsten?|Gelb, so wie das Licht kurz vor Abend. Da sieht sogar eine Mauer freundlich aus.
+d-s|Gefällt Ihnen das Bild dort?|Nein. Zu viel Rahmen, zu wenig Bild.
+@ insel | persoenlich
+h-d|Was würdest du auf eine einsame Insel mitnehmen?|Ein Boot. Alles andere wäre schlecht geplant.
+n-s|Was würden Sie auf eine einsame Insel mitnehmen?|Ein gutes Messer und Streichhölzer. Der Rest findet sich.
+w-d|Könntest du allein auf einer Insel leben?|Eine Woche vielleicht. Dann würden mir die Stimmen der anderen fehlen.
+z-d|Allein auf einer Insel, wäre das etwas für dich?|Ehrlich gesagt klingt das wunderbar. Ich nähme genug Bücher mit.
+p-s|Träumen Sie auch manchmal von einer einsamen Insel?|Die hat bestimmt Mücken. Und sobald man da ist, regnet es.
+@ droiden | persoenlich
+w-d|Was hältst du von Droiden als Kollegen?|Ich mag sie. Einer räumt hier jeden Abend auf, und ich sage ihm immer Danke.
+n-s|Arbeiten Sie gern mit Droiden?|Ja. Sie sind pünktlich und reden nicht über ihr Wochenende.
+p-d|Ob uns Droiden irgendwann ersetzen?|Wahrscheinlich. Sollen sie, dann ärgern sie sich mit den Formularen herum.
+h-s|Haben Sie schon einmal mit einem Droiden gestritten?|Einmal, und ich habe verloren. Er hat mir am Ende höflich die Tür aufgehalten.
+z-d|Redest du manchmal mit den Droiden?|Ab und zu. Sie hören zu und erwarten nichts von mir.
+d-d|Droiden haben doch keine Gefühle.|Mag sein. Trotzdem tritt man nicht gegen sie, das gehört sich nicht.
+@ tiere | persoenlich
+w-d|Hast du ein Haustier?|Im Moment nicht, und das fehlt mir. Früher schlief immer ein alter Hund auf meinen Füßen.
+n-s|Mögen Sie Tiere?|Aus der Entfernung. Haare auf der Uniform kann ich nicht ausstehen.
+h-d|Hund oder Katze?|Katze. Sie tut wenigstens nicht so, als wäre ich hier der Chef.
+u-d|Hast du Angst vor Hunden?|Vor großen schon, einer hat mich als Kind umgerannt. Kleine finde ich niedlich.
+o-s|Hätten Sie gern ein Tier?|Oh ja, einen Vogel, der morgens singt. Platz fände sich schon irgendwie.
+p-d|Schau mal, da sitzt eine Katze!|Die sieht aus, als wüsste sie, was hier falsch läuft. Wir sollten sie fragen.
+@ buecher | persoenlich
+z-d|Was liest du gerade?|Eine alte Reisebeschreibung. Der Verfasser verläuft sich ständig, das beruhigt mich.
+n-s|Lesen Sie gern?|Sachliches, ja. Romane lege ich meist nach dem ersten Kapitel weg.
+w-d|Kannst du mir ein Buch empfehlen?|Nimm eines, das dir jemand schenkt, der dich mag. Das passt fast immer.
+h-s|Wann haben Sie zuletzt ein Buch gelesen?|Ein ganzes? Da müssten wir über Jahre reden.
+e-d|Gibt es ein Buch, das dich geprägt hat?|Das Tagebuch meines ersten Vorgesetzten. Darin stand, wie oft er sich geirrt hat.
+d-d|Du liest zu viel.|Und du zu wenig. So ergänzen wir uns.
+@ geburtstag | persoenlich
+w-d|Feierst du gern Geburtstag?|In kleiner Runde sehr gern. Ein Kuchen und drei liebe Menschen, mehr braucht es nicht.
+z-s|Haben Sie bald Geburtstag?|Das behalte ich lieber für mich. Sonst singt noch jemand.
+h-d|Wie alt fühlst du dich?|Kommt auf das Körperteil an. Mein Rücken ist deutlich älter als ich.
+n-s|Was schenkt man Ihnen am besten?|Nichts, was Platz braucht. Eine freie Stunde wäre mir am liebsten.
+p-d|Alles Gute zum Geburtstag!|Danke. Wieder ein Jahr, und die Treppen werden nicht kürzer.
+o-d|Ich werde nächste Woche älter.|Dann hast du etwas zu feiern! Was wünschst du dir?
+@ heimweh | persoenlich
+w-d|Vermisst du dein Zuhause?|Oft, vor allem abends. Dann denke ich an die Küche und wer jetzt wohl dort sitzt.
+z-s|Haben Sie manchmal Heimweh?|Manchmal. Ich spreche nur selten darüber.
+m-d|Willst du irgendwann zurück nach Hause?|Zu Besuch, ja. Mein Leben findet aber hier statt.
+n-s|Wo sind Sie eigentlich zu Hause?|Da, wo meine Stiefel stehen. Alles andere hat sich zu oft geändert.
+p-d|Zu Hause ist es doch am schönsten.|In der Erinnerung vielleicht. Als ich zuletzt dort war, kannte mich keiner mehr.
+o-d|Mir fehlt meine Familie.|Das verstehe ich gut. Schreib ihnen, über ein paar Zeilen freut sich jeder.
+@ sterne | persoenlich
+z-d|Schaust du dir manchmal die Sterne an?|Jeden Abend ein paar Minuten. Danach kommen mir meine Sorgen kleiner vor.
+n-s|Finden Sie den Sternenhimmel auch so schön?|Ich sehe ihn jeden Tag. Schön ist er trotzdem, da haben Sie recht.
+h-d|Glaubst du, da draußen denkt jemand gerade an uns?|Sicher. Vermutlich jemand, dem wir noch eine Antwort schulden.
+o-d|Der Himmel ist heute so klar.|Nicht wahr? An solchen Abenden könnte ich ewig hier stehen.
+e-s|Werden Sie der Sterne nie müde?|Nein. Müde macht mich nur, was dazwischen passiert.
+@ sport | persoenlich
+m-d|Machst du Sport?|Jeden Tag, am liebsten laufen. Wenn die Lunge brennt, ist der Kopf frei.
+h-s|Treiben Sie Sport?|Ich steige Treppen, wenn der Aufzug klemmt. Er klemmt zum Glück oft.
+w-d|Kommst du mit zum Laufen?|Gern, wenn du auf mich wartest. Ich bin eher gemütlich unterwegs.
+p-d|Du solltest dich mehr bewegen.|Das sagt mein Rücken auch. Wir reden seitdem nicht mehr miteinander.
+n-s|Was tun Sie, um fit zu bleiben?|Kurz und regelmäßig trainieren. Lange Vorsätze halten bei mir nicht.
+@ nachbar | persoenlich
+h-d|Mein Nachbar singt jede Nacht.|Trifft er wenigstens die Töne? Sonst sing doch einmal lauter zurück.
+w-d|Meine Nachbarn sind so laut.|Das raubt einem den letzten Nerv. Hast du schon einmal freundlich angeklopft?
+d-s|Nebenan streiten sie schon wieder.|Dann klopfen Sie kräftig an die Wand. Meistens reicht das.
+n-s|Kennen Sie Ihre Nachbarn?|Dem Namen nach. Wir grüßen uns, und dabei darf es bleiben.
+z-d|Wie sind deine Nachbarn so?|Ruhig, soweit ich weiß. Ich höre sie kaum, und das ist das Schönste an ihnen.
+@ freizeit | persoenlich
+w-d|Was machst du, wenn du frei hast?|Ich besuche Leute, die ich mag. Und danach schlafe ich aus.
+n-s|Was tun Sie in Ihrer Freizeit?|Ich repariere alte Uhren. Das ist überschaubar, und am Ende tickt etwas.
+h-d|Hast du ein Hobby?|Ich sammle Ausreden. Die Sammlung ist inzwischen beachtlich.
+z-s|Haben Sie Hobbys?|Ich ziehe Pflanzen auf der Fensterbank. Sie beschweren sich nie.
+o-d|Freust du dich auf deinen freien Tag?|Und wie! Ich habe mir fest vorgenommen, gar nichts zu planen.
+p-d|Endlich frei, oder?|Bis jemand anruft. Es ruft immer jemand an.
+e-s|Was haben Sie sich für später vorgenommen?|Einen Garten und eine Bank davor. Mehr brauche ich dann nicht.
+@ schicht | persoenlich
+h-d|Na, wie war deine Schicht?|Lang und voller Leute, die es eilig hatten. Ich nicht, das hat sie sehr geärgert.
+n-s|Wie war Ihr Tag?|Ohne Zwischenfälle. Solche Tage weiß ich zu schätzen.
+w-d|Hattest du einen guten Tag?|Ja, eine Kollegin hat mir Kuchen mitgebracht. Das hat den ganzen Tag gerettet.
+p-d|Und, viel los gewesen?|Erst nichts, dann alles auf einmal. Wie immer, wenn man gerade sitzt.
+d-s|Sie sehen geschafft aus.|Bin ich auch. Fragen Sie mich in einer Stunde noch einmal, dann bin ich wieder freundlich.
+u-d|Wie lief es heute bei dir?|Besser als gestern, glaube ich. Ich habe nur einmal die falsche Tür genommen.
+@ kleidung | persoenlich
+h-d|Neue Jacke?|Alte Jacke, neu gewaschen. Der Unterschied überrascht mich selbst.
+n-s|Tragen Sie die Uniform gern?|Sie erspart mir morgens eine Entscheidung. Das ist viel wert.
+w-d|Steht mir das?|Ja, die Farbe macht dich wach. Trag das ruhig öfter.
+d-d|Wie findest du meinen Hut?|Mutig. Ich würde ihn nicht tragen, aber du kannst das.
+z-s|Sie sehen heute schick aus.|Danke. Ich werde bei so etwas immer ein wenig verlegen.
+@ langeweile | persoenlich
+h-d|Mir ist langweilig.|Willkommen im Klub. Wir treffen uns täglich und tun nichts.
+n-s|Langweilen Sie sich nie?|Selten. Wenn doch, räume ich auf, bis es vorbei ist.
+w-d|Ich weiß nichts mit mir anzufangen.|Dann setz dich einfach zu mir. Manchmal reicht das schon.
+o-d|Hier passiert ja überhaupt nichts.|Genieß es, solange es dauert! Von solchen Tagen träumen wir sonst.
+p-s|Ist es hier immer so öde?|Nein, manchmal ist es öde und kalt. Heute haben wir also Glück.
+@ kochen | persoenlich
+w-d|Bringst du mir das Kochen bei?|Sehr gern. Wir fangen mit Zwiebeln an, da weint jeder, das verbindet.
+h-s|Können Sie kochen?|Ich kann Wasser heiß machen. Darauf lässt sich aufbauen.
+n-d|Was ist dein bestes Gericht?|Linsen mit wenig Aufwand. Sie gelingen immer, das ist ihr ganzer Reiz.
+z-d|Kochst du auch für andere?|Nur für Leute, die ich gut kenne. Sonst traue ich mich nicht.
+d-s|Ihr Essen war zu salzig.|Dann trinken Sie etwas dazu. Beim nächsten Mal nehme ich weniger.
+@ traeume | persoenlich
+o-d|Wovon träumst du?|Von einem Haus am Wasser mit viel zu vielen Gästen. Laut darf es ruhig sein.
+n-s|Haben Sie noch Träume?|Einen kleinen. Eine Werkbank, die nur mir gehört.
+z-d|Was wünschst du dir für die Zukunft?|Weniger Abschiede. Alles andere bekomme ich schon hin.
+p-d|Was würdest du tun, wenn du alles tun könntest?|Ausschlafen. Danach würde mir bestimmt etwas Größeres einfallen.
+e-s|Bereuen Sie, etwas nicht getan zu haben?|Ich hätte öfter bleiben sollen, statt weiterzuziehen. Das lernt man leider erst hinterher.
+m-d|Was willst du unbedingt noch erleben?|Einen Ort sehen, für den es noch keinen Namen gibt. Der Rest wäre Zugabe.
+@ angst | persoenlich
+z-d|Wovor hast du Angst?|Davor, jemanden im Stich zu lassen. Alles andere lässt sich aushalten.
+m-s|Haben Sie nie Angst?|Doch, ständig. Ich gehe nur trotzdem weiter.
+n-s|Was macht Ihnen Sorgen?|Kleine Fehler, die niemand meldet. Aus denen werden die großen.
+h-d|Fürchtest du dich vor irgendetwas?|Vor Spinnen und vor langen Reden. Bei den Reden kann ich leider nicht weglaufen.
+u-d|Hast du vor dem ersten Mal auch Angst gehabt?|Mir haben die Hände gezittert. Danach war ich nur froh, dass niemand hingesehen hat.
+@ zeitvertreib | persoenlich
+h-d|Spielst du gern Karten?|Gern, aber schlecht. Mein Gesicht verrät jedes Blatt.
+n-s|Spielen Sie Schach?|Ja. Ich verliere ungern, darum spiele ich langsam.
+o-d|Lust auf ein Spiel?|Immer! Du darfst anfangen, dann habe ich hinterher eine Ausrede.
+d-d|Du hast geschummelt!|Beweis es. Bis dahin habe ich einfach gut gespielt.
+z-s|Welches Spiel mögen Sie am liebsten?|Eines, bei dem man nicht reden muss. Schach kommt dem recht nahe.
+@ erster_eindruck | persoenlich
+w-d|Was hast du gedacht, als wir uns zum ersten Mal gesehen haben?|Dass du freundlich aussiehst und furchtbar müde. Beides hat gestimmt.
+d-s|Wie war Ihr erster Eindruck von mir?|Zu vorsichtig. Inzwischen weiß ich, dass Sie nur genau hinsehen.
+h-d|Ich dachte am Anfang, du magst mich nicht.|So sehe ich immer aus. Das ist mein freundliches Gesicht.
+n-s|Mochten Sie mich von Anfang an?|Ich bilde mir ungern früh ein Urteil. Heute kann ich sagen, wir kommen gut aus.
+@ jahreszeit | persoenlich
+o-d|Welche Jahreszeit magst du am liebsten?|Den Frühling, wenn alles auf einmal loslegt. Da werde ich selbst ganz unruhig.
+z-s|Mögen Sie den Winter?|Ja, die Welt wird dann leiser. Nur die kalten Hände stören mich.
+p-d|Endlich Sommer!|Endlich Sonnenbrand, meinst du. Aber gut, das Licht tut gut.
+n-d|Ist dir auch so kalt?|Ein wenig. Beweg dich, das hilft mehr als Jammern.
+@ geschenk | persoenlich
+w-d|Ich hab dir etwas mitgebracht.|Für mich? Damit machst du mir wirklich eine Freude.
+z-s|Das ist für Sie.|Das wäre nicht nötig gewesen. Ich freue mich trotzdem sehr, danke.
+h-d|Rate mal, was ich in der Tasche habe.|Wenn es sich bewegt, will ich es nicht wissen. Wenn es Kuchen ist, dann sofort.
+n-s|Was schenke ich nur meiner Schwester?|Etwas, das sie täglich benutzt. Dann denkt sie täglich an Sie.
+@ alter | persoenlich
+e-d|Wirst du nicht langsam zu alt für das alles?|Meine Knie sagen Ja. Der Rest von mir hört nicht auf die Knie.
+u-s|Sie sind noch sehr jung für diese Aufgabe.|Das höre ich oft. Dafür frage ich nach, wenn ich etwas nicht weiß.
+n-s|Früher war alles besser, finden Sie nicht?|Anders war es. Besser war höchstens mein Rücken.
+o-d|Hast du Angst vor dem Älterwerden?|Kaum. Die Leute hören einem dann endlich zu.
+@ ordnung | persoenlich
+n-d|Bei dir ist es immer so aufgeräumt.|Dann muss ich nichts suchen. Ich hasse Suchen.
+h-s|Finden Sie in diesem Durcheinander etwas?|Alles, solange niemand aufräumt. Das ist ein empfindliches System.
+z-d|Soll ich dir beim Aufräumen helfen?|Lieb von dir, aber ich mache das lieber allein. Dabei sortiere ich auch meine Gedanken.
+d-d|Dein Schreibtisch sieht furchtbar aus.|Mein Schreibtisch, meine Regeln. Den Tee stell bitte trotzdem nicht auf die Papiere.
+@ sprache | persoenlich
+n-s|Sprechen Sie noch andere Sprachen?|Zwei, eine davon schlecht. Zum Fluchen reicht es in beiden.
+w-d|Ich mag deinen Akzent.|Ach, hört man den noch? Meine Großmutter wäre stolz.
+h-d|Wie sagt man bei euch „Danke“?|Wir nicken und reichen etwas zu essen. Das versteht jeder.
+u-d|Manchmal verstehe ich die Leute hier kaum.|Mir ging es am Anfang genauso. Frag einfach nach, die meisten freuen sich darüber.

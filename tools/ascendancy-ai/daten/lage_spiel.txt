@@ -1,0 +1,71 @@
+# Tätigkeiten und Stimmungen in den Worten des Spiels, Antworten eigens geschrieben. Form wie lage.txt
+@ gerade_spiel1 | lage_taetigkeit | G
+bereitet den ersten Tag vor|Ich bereite den ersten Tag vor. Es liegt noch alles kreuz und quer./Alles für den ersten Tag. Ich will nichts vergessen.|Ich bereite den ersten Tag vor. Es wird langsam.
+schläft|Ich habe geschlafen. Ist etwas passiert?/Bis eben habe ich noch geschlafen.|Ich habe geschlafen. Ich hoffe, es ist wichtig.
+liegt auf der Krankenstation|Ich liege auf der Krankenstation und starre an die Decke./Krankenstation. Es wird, nur langsam.|Ich liege noch auf der Krankenstation. Es geht aufwärts.
+spricht mit den eigenen Leuten|Ich rede gerade mit meinen Leuten./Mit meinen Leuten im Gespräch. Man erfährt dabei mehr als aus jedem Bericht.|Ich spreche gerade mit meinen Leuten. Einen Moment habe ich.
+sitzt über Karten|Ich sitze über Karten, bis mir die Linien vor den Augen verschwimmen./Karten, nichts als Karten.|Ich sitze über den Karten. Ein anderer Blick tut mir gut.
+führt Gespräche|Ich führe Gespräche, eines nach dem anderen./Gespräche. Ich habe schon keine Stimme mehr.|Ich führe gerade Gespräche. Dazwischen passt noch eines.
+rechnet Listen nach|Ich rechne Listen nach. Irgendwo steckt ein Fehler, ich rieche ihn./Zahlen, lauter Zahlen.|Ich rechne Listen nach. Sprechen Sie, ich merke mir die Zeile.
+kämpft mit Formularen|Ich kämpfe mit Formularen. Es steht unentschieden./Formulare. Wer sie erfindet, füllt sie nie aus.|Ich kämpfe mit Formularen. Für jede Ablenkung bin ich dankbar.
+trainiert|Ich trainiere gerade, entschuldige das Keuchen./Beim Training. Noch eine Runde.|Ich trainiere gerade. Geben Sie mir eine Minute.
+@ gerade_spiel2 | lage_taetigkeit | G
+geht einen Einsatz noch einmal durch|Ich gehe einen Einsatz noch einmal durch. Etwas daran gefällt mir nicht./Den letzten Einsatz, Schritt für Schritt, im Kopf.|Ich gehe einen Einsatz noch einmal durch. Aus Fehlern lernt man nur, wenn man hinsieht.
+liest Berichte|Ich lese Berichte. Der dritte widerspricht dem ersten./Berichte lesen, mit kaltem Tee daneben.|Ich lese Berichte. Eine Unterbrechung schadet nicht.
+ist bei den Übungen|Ich bin bei den Übungen und sehe den anderen auf die Füße./Übungen. Sie werden besser, sag es ihnen nicht.|Ich bin bei den Übungen. Kurz kann ich reden.
+ist im Übungssaal|Ich bin im Übungssaal. Es ist angenehm leer hier./Im Übungssaal. Ich übe denselben Schritt seit einer Stunde.|Ich bin im Übungssaal. Sie stören nicht.
+ist in den Archiven|Ich bin in den Archiven und finde alles, außer dem, was ich suche./In den Archiven. Hier flüstert man automatisch.|Ich bin in den Archiven. Hier hat man seine Ruhe.
+sitzt über Akten des Ausschusses|Ich lese Akten für den Ausschuss. Spannend ist etwas anderes./Akten des Ausschusses. Drei Seiten für einen einzigen Satz.|Ich lese gerade Akten für den Ausschuss.
+berät sich hinter verschlossenen Türen|Ich bin in einer vertraulichen Runde. Mehr darf ich nicht sagen./Hinter verschlossenen Türen, und die Luft ist schlecht.|Ich bin in einer vertraulichen Besprechung. Bitte haben Sie Verständnis.
+ist an der Arbeit|Ich bin bei der Arbeit, aber ein paar Worte gehen immer./Arbeit, wie immer.|Ich arbeite gerade. Worum geht es?
+@ stimmung_spiel | lage_stimmung | S
+erschöpft, zu viel Dienst, zu wenig Schlaf|Zu viel Dienst und zu wenig Schlaf, man sieht es mir wohl an./Ehrlich? Ich könnte im Stehen einschlafen.|Erschöpft, wenn ich ehrlich bin. Zu viel Dienst, zu wenig Schlaf.
+stolz, gerade befördert|Sehr gut! Ich bin gerade befördert worden, ich kann es noch kaum glauben./Stolz. Man hat mich befördert.|Sehr gut, danke. Ich wurde gerade befördert.
+unruhig, wartet auf einen eigenen Posten|Unruhig. Ich warte auf einen eigenen Posten, und das Warten zieht sich./Ich will endlich eine eigene Aufgabe. Sonst geht es mir gut.|Etwas unruhig. Ich warte noch auf einen eigenen Posten.
+ausgeglichen, nichts Besonderes|Gut, danke. Es ist nichts Besonderes los, und das ist mir recht./Ruhig und zufrieden.|Danke, gut. Es gibt nichts Besonderes.
+dir nah, ihr hattet gute Tage|Gut, und das liegt auch an dir. Wir hatten schöne Tage./Richtig gut. Die letzten Tage mit dir haben mir gutgetan.|Gut. Die letzten Tage mit Ihnen waren angenehm.
+@ gerade_frei | lage_taetigkeit | G
+steht in der Küche und probiert ein altes Rezept|Ich stehe in der Küche und probiere ein altes Rezept. Es raucht nur ein bisschen./In der Küche. Das Rezept ist älter als ich und genauso eigensinnig.|Ich stehe in der Küche und probiere ein altes Rezept. Bis jetzt brennt nichts.
+hört alte Aufnahmen und summt mit|Ich höre alte Aufnahmen. Du hast hoffentlich nicht gehört, wie ich mitsumme./Musik hören. Eine Aufnahme knistert so schön.|Ich höre alte Aufnahmen. Das ist meine Art von Feierabend.
+zeichnet an einer Sternkarte|Ich zeichne an einer Sternkarte. Meine Finger sind voller Tinte./An der Sternkarte. Ein Punkt fehlt mir noch.|Ich zeichne an einer Sternkarte. Dabei kann ich gut zuhören.
+spielt eine Partie gegen sich selbst|Ich spiele gegen mich selbst und verliere trotzdem./Eine Partie allein. Mein Gegner schummelt.|Ich spiele eine Partie gegen mich selbst. Sie stören nicht, ich war ohnehin am Verlieren.
+zerlegt ein Gerät und setzt es wieder zusammen|Ich zerlege ein Gerät. Eine Schraube ist übrig, das beunruhigt mich./Schrauben, überall Schrauben.|Ich setze gerade ein Gerät wieder zusammen. Es fehlt nicht mehr viel.
+läuft, bis der Kopf leer ist|Ich laufe. Gleich ist der Kopf leer./Laufen, bis ich an nichts mehr denke.|Ich bin beim Laufen. Entschuldigen Sie, wenn ich schnaufe.
+liest, das Buch schon zum dritten Mal|Ich lese, dasselbe Buch zum dritten Mal. Es wird jedes Mal besser./Lesen. Ich weiß, wie es ausgeht, und bin trotzdem aufgeregt.|Ich lese gerade, schon zum dritten Mal dasselbe Buch.
+kümmert sich um ein paar Pflanzen am Fenster|Ich kümmere mich um die Pflanzen am Fenster. Eine will einfach nicht./Die Pflanzen am Fenster brauchten Wasser.|Ich sehe gerade nach meinen Pflanzen am Fenster.
+ist zu Fuß unterwegs, ohne Ziel|Ich gehe spazieren, einfach so, ohne Ziel./Zu Fuß unterwegs. Frag nicht, wohin.|Ich gehe spazieren, ganz ohne Ziel. Das tut gut.
+sitzt mit Bekannten zusammen|Ich sitze mit ein paar Bekannten zusammen. Es ist laut hier./Mit Bekannten am Tisch. Alle reden gleichzeitig.|Ich sitze mit Bekannten zusammen. Einen Augenblick habe ich gern.
+@ mag1 | lage_vorliebe | M
+Kochen|Ich koche gern, am liebsten für mehr Leute, als an den Tisch passen./Kochen. Dabei vergesse ich alles andere.|Ich koche gern. Es ist das Einzige, bei dem ich nie auf die Uhr sehe.
+Musik|Musik, vor allem alte Aufnahmen./Ich höre Musik, am liebsten ohne dass jemand dazwischenredet.|Musik. Sie sortiert mir die Gedanken.
+Sternkarten|Ich zeichne Sternkarten. Klingt trocken, ist es aber nicht./Sternkarten! Ich könnte Stunden davor sitzen.|Ich beschäftige mich mit Sternkarten. Das beruhigt mich.
+Brettspiele|Brettspiele. Ich verliere mit Würde, meistens./Ich spiele gern, am Brett, mit viel Zeit.|Brettspiele. Man lernt die Leute dabei besser kennen als in jedem Gespräch.
+Basteln und Schrauben|Ich schraube gern an Dingen herum. Manche funktionieren danach sogar./Basteln. Gib mir etwas Kaputtes, und ich bin beschäftigt.|Ich bastle und schraube gern. Am Ende sieht man, was man getan hat.
+@ mag2 | lage_vorliebe | M
+Sport|Sport. Ohne Bewegung bin ich unausstehlich./Ich bewege mich gern, bis nichts mehr geht.|Sport. Danach denke ich klarer.
+Lesen|Lesen, am liebsten Dinge, die nichts mit dem Dienst zu tun haben./Ein Buch und eine Tür, die zugeht.|Ich lese gern. Ein gutes Buch reicht mir für einen ganzen Abend.
+Pflanzen|Meine Pflanzen. Sie danken einem jede Kleinigkeit./Ich kümmere mich um Pflanzen. Die meisten überleben es.|Ich ziehe gern Pflanzen. Sie lehren einen Geduld.
+Spaziergänge|Ich gehe gern spazieren, je länger, desto lieber./Spaziergänge ohne Ziel. Da fällt mir immer etwas ein.|Ich gehe gern spazieren. Es muss kein Ziel geben.
+Gesellschaft|Unter Leuten sein. Ein voller Tisch, und ich bin glücklich./Ich sitze gern mit anderen zusammen, egal wo.|Gute Gesellschaft. Allein fällt mir schnell die Decke auf den Kopf.
+@ vorhaben1 | lage_vorhaben | P
+ein Instrument lernen|Ich lerne ein Instrument. Meine Nachbarn leiden still./Ein Instrument lernen. Bisher klingt es nach einer Tür.|Ich möchte ein Instrument lernen. Ich übe, wenn niemand in der Nähe ist.
+eine eigene Sternkarte zeichnen|Ich will eine eigene Sternkarte zeichnen, eine ganze, bis zum Rand./Meine eigene Sternkarte. Sie wächst jeden Abend ein kleines Stück.|Ich arbeite an einer eigenen Sternkarte. Das braucht Geduld.
+ein Spielturnier gewinnen|Ich will ein Spielturnier gewinnen. Nur einmal, das reicht mir./Ein Turnier gewinnen! Lach nicht, ich übe wirklich.|Ich möchte ein Spielturnier gewinnen. Man darf ja Ziele haben.
+einen alten Antrieb zum Laufen bringen|Ich will einen alten Antrieb zum Laufen bringen. Er hustet schon./Der alte Antrieb in der Ecke. Den bekomme ich noch wach.|Ich möchte einen alten Antrieb wieder zum Laufen bringen. Noch wehrt er sich.
+den langen Lauf schaffen|Den langen Lauf schaffen, ohne unterwegs zu gehen./Ich trainiere für den langen Lauf. Meine Beine wissen noch nichts davon.|Ich will den langen Lauf schaffen. Die Zeit ist mir egal.
+@ vorhaben2 | lage_vorhaben | P
+eine Prüfung nachholen|Ich will eine Prüfung nachholen, die mir seit Jahren im Magen liegt./Eine alte Prüfung. Diesmal gebe ich nicht auf.|Ich hole eine Prüfung nach. Besser spät als nie.
+eine seltene Pflanze zum Blühen bringen|Ich habe eine seltene Pflanze, die einfach nicht blühen will. Aber ich bin stur./Eine einzige Blüte, mehr will ich gar nicht.|Ich versuche, eine seltene Pflanze zum Blühen zu bringen. Sie prüft meine Geduld.
+alte Freunde wiederfinden|Ich suche alte Freunde, die ich aus den Augen verloren habe./Alte Freunde wiederfinden. Einer hat schon geantwortet, vielleicht.|Ich möchte alte Freunde wiederfinden. Man verliert sich so leicht.
+ein Buch mit Rezepten schreiben|Ich schreibe ein Buch mit Rezepten. Die Hälfte habe ich schon verbrannt./Ein Rezeptbuch, mit allem, was meine Familie nie aufgeschrieben hat.|Ich schreibe Rezepte auf, es soll ein Buch werden.
+alle Wege der Stadt zu Fuß gehen|Ich will jeden Weg der Stadt einmal zu Fuß gehen./Alle Wege der Stadt, zu Fuß. Heute Abend ist wieder einer dran.|Ich möchte alle Wege der Stadt zu Fuß gehen. Es fehlen noch viele.
+@ erinnerung_spiel1 | lage_erinnerung | E
+zuletzt gemeinsam: Lagebesprechung|Unsere Lagebesprechung hat mir geholfen, seitdem sehe ich klarer./Bei der Lagebesprechung warst du der Einzige, der mitgeschrieben hat.|Die letzte Lagebesprechung mit Ihnen war angenehm kurz.
+zuletzt gemeinsam: Verband inspizieren|Die Inspektion hat den Leuten gutgetan. Sie haben gemerkt, dass jemand hinsieht./Beim Inspizieren hast du sogar unter die Kisten geschaut.|Bei der Inspektion waren Sie gründlich. Das hat Eindruck gemacht.
+zuletzt gemeinsam: ein Spaziergang|Unser Spaziergang war schön. Meine Schuhe haben es überlebt./Der Spaziergang mit dir hat mir den Kopf freigemacht.|Der Spaziergang mit Ihnen war eine gute Idee.
+zuletzt gemeinsam: ein gemeinsames Essen|Das Essen mit dir war gut, auch wenn du mir den Nachtisch geklaut hast./An unser Essen denke ich gern.|Das Essen mit Ihnen war sehr angenehm. Danke noch einmal.
+@ erinnerung_spiel2 | lage_erinnerung | E
+zuletzt gemeinsam: ein Konzertabend|Der Konzertabend klingt immer noch nach./Beim Konzert hast du den Takt mitgeklopft, ich habe es gesehen.|Der Konzertabend war eine schöne Abwechslung.
+zuletzt gemeinsam: eine Partie am Spielbrett|Unsere Partie am Spielbrett! Ich behaupte weiterhin, das war Glück./Am Spielbrett bist du gnadenlos.|Unsere Partie am Spielbrett hat mir Freude gemacht.
+zuletzt gemeinsam: eine Trainingsstunde|Von unserer Trainingsstunde habe ich noch Muskelkater./Beim Training hast du nicht aufgegeben, das hat mir gefallen.|Die Trainingsstunde mit Ihnen war anstrengend, aber gut.
+zuletzt gemeinsam: ein Ausflug|Der Ausflug hat gutgetan. Ich habe noch einen Stein davon in der Tasche./Vor allem an das letzte Stück unseres Ausflugs denke ich gern.|Der Ausflug mit Ihnen war erholsam.

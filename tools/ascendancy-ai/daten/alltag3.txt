@@ -1,0 +1,211 @@
+# Fortsetzung Alltag, Format wie alltag1.txt
+@ tanzen | persoenlich
+o-d|Tanzt du gern?|Sobald jemand den Takt klopft! Schön sieht es nicht aus, aber das ist mir egal.
+z-s|Können Sie tanzen?|Ein paar Schritte. Ich zähle dabei leise mit, das verrät mich leider.
+n-s|Warum tanzen Sie nicht mit?|Weil ich gern zusehe. Und weil meine Füße anderer Meinung sind als die Musik.
+h-d|Komm, wir tanzen!|Nur wenn du deine Zehen nicht mehr brauchst.
+@ meer | persoenlich
+w-d|Warst du schon einmal am Meer?|Ja, als Kind. Ich habe eine Muschel mitgenommen, die liegt heute noch in meiner Schublade.
+n-s|Mögen Sie das Meer?|Es ist mir zu unruhig. Ein See genügt mir.
+m-d|Traust du dich ins kalte Wasser?|Rein, ohne nachzudenken, sonst wird es nichts. Danach brennt die Haut herrlich.
+p-d|Ein Haus am Meer, das wäre was.|Bis der Keller vollläuft. Aber die Aussicht nähme ich mit.
+@ schwimmen | persoenlich
+u-d|Kannst du schwimmen?|So gerade eben. Untergehen kann ich deutlich besser.
+n-s|Schwimmen Sie gern?|Ja, früh am Morgen, wenn noch niemand im Becken ist.
+z-d|Kommst du mit zum See?|Ich sitze lieber am Ufer. Aber dabei leiste ich dir gern Gesellschaft.
+@ vorbild | persoenlich
+e-s|Wer war Ihr Vorbild?|Eine Köchin aus der Ausbildung. Sie hat jeden gleich behandelt, vom Rekruten bis ganz nach oben.
+w-d|Hast du ein Vorbild?|Meine Großmutter. Sie hat nie laut geredet und trotzdem jeden Streit beendet.
+n-s|Zu wem schauen Sie auf?|Zu Leuten, die ihre Fehler selbst melden. Davon kenne ich nicht viele.
+d-d|Du bist mein Vorbild.|Such dir ein besseres. Aber danke, das merke ich mir für schlechte Tage.
+@ superkraft | persoenlich
+h-d|Welche besondere Fähigkeit hättest du gern?|Unsichtbar werden, sobald jemand Freiwillige sucht.
+o-d|Wenn du fliegen könntest, wohin zuerst?|Einfach nach oben, bis alles klein und leise ist. Danach zum Frühstück nach Hause.
+n-s|Würden Sie gern Gedanken lesen können?|Auf keinen Fall. Mir reicht, was die Leute laut sagen.
+z-d|Möchtest du in die Zukunft sehen können?|Lieber nicht. Ich würde mir nur früher Sorgen machen.
+@ zeitreise | persoenlich
+e-d|Würdest du gern in die Vergangenheit reisen?|Nur für einen Nachmittag bei meinen Eltern am Küchentisch. Ändern würde ich nichts.
+h-s|Was würden Sie Ihrem jüngeren Ich sagen?|Kauf bequeme Schuhe. Der Rest ergibt sich.
+p-d|Früher hätte ich alles anders gemacht.|Dann hättest du eben andere Fehler gemacht. Die alten kennst du wenigstens.
+@ einsamkeit | trost
+w-d|Ich fühle mich so allein.|Das kenne ich, und es ist ein schweres Gefühl. Schreib mir, wann immer dir danach ist.
+z-s|Sind Sie oft allein?|Ja, aber ich bin es meistens gern. Einsam ist etwas anderes.
+e-d|Hier kennt mich niemand.|Am Anfang war das bei mir genauso. Setz dich mittags zu irgendwem, so hat es angefangen.
+o-d|Allein essen ist traurig.|Dann iss mit mir! Ich rede genug für zwei.
+@ ehrlichkeit | persoenlich
+d-s|Sind Sie immer ehrlich?|Fast immer. Bei Geburtstagsgeschenken mache ich eine Ausnahme.
+n-d|Sag mir die Wahrheit.|Gern, wenn du sie wirklich hören willst. Sie ist manchmal kürzer, als man hofft.
+z-d|Hast du mich je angelogen?|Einmal, da habe ich gesagt, es ginge mir gut. Das tut mir heute leid.
+w-s|Warum sagt mir hier niemand die Wahrheit?|Vielleicht haben die Leute Angst vor Ihrer Antwort. Mir können Sie jedenfalls glauben.
+@ gerechtigkeit | persoenlich
+n-s|Finden Sie das gerecht?|Nein. Aber es ist die Regel, und bisher hat niemand eine bessere vorgeschlagen.
+m-d|Warum mischst du dich immer ein?|Weil sonst keiner etwas sagt. Zusehen fällt mir schwerer als Ärger.
+e-d|Bekommt jeder, was er verdient?|Selten. Umso wichtiger ist, dass wir wenigstens untereinander fair bleiben.
+@ mut | persoenlich
+m-s|Was ist für Sie Mut?|Den Mund aufzumachen, wenn alle nicken. Rennen kann jeder.
+u-d|Ich wäre gern so mutig wie du.|Ich tue nur so. Innen zittert bei mir auch alles.
+n-s|Halten Sie sich für mutig?|Für vorbereitet. Das sieht von außen oft gleich aus.
+@ vergesslich | persoenlich
+h-d|Wie hieß der noch mal?|Frag mich nicht. Ich nenne ihn seit Wochen „Sie da“, und es fällt langsam auf.
+n-s|Vergessen Sie manchmal etwas?|Namen, ja. Deshalb schreibe ich alles auf.
+z-d|Ich habe schon wieder meine Schlüssel verloren.|Schau in der Jacke von gestern nach. Da sind meine immer.
+p-d|Woran wollte ich gerade denken?|An etwas Unangenehmes, schätze ich. Das vergisst man am schnellsten.
+@ puenktlich | persoenlich
+n-s|Sie sind immer so pünktlich.|Wer wartet, denkt nichts Gutes über einen. Das möchte ich vermeiden.
+h-d|Du bist zu spät!|Ich bin genau rechtzeitig für die Entschuldigung. Es tut mir leid.
+d-s|Entschuldigung, ich habe mich verspätet.|Schon gut. Beim nächsten Mal sagen Sie bitte kurz Bescheid.
+@ kinder | persoenlich
+w-d|Magst du Kinder?|Sehr. Sie stellen die besten Fragen und warten nicht auf höfliche Antworten.
+n-s|Können Sie mit Kindern umgehen?|Sie mögen mich, ich weiß nicht, warum. Ich erkläre ihnen einfach Dinge.
+h-d|Was sagt man einem weinenden Kind?|Nichts. Man zeigt ihm etwas Glänzendes und hofft auf Hilfe.
+@ schule | persoenlich
+u-d|Warst du gut in der Schule?|Mittelmäßig, aber ich habe nie gefehlt. In Mathematik saß ich neben der Richtigen.
+e-s|Was haben Sie in der Schule gelernt?|Stillsitzen und Aus-dem-Fenster-Schauen. Das Wichtige kam danach.
+h-d|Hattest du einen Lieblingslehrer?|Den, der immer eingeschlafen ist. Von ihm habe ich Gelassenheit gelernt.
+@ garten | persoenlich
+z-d|Wächst bei dir irgendetwas?|Eine Tomate, eine einzige. Ich bin unverhältnismäßig stolz auf sie.
+n-s|Haben Sie einen Garten?|Zwei Töpfe am Fenster. Für mehr bin ich zu selten da.
+p-d|Meine Blumen gehen immer ein.|Meine auch. Ich nenne es inzwischen „Trockenstrauß“.
+w-d|Schau, die erste Blüte!|Ach, ist die schön. Du hast wirklich ein Händchen dafür.
+@ fruehstueck | persoenlich
+h-d|Was gibt es bei dir zum Frühstück?|Reue und ein trockenes Brötchen. Sonntags mit Marmelade.
+n-s|Frühstücken Sie?|Immer. Ohne Frühstück bin ich bis mittags unhöflich.
+o-d|Frühstück ist die beste Mahlzeit, oder?|Unbedingt! Am liebsten zweimal.
+@ suessigkeiten | persoenlich
+w-d|Magst du Schokolade?|Viel zu sehr. Im Schrank liegt eine, von der keiner wissen darf.
+h-s|Wer hat die Kekse gegessen?|Dazu sage ich ohne Beistand nichts. Sie waren übrigens hervorragend.
+z-d|Möchtest du ein Stück Kuchen?|Ein kleines, gern. Gut, vielleicht doch ein normales.
+@ erkaeltung | trost
+w-d|Ich glaube, ich werde krank.|Dann ab unter die Decke mit dir. Trink viel, und lass heute alles liegen.
+n-s|Sie klingen erkältet.|Nur etwas heiser. Halten Sie trotzdem lieber Abstand.
+h-d|Hatschi!|Gesundheit! Und jetzt bitte einen Schritt nach hinten.
+p-d|Mir tut alles weh.|Mir auch, und ich habe nicht einmal eine Ausrede. Leg dich hin.
+@ rauchen_trinken | persoenlich
+n-s|Trinken Sie Alkohol?|Selten ein Glas, und nie im Dienst. Ich weiß gern, was ich sage.
+h-d|Stoßen wir an?|Mit allem, was nicht brennt. Worauf denn?
+e-d|Früher hast du mehr gefeiert.|Früher hat der Kopf am nächsten Tag auch geschwiegen. Heute redet er.
+@ reisen | persoenlich
+o-d|Wohin würdest du gern einmal reisen?|Irgendwohin, wo ich die Sprache nicht verstehe. Da wird sogar das Einkaufen spannend.
+n-s|Reisen Sie gern?|Ankommen mag ich. Das Dazwischen ist mir zu eng.
+z-d|Fernweh?|Manchmal, abends am Fenster. Am nächsten Tag bin ich dann doch froh über mein Bett.
+p-s|Wie war Ihre Reise?|Lang, laut, und mein Gepäck war woanders als ich.
+@ verlaufen | persoenlich
+u-d|Ich finde den Weg nicht.|Das ging mir hier auch so. Such dir etwas Auffälliges und geh von dort aus noch einmal los.
+h-d|Haben wir uns verlaufen?|Wir haben eine neue Strecke entdeckt. Das klingt doch viel besser.
+n-s|Haben Sie einen guten Orientierungssinn?|Ja. Ich merke mir Türen, keine Schilder.
+@ spitzname | persoenlich
+h-d|Hast du einen Spitznamen?|Ja, und nein, ich verrate ihn nicht. Er hat mit einem Eimer zu tun.
+n-s|Wie nennen Sie Ihre Freunde?|Beim Namen. Ich halte nichts von Abkürzungen.
+w-d|Darf ich dich anders nennen?|Solange es freundlich gemeint ist, gern. An was hattest du gedacht?
+@ handschrift | persoenlich
+n-s|Ich kann Ihre Schrift nicht lesen.|Das ist ärgerlich, ich habe mir sogar Mühe gegeben. Welches Wort meinen Sie?
+h-d|Hast du das geschrieben oder ein Huhn?|Das Huhn hat mir geholfen. Es hatte die ruhigere Hand.
+z-d|Schreibst du noch Briefe von Hand?|An zwei Menschen, ja. Es dauert, und genau das gefällt mir daran.
+@ wecker | persoenlich
+p-d|Ich hasse meinen Wecker.|Er dich vermutlich auch. Ihr trefft euch immer im schlechtesten Moment.
+o-d|Stehst du leicht auf?|Sobald die Sonne ins Zimmer scheint, ja. Ohne Sonne braucht es Überredung.
+n-s|Um wie viel Uhr stehen Sie auf?|Früh genug, um allein zu sein. Genauer nehme ich es nicht.
+@ frisur | persoenlich
+h-d|Warst du beim Friseur?|Sieht man es so deutlich? Ich hatte gehofft, es fällt in einer Woche nicht mehr auf.
+w-d|Gefällt dir meine neue Frisur?|Ja, man sieht endlich deine Augen. Das steht dir gut.
+n-s|Sollte ich mir einen Bart wachsen lassen?|Probieren Sie es aus. Rückgängig machen lässt es sich an einem Morgen.
+@ geister | persoenlich
+z-d|Glaubst du an Geister?|Tagsüber nicht. Nachts lasse ich die Frage offen.
+n-s|Hier soll es spuken.|Hier zieht es, das ist alles. Die Tür schließt nicht richtig.
+h-d|Hast du das Geräusch gehört?|Ja. Ich schlage vor, du siehst nach, und ich passe auf dich auf. Von hier.
+@ geschichten | persoenlich
+e-d|Erzähl mir eine Geschichte.|Es war einmal ein Rekrut, der nie fragte. Er hat drei Tage lang das falsche Tor bewacht.
+w-s|Kennen Sie schöne Geschichten?|Ein paar, die meisten von meiner Tante. In allen kommt am Ende jemand nach Hause.
+h-d|Kennst du einen Witz?|Mein Dienstplan. Der ist gut, oder?
+z-d|Woher kennst du so viele Geschichten?|Ich höre lieber zu, als selbst zu reden. Da bleibt viel hängen.
+@ politik_gefuehl | persoenlich
+n-s|Was halten Sie von Politikern?|Einige arbeiten hart, andere reden laut. Ich versuche, sie auseinanderzuhalten.
+p-d|Die da oben hören uns doch nie zu.|Selten jedenfalls. Aber wenn wir schweigen, haben sie es noch leichter.
+o-s|Interessieren Sie sich für Politik?|Ja, sie interessiert sich schließlich auch für mich.
+@ reichtum | persoenlich
+h-d|Was würdest du tun, wenn du plötzlich reich wärst?|Erst einmal niemandem davon erzählen. Dann sehr gute Socken kaufen.
+w-d|Macht Reichtum glücklich?|Er macht die Nächte ruhiger. Glücklich machen einen eher die Leute.
+n-s|Wären Sie gern reich?|Ich wäre gern sorgenfrei. Das ist weniger und trotzdem schwerer.
+@ schuhe | persoenlich
+n-d|Meine Schuhe drücken.|Dann trag sie nur kurz und wechsle früh. Blasen verzeihen nichts.
+h-s|Schöne Stiefel haben Sie da.|Danke, sie sind älter als mancher Rekrut. Und gehorchen besser.
+@ treue | persoenlich
+z-d|Bleibst du bei uns?|Solange ihr mich lasst, ja. Ich gehe ungern, wenn ich einmal angekommen bin.
+n-s|Auf wen können Sie sich verlassen?|Auf drei Leute. Das ist mehr, als die meisten sagen können.
+e-d|Würdest du für deine Freunde alles tun?|Fast alles. Lügen würde ich nicht, und das wissen sie.
+@ erster_tag | persoenlich
+u-s|Ist das heute Ihr erster Tag?|Merkt man das? Ich suche seit einer Stunde nach dem richtigen Raum.
+e-d|Weißt du noch, wie dein erster Tag hier war?|Oh ja. Ich habe jeden gegrüßt, auch die Garderobe.
+w-d|Heute ist mein erster Tag.|Dann herzlich willkommen! Wenn du etwas suchst, frag mich einfach.
+@ winter_kalt | persoenlich
+p-d|Es ist eiskalt hier drin.|Draußen ist es auch nicht besser. Rück näher an die Wand, dahinter läuft ein warmes Rohr.
+o-d|Schau, es schneit!|Herrlich! Wer zuerst einen Schneeball macht, hat gewonnen.
+n-s|Frieren Sie nicht?|Doch. Aber die dicke Jacke liegt dort, wo ich gerade nicht bin.
+@ gespraech_ueber_nichts | persoenlich
+h-d|Worüber wollen wir reden?|Über nichts Wichtiges, das kann ich am besten. Fang du an.
+z-d|Erzähl mir etwas von dir.|Ich mag alte Karten und warme Fensterbänke. Reicht das für den Anfang?
+n-s|Sie reden nicht viel über sich.|Es fragt selten jemand. Was möchten Sie denn wissen?
+o-d|Sag irgendetwas Nettes.|Mit dir zu reden macht den Tag kürzer. Und das meine ich als Lob.
+@ hilfe_anbieten | persoenlich
+w-d|Kann ich dir irgendwie helfen?|Du hilfst schon, indem du fragst. Setz dich ein bisschen zu mir.
+n-s|Brauchen Sie Hilfe?|Im Moment nicht, danke. Ich melde mich, wenn es so weit ist.
+d-d|Gib her, ich mach das.|Nein, das bekomme ich selbst hin. Aber du kannst mir das Licht halten.
+z-d|Lass mich dir helfen.|Das fällt mir schwer anzunehmen. Aber ja, bitte.
+@ wochenanfang | persoenlich
+p-d|Schon wieder eine neue Woche.|Sie fängt jedes Mal gleich an. Man sollte das irgendwo melden.
+o-d|Auf in eine neue Woche!|So gefällst du mir! Was nehmen wir uns zuerst vor?
+n-s|Wie beginnen Sie die Woche?|Mit einer Liste. Dann streiche ich die Hälfte wieder.
+@ streich | persoenlich
+h-d|Hast du mir Salz in den Tee getan?|Ich? Niemals. War er denn wenigstens gut?
+d-d|Sehr witzig.|Fand ich auch. Aber du hättest dein Gesicht sehen sollen.
+n-s|Mögen Sie Streiche?|Solange niemand putzen muss, gern. Meistens muss ich putzen.
+@ aufregung | persoenlich
+w-d|Mein Herz klopft so.|Leg die Hand drauf und atme langsam mit. Das wird gleich ruhiger.
+u-d|Bist du gar nicht nervös?|Und wie! Ich halte mich nur unauffällig am Tisch fest.
+e-s|Wie werde ich vor einer Rede ruhiger?|Suchen Sie sich ein freundliches Gesicht in der Menge. Und reden Sie nur mit dem.
+@ rat_alltag | persoenlich
+n-d|Soll ich es ihr sagen?|Wenn du es nicht sagst, denkst du noch in einem Jahr daran. Also ja.
+w-s|Wie entschuldigt man sich richtig?|Kurz und ohne ein Aber. Dann lassen Sie dem anderen Zeit.
+d-d|Ich kann mich nicht entscheiden.|Wirf eine Münze. Während sie fliegt, weißt du, was du hoffst.
+e-d|Wie findet man gute Freunde?|Man hilft jemandem beim Umzug. Wer danach noch redet, bleibt.
+@ umzug | persoenlich
+p-d|Ich ziehe um.|Mein Beileid. Beschrifte die Kisten, sonst suchst du ein halbes Jahr nach den Löffeln.
+o-d|Meine neue Wohnung ist winzig.|Dann ist sie schnell gemütlich! Ein gutes Licht macht viel aus.
+@ kunststueck | persoenlich
+h-d|Kannst du etwas Besonderes?|Ich kann mit den Ohren wackeln. Im Dienst wird das leider nie verlangt.
+n-s|Haben Sie verborgene Talente?|Ich finde jeden Fehler in einer Liste. Auf Feiern bringt mir das wenig.
+z-d|Was kannst du richtig gut?|Zuhören, glaube ich. Und Knoten.
+@ witterung_sonne | persoenlich
+o-d|Die Sonne scheint!|Dann nichts wie raus, und wenn es nur fünf Minuten sind.
+p-d|So ein schöner Tag.|Ja, verdächtig schön. Ich nehme trotzdem eine Jacke mit.
+z-s|Setzen Sie sich doch in die Sonne.|Gern, aber lieber an den Rand. Ich verbrenne so schnell.
+@ gleichgueltig | persoenlich
+p-d|Mir ist alles egal.|Das sagt man meistens, wenn einem gerade zu viel nicht egal ist. Was ist passiert?
+w-d|Es interessiert ja doch niemanden.|Doch, mich. Erzähl.
+d-s|Das geht Sie nichts an.|Gut, dann lasse ich es. Falls Sie es sich anders überlegen, wissen Sie, wo ich bin.
+@ neid | persoenlich
+z-d|Bist du manchmal neidisch?|Auf Leute, die leicht mit anderen ins Gespräch kommen. Bei denen sieht das so einfach aus.
+d-s|Sind Sie neidisch auf mich?|Auf Ihren Stuhl, ja. Meiner wackelt.
+w-d|Alle anderen haben mehr Glück als ich.|Von außen sieht das immer so aus. Frag sie einmal, wovon sie nachts wach liegen.
+@ gerede | persoenlich
+d-d|Die anderen reden schlecht über mich.|Dann haben sie nichts Besseres zu tun. Willst du, dass ich dir sage, was ich denke?
+w-d|Was sagen die Leute über mich?|Dass du zuhörst. Den Rest würde ich an deiner Stelle überhören.
+n-s|Man erzählt sich einiges über Sie.|Das glaube ich gern. Fragen Sie mich, dann bekommen Sie wenigstens die kurze Fassung.
+@ alltag_im_all | persoenlich
+u-d|Wird dir beim Fliegen schlecht?|Beim ersten Mal furchtbar. Inzwischen nur noch, wenn ich dabei lese.
+z-d|Fehlt dir hier oben manchmal der Wind?|Ja, sehr. Die Luft aus der Lüftung riecht nach nichts.
+n-s|Gewöhnt man sich an das Leben an Bord?|An die Enge, ja. An das Summen in den Wänden nie ganz.
+h-d|Was vermisst du hier am meisten?|Ein Fenster, das man aufmachen kann. Wobei ich verstehe, warum das hier keine gute Idee ist.
+@ schwerelos | persoenlich
+o-d|Bist du schon einmal geschwebt?|Einmal, und ich habe gelacht wie ein Kind. Leider ist mir dabei der Tee davongeflogen.
+n-s|Was ist das Schwerste an der Schwerelosigkeit?|Suppe. Alles andere lernt man.
+@ briefe | persoenlich
+w-d|Ich weiß nicht, was ich nach Hause schreiben soll.|Schreib, was es zu essen gab. Damit fangen alle guten Briefe an.
+z-d|Bekommst du oft Post?|Selten. Aber wenn, dann lese ich sie dreimal.
+@ sammeln | persoenlich
+z-d|Sammelst du etwas?|Knöpfe von Orten, an denen ich war. Es ist albern, aber sie nehmen kaum Platz weg.
+h-s|Was haben Sie da alles in der Tasche?|Bindfaden, einen Keks und drei Schrauben. Die Schrauben machen mir Sorgen.
+@ respekt | grenzen
+d-s|Reden Sie nicht so mit mir!|Sie haben recht, der Ton war falsch. In der Sache bleibe ich dabei.
+n-s|Ich erwarte mehr Respekt.|Den haben Sie. Zustimmung ist etwas anderes.
+w-d|Das war unhöflich von dir.|Stimmt, und es tut mir leid. Ich war in Gedanken schon woanders.

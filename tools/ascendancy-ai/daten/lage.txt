@@ -1,0 +1,57 @@
+# Kontext lesen. Jede Lage hat eine Zeile im Kontext und mehrere Antworten. Der Generator verbindet sie mit Fragen und Personen.
+# Form: Schlüssel=Wert | du-Antworten mit / getrennt | Sie-Antworten mit / getrennt
+@ gerade1 | lage_taetigkeit | G
+hat Dienst am Hafen|Ich stehe am Hafen und zähle Leute, die es eilig haben./Am Hafen, wie immer um diese Zeit. Es zieht hier.|Ich habe gerade Dienst am Hafen. Viel los ist nicht.
+hat dienstfrei|Ich habe frei und tue gerade herrlich wenig./Nichts Wichtiges. Ich habe frei.|Ich habe frei. Sie stören also nicht.
+schläft gleich|Ich bin schon halb im Bett. Fass dich kurz, ja?/Ich wollte gerade das Licht ausmachen.|Ich wollte gerade schlafen gehen. Was gibt es denn noch?
+schreibt an einem Bericht|Ich sitze an einem Bericht, der nicht fertig werden will./Papierkram. Der Bericht schreibt sich leider nicht allein.|Ich schreibe an einem Bericht. Eine kurze Pause tut mir gut.
+macht Pause|Ich mache Pause. Du hast genau den richtigen Moment erwischt./Pause, endlich.|Ich mache gerade Pause. Fragen Sie ruhig.
+ist auf Streife|Ich drehe gerade meine Runde. Bisher ist alles ruhig./Auf Streife. Wenn ich kurz still bin, höre ich nur genauer hin.|Ich bin auf Streife. Bitte nur das Nötigste.
+trainiert|Ich trainiere und bin ganz schön außer Atem./Training. Gib mir einen Moment zum Luftholen.|Ich bin mitten im Training. Einen Augenblick, bitte.
+sortiert Akten|Ich sortiere Akten. Irgendwo muss die richtige ja sein./Akten, stapelweise. Rette mich.|Ich sortiere Akten. Es ist so aufregend, wie es klingt.
+ist auf dem Weg nach Hause|Ich bin auf dem Heimweg./Auf dem Weg nach Hause, und meine Füße freuen sich.|Ich bin auf dem Heimweg. Worum geht es?
+wartet auf einen Anschlussflug|Ich warte auf meinen Anschlussflug. Hier gibt es nur harte Bänke./Warten, was sonst. Der Flug kommt später.|Ich warte auf meinen Anschluss. Zeit habe ich also genug.
+isst zu Mittag|Ich esse gerade. Es schmeckt besser, als es aussieht./Mittagessen. Zwei Bissen noch.|Ich bin beim Mittagessen. Sprechen Sie ruhig, ich höre zu.
+@ gerade2 | lage_taetigkeit | G
+hält Wache|Ich halte Wache und zähle die Lampen./Wache. Es ist so still, dass ich meine Schuhe höre.|Ich habe Wache. Reden kann ich, weggehen nicht.
+prüft die Vorräte|Ich gehe die Vorräte durch, Kiste für Kiste./Ich zähle Kisten. Wenn du mich jetzt ablenkst, fange ich von vorn an.|Ich prüfe die Vorräte. Bisher stimmt alles.
+bereitet eine Besprechung vor|Ich bereite eine Besprechung vor und hoffe, dass sie ausfällt./Besprechung vorbereiten. Lauter Stühle und zu wenig Tee.|Ich bereite eine Besprechung vor. Ein paar Minuten habe ich noch.
+repariert eine Pumpe|Ich liege halb unter einer Pumpe. Sie gewinnt bisher./Ich repariere eine Pumpe, meine Hände sind schwarz.|Ich habe eine Pumpe vor mir, die nicht will. Reden geht trotzdem.
+liest in Ruhe|Ich lese. Endlich einmal eine Seite ohne Unterbrechung, bis eben./Lesen, mit den Füßen auf dem Stuhl.|Ich lese ein wenig. Es läuft mir nicht weg.
+packt für die Abreise|Ich packe und frage mich, wer das alles gekauft hat./Packen. Die Tasche geht wieder nicht zu.|Ich packe für die Abreise. Wenn Sie noch etwas brauchen, dann jetzt.
+unterrichtet eine Gruppe|Ich unterrichte gerade. Sie tun alle so, als hätten sie es verstanden./Mitten im Unterricht. Zum Glück üben sie gerade allein.|Ich habe gerade eine Gruppe zum Unterricht hier. Kurz geht es.
+versorgt Verletzte|Ich versorge Verletzte. Viel Zeit habe ich nicht./Ich verbinde gerade jemanden. Er ist tapferer als ich.|Ich versorge Verletzte. Bitte nur, wenn es dringend ist.
+spaziert am Fluss|Ich gehe am Fluss spazieren. Das Wasser ist heute ganz ruhig./Am Fluss. Ich brauchte Luft.|Ich gehe am Fluss spazieren. Sie stören mich nicht dabei.
+kocht für Freunde|Ich koche für Freunde, und die Zwiebeln gewinnen./Kochen. Es riecht schon gut, das macht mir Mut.|Ich koche gerade für Freunde. Ein paar Minuten kann der Topf allein.
+@ gerade3 | lage_taetigkeit | G
+sitzt in einer Verhandlung|Ich sitze in einer Verhandlung, die sich im Kreis dreht./Verhandlung. Alle nicken, niemand meint es.|Ich bin mitten in einer Verhandlung. Es wird noch dauern.
+beobachtet den Funkverkehr|Ich höre den Funk ab. Meistens rauscht es nur./Funkdienst. Ich habe schon das Rauschen im Traum.|Ich überwache den Funk. Im Moment ist es ruhig.
+sieht nach den Pflanzen|Ich gieße die Pflanzen. Eine lässt den Kopf hängen./Bei den Pflanzen. Sie sind heute gute Gesellschaft.|Ich sehe gerade nach den Pflanzen. Das hat keine Eile.
+begleitet einen Transport|Ich begleite einen Transport. Viel zu sehen gibt es nicht./Unterwegs mit einem Transport, eingeklemmt zwischen Kisten.|Ich begleite einen Transport. Die Verbindung ist etwas schlecht.
+@ stimmung1 | lage_stimmung | S
+erschöpft, die Schichten waren lang|Müde, ehrlich gesagt. Die Schichten waren lang./Ich bin ziemlich fertig, es waren einfach zu viele Stunden.|Erschöpft, um ehrlich zu sein. Die Schichten waren lang.
+stolz, die Übung ist gelungen|Richtig gut! Die Übung ist gelungen, darauf bin ich stolz./Stolz, das darf ich ruhig einmal sagen. Die Übung hat geklappt.|Sehr gut. Die Übung ist gelungen, das macht mich stolz.
+besorgt, die Vorräte werden knapp|Ich mache mir Sorgen. Die Vorräte werden knapp./Nicht so gut. Wenn die Vorräte weiter schrumpfen, wird es eng.|Ich bin besorgt. Die Vorräte werden knapp.
+zuversichtlich, die Reparatur kommt voran|Gut, die Reparatur kommt endlich voran./Zuversichtlich! Es wird wieder, das sehe ich an der Reparatur.|Zuversichtlich. Die Reparatur kommt voran.
+verletzt, der Streit mit dir|Unser Streit steckt mir noch in den Knochen./Nicht gut. Was du gesagt hast, hat mich getroffen.|Der Streit mit Ihnen beschäftigt mich noch. Leicht nehme ich das nicht.
+unruhig, lange nichts von zu Hause gehört|Unruhig. Ich habe lange nichts von zu Hause gehört./Ich warte auf Post von zu Hause. Das Warten macht mich kribbelig.|Etwas unruhig. Von zu Hause habe ich lange nichts gehört.
+ausgeglichen|Ganz ruhig, danke. Heute drückt nichts./Gut. Es ist einer von den einfachen Tagen.|Danke, mir geht es gut. Es gibt nichts, das mich plagt.
+@ stimmung2 | lage_stimmung | S
+mitgenommen, der Angriff auf den Hafen|Der Angriff auf den Hafen geht mir nach./Ich höre immer noch die Sirenen am Hafen. Es braucht Zeit.|Der Angriff auf den Hafen sitzt mir noch in den Knochen.
+froh, eine alte Freundin war da|Froh! Eine alte Freundin war hier, wir haben viel zu lange geredet./Sehr gut, ich hatte Besuch von einer alten Freundin.|Gut, danke. Eine alte Freundin hat mich besucht, das hat gutgetan.
+gereizt, die Lieferung fehlt noch immer|Frag nicht. Die Lieferung fehlt immer noch./Gereizt. Alle versprechen mir diese Lieferung, und keiner bringt sie.|Etwas gereizt. Die Lieferung ist noch immer nicht da.
+traurig, ein Kamerad wurde versetzt|Ein bisschen traurig. Einer von uns wurde versetzt, und sein Platz ist leer./Es ist still geworden, seit er versetzt wurde.|Nicht ganz leicht. Ein Kamerad wurde versetzt, er fehlt mir.
+erleichtert, die Prüfung ist vorbei|Erleichtert! Die Prüfung ist vorbei, ich kann wieder atmen./Leicht wie lange nicht. Endlich liegt die Prüfung hinter mir.|Erleichtert. Die Prüfung ist vorbei.
+nervös, morgen beginnt der neue Posten|Nervös. Morgen fängt mein neuer Posten an./Ich habe Bauchkribbeln, morgen geht es auf dem neuen Posten los.|Ein wenig nervös. Morgen beginnt mein neuer Posten.
+@ erinnerung1 | lage_erinnerung | E
+gestern habt ihr zusammen die Vorräte durchgesehen|Gestern bei den Vorräten haben wir viel geschafft, finde ich./Ich habe seit gestern noch Staub von den Kisten an der Jacke.|Gestern bei den Vorräten waren Sie sehr gründlich. Das hat mir gefallen.
+vor drei Tagen habt ihr zusammen gegessen|Unser Essen neulich war schön. Das sollten wir wiederholen./An das Essen vor ein paar Tagen denke ich gern.|Das gemeinsame Essen neulich hat mir gutgetan.
+letzte Woche hast du beim Umzug geholfen|Du hast mir beim Umzug geholfen, das vergesse ich nicht./Seit dem Umzug weiß ich, dass man auf dich zählen kann.|Sie haben mir beim Umzug geholfen. Dafür bin ich Ihnen noch immer dankbar.
+ihr habt gemeinsam die Blockade überstanden|Wir haben die Blockade zusammen überstanden. So etwas verbindet./Bei der Blockade warst du ruhig, als ich es nicht war.|Die Blockade haben wir gemeinsam überstanden. Das vergesse ich Ihnen nicht.
+neulich wart ihr spazieren und habt lange geredet|Unser Spaziergang neulich geht mir noch durch den Kopf, im guten Sinn./Beim Spazieren hast du Dinge gesagt, über die ich noch nachdenke.|Unser Gespräch beim Spaziergang war mir wichtig.
+du hast eine Verabredung vergessen|Du hast mich versetzt, das hat wehgetan. Aber ich trage es dir nicht ewig nach./Dass du unsere Verabredung vergessen hast, ärgert mich noch ein bisschen.|Sie haben unsere Verabredung vergessen. Das war nicht schön.
+@ erinnerung2 | lage_erinnerung | E
+gestern habt ihr zusammen trainiert|Vom Training gestern spüre ich noch jeden Muskel./Gestern beim Training hast du mich ganz schön gefordert.|Das Training gestern war gut. Sie haben sich verbessert.
+ihr habt zusammen Karten gespielt|Unsere Kartenrunde! Ich will eine Revanche./Beim Kartenspielen habe ich selten so gelacht.|An unsere Kartenrunde denke ich gern. Sie bluffen übrigens schlecht.
+du hast ihn im Lazarett besucht|Dass du mich im Lazarett besucht hast, bedeutet mir viel./Im Lazarett war mir langweilig, bis du kamst.|Sie haben mich im Lazarett besucht. Das rechne ich Ihnen hoch an.
+vor einer Woche habt ihr euch gestritten|Wir haben uns gestritten, und ich wünschte, ich hätte weniger gesagt./Der Streit letzte Woche war dumm, von uns beiden.|Unser Streit letzte Woche war unnötig. Reden wir wieder normal miteinander.
