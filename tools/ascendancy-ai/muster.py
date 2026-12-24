@@ -47,5 +47,5 @@ def furcht(r,sie,w):
 def glaube(r,sie,w):
     x=r.choice(GLAUBE); q=b(sie,f"Glaubst du, dass {x}?",f"Glauben Sie, dass {x}?")
     return q,r.choice([f"Ja, ich glaube schon, dass {x}.","Ja. Ich habe es oft genug erlebt.","Ich hoffe es jedenfalls sehr."] if neigung(r,w) else ["Ehrlich gesagt habe ich meine Zweifel.",f"Dass {x}? Da bin ich vorsichtig.","Wissen kann ich es nicht. Aber ich lasse mich gern überraschen."])
-M=dict(moegen=(moegen,110),koennen=(koennen,75),jemals=(jemals,60),sache=(sache,75),getan=(getan,60),wahl=(wahl,55),liebling=(liebling,30),furcht=(furcht,45),glaube=(glaube,45))
+M=dict(moegen=(moegen,90),koennen=(koennen,50),jemals=(jemals,40),sache=(sache,45),getan=(getan,24),wahl=(wahl,55),liebling=(liebling,18),furcht=(furcht,30),glaube=(glaube,28))
 VAL={"wahl"}

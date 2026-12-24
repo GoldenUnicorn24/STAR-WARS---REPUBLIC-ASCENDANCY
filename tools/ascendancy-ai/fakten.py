@@ -108,7 +108,7 @@ def fehlt(r,sie):
     n=name(r).split()[0]; o=ort(r); q,w=r.choice([(f"Wo ist {n}?",f"Wo {n} ist, weiß ich nicht."),("Wie viel Treibstoff haben wir?","Den Stand beim Treibstoff kenne ich nicht."),("Wann ist die Besprechung?","Davon hat mir niemand die Uhrzeit gesagt."),("Wie viele Verletzte gibt es?","Eine Zahl habe ich dazu nicht."),(f"Wie weit ist es bis {o}?",f"Wie weit es bis {o} ist, kann ich nicht sagen."),(f"Wer leitet die Werft?","Das weiß ich leider nicht."),("Was kostet das Ticket?","Den Preis kenne ich nicht."),("Welchen Rang habe ich?","Das steht nicht in meinen Unterlagen."),("Was hat der Kommandant beschlossen?","Davon habe ich nichts gehört."),(f"Was ist auf {o} passiert?",f"Von {o} habe ich keine Nachricht."),("Wie lange reichen die Vorräte?","Das kann ich nicht sagen, mir fehlt die Übersicht."),
      ("Ist der Auftrag erledigt?","Das weiß ich nicht, mir hat keiner Bescheid gesagt."),("Sind alle Schiffe einsatzbereit?","Dazu habe ich keinen Stand."),("Wie ist die Moral der Truppe?","Das kann ich gerade nicht beurteilen."),(f"Wann kommt {n}?",f"Wann {n} kommt, weiß ich nicht."),(f"Wer ist {n}?",f"{n}? Der Name sagt mir nichts."),(f"Hat {n} sich gemeldet?",f"Bei mir hat sich {n} nicht gemeldet."),
      ("Was steht in dem Brief?","Den Brief habe ich nicht gelesen."),("Wie lautet das Passwort?","Das kenne ich nicht."),("In welchem Raum ist das Treffen?","Einen Raum hat mir niemand genannt."),("Wie stark ist der Gegner?","Dafür fehlen uns die Meldungen, ich weiß es nicht."),("Warum wurde der Flug gestrichen?","Den Grund kenne ich nicht."),(f"Gehört {o} zu uns?",f"Wem {o} gehört, kann ich nicht sicher sagen."),("Wie viele Leute kommen heute?","Eine Zahl hat mir niemand genannt.")])
-    z=a(sie,r.choice([""," Frag am besten im Kommando nach."," Raten möchte ich nicht."]),r.choice([""," Fragen Sie am besten im Kommando nach."," Raten möchte ich nicht."]))
+    z=a(sie,r.choice([""]*7+[" Frag am besten im Kommando nach."," Raten möchte ich nicht."," Weißt du mehr?"," Ich höre mich um."]),r.choice([""]*7+[" Fragen Sie am besten im Kommando nach."," Raten möchte ich nicht."," Wissen Sie mehr?"," Ich höre mich um."]))
     return "ANDERE",q,w+z,["nicht|kein|nichts|leider|niemand|fehl"],[]
 F["fehlt"]=fehlt
 def fremde_erinnerung(r,sie):
@@ -117,4 +117,4 @@ def fremde_erinnerung(r,sie):
 F["fremde_erinnerung"]=fremde_erinnerung
 # Welche Familien nie im Training vorkommen. Sie prüfen, ob das Lesen des Kontexts auch für Unbekanntes gelingt.
 VAL={"munition","ankunft"}; TEST={"schaden","wetter","vergleich"}
-MENGE={"fehlt":240,"fremde_erinnerung":60,"rang":70,"termin":80,"ort":60,"name":45,"dienst":45}
+MENGE={"fehlt":200,"fremde_erinnerung":60,"rang":70,"termin":80,"ort":60,"name":45,"dienst":45}

@@ -487,7 +487,7 @@ internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel, o
     var draft by rememberSaveable(chat.id.value) { mutableStateOf("") }
     var voiceNotice by remember(chat.id) { mutableStateOf<String?>(null) }
     DisposableEffect(chat.id) { onDispose { model.audio.stopSpeech(); model.npc.quiet() } }
-    LaunchedEffect(chat.last?.id, model.npc.on) { if (model.npc.on) chat.last?.let { ascendancy.simulation.OpenTalk.of(world, chat, it) }?.let { model.npc.answer("${world.seed}", it) } }
+    LaunchedEffect(chat.last?.id, model.npc.on) { if (model.npc.on) chat.last?.let { ascendancy.simulation.OpenTalk.of(world, chat, it, model.npc.model?.own == true) { id -> model.npc.said["${world.seed}.${chat.id.value}.$id"] } }?.let { model.npc.answer("${world.seed}", it) } }
     val list = rememberLazyListState()
     val messages = chat.messages.asReversed()
     // The table that helps to understand messages is read before the first one is sent.
@@ -585,7 +585,7 @@ private fun Message(world: WorldState, chat: Chat, message: ChatMessage, first: 
                 }
                 val key = "${world.seed}.${chat.id.value}.${message.id}"; val other = if (mine) null else model.npc.said[key]
                 Text(other ?: message.text, style = MaterialTheme.typography.bodyLarge, color = Republic.Paper)
-                if (other != null) Text("frei formuliert", Modifier.testTag("npc_free"), style = Os.note, color = Os.faint)
+                if (other != null) Text("KI-Dialog", Modifier.testTag("npc_free"), style = Os.note, color = Os.faint)
                 if (model.npc.writing == key) Row(verticalAlignment = Alignment.CenterVertically) { Text("Antwort wird formuliert", Modifier.testTag("npc_writing"), style = Os.note, color = Os.quiet)
                     TextButton({ model.npc.cancel() }, Modifier.heightIn(min = 48.dp).testTag("npc_cancel")) { Text("Abbrechen") } }
             }

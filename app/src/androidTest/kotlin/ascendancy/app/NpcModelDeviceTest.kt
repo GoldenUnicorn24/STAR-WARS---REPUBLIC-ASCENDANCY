@@ -34,10 +34,10 @@ class NpcModelDeviceTest : UiFlow(LifePath.CITIZEN) {
         val client = NpcModelClient(context); val store = NpcModelStore(context); val questions = questions(); var shown = 0
         runBlocking { val load = checkNotNull(client.start(store.file)) { "nicht geladen" }; log("load_ms=$load threads=${Runtime.getRuntime().availableProcessors()} cpu=${shell("getprop ro.product.cpu.abi").trim()}")
             val owner = shell("ps -A -o USER,NAME").lines().find { ":npc" in it }; log("process=$owner"); assertTrue("$owner", owner != null && "_i" in owner)
-            for (q in questions) { val r = client.write(LocalModelRenderer.prompt(q, model.muted), seed = q.key.hashCode()); val ok = r?.text?.let { OpenTalk.accept(it, q) }; if (ok != null) shown++
+            for (q in questions) { val r = client.write(LocalModelRenderer.prompt(q, model), seed = q.key.hashCode()); val ok = r?.text?.let { OpenTalk.accept(it, q) }; if (ok != null) shown++
                 log("read=${r?.read} written=${r?.written} first_ms=${r?.first} total_ms=${r?.total} pss_mb=${(r?.memory ?: 0) / 1024} | ${q.asked} | ${if (ok != null) "gezeigt: $ok" else "abgelehnt: ${r?.text?.trim()?.replace('\n', '/')?.take(120)}"}") }
             // Stopping in the middle gives nothing and breaks nothing.
-            val running = async { client.write(LocalModelRenderer.prompt(questions.first(), model.muted)) }; delay(1_500); client.stop(); assertNull(running.await()?.text); assertNotNull(client.write(LocalModelRenderer.prompt(questions.first(), model.muted))?.text); client.close() }
+            val running = async { client.write(LocalModelRenderer.prompt(questions.first(), model)) }; delay(1_500); client.stop(); assertNull(running.await()?.text); assertNotNull(client.write(LocalModelRenderer.prompt(questions.first(), model))?.text); client.close() }
         log("shown=$shown of=${questions.size}"); assertTrue("$shown", shown >= 5)
 
         // In the game, by touch: switch it on, talk, and look at what the campaign keeps.

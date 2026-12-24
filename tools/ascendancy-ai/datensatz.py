@@ -48,7 +48,7 @@ def ablenkung(r,k,fam,stark=False):
         if r.random()<.3 and not k.get("stimmung"): k["stimmung"]="ausgeglichen, nichts Besonderes"
     if fam not in OHNE_MAG and r.random()<.35 and not k.get("mag"): k["mag"]=", ".join(r.sample(INTERESSEN,2))
 def handgeschrieben(r,varianten):
-    for datei in ("alltag1.txt","alltag2.txt","alltag3.txt","alltag4.txt","alltag5.txt","dienst.txt"):
+    for datei in ("alltag1.txt","alltag2.txt","alltag3.txt","alltag4.txt","alltag5.txt","alltag6.txt","dienst.txt"):
         for fam,l,quelle in lies(datei):
             m=re.match(r"^\[(.*?)\] ",l); extra={}
             if m: extra={NAMEN[x.split("=",1)[0]]:x.split("=",1)[1] for x in m[1].split(";")}; l=l[m.end():]
@@ -96,7 +96,7 @@ def zeile(b,split,n):
 def baue():
     r=random.Random(SEED)
     familien=collections.OrderedDict()
-    for d in ("alltag1.txt","alltag2.txt","alltag3.txt","alltag4.txt","alltag5.txt","dienst.txt","lage.txt","lage_spiel.txt"):
+    for d in ("alltag1.txt","alltag2.txt","alltag3.txt","alltag4.txt","alltag5.txt","alltag6.txt","dienst.txt","lage.txt","lage_spiel.txt"):
         for f,_,_ in lies(d): familien[f[0]]=f[1]
     # Die Aufteilung wurde einmal ausgelost (Startwert oben, je Kategorie etwa ein Zehntel) und liegt seitdem fest. Neue Themen kommen ins Training, damit der Test nie wandert.
     fest=json.load(open(os.path.join(HIER,"daten","aufteilung.json"),encoding="utf-8")); split={f:fest.get(f,"train") for f in familien}
@@ -128,7 +128,8 @@ def baue():
         for _ in range(menge*20):
             if len(gesehen)>=(24 if s=="val" else menge): break
             k=person(rm); q,a=f(rm,k["sie"],k["wesen"])
-            if (q,a) in gesehen: continue
+            # Keine Antwort öfter als dreimal. Sonst wird sie zur Allzweckantwort und verdrängt alle anderen.
+            if (q,a) in gesehen or sum(y==a for _,y in gesehen)>=3: continue
             gesehen.add((q,a)); ablenkung(rm,k,"musik")
             aus[s].append(dict(familie="m_"+fam,kategorie="muster",quelle="muster.py",variante=0,k=k,zuege=[q,a],art="erzeugt"))
     ziel=os.path.join(HIER,"daten","fertig"); os.makedirs(ziel,exist_ok=True); man={}

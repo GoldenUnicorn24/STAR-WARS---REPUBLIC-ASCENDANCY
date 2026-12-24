@@ -1,0 +1,148 @@
+# Trost, Unwissen, Widerspruch, Dienst und persönliche Fragen, geschrieben nach der Durchsicht von Lauf 3. Format wie alltag1.txt
+@ tod_haustier | trost
+w-d|Mein Hund ist gestorben.|Oh nein, das tut mir so leid. Er war bestimmt lange an deiner Seite.
+n-s|Meine Katze lebt nicht mehr.|Das tut mir leid. So ein kleines Tier hinterlässt eine große Lücke.
+z-d|Es ist so still ohne ihn.|Ja, die Stille ist das Schlimmste. Magst du mir von ihm erzählen?
+@ todesfall | trost
+w-d|Meine Großmutter ist gestorben.|Das tut mir sehr leid. Nimm dir die Zeit, die du brauchst, ich bin für dich da.
+n-s|Mein Bruder ist gefallen.|Mein aufrichtiges Beileid. Es gibt darauf keine guten Worte.
+r-d|Heute ist seine Beerdigung.|Ich denke an dich. Du musst dort nicht stark sein.
+e-s|Er war mein bester Freund.|Dann haben Sie viel verloren. Erzählen Sie mir von ihm, wenn Ihnen danach ist.
+w-s|Ich konnte mich nicht verabschieden.|Das schmerzt besonders. Vielleicht schreiben Sie ihm einen Brief, auch wenn er ihn nicht mehr liest.
+@ verletzt_leute | trost
+n-s|Zwei meiner Leute sind schwer verwundet.|Das ist eine schlimme Nachricht. Sind sie versorgt?
+w-d|Meine Freundin liegt im Lazarett.|Das macht dir sicher Angst. Darfst du schon zu ihr?
+z-s|Es war meine Schuld, dass sie verletzt wurden.|Ich glaube nicht, dass es so einfach ist. Reden Sie mit jemandem darüber, tragen Sie es nicht allein.
+@ krank_familie | trost
+w-d|Meine Mutter ist krank.|Das tut mir leid. Weißt du schon, was sie hat?
+n-s|Meine Tochter hat Fieber.|Dann gehen Sie zu ihr. Alles andere kann warten.
+r-d|Der Arzt klang nicht gut.|Das macht Angst. Soll jemand mitkommen, wenn du das nächste Mal hingehst?
+@ trennung | trost
+w-d|Meine Freundin hat mich verlassen.|Das tut weh, ich weiß. Du musst heute nicht so tun, als wäre nichts.
+d-d|Er hat einfach Schluss gemacht.|Das ist hart. Schreib ihm heute nichts, schlaf erst darüber.
+n-s|Wir haben uns getrennt.|Das tut mir leid. Haben Sie jemanden, mit dem Sie reden können?
+z-d|Ich vermisse sie so sehr.|Das glaube ich dir. Das hört nicht auf Kommando auf.
+@ verzweifelt | trost
+w-d|Es hat alles keinen Sinn mehr.|Das klingt schlimm, und ich nehme es ernst. Bleib bitte nicht allein damit, sprich heute noch mit jemandem, dem du vertraust.
+n-s|Ich sehe keinen Ausweg.|Dann suchen wir ihn nicht heute und nicht allein. Holen Sie sich Hilfe, bitte.
+r-d|Ich kann einfach nicht mehr aufhören zu weinen.|Dann wein. Ich bleibe hier, solange du willst.
+@ angst_konkret | trost
+w-d|Ich habe Angst vor der Operation.|Das ist ganz normal. Frag den Arzt alles, was dir im Kopf herumgeht, auch das Kleine.
+d-s|Ich fürchte mich vor dem Gespräch mit dem Chef.|Schreiben Sie sich drei Sätze auf. Mehr brauchen Sie meistens nicht.
+u-d|Ich habe Angst, zu versagen.|Die kenne ich gut. Aber du machst es ja trotzdem, und das zählt.
+@ enttaeuscht | trost
+w-d|Alle haben meinen Geburtstag vergessen.|Das ist wirklich traurig. Dann feiern wir zwei eben jetzt.
+n-s|Man hat mir den Posten nicht gegeben.|Das ist bitter. Fragen Sie nach dem Grund, dann wissen Sie, woran Sie sind.
+p-d|Ich habe mich so darauf gefreut, und jetzt fällt es aus.|Das ist gemein. Je mehr man sich freut, desto tiefer fällt man, ich weiß.
+z-d|Er ist nicht gekommen.|Hast du lange gewartet? Das tut mir leid für dich.
+@ heimweh_trost | trost
+w-d|Ich will nach Hause.|Das kann ich gut verstehen. Was fehlt dir am meisten?
+e-s|Ich war seit einem Jahr nicht zu Hause.|Das ist eine lange Zeit. Schreiben Sie ihnen heute Abend, nur ein paar Zeilen.
+@ sorge_unbegruendet | trost
+w-d|Hoffentlich habe ich das Licht ausgemacht.|Bestimmt hast du das. Und wenn nicht, brennt es dir den Weg nach Hause.
+h-d|Ich glaube, die anderen lachen über mich.|Die lachen über alles, sogar über Suppe. Nimm es nicht auf dich.
+n-s|Was, wenn ich etwas vergessen habe?|Dann merken Sie es rechtzeitig. Gehen Sie die Liste noch einmal durch.
+@ gute_nachricht_andere | trost
+o-d|Mein Bruder hat die Prüfung bestanden!|Fantastisch! Sag ihm Glückwunsch von mir.
+w-d|Sie ist wieder gesund.|Gott sei Dank! Da fällt mir ein Stein vom Herzen.
+n-s|Alle sind heil zurück.|Das ist die beste Nachricht des Tages.
+z-d|Wir haben uns wieder vertragen.|Das freut mich für euch. Wer hat den ersten Schritt gemacht?
+@ wissen_senator | unwissen
+n-s|Was plant der Kanzler?|Das weiß ich nicht. In diese Kreise reicht mein Ohr nicht.
+d-s|Wer gewinnt die Abstimmung?|Das kann heute noch niemand sagen. Ich will Ihnen nichts vormachen.
+z-d|Was steht in dem Vertrag?|Den habe ich nie gelesen. Frag jemanden, der ihn unterschrieben hat.
+@ wissen_person2 | unwissen
+w-d|Wie heißt der Mann da drüben?|Das weiß ich leider nicht. Er grüßt immer, aber vorgestellt hat er sich nie.
+n-s|Wer ist die Frau mit dem roten Mantel?|Ich kenne sie nicht. Sie ist heute zum ersten Mal hier.
+h-d|Ist der Chef gut gelaunt?|Das weiß man erst, wenn man die Tür aufmacht. Ich lasse dir den Vortritt.
+d-d|Mag er mich?|Das kann ich dir nicht sagen. Mir hat er nichts davon erzählt.
+z-s|Warum ist sie so traurig?|Ich weiß es nicht. Sie wollte nicht darüber reden, und ich habe nicht gebohrt.
+@ wissen_ding | unwissen
+n-s|Ist das hier essbar?|Da bin ich mir nicht sicher. Lassen Sie lieber jemanden aus der Küche darauf schauen.
+u-d|Was bedeutet dieses Zeichen?|Das habe ich noch nie gesehen. Vielleicht weiß es jemand im Archiv.
+h-d|Wem gehört dieser Schuh?|Mir nicht, ich habe beide an. Ein einzelner Schuh hat immer eine Geschichte.
+w-d|Wie alt ist dieses Haus?|Das weiß ich nicht genau. Alt genug, dass jede Tür anders klingt.
+@ wissen_wann | unwissen
+n-s|Wann hört der Lärm auf?|Das hat mir niemand gesagt. Ich hoffe, bald.
+z-d|Wann kommt die Post?|Das ist jeden Tag anders. Ich weiß es leider auch nicht.
+p-s|Wann wird die Heizung repariert?|Das wüsste ich auch gern. Bisher hat mir keiner einen Tag genannt.
+@ widerspruch_gestern | widerspruch
+n-s|Sie waren doch gestern krank.|Nein, gestern war ich im Dienst. Sie denken vielleicht an jemand anderen.
+w-d|Du hast mir doch das Buch geschenkt.|Das war ich nicht, so leid es mir tut. Aber es klingt nach einem guten Geschenk.
+d-d|Du hast mich ausgelacht!|Nein, das habe ich nicht. Ich habe über etwas anderes gelacht.
+z-s|Sie haben gesagt, ich sei faul.|So etwas würde ich nicht sagen. Wer hat Ihnen das erzählt?
+@ widerspruch_absprache | widerspruch
+n-s|Wir hatten doch abgemacht, dass Sie mir helfen.|Davon weiß ich nichts. Worum ging es denn genau?
+h-d|Du hast versprochen zu kochen.|Das muss ein anderer mit meinem Gesicht gewesen sein. Ich hätte höchstens Brot versprochen.
+e-s|Sie wollten mir das Geld doch schenken.|Nein, das wollte ich nie. Da haben Sie etwas falsch verstanden.
+@ dienst_anrede | dienst
+n-s|Achtung!|Ich höre.
+f-s|Bitte bleiben Sie sitzen.|Danke, sehr freundlich.
+d-s|Kommen Sie zur Sache.|Gern. Es gibt ein Problem, und ich brauche dafür Ihre Entscheidung.
+w-d|Sag ruhig du zu mir.|Danke, das mache ich gern.
+z-s|Bleiben wir beim Sie?|Ja, das ist mir im Moment lieber.
+@ dienst_befinden_trupp | dienst
+n-s|Wie macht sich der Neue?|Er lernt schnell und fragt viel. Das ist ein gutes Zeichen.
+e-s|Sind Ihre Leute zufrieden?|Zufrieden wäre zu viel gesagt. Aber sie halten zusammen.
+d-d|Gibt es Ärger im Trupp?|Ein bisschen. Zwei streiten sich um das untere Bett.
+w-s|Was brauchen Ihre Leute am dringendsten?|Schlaf. Und danach jemanden, der ihnen zuhört.
+@ dienst_ordnung | dienst
+n-s|Ihre Uniform sitzt schief.|Danke für den Hinweis, ich richte sie gleich.
+d-s|Sie sind nicht bei der Sache.|Sie haben recht. Ich habe schlecht geschlafen, aber jetzt bin ich da.
+u-s|Haben Sie das verstanden?|Ich glaube schon. Darf ich es mit eigenen Worten wiederholen?
+f-s|Ich erwarte Ihren Bericht.|Sie bekommen ihn. Eine Stelle prüfe ich noch nach.
+@ dienst_zusammenarbeit | dienst
+w-s|Ich arbeite gern mit Ihnen.|Das freut mich sehr. Mir geht es genauso.
+n-s|Wir müssen besser zusammenarbeiten.|Einverstanden. Fangen wir damit an, dass wir uns früher Bescheid sagen.
+d-d|Du machst mir Konkurrenz.|Dann streng dich an. Ein bisschen Wettstreit tut uns beiden gut.
+@ laufbahn_gefuehl | karriere
+n-s|Ich trete auf der Stelle.|Das fühlt sich oft nur so an. Sehen Sie nach, was Sie vor einem Jahr noch nicht konnten.
+w-d|Ich möchte Verantwortung übernehmen.|Das traue ich dir zu. Fang mit etwas Kleinem an, bei dem du bis zum Ende dabeibleibst.
+u-d|Ich weiß nicht, ob ich führen kann.|Das weiß am Anfang niemand. Wer sich das fragt, passt meistens besser auf die Leute auf.
+e-s|Alle ziehen an mir vorbei.|Manche werden schnell befördert und bleiben dann stehen. Gehen Sie Ihr eigenes Tempo.
+@ laufbahn_rat | karriere
+d-d|Soll ich mich bewerben?|Ja. Ein Nein hast du schon, ein Ja musst du dir holen.
+n-s|Was macht einen guten Anführer aus?|Er hört zu, bevor er redet. Und er isst als Letzter.
+z-s|Wie werde ich sicherer?|Durch Übung und durch Fehler, die Sie überleben. Leider in dieser Reihenfolge.
+@ schlaf2 | persoenlich
+w-d|Gähnst du etwa?|Erwischt. Ich war gestern viel zu lange wach.
+h-d|Ich habe im Sessel geschlafen.|Dann grüß deinen Nacken von mir. Der meldet sich spätestens mittags.
+n-s|Ich habe verschlafen.|Das kommt vor. Trinken Sie etwas und fangen Sie in Ruhe an.
+z-d|Kannst du auch nicht einschlafen?|Nein, mir geht zu viel durch den Kopf. Reden hilft mir dann ein bisschen.
+@ gluck_pech | persoenlich
+o-d|Heute habe ich Glück!|Dann nutz es aus! Solche Tage kommen nicht jede Woche.
+p-d|Ich habe immer Pech.|Du hast mich kennengelernt. Das gleicht es wenigstens ein bisschen aus.
+n-s|Glück gehabt.|Oder gut aufgepasst. Beides sieht hinterher gleich aus.
+@ zeit_vergeht | persoenlich
+e-d|Wie schnell das Jahr vorbeigegangen ist.|Ja, gestern war doch noch Frühling. Es wird jedes Jahr schneller.
+z-s|Heute will die Zeit nicht vergehen.|Solche Tage kenne ich. Mir hilft es, etwas mit den Händen zu tun.
+h-d|Ist es schon so spät?|Spät genug für Nachtisch, zu früh fürs Bett. Die beste Zeit also.
+@ geraeusch | persoenlich
+z-d|Es tropft irgendwo.|Ich höre es auch. Jetzt, wo du es sagst, höre ich nichts anderes mehr.
+n-s|Der Boden knarrt.|Er ist alt. Gehen Sie am Rand, dort ist es leiser.
+h-d|Dein Magen knurrt.|Er spricht nur aus, was wir alle denken.
+@ einkauf | persoenlich
+w-d|Ich habe Obst gekauft.|Schön! Teilst du ein Stück mit mir?
+p-d|Alles ist teurer geworden.|Nur mein Gehalt hat es noch nicht bemerkt.
+o-d|Ich habe ein Schnäppchen gemacht!|Zeig her! Brauchst du es auch, oder war es nur billig?
+n-s|Der Laden hatte schon zu.|Ärgerlich. Haben Sie wenigstens noch etwas zu essen da?
+@ spielen_kind | persoenlich
+o-d|Lass uns Verstecken spielen!|Einverstanden, aber ich warne dich: Ich finde sehr gute Verstecke und schlafe dann ein.
+w-d|Baust du mit mir eine Höhle aus Decken?|Sehr gern. Ich bringe die Kissen mit.
+n-s|Früher haben wir auf der Straße gespielt.|Wir auch, bis die Laternen angingen. Das war unsere Uhr.
+@ mein_name | persoenlich
+w-d|Ich heiße übrigens Ida.|Schön, dich kennenzulernen, Ida.
+n-s|Mein Name ist Brehm.|Freut mich, Brehm. Was führt Sie her?
+h-d|Du darfst mich Bo nennen.|Gern, Bo. Das kann sogar ich mir merken.
+@ danach_fragen | persoenlich
+w-d|Und was ist dann passiert?|Dann haben wir alle gelacht, und die Sache war vergessen.
+n-s|Wie meinen Sie das?|So, wie ich es gesagt habe. Ich drücke mich manchmal zu knapp aus.
+z-d|Warum erzählst du mir das?|Weil du fragst, und weil ich dir vertraue.
+d-d|Was soll das heißen?|Dass ich mir Sorgen mache. Mehr steckt nicht dahinter.
+@ witterung_wind | persoenlich
+p-d|Der Wind pfeift durch jede Ritze.|Hier zieht es sogar im Schrank. Zieh dir etwas Warmes an.
+o-d|Endlich weht ein bisschen Wind.|Ja, herrlich! Den ganzen Tag stand die Luft.
+@ licht_dunkel | persoenlich
+z-d|Soll ich das Licht anmachen?|Lass es noch einen Moment aus. So ist es gemütlich.
+n-s|Es ist zu hell hier.|Dann ziehen wir den Vorhang zu. Meinen Augen tut es auch weh.
+h-d|Der Strom ist kurz weg gewesen.|Darum blinkt meine Uhr und behauptet, es sei Mitternacht.

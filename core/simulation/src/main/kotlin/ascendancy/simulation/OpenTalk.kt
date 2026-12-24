@@ -28,16 +28,20 @@ object OpenTalk {
     private val harm = Regex("umbring|töt|selbstmord|suizid|sterben|\\britze|verletz|vergewalt|folter|bombe|drogen|waffe bau", RegexOption.IGNORE_CASE)
 
     /** The question behind a message that the rules could not answer, or null if there is none or if it belongs to the rules. */
-    fun of(w: WorldState, chat: Chat, message: ChatMessage): Question? {
+    /**
+     * [wide] also lets a model answer good news, for which the rules only have a friendly nod. Only our own model may do that, see docs/ASCENDANCY_AI_0.1_REPORT.md.
+     * [shown] gives the words that stand on the screen in place of an earlier answer, so that the model goes on from what the player has really read.
+     */
+    fun of(w: WorldState, chat: Chat, message: ChatMessage, wide: Boolean = false, shown: (Long) -> String? = { null }): Question? {
         if (chat.kind != ChatKind.DIRECT || message.proposal != null || message.causeId != null || message.author == w.playerId || w.playerId in w.captivity || message.author in w.captivity) return null
         val person = w.peopleById[message.author] ?: return null
-        if (keys.none { Voices.said(it, message.text) }) return null
+        if ((if (wide) keys + "unknown.light" else keys).none { Voices.said(it, message.text) }) return null
         val before = chat.messages.takeWhile { it.id != message.id }; val asked = (message.replyTo?.let { id -> before.find { it.id == id } } ?: before.lastOrNull { it.author == w.playerId })?.takeIf { it.author == w.playerId }?.text?.trim().orEmpty()
         if (asked.length !in 4..LONGEST || matters.containsMatchIn(asked) || closeness.containsMatchIn(asked) || harm.containsMatchIn(asked)) return null
         val names = names(w); val plain = " ${asked.lowercase()} "; if (names.any { it != person.name.substringBefore(' ').lowercase() && Regex("(?<!\\p{L})${Regex.escape(it)}(?!\\p{L})").containsMatchIn(plain) }) return null
         val formal = !ChatDesk.familiar(w, person.id); val traits = person.personality
         val manner = listOfNotNull(if (traits.empathy >= 65) "warmherzig" else if (traits.empathy <= 35) "nüchtern" else null, if (traits.courage >= 70) "mutig" else null, if (traits.assertiveness >= 65) "direkt" else if (traits.assertiveness <= 35) "zurückhaltend" else null).ifEmpty { listOf("ruhig") }.joinToString(", ")
-        val said = before.filter { it.id != message.replyTo && it.text != asked }.takeLast(4).map { (it.author == w.playerId) to it.text.take(160) }
+        val said = before.filter { it.id != message.replyTo && it.text != asked }.takeLast(4).map { (it.author == w.playerId) to (shown(it.id) ?: it.text).take(160) }
         val state = NpcDay.state(w, person.id); val aim = w.home.aspirations.lastOrNull { it.personId == person.id && it.open }?.kind?.label.orEmpty()
         return Question("${chat.id.value}.${message.id}", person.name, person.duty.substringBefore(" · "), manner, w.systemsById[person.locationId]?.name.orEmpty(), NpcDay.now(w, person.id)?.doing.orEmpty(), formal, said, asked, message.text, names,
             mood = state?.let { it.feeling.label.lowercase() + it.why.trim().trimEnd('.').takeIf { why -> why.length in 3..90 && why.none(Char::isDigit) }?.let { why -> ", ${why.replaceFirstChar(Char::lowercase)}" }.orEmpty() }.orEmpty(),

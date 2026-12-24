@@ -1,1 +1,1 @@
-{"basis":"/home/claude/ai/lauf/v1/letzter","seed":12,"laenge":320,"stapel":16,"epochen":2.5,"rate":5e-5,"boden":0.05,"anlauf":20,"verfall":0.01,"rest":0.0,"dropout":0.1,"pruefen":64}
+{"basis":"/home/claude/ai/lauf/v1/best","seed":12,"laenge":320,"stapel":16,"epochen":2.5,"rate":5e-5,"boden":0.05,"anlauf":20,"verfall":0.01,"rest":0.0,"dropout":0.1,"pruefen":64}

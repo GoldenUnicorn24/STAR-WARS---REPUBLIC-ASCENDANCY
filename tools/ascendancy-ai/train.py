@@ -8,6 +8,14 @@ import transformers; transformers.logging.set_verbosity_error()
 # GPT-2 rechnet mit einer eigenen Schicht. Als gewöhnliche lineare Schicht geschrieben, benutzt sie die schnelle Matrixeinheit des Prozessors. Das Ergebnis ist gleich.
 from transformers.pytorch_utils import Conv1D
 Conv1D.forward=lambda self,x: torch.nn.functional.linear(x,self.weight.t(),self.bias)
+try:   # LFM2.5: Die kurze Faltung über drei Wörter als drei verschobene Summen. Gleiches Ergebnis, schneller und mit weniger Speicher.
+    import transformers.models.lfm2.modeling_lfm2 as _l
+    _alt=_l.causal_conv1d_forward
+    def _neu(conv,h,cache=None,idx=None,**k):
+        if cache is not None or conv.kernel_size[0]!=3: return _alt(conv,h,cache,idx,**k)
+        w=conv.weight[:,0,:].unsqueeze(0); p=torch.nn.functional.pad(h,(2,0)); return p[...,:-2]*w[...,0:1]+p[...,1:-1]*w[...,1:2]+p[...,2:]*w[...,2:3]
+    _l.causal_conv1d_forward=_neu
+except (ImportError,AttributeError): pass
 HIER=os.path.dirname(os.path.abspath(__file__)); AN,ZU="<|im_start|>","<|im_end|>"
 def lade(s):
     """Ein Teil des eigenen Datensatzes oder, mit einem Pfad, eine andere Datei derselben Form. Eine fremde Datei darf beide Seiten des Gesprächs lehren."""
