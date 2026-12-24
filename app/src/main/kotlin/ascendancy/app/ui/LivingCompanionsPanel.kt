@@ -189,7 +189,7 @@ internal fun HoloBroadcastsSection(world: WorldState, model: CampaignViewModel) 
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().testTag("holo_broadcasts_section")) {
-        RepublicSectionHeader("HoloNet-Sendungen", "${world.holoBroadcasts.size} AUSSTRAHLUNGEN")
+        RepublicSectionHeader("HoloNet-Sendungen", world.holoBroadcasts.size.let { if (it == 1) "1 AUSSTRAHLUNG" else "$it AUSSTRAHLUNGEN" })
         PremiumSecondaryButton(
             label = if (showComposer) "Sendung schließen" else "Eigene HoloNet-Sendung veröffentlichen",
             onClick = { showComposer = !showComposer },

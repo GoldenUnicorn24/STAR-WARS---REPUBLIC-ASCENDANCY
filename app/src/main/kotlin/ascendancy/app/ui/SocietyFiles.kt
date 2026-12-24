@@ -745,7 +745,8 @@ private fun Between(world: WorldState, person: Person, feeling: NpcDay.State?) {
         world.servicePlan.open.any { it.personId == person.id } -> world.servicePlan.open.first { it.personId == person.id }.let { "Gemeinsamer Dienst: ${it.kind.label}, ${ChatDesk.moment(world, it.hour)}." }
         bond == null -> if (ChatDesk.reachable(world, person.id)) "Schreib eine erste Nachricht." else "Lernt euch kennen, wenn ihr am selben Ort seid."
         ChatDesk.hurt(world, person) -> "Etwas steht zwischen euch. Sprich es an."
-        last == null || world.hour - last > 10 * 24 -> "Ihr habt lange nicht gesprochen."
+        last == null -> "Ihr habt noch nicht miteinander gesprochen."
+        world.hour - last > 10 * 24 -> "Ihr habt lange nicht gesprochen."
         !world.together(world.playerId, person.id) -> "Halte Kontakt, bis ihr euch wiederseht."
         else -> "Ihr seid am selben Ort. Gute Zeit für etwas Gemeinsames."
     }

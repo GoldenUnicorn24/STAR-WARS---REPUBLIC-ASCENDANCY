@@ -100,9 +100,10 @@ internal fun FirstDayCard(world: WorldState, leads: Boolean, model: CampaignView
             }
             else -> {
                 date?.let { Text("${it.state.label}. ${it.report.orEmpty()}", Modifier.testTag("first_day_result"), style = MaterialTheme.typography.bodyLarge, color = Os.text) }
-                BalanceLines(world, open, except = date?.id)
                 LeadAction(leads, "Ersten Tag abschließen", { send { id, actor -> ServiceOrder.CloseDay(id, actor) } }, full.testTag("first_day_close"), enabled = !model.busy)
-                SecondaryAction("Zum Dienstplan", { open(Detail(DetailKind.PLAN, person.id)) }, full, Glyphs.Calendar)
+                QuietAction("Zum Dienstplan") { open(Detail(DetailKind.PLAN, person.id)) }
+                // The result and the next touch come first. What else happened is for those who want to know.
+                Disclosure("Was sonst geschah", null, "first_day_else") { BalanceLines(world, open, except = date?.id) }
             }
             }
             Unit

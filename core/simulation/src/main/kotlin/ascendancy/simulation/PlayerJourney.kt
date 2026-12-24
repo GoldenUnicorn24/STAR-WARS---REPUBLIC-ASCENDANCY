@@ -171,11 +171,11 @@ object PlainWords {
     private fun days(h: Long) = ServiceWords.hours(h)
 
     fun offer(w: WorldState, d: Duty): String {
-        val place = w.system(d.system).name; val fleet = d.fleet?.let { w.fleetsById[it]?.name }; val look = DutyOutlook.of(w, d)
+        val place = w.system(d.system).name; val look = DutyOutlook.of(w, d)
         val what = when (d.kind) {
-            DutyKind.STRIKE -> "Der Gegner sperrt den Orbit von $place. Bring $fleet dorthin und vertreib ihn."
+            DutyKind.STRIKE -> "Der Gegner sperrt den Orbit von $place. Bring deinen Verband dorthin und vertreib ihn."
             DutyKind.LANDING -> "$place soll genommen werden. Dein Verband bringt die Truppen hin, sie landen und halten den Boden."
-            DutyKind.ESCORT -> "Eine Route braucht Schutz. $fleet fliegt nach $place und hält dort eine Weile Wache."
+            DutyKind.ESCORT -> "Eine Route braucht Schutz. Dein Verband fliegt nach $place und hält dort eine Weile Wache."
             DutyKind.PATROL -> "Zeig bei $place Präsenz. Es wird wahrscheinlich ruhig bleiben."
             DutyKind.BUILDUP -> "Dein Verband soll wachsen. Bestell in deiner Werft Schiffe oder Staffeln und bring alles in Schuss."
             DutyKind.TRAINING -> "Deine Dienststelle will sehen, was du kannst. Bereite dich vor oder tritt gleich an."
