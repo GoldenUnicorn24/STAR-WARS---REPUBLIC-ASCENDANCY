@@ -1,0 +1,16 @@
+{
+ "basis": "/home/claude/ai/lauf/g8/letzter",
+ "seed": 14,
+ "laenge": 320,
+ "stapel": 16,
+ "epochen": 1,
+ "rate": 2.5e-05,
+ "boden": 0.05,
+ "anlauf": 20,
+ "verfall": 0.01,
+ "rest": 0.0,
+ "dropout": 0.1,
+ "pruefen": 285,
+ "halten": [],
+ "schreibweise": true
+}
