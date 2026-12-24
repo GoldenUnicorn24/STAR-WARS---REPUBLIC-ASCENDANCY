@@ -85,7 +85,8 @@ class V043FeaturesUiTest {
                 w.copy(people = w.people.map { p -> if (p.id == w.playerId) p.copy(locationId = EntityId("system.coruscant"), aboard = null) else p })
             }
         }
-        settle()
+        // The change is stored in the background. Going on before it is there would open Obi-Wan's file from another system.
+        settle { !model.busy && model.world.value!!.player.locationId == EntityId("system.coruscant") }
         tag("nav_HOLONET").performClick()
         settle()
         tag("contacts_Menschen").performClick()
@@ -96,8 +97,8 @@ class V043FeaturesUiTest {
         settle()
 
         scrollToTag("living_companion_section")
-        compose.onNodeWithTag("run_mentoring").performScrollTo().performClick()
-        settle()
+        compose.onNodeWithTag("run_mentoring").performScrollTo().assertIsEnabled().performClick()
+        settle { !model.busy && model.world.value!!.mentoringLog.isNotEmpty() }
         assertEquals(1, model.world.value!!.mentoringLog.size)
         compose.onNodeWithTag("personal_interaction_OFF_DUTY_DINNER").performScrollTo().performClick()
         settle()

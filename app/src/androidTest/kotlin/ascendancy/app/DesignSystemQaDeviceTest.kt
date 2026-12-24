@@ -171,8 +171,10 @@ class DesignSystemQaDeviceTest {
         settle()
         for (key in listOf("now_go", "duty_accept", "duty_board", "duty_step")) { tapTag(key); settle() }
         var guard = 0
-        while (world.battles.isEmpty()) { check(guard++ < 12) { "no battle started" }; compose.onNodeWithTag("campaign_list").performScrollToIndex(0); compose.waitForIdle(); tapTag(listOf("journey_time", "duty_time", "now_go").first { compose.onAllNodesWithTag(it).fetchSemanticsNodes().isNotEmpty() }); settle() }
-        compose.onNodeWithTag("campaign_list").performScrollToIndex(0); compose.waitForIdle()
+        // The button may stand below the fold, and a career with another opening may lead to a page of its own first.
+        fun listed(key: String) = runCatching { compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag(key)) }.isSuccess
+        while (world.battles.isEmpty()) { check(guard++ < 12) { "no battle started" }; compose.waitForIdle(); val key = listOf("journey_time", "duty_time", "time_jump").firstOrNull { listed(it) }; if (key != null) tapTag(key) else { tapTag("nav_TODAY"); settle(); tapTag(listOf("time_jump", "now_go").first { listed(it) }) }; settle() }
+        tapTag("nav_TODAY"); compose.onNodeWithTag("campaign_list").performScrollToIndex(0); compose.waitForIdle()
         tapTag("now_go")
         settle()
         tapTag("battle_lead")
