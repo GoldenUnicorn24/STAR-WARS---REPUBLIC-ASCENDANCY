@@ -1,5 +1,7 @@
 # ASCENDANCY AI 0.1 · Bericht
 
+24.12.2026, 06:04 bis 18:25 Uhr
+
 **fine-tuned from `benjamin/gerpt2`, Revision `0093b45ef0d957cc545d872c208e66fc13861a0e` (GerPT2, MIT)**
 
 ## Kurz
@@ -164,7 +166,7 @@ Stand des Programms: `839d70c`.
 
 **Neue Tests** prüfen: Python und Kotlin bauen dieselbe Eingabe und urteilen gleich über Antworten; nur unsichere Alltagssätze gehen ans Modell, Befehle, Dienst, Kummer und Nähe nie; eine gleich große, aber fremde Datei wird abgelehnt; Getipptes wird nie zum Steuerzeichen; kein Satz kommt zweimal hintereinander.
 
-**Ein Test war unzuverlässig.** Der Klangtest auf dem Emulator scheiterte in drei von zehn Läufen, zuletzt in Lauf 51620392901. Er zählte manchmal einen Ton des Systems mit, der später endete. Der Vergleichswert wird jetzt in der Stille neu bestimmt. Am Spiel selbst lag es nach allem, was die Protokolle zeigen, nicht.
+**Ein Test war unzuverlässig.** Der Klangtest auf dem Emulator scheiterte in drei von zehn Läufen, zuletzt in Lauf 51620392901. Er zählte manchmal einen Ton des Systems mit, der später endete. Der Vergleichswert wird jetzt in der Stille neu bestimmt. Der erste Lauf danach (51628755664 auf `a4e218b`) war grün. Ein Lauf beweist noch nicht, dass es damit erledigt ist. Am Spiel selbst lag es nach allem, was die Protokolle zeigen, nicht.
 
 ## Offen
 
