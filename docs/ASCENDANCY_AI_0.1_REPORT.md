@@ -75,7 +75,7 @@ Gelernt wird nur an den Antworten der Figur, nicht an Kontext und Frage. Alle Ku
 
 ## Prüfung
 
-**Schlussprüfung:** 120 eigene Gespräche, eingefroren um 06:27 Uhr vor dem ersten Training. 67 davon haben eine nachprüfbare Vorgabe.
+**Schlussprüfung:** 120 eigene Gespräche, eingefroren um 06:27 Uhr vor dem ersten Training. 67 davon haben eine nachprüfbare Vorgabe. Die Fragen selbst blieben unverändert, ich habe sie aber vor dem Schreiben der schlichten Antworten noch einmal gesehen. Unbefangen sind darum nur die fremden Sätze.
 
 | | Vorgabe erfüllt | besteht die Ausgangskontrolle |
 | --- | ---: | ---: |
@@ -118,7 +118,7 @@ Jetzt gibt das Spiel einen Satz auch dann an ASCENDANCY AI ab, wenn die Regeln n
 | 625 fremde Alltagssätze | 63 % |
 | 1.474 Sätze, die das Spiel aus früheren Prüfungen kennt | 5 % |
 
-**Fest bei den Regeln** bleiben, auch wenn sie unsicher sind: Befehle und Aufforderungen, Geld, Flotte, Termine, Dienst und Technik, Namen, Zahlen, Nähe, Kränkung, Kummer, Krankheit und Tod. Gute Nachrichten auch, dort nicken die Regeln schon passend. Die 47 % oben gelten für diesen Stand. Die Grenze habe ich an anderen Sätzen eingestellt, sie nach dem ersten Blick auf die 100 fremden Sätze aber noch einmal weiter gezogen. Ganz unabhängig ist die Zahl deshalb nicht.
+**Fest bei den Regeln** bleiben, auch wenn sie unsicher sind: Befehle und Aufforderungen, Geld, Flotte, Termine, Dienst und Technik, Namen, Zahlen, Nähe, Kränkung, Kummer, Krankheit und Tod. Gute Nachrichten auch, dort nicken die Regeln schon passend. Die 47 % oben gelten für diesen Stand. Die Grenze habe ich an anderen Sätzen eingestellt, sie nach dem ersten Blick auf die 100 fremden Sätze aber noch einmal weiter gezogen. Ganz unabhängig ist die Zahl deshalb nicht. Außerdem stand in der Prüfung jede Frage für sich. Die Sperre gegen Wiederholungen, die es im Spiel gibt, war dabei nicht aktiv.
 
 ## Im Spiel
 
