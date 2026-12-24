@@ -1,0 +1,2948 @@
+# Anfragen aus Tatoeba (CC BY 2.0, tatoeba.org, Satznummer am Anfang). Die schlichten Antworten dazu stehen in schlicht.py.
+1276816|Ich rannte, um pünktlich zu sein.
+1791518|Sie wurde lebendig begraben.
+8732570|Ich habe schon mit dem Schüler geredet.
+13852617|Das ist alles deine Schuld. Du bist für alles verantwortlich.
+12674008|Bist du gerade nicht zu Hause?
+7036049|Was hast du ihm gesagt?
+1314636|Ich bin gerade beschäftigt.
+8485975|Bist du am Arbeiten?
+5034394|Schläfst du schon?
+12370949|Warum sind Sie nicht gekommen, als Sie gerufen wurden?
+2633505|Hat er sonst noch etwas über mich gesagt?
+4339486|Ich habe gestern die Eltern meiner Freundin gesehen.
+1004911|Es war, als betrachteten sie mich als einen von ihnen.
+2780963|Ich war gerade erst vor einer Woche in der Stadt.
+9006510|Ich streite mich nicht gern.
+3814480|Was hast du in letzter Zeit so gemacht?
+1852726|Könntest du mir diesen Bericht auf Italienisch übersetzen?
+8396493|Sie ist seit drei Jahren von ihrem Mann geschieden.
+12462907|Ich bin froh, daß ich nicht die einzige bin.
+2978520|Ich muss nach Chicago.
+4673003|Hast du Milch?
+12643813|Wie sind Sie in den Kampf verwickelt worden?
+1767688|Gibt es in deiner Stadt einen UEA-Delegierten?
+372325|Ich habe diese Arbeit alleine erledigt.
+2775831|Ich hoffe sehr, dass es meinem Brötchengeber weiter gut geht.
+12508777|Sind Sie wirklich drei Kilometer gelaufen?
+6174064|Ich bin Journalistin.
+3679369|Hör auf, mich ständig zu verbessern!
+10773117|Kann ich mein eigenes Zimmer haben?
+12629889|Ich wußte nicht, daß Sie Geburtstag haben.
+2268826|Das ist in Ordnung, was mich betrifft.
+1714527|Warum erzähltest du diesen Witz?
+1539477|Mein Bruder ärgert mich!
+6625057|Was hast du zu sagen?
+1862685|Was kannst du besser, Boogie-boarding oder Surfen?
+8397054|Sie kann das nicht besonders gut.
+5500455|Kannst du mich jetzt hören?
+12509574|Ich bin heute in Feierstimmung.
+7050109|Was hast du heute Neues gelernt?
+14066069|Ich habe zwei Freundinnen.
+4987534|Wo arbeitest du derzeit?
+3992436|Ich war eifersüchtig auf sie.
+2469734|Das hat mein Leben verändert.
+8328683|Ich werde von hier an übernehmen.
+2774315|Ich dachte, du bist Kanadier.
+2730359|Seit wann wohnst du dort?
+7338992|Willst du vor dem Schlafengehen noch einen Spaziergang unternehmen?
+1808929|Ich konnte mir keine Vorstellung davon machen, wie sie dachte.
+601655|Sie hat ihren Bleistift in der Schule verloren.
+13815268|Wie lange haben Sie gebraucht, bis Sie am Bahnhof waren?
+1597642|Es ist gut, dass du wieder da bist!
+12860296|Du bist die Lehrerin meines Kindes.
+5706539|Das ist die einzige Beschwerde, die ich bisher bekommen habe.
+8470914|Es ist leicht mich zu beeindrucken.
+778342|Ich öffnete die Schachtel. Sie war leer.
+13929903|Ich bin einfach nur kaputt.
+8987496|Wer sind Sie und warum sind Sie in meinem Büro?
+1341971|Wann lernen Sie?
+12708585|Mein Vater bringt mich zur Moschee.
+8760449|Waren Sie letzten Montag hier?
+7361086|Ich habe dir einen Korb Erdbeeren gepflückt.
+1975820|Was hast du ausgebrütet?
+13688557|Ich glaube, ich habe, was du dir wünschst.
+5991438|Ich gehe ins Hotel.
+370317|Kann ich Ihnen helfen?
+2242017|Ich denke, er ist krank.
+11643449|Meinst du wirklich, Frauen lögen mehr als Männer?
+1413039|Was kümmert Sie das?
+11508680|Sie hat den ganzen Tag geschlafen.
+13852561|Lassen Sie uns mal irgendwohin gehen, wo es leise ist!
+1918788|Ich habe noch nie etwas Derartiges gesehen.
+3932929|Es ist nicht nötig, mich zu erinnern.
+10029118|Du hast deine ganze Sippe mit unauslöschlicher Schande beladen.
+8891084|Ich muss jetzt mit ihm reden.
+2174983|Es ist wesentlich, dass du die Situation verstehst.
+6465693|Ich arbeitete gerade, als es geschah.
+797555|Ich habe viel an dich gedacht.
+2297253|Ich habe die Neuigkeit gerade erfahren.
+6478028|Sie ist nicht schlecht.
+12641556|Sie hat gesagt, daß sie es dir mitgeteilt habe.
+13422091|Was war denn am Montag bei dir los?
+8822425|Ich möchte ein Pferd.
+12323858|Ich habe mir schon wieder in die Hose geschissen.
+6323465|Hast du das gezeichnet?
+13616284|Sie ist auf den dritten Platz gekommen.
+9638875|Ich bin ständig in Gefahr.
+11309918|Ich mag ja Musik, das ist aber keine Musik.
+136440|Ich bin Hausfrau.
+8098917|Was glaubst du, wer das getan hat?
+13961209|Er hat mir nicht zugehört.
+11458724|Ich wurde gebeten, einen Vortrag über Astronomie zu halten.
+3572885|Ich denke, ich kann Toms Gefühle nachvollziehen.
+5926279|Weißt du, wie man schnell eine Fremdsprache lernen kann?
+13911813|Sie sagte, sie kenne sich gut in der Gegend aus.
+13643001|Sie wird sie nicht anrufen.
+9972978|Ich sagte Dir doch, dass es dumm war.
+2550657|Wie viele Eier isst du am Tag?
+10069747|Ich will, dass du hier wartest.
+8501594|Ich habe nur einen Hund.
+1931205|Wer bringt's zu Wege mir dies zu erklären?
+627841|Ich bin nicht so ein Scharlatan wie du.
+13420917|Ich habe letztes Jahr für sie gestimmt.
+10679102|Ich wünschte, ich hätte ein kleines Schwesterchen.
+6879484|Ich habe es mir noch einmal überlegt.
+2140621|Ich bin es gewohnt, bis spät in die Nacht aufzubleiben.
+1187347|Hat er dir gesagt, was du tun sollst?
+353013|Ich war beim Zahnarzt.
+10077636|Ich habe dich in einen Fisch verwandelt.
+6893827|Ich hatte eine Nietenhose an.
+8173130|Du hast mir sehr weh getan.
+8123471|Hast du gehört, was gesagt wurde?
+3207364|Ich meinte das Gegenteil.
+9525779|Sie hat sich Mühe gegeben.
+1880063|Ich habe ihm klargemacht, wer der Chef ist.
+8803030|Haben Sie auf mich gewartet?
+13656202|Sind Sie dazu nicht in der Lage?
+1745791|Sie war wirklich beeindruckt.
+12638165|Haben Sie schon einmal ein Lied geschrieben?
+2073251|Ich freue mich auf die Party.
+3750107|Ich hasse Mathe.
+11812917|Ich bin weniger optimistisch als Sie.
+9050957|Ich muss jetzt gehen, aber ich werde zurückkommen.
+12406571|Ich dachte schon, Sie hätten mich vergessen.
+8080040|Kannst du dir einen Tag freinehmen?
+12685293|Ich bin nie gern geschwommen.
+11989750|Sie ist dort.
+2568690|Haben Sie den Hund schon gefüttert?
+1487066|Das sind die Kinder, denen du das Buch gegeben hast.
+12152855|Ich kann ihm momentan nicht helfen.
+870055|Ich bin noch sehr müde.
+12960822|Ich möchte Sie bitten, nicht vom Thema abzuschweifen.
+11441090|Warten Sie da!
+10193409|Muss ich etwas ändern?
+12612894|Ich komme mit.
+8661428|Ich habe erst einen Zahn verloren.
+2205673|Sie waren Angehörige des Mittelstands.
+10080886|Sie ist schlecht.
+8084959|Gehen Sie oder bleiben Sie?
+12670982|Haben Sie das Ihrem Chef gesagt?
+12405317|Ich habe das etwas anders in Erinnerung.
+570311|Sie wird nächste Woche eine Party veranstalten.
+13557831|Ich werde das Geschäft meines Vaters erben.
+12602753|Ich hoffe, Sie können das für mich tun.
+8240972|Ich wusste nicht, wer das war.
+3812602|Ich suche jemanden, der mir im Büro hilft.
+12425400|Was lehren Sie?
+1294064|Ich habe dir geschildert, was ich gehört und gesehen habe.
+10261805|Das ist nicht meine Arbeit.
+13806628|Ich gehe ins Labor.
+9794589|Könntest du mir Schwedisch beibringen?
+5206437|Ich habe ein Pferd.
+8839332|Essen Sie hier oder soll ich es Ihnen einpacken?
+2008147|Sie hätte sich nicht so dumm anstellen dürfen.
+2966504|Ich habe nicht hingesehen.
+6207959|Ich habe noch nie eine Schnecke gesehen, die sich abhetzte.
+3243324|Halten Sie diesen Platz für jemanden frei?
+12424436|Ich weiß nicht, was ich für Sie tun kann.
+1846652|Lass mir etwas Eis übrig!
+13713437|Können Sie mir das zeigen?
+338755|Ich bin jetzt am Flughafen.
+13603615|Ich glaube, ich habe im Wald eine Elfe gesehen.
+8566125|Willst du Polizistin werden?
+8814002|Ich hatte einen sehr seltsamen Traum.
+13863524|Ich habe für meine Kinder zwei Kilo Aprikosen gekauft.
+2947388|Ich denke, dies ist völlig normal!
+11653511|Ich kam, weil ich es wollte.
+3023034|Ich wollte mich nur bedanken.
+3148757|Arbeiten Sie auch dort?
+4020356|Darf ich Asyl beantragen?
+1649541|Ich kaufte gestern zwei Maulbeerbäume.
+13620565|Ich will nicht wieder umziehen.
+4800953|Ich habe das Gewehr abgefeuert.
+2196035|Ich habe den Rest des Tages geschlafen.
+930217|Was ist dein Lieblings-Liebeslied?
+13823099|Was hast du jetzt vor?
+12462556|Ich finde, Sie haben die richtige Entscheidunge getroffen.
+13712442|Ich möchte eine Katze sein.
+13407231|Wann werde ich ihn sehen?
+8280296|Ich bin ein bisschen angeschlagen.
+8347972|Bist du am Essen?
+1196989|Ich hätte gern zwei Kilo Äpfel.
+6370883|Kann ich Sie zurückrufen?
+924913|Trinkst du einen Kaffee?
+8839298|Welches Obst mögen Sie am liebsten?
+12560866|Haben Sie etwas Interessantes erfahren?
+1428633|Erinnerst du dich, in welchem Jahr das gewesen ist?
+9955180|Möchtest du jetzt darüber reden?
+657083|Ich frage ihn jetzt, wie der Unfall passiert ist.
+13736440|Was wirst du ihnen sagen?
+12547641|Sag mir, was deiner Meinung nach geändert werden muß!
+4486709|Er tat so, als ob er mich nicht sah.
+8962505|Ich habe mir dieses Smartphone wegen seiner guten Funktionen ausgesucht.
+4680468|Ich bin jetzt durstig.
+2785315|Ich will die Prüfung nicht verpassen.
+784920|Darf ich zum Fluss gehen?
+1561008|Was wirst du spielen?
+12423694|Ich kann dich nicht dein Leben aufs Spiel setzen lassen.
+1417969|Ich kaufte eine Rückfahrkarte.
+5683813|Ich habe mich mit ein paar guten alten Freunden getroffen.
+655393|Ich bin gegen dieses Projekt.
+1158792|Ich habe meine Handschuhe in der Bibliothek liegenlassen.
+13605395|Ich bin es gewohnt, alleine zurechtzukommen.
+2054326|Ich kann keinen Schritt weiter gehen.
+11081998|Ich werde alles meinem Vater und meiner Mutter erzählen.
+2161519|Hast du das Mädchen mit dem kurzen, schwarzen Haar gesehen?
+1913293|Ich sah den Pool und wollte schwimmen.
+6828710|Ich wollte, wir hätten das getan!
+8639432|Ich habe niemanden in meinem Leben.
+5806016|Wenn du nicht verschwindest, rufe ich die Polizei!
+1909436|Es ist komplizierter, als du zu glauben scheinst.
+6460822|Ich hatte keine Ahnung.
+7135387|Ich möchte deine Hilfe in Anspruch nehmen.
+12896505|Haben Sie in Ihrer Wohnung eine Küche?
+12400947|Das sind nicht mehr meine Nachbarn.
+11306392|Wieviel Obst hast du gegessen?
+689622|Was würdest du tun, wenn du sehr wohlhabend wärst?
+3986984|Ich werde heute an Sie denken.
+13346976|Wie lange halben Sie gebraucht, um dieses Buch zu schreiben?
+7285219|Bitte vergessen Sie es nicht!
+810855|Ich will etwas Kaltes trinken.
+388544|Sie ist sehr gedankenvoll und geduldig.
+6821480|Sie hat meinen Glauben in die Menschheit wiederhergestellt.
+10109059|Er kann Ihnen helfen.
+7873375|Er versucht schon seit Wochen, mit dir Verbindung aufzunehmen.
+1423121|Ich habe mich noch nicht rasiert.
+1851515|Lassen Sie die Waffe fallen!
+8642405|Sie sagte mir, sie wüsste, wer das getan hat.
+12939371|Ich wurde Mechaniker.
+3557904|Du solltest öfter mit deiner Katze spielen.
+724939|Bitte pass auf dich auf!
+2344029|Kann ich offen sein?
+7195298|Ich habe das gleiche Problem.
+13931591|Ich bin in der Kirche.
+8242450|Bist du der neue Chef?
+8384336|Ich habe eine Eins in Mathematik bekommen.
+13683734|Ist dieser Mann dein Freund?
+4774397|Sie hat die Messer geschärft.
+11783284|Sie war nicht gerade aus dem Häuschen, ihn zu sehen.
+1104146|Ich will Sie nicht unter Druck setzen.
+10888153|Ich bin schrecklich beschäftigt.
+12895573|Ich habe ein neues Buch.
+923531|Ich fühlte, wie meine Hände zitterten.
+795355|Ich wünschte, unser Klassenraum wäre klimatisiert.
+7769621|Ich weiß nicht, ob du genauso fühlst wie ich.
+410792|Sie ist daran gewöhnt, diese Maschine zu bedienen.
+12501476|Warum sind Sie nie zufrieden?
+412291|Ich werde dir das Buch ausleihen.
+12781435|Ich habe viele Bekannte.
+10088697|Wer ist deine Ärztin?
+2404527|Ich befürchte, dass ich hier für immer festsitzen werde.
+8833612|Hast du immer hier gelebt?
+2833581|Ich bin Melanie.
+12552070|Mögen Sie mich nicht mehr?
+4447305|Haben Sie eine Antwort von ihm bekommen?
+2900649|Das ist meine Unterhose.
+2726974|Wir haben den ganzen Tag auf Sie gewartet.
+2185345|Wie kann ich ihn dazu bringen aufzuhören?
+12524531|Haben Sie alle meine Nachrichten bekommen?
+13246869|Ich habe keine Ahnung, was der Inhalt der Kiste ist.
+928460|Gib mir etwas Wasser und zwar schnell!
+8234877|Verschwinden Sie einfach!
+12074109|Du bist es, die mir danken sollte.
+1877765|Was gefällt dir an mir?
+5428947|Ich eilte dorthin.
+7151776|Ich kann Ihnen das nicht zeigen.
+3056681|Sind Sie schon einmal in einem Blimp gefahren?
+11939806|Ich habe für sie ein Paket.
+4753458|Sie wird dich nicht verwunden.
+1009320|Er ist genau der Mann, den ich suche.
+1311344|Ich halte mich da raus.
+10901045|Ich bin gerade erst angekommen und ich kenne niemanden.
+6644556|Ich denke, du würdest es dort mögen.
+8288846|Ich konnte die Prüfung nicht bestehen.
+652353|Ich möchte in Italien leben.
+4279249|Ich wollte damals eine allgemeine Regelung vorschlagen.
+7015885|Ich fühle mich apathisch, total erschöpft.
+1403664|Was haben Sie am Wochenende vor?
+4006987|Ich hätte auf Sie hören sollen.
+5015069|Ich glaube, ich habe vergessen, die Tür zuzusperren.
+13904224|Ich werde mich um diese Angelegenheit kümmern.
+7850938|Warum hilft Ihnen keiner?
+8634560|Hast du einen jüngeren Bruder?
+3435344|Hast du Gitarre spielen gelernt?
+13464450|Ich nehme an, sie wissen schon, dass wir hier sind.
+8834110|Du hast mir nie wehgetan.
+4950365|Was war das seltsamste Essen, das du gegessen hattest?
+2965649|Ich muss ein paar Dinge erklären.
+8346246|Sie war nicht in Form.
+12455727|Hast du das alles geplant?
+358431|Ich habe heute Nachmittag viel zu tun.
+13347297|Haben Sie schon einmal solche schönen Rosen gesehen?
+3341892|Hast du vor, es zu tun?
+5243930|Sie war so nett, mich heimzufahren.
+12186472|Wann bist du denn an seinem Haus vorbeigefahren?
+10227625|Ich bin noch nie so einem Sturkopf begegnet.
+3759912|Du hast mehr Glück gehabt als ich.
+11838467|Ich mochte ihn von Anfang an.
+13787255|Ich habe mich vor drei Tagen um den Job beworben.
+2456734|Bist du für seine Idee oder dagegen?
+12628365|Bist du schon mal vom Rad gefallen?
+1897988|Wir helfen dir aus.
+6611599|Ich kannte keinen von ihnen.
+8320797|Ich suche ein Doppelzimmer.
+12586589|Ich werde nie vergessen können, daß du mich angelogen hast.
+2341118|Ich weiß nicht mehr, wo ich meinen Schlüssel gelassen habe.
+6626057|Gehst du zur Schule?
+7840130|Ich muss heute mit Ihnen tanzen.
+1778586|Was ist mit meiner Tasche passiert?
+1777725|Warum denkst du das?
+12027797|Ich hätte gern das ungarische Gulasch.
+13617980|Ich verzichte auf harte Spirituosen.
+8028102|Ich finde den so was von geil.
+11391379|Sind Sie tolerant gegenüber ethnischen Minderheiten?
+11229879|Sie hat vergessen, was sie sagen wollte.
+12188155|Hast du eine geeignete Wohnung gefunden?
+3571525|Sie hat sich einen Nagel abgebrochen.
+2366432|Sie hat nichts zu Mittag gegessen.
+1823518|Hast du die Wohnung gemietet?
+5243198|Ich habe es getan und würde es wieder tun.
+670495|Ich habe gestern Abend das Baseballspiel gesehen.
+13074478|Warum drehst du den Schlüssel im Schloss nicht um?
+1496948|Haben Sie heute Unterricht?
+6180910|Glaubst du, das ist falsch?
+12914952|Ich war nur ein paar Minuten vor dir hier.
+13819505|Ich wußte gar nicht, daß du Fagott spielen kannst.
+10809604|Ich bin nicht sicher, wie ich das übersetze.
+10308586|Ich habe immer noch meine Vinylschallplatten.
+11563592|Wissen Sie, wann es schließt?
+12662362|Haben Sie aufgehört, Ihre Medikamente zu nehmen?
+3033761|Er schoss absichtlich daneben, weil er mich nicht erschießen wollte.
+11839702|Sie kann ihre Meinung ändern.
+3773425|Ich möchte ein eigenes Restaurant eröffnen.
+9020737|Ich hasse Schneeschippen.
+8824570|Ich habe beschlossen, Schriftstellerin zu werden.
+11497408|Ich habe viel geheult.
+776068|Ich wickelte einen isolierten Draht um den Eisenkern.
+1565997|Weißt du, wer sein Vetter ist?
+3431448|Sie ist sich dessen bewusst.
+12128324|Warum erzählst du es uns nicht?
+12636183|Wie viele Jahre bist du schon Klempnerin?
+8105594|Hast du meine Kamera benutzt?
+651288|Ich bin mit dir in dieser Sache nicht einer Meinung.
+8192336|Sie ist so arrogant.
+2244124|Möchten Sie noch etwas Kuchen?
+2869432|Siehst du den Fuchs?
+3443521|Mir gefällt dein Pferd.
+7089671|Ich habe einen neuen Job.
+2227049|Ich kann nicht glauben, dass ich das gerade sagte.
+13343988|Ich hätte nicht gedacht, daß Sie Verständnis hätten.
+13967226|Sie hat sich bei der Lehrerin eingeschleimt.
+7858348|Ich bin nicht kanadischer Staatsbürger.
+12169423|Was wirst du am ersten Weihnachtsfeiertag machen?
+12281042|Ich habe ein Katzenjunges gerettet.
+1339116|Warum lernst du eine Fremdsprache?
+10172300|Warum lächelst du immer noch?
+8306077|Ich werde sie finden.
+13528928|Könntest du uns ein paar Minuten allein lassen?
+6644018|Ich muss es nehmen.
+12168567|Ich wusste, dass das kein Zufall war.
+3764137|Ich will eine Arbeit, die mir gefällt.
+7287026|Ich weiß nicht, wie man das repariert.
+12497206|Hast du einen gemütlicheren Stuhl?
+1811072|Ich brauchte mehrere Stunden, um es zu entschlüsseln.
+9866363|Ich habe dich mit diesem Hut nicht erkannt.
+3759573|Wissen Sie etwas, was ich nicht weiß?
+4976912|Ich fürchte, die Regeln haben sich geändert.
+13802667|Ich mag blau.
+12014301|Bist du dir sicher, dass du weißt, was sie will?
+7532400|Hast du dein Badezeug dabei?
+6138830|Ich will, dass du mir hilfst, es sauber zu machen.
+1851674|Lass dir die Schuhe putzen!
+12480102|Ich möchte so schnell wie möglich von hier wieder weg.
+13381983|Er hat mir einen wertvollen Ratschlag erteilt.
+2573027|Ich fahre gewöhnlich mit dem Fahrrad zur Schule.
+12275171|Willst du nicht die Nacht über bleiben?
+8177618|Ich bin immer noch müde.
+1791622|Ich habe das kleine Labor betreten.
+6770294|Ich muss mich mal wieder in mediterrane Gefilde begeben.
+8147293|Ich habe eine Menge Spaß.
+12503763|Wo ist es für Sie am bequemsten?
+10338942|Warum habe ich solche Kopfschmerzen?
+439053|Ist mein Vater wirklich gestorben?
+1855090|Sie will keine Kinder.
+2660192|Könnte ich eine Kostprobe bekommen?
+9206391|Hast du etwas von denen bekommen?
+10066617|Ich habe bei ihm nach deiner Adresse angefragt.
+5988821|Ich bin froh, dass du schönes Wetter hast.
+2978495|Ich will mit der Schule aufhören.
+2459379|Er hat mich nicht gefragt, ob er das machen darf.
+368056|Ich habe mich auf ihn verlassen.
+3339334|Ich glaube, es ist sein Regenschirm.
+8871307|Könntest du mir das übersetzen?
+13294867|Ich bin ängstlich geworden.
+13359763|Ich hoffe sehr, daß das passiert.
+6131521|Ich habe sichergestellt, dass mir niemand gefolgt ist.
+12566552|Wer kennt dich, glaubst du, am besten?
+14103892|Nimm meine Schlüssel!
+12544654|Haben Sie gestern Kaffee getrunken?
+12152615|Sie war faul.
+12428088|Ich habe ein ganz schlechtes Gefühl dabei.
+5703461|Was schaust du?
+6624976|Was werden Sie tun?
+2189937|Mir gefällt deine Art zu denken.
+909926|Sie hat ihm alles beigebracht, was sie wusste.
+10089608|Bist du Spanier?
+12407978|Ich weiß nichts über Frauen.
+8115213|Ich hätte dich fragen sollen.
+9981552|Ich habe mich nicht geirrt.
+10329637|Ich habe die Katze gefunden.
+3714253|Ich denke, dass ich nichts Verkehrtes gemacht habe.
+1314609|Das ist mein Satz!
+1918672|Ich hatte kaum eine Wahl.
+6588732|Woher hast du diese Kratzer?
+3292974|Ich hätte es selber tun sollen.
+3690057|Ich werde niemals diesen Tag vergessen.
+8302140|Ich war ganz von den Socken, dass es geklappt hat.
+616954|Was raten Sie mir zu tun?
+2763786|Wie verbringst du deine Freizeit?
+12556875|Warum haben Sie gezögert?
+1455614|Hast du einen roten Bleistift?
+8679263|Sie sagte, dass sie müde ist.
+2531148|Ich halte zu dir, ganz gleich, was andere sagen!
+5671931|Ich möchte respektvoll behandelt werden.
+2481286|Du hast zugesagt, also musst du kommen.
+541341|Ich habe oft Alpträume.
+10921419|Ich kann deine Heulerei nicht mehr hören!
+10116369|Sie sagte, sie habe keinen Durst.
+5034463|Ich brachte meinen Sohn nachhause zurück.
+5171999|Bitte entschuldigt meine schlechte Aussprache!
+13137275|Ich dachte, dieser Typ sieht seltsam aus.
+1527742|Ich bin auf dem Land aufgewachsen.
+5466749|Das ist mein jüngerer Bruder.
+14093835|Ich bin Frühaufsteherin.
+3689404|Kann ich Sie bitten, das Fenster zu schließen?
+5700771|Hatten Sie etwas damit zu tun?
+633571|Was möchtest du zum Nachtisch?
+12923593|Ich bin froh, daß Sie angerufen haben.
+12438160|Haben Sie die Jacksons gekannt?
+2815649|Er ist auch dein Sohn.
+12867560|Wir zahlen Steuern wie Sie.
+1929806|Ich war erstaunt über die Nachricht.
+8508946|Ich bin echt stolz auf meine Studenten.
+9583786|Ich vermute, dass sie heute nicht kommt.
+1768824|Ich komme ohne seine Unterstützung nicht über die Runden.
+12492773|Ich habe für heute anderes geplant.
+12628704|Haben Sie die ganze Rede gelesen?
+11946029|Welches gefällt Ihnen?
+10024826|Ich bemerkte bald seine Abwesenheit.
+12520885|Hast du uns von jemandem verfolgen lassen?
+7646251|Ich denke, er ist ein wenig wie ein Dichter.
+6024270|Ich dachte erst, sie schlafe, doch sie war tot.
+4072889|Ich glaube, du lebst woanders.
+8861784|Ich hasse das Üben.
+8272916|Was für Filme sehen Sie gern?
+6022498|Ich will keine Klage gegen Thomas in die Wege leiten.
+2716745|Ich bin hier, weil ich Ihre Hilfe brauche.
+3080859|Ich würde gern hören, was du dazu zu sagen hast.
+3607812|Ich mag Hokkaido.
+12641913|Ist für Sie alles ein Witz?
+1298718|Weißt du etwas?
+2346621|Es ist alles meine Schuld!
+3925114|Ich habe nie gelernt, eine Mikrowelle zu bedienen.
+903898|Ich finde seinen Hut hässlich.
+677019|Es ist zu warm für mich.
+13815228|Ich war in erster Linie stinksauer.
+4710651|Was ist dein Lieblingsvogel?
+12551376|Er sagte, daß er sich sehr freue, dich zu sehen.
+2794063|Darf ich mich zu dir setzen?
+12661760|Ich weiß wirklich nicht, wie ich Ihnen das sagen soll.
+4462027|Möchtest du noch Suppe?
+2202509|Finden Sie, dass er seinem Vater ähnelt?
+7302841|Ich bin glücklicher, als ich es jemals war.
+6671935|Willst du es noch einmal sehen?
+8208607|Er sagt, er will mit dir reden.
+13957807|Sie hat einen langen Hals.
+455556|Sie war fest entschlossen, die Stelle zu kündigen.
+7896087|Ich habe eine Reklamation.
+2055922|Ich habe sie über meine Ankunft unterrichtet.
+1935210|Warum wollen Sie der Polizei nicht helfen?
+8211737|Ich mag und respektiere ihn.
+5763425|Welches Fach hast du gewählt?
+3992167|Warum haben Sie nicht einfach gefragt?
+470052|Ich habe keinen Groschen bei mir.
+3863509|Ich verschüttete Kaffee auf deiner Tischdecke.
+1315728|Ich habe das Angebot abgelehnt.
+8824302|Hast du jetzt Durst?
+7793496|Ich hängte das Hemd auf den Kleiderbügel.
+9950589|Du bist ein guter Freund von mir.
+4225653|Ich will das nicht hören.
+2325318|Du bist nicht verrückter, weil du nicht trainierst.
+2272194|Möchtest du ein halbes Hähnchen?
+12594808|Hör auf, gegen meinen Sitz zu treten!
+7312575|Kannst du bei uns verweilen?
+3897812|Ich war außerstande, noch länger zu stehen.
+6644054|Ich möchte, dass du es nimmst.
+3128373|Sie waren sich der Schwierigkeiten bewusst.
+6373521|Du hast aus meiner Tasse getrunken.
+3156837|Ich sah es und durchlitt es, dieses Wüten.
+6645588|Das ist es, was mich glücklich gemacht hat.
+13822126|Warum glauben Sie nicht an Krishna?
+11573344|Gefällt dir die Farbe?
+12135289|Was ist das Wichtigste für dich?
+10086081|Ich war ein schlechter Schüler.
+8598981|Würdest du an meiner Stelle warten?
+8347920|Ich bin gerade beim Lesen.
+10455849|Was glaubst du, wer das Wettrennen gewinnen wird?
+561323|Ich habe damals eine äußerst unangenehme Erfahrung gemacht.
+8641809|Ich hatte eine Lösung für das Problem.
+1766861|Ich habe dieses Bild noch nie im Netz gesehen.
+12696176|Hast du etwas auf dem Herzen?
+8501090|Warum bist du nicht im Krankenhaus? Haben sie dich entlassen?
+2607246|Ich mag diese Schule.
+12993689|Wir meinen, das ist realistisch.
+13048317|Ich gehe manchmal im Park spazieren.
+13088051|Sind Sie niedergeschlagen?
+6542290|Du kannst das Licht ruhig ausschalten; ich brauche es nicht.
+3539603|Du wirst es nicht glauben, was sie mir erzählt hat!
+2268880|Er ist sehr gemein zu mir.
+3098500|Hast du das selbst angepflanzt?
+10477479|Magst du Marmelade?
+361438|Er wollte mir nicht erlauben im Fluss zu schwimmen.
+5228730|Ich hasse die Schule.
+8223022|Ich habe jetzt Zeit.
+13595908|Ich wußte, daß Sie mir das zeigen würden.
+5765384|Lass mich träumen!
+3074148|Ich hatte ja keine Ahnung, dass du tanzen kannst!
+3566550|Ich kann nicht viel dazu sagen.
+6772250|Willst du einen Skandal?
+8508943|Ich bin echt stolz auf meine Schüler.
+479809|Ich mag Musik lieber als Sport.
+3765059|Welche Farbe gefällt dir?
+1729495|Hast du je mit Steinen nach Krähen geworfen?
+1902724|Ich habe ihn nicht umgebracht.
+8595401|Sie hat es mir gesagt.
+1848961|Er machte mir ein Angebot, das ich nicht ablehnen konnte.
+2004233|Ich habe dir einen Gefallen getan.
+12379342|Ich rührte die Suppe um.
+12427694|Interessierst du dich für jemanden in deiner Klasse?
+12572147|Ich habe es wieder zusammengeklebt.
+5868757|Wo ist mein Rotstift?
+755998|Mein Nachbar lehnte meine Bitte ab, seinen Baum zu beschneiden.
+7337570|Ich habe sehr fleißig gelernt, um die Klausur zu bestehen.
+2772374|Ich bin Esperantist, denn Schweizer zu sein genügt mir nicht.
+8829189|Hast du den Ausgang gefunden?
+2493992|Ich weiß, dass einige Ihrer Schüler Sie nicht mögen.
+7782835|Ich kann Ihnen augenblicklich einfach nicht helfen.
+3073154|Ich weiß nicht, wohin ich gehen soll.
+1400511|Ich bin eine alleinerziehende Mutter von vier Kindern.
+10332370|Ich habe mich aus meinem Zimmer ausgesperrt.
+2789929|Ich habe meine Pflicht erfüllt.
+6383427|Warum kann ich nicht auch hübsch sein?
+13500177|Ich bin mit den Ergebnissen vollends zufrieden.
+12434482|Ich bin gleich zurück am Rechner.
+1401467|Ich habe Lust zu verreisen.
+2177717|Ich glaube nicht, dass sie diese Bedingungen akzeptieren werden.
+5895256|Ich hatte seit langem nicht mehr so gelacht.
+14055332|Hast du darüber geschrieben?
+8843171|Er muss dich wirklich gern haben.
+945867|Ich habe einen Bürojob.
+1995691|Ich habe nicht gewusst, dass du dich so schlecht fühlst.
+12206824|Möchtest du das essen?
+2195896|Bist du auf sie eifersüchtig?
+13725326|Ich bin ein Erdbeben.
+6212638|Sie ist aus Österreich.
+1207867|Weißt du, wie viele Menschen bei dem gestrigen Flugzeugabsturz starben?
+3404070|Ich kann dir momentan keine weiteren Einzelheiten nennen.
+1210982|Meine Mutter ist aus Benin. Sie ist Beninerin.
+1657708|Ich will helfen.
+465212|Bist du schon einmal mit dem Flugzeug verreist?
+2744518|Ich habe nichts zu verheimlichen.
+12669000|Wie gefällt dir diese Arbeit?
+3860199|Ich kann die beiden nie voneinander unterscheiden.
+2404505|Könnte ich wohl ein Messer und eine Gabel bekommen?
+13857831|Du kannst es benutzen für was du willst.
+3043373|Bist du mit deinen Hausaufgaben schon fertig?
+10632278|Wie oft trägst du Schmuck?
+12459806|Das war meine erste Auslandsreise.
+1547626|Kommen Sie schnell!
+8100265|Das ist nicht mein Baseballschläger.
+934391|Ich bin mir ziemlich sicher.
+406376|Sie hat die ganze Zeit über geschlafen.
+2375646|Warum hast du so was zu ihm gesagt?
+1894795|Ich freue mich darauf, Zeit mit meiner Familie zu verbringen.
+8242105|Mein Bruder hat mir das Schwimmen beigebracht.
+3406001|Ich konnte nichts dagegen tun.
+2747816|Bist du mit Toms Empfehlungen einverstanden?
+465387|Hast du schon mal einen Wal gesehen?
+12691817|Siehst du den Bären?
+3863886|Ich werde nicht fragen, warum du das willst.
+5777354|Er ist mir absichtlich auf den Fuß getreten.
+1586840|Ich suche ein Buch über Spanien im Mittelalter.
+8386772|Hat er Ihnen zugestimmt?
+6098873|Ich habe ja nichts Besseres zu tun.
+8065899|Ich dachte, die Fragen waren einfach.
+7316964|Hast du an mich gedacht?
+12438357|Es hat mir fast das Herz gebrochen.
+1927689|Wie hast du in dieser Angelegenheit abgestimmt?
+1843978|Ich möchte gerne mit dir sprechen.
+12658717|Ich dachte, Sie wollten mein Klavier.
+998864|Kann ich da eine Kopie von haben?
+3695332|Ich habe den Kreuzbuben.
+11933045|Du hast ja mir nie gesagt, dass du Apotheker bist.
+13859991|Ich bin keine Psychologin.
+11860981|Ich wollte die genaue Uhrzeit wissen.
+2793470|Wo hast du denn die Aussprache her?
+12574051|Stimmt was nicht mit deinem Telefon?
+7027374|Du hast mir die falsche Telefonnummer gegeben.
+2082900|Ich hoffe, du hast dein Solo geübt!
+8574552|Wissen Sie, wo der Supermarkt ist?
+1057678|Ich habe nie etwas Schlechtes über dich gesagt.
+6689167|Sind Sie Australier?
+906161|Ich habe zwei Bücher ausgeliehen.
+3066552|Ich habe die Dinge schon immer direkt angesprochen!
+6588154|Was können Sie jetzt machen?
+12555921|Ich bin hier, um mit Ihnen zu sprechen.
+6939972|Ich bin über deine Haltung so enttäuscht.
+12421253|Ich hatte von Anfang an unrecht.
+12688690|Ich hoffe, daß Sie nicht allzu enttäuscht sind.
+4198689|Kannst du mir deine Telefonnummer geben?
+5020068|Ich möchte dir nicht den Tag verderben.
+12547815|Hast du billigere Sitzplätze?
+12443862|Wir können auf deine Hilfe nicht verzichten.
+2157715|Wann haben Sie das Telegramm empfangen?
+9458363|Kannst du mit einem Anhänger rückwärtsfahren?
+2999165|Sie kam abermals zu spät.
+14007331|Sind Sie Franzosen oder Engländer?
+13038998|Ich hoffe, ich muß das nicht vor halb drei.
+1953635|Ich kann nicht aufstehen.
+2658917|Sie hat sich dort einen Fotoapparat gekauft.
+1107034|Ich bin kein Zwerg. Ich bin kleinwüchsig.
+2566970|Ich habe momentan etwas freie Zeit.
+1933247|Ich habe Prellungen an beiden Beinen.
+13350926|Möchten Sie am Wochenende irgend etwas unternehmen?
+2239230|Ich hatte damit nichts zu tun.
+4770390|Ich hatte Nasenbluten.
+3145250|Ich möchte, dass du das Haus sanierst.
+4640440|Du bist dort vor mir angekommen.
+8781160|Wann kommst du zum Essen?
+10705784|Darf ich hier kurz einhaken?
+13672427|Ich habe es dir angeboten, aber du hast abgelehnt.
+12487878|Warum hast du mir das erst jetzt gesagt?
+6705655|Ich habe das nicht ernst gemeint.
+10636789|Ich schufte jeden Tag in einem Hotel.
+341725|Ich sollte lieber an meiner Diplomarbeit arbeiten.
+12334803|Wessen bezichtigen Sie mich?
+1880472|Ich musste ein wenig lächeln.
+4165283|Ich wusste, dass es zu spät war.
+13716487|Sie ist repariert worden.
+14037798|Ich vermute, das interessiert dich nicht.
+7537032|Meine Mutter backt einen Kuchen für meinen Vater.
+12643606|Bist du schizophren?
+10007371|Ich bin sicher, du verstehst das.
+12618490|Wieviel Schlaf bekommen Sie gewöhnlich?
+8883062|Hast du es gekauft?
+11502863|Ich konnte es mir nicht bis zum Ende antun.
+5687879|Gib mir die Schlüssel!
+6562550|Ich mache alles, was man von mir erbittet.
+12551872|Ist Ihnen das jetzt klar genug?
+11476262|Sie war nicht bei mir.
+13632840|Könnten Sie mir die Soße bitte separat servieren?
+3902862|Können Sie irgendwelche anderen Hotels empfehlen?
+13482358|Kannst du ein Musikinstrument spielen?
+1967729|Ich weiß nicht mehr, wer ich bin.
+13806502|Wozu brauchst du einen Hammer?
+880291|Ich werde es entsprechend deinen Anweisungen ausführen.
+13842146|Ich habe etwas Milch und Eier hinzugegeben.
+13593560|Warum sind Sie hier ganz alleine?
+12407469|Du hast Glück, daß du nicht umgekommen bist.
+429498|Sie hat mich mehrmals angerufen.
+2238218|Was für ein niedliches Baby! Darf ich sie mal halten?
+4828972|Ich wusste nichts von Ihrem Vorhaben.
+10482313|Möchtest du eine vegetarische Pizza?
+12883190|Ich habe dir geholfen, als du Hilfe brauchtest.
+2261012|Nehmen Sie, so viel Sie wollen!
+935571|Ich mag Züge lieber als Busse.
+2004279|Ich möchte hier sein.
+9433242|Haben sie’s dir abgekauft?
+6971913|Haben Sie eine Eiszange?
+3890234|Du kannst dir nicht vorstellen, wie glücklich ich bin.
+2768913|Ich war auch einsam.
+6476870|Ich fahre für mein Leben gern.
+3107720|Was ist dein Lieblingskriegsfilm?
+1628049|Ich durfte meine Wohnung nicht verlassen.
+13470665|Sie hatte eine Fehlgeburt.
+12150532|Wie viele Badewannen gibt es denn bei dir zu Hause?
+7589222|Wir haben eine schlechte Nachricht für Sie.
+2637644|Ich will Jeans haben, wie alle anderen in der Klasse.
+5820995|Sind das deine Bilder?
+2763787|Wie verbringen Sie Ihre Freitzeit?
+12425483|Magst du Sardellen?
+13766855|Ich mag das Schlichte und Funktionelle.
+8240831|Hast du meine Zahnbürste benutzt?
+1401483|Ich hoffe, dass er Erfolg haben wird.
+8022145|Bist du nicht mit uns verwandt?
+1342007|Ich war den ganzen Tag beschäftigt.
+8726731|Was war deine Strategie?
+12549368|Ich dachte, Sie wären beschäftigt.
+12310797|Soll ich oder er gehen?
+13231873|Ich habe einfach nur so angerufen.
+3498692|Wie hast du dir in Tōkyō deinen Lebensunterhalt verdient?
+3168542|Ich wollte dich nur stolz machen.
+12566824|Ich riete dir hinzugehen.
+8288886|Das ist wahrscheinlich deine Zahnbürste.
+2023336|Ich will ein Schwimmbecken.
+6644696|Ich bin nicht einer von deinen Schülern.
+8683141|Er ist kein Versager. Er ist mein Freund.
+13084461|Ich habe Ihnen doch gesagt, daß Sie das nicht sollen.
+4652642|Ich weiß es nicht mehr genau.
+4815703|Ich habe eine Erklärung.
+11565476|Ich bin zur Zeit ziemlich abgebrannt.
+4803094|Wohin habe ich meine Brille gelegt?
+3513402|Sie ist ein wandelndes Lexikon.
+13716392|Es ist gut, wenn du diese Informationen nutzt.
+360801|Ich bin Student.
+6947748|Möchtest du auf einen Kaffee hereinkommen?
+1836424|Sie war gerade nach Hause gekommen, als ich anrief.
+2508912|Ich möchte ihm gerne etwas zum Geburtstag schenken.
+5196642|Ich habe es schon gelesen.
+3755620|Ich denke nicht, dass das geschehen ist.
+395104|Hast du einen Bleistift?
+683981|Hast du vor, dir einen Job zu suchen?
+449994|Wo hast du diesen Schlüssel gefunden?
+12630823|Sehen Sie irgendwelche Löwen?
+12147989|Warum schreiben Sie noch?
+4208902|Brauchst du das wirklich?
+12838297|Ich bin mir nicht sicher, ob ich deinen Optimismus teile.
+14042904|Wir müssen nicht wissen, wie Sie das machen.
+441606|Woher kommst du, Karen?
+411159|Ich werde zuhause bleiben.
+1814973|Ich wünschte, ich könnte dich am Wochenende sehen.
+6023730|Wenn ich es gar nicht beachte, dann verschwindet es.
+617996|Sie ist eine berühmte Sängerin.
+8801666|Was tust du des Abends?
+4948923|Hast du schon einmal daran gedacht, Krankenschwester zu werden?
+12544584|Hast du den Test schon gemacht?
+603738|Haben Sie in diesem Zoo auch Fische?
+10698810|Ich muss mit dem Hund Gassi gehen.
+12493426|Lassen Sie uns mal nachzählen, wieviel wir haben!
+13453642|Sie ist vor einer Stunde gegangen.
+12266120|Wir haben genug gewartet, glaube ich.
+8997732|Ich lese gern in meinen alten Tagebüchern.
+3540319|Werden Sie wirklich Galileo Galilei genannt?
+12720802|Du solltest sofort dein Paßwort ändern.
+3460284|Was hast du dort getan?
+343090|Ich habe dieses Buch zufällig gefunden.
+2469481|Wie schriebst du deinen Namen auf Arabisch?
+10553255|Ich komme mir wie ein Hamster im Laufrad vor.
+743206|Sie war so gespannt, dass sie die Schachtel öffnete.
+14080825|Hast du einen längeren?
+4709131|Ich bin aus Spanien.
+13938279|Ich habe dich zu lange geliebt. Tut mir leid.
+3406721|Ich habe Sie wiederholt darum gebeten.
+398608|Wollen Sie Speck oder Wurst?
+12543723|Es ist mir recht, wenn Sie das nicht tun.
+2736137|Willst du den Rest deines Lebens alleine verbringen?
+7022674|Ich will sie nicht verärgern.
+7971544|Wollen Sie noch ein Glas Wasser?
+10055708|Ich bin so gut wie abfahrbereit.
+3696943|Hast du ihn bemerkt?
+8992857|Ich habe es aus Notwendigkeit getan.
+11563598|Kann ich Madame Tussauds besuchen?
+2754369|Ich halte viel aus, aber jetzt reicht's.
+2981160|Ich war skeptisch.
+6857097|Was habe ich dir nicht gesagt?
+3854345|Ich hatte auch Freude daran.
+8243139|Ich hasse Übersetzen.
+12466622|Haben Sie die Flasche?
+6681414|Ich habe eine Busfahrkarte.
+12632716|Welche vegetarischen Gerichte haben Sie schon gegessen?
+8578935|Das ist nicht dein Bier.
+3123131|Ich bin in Yokohama auf die Welt gekommen.
+955508|Hast du keinen Durst?
+13672193|Mögen Sie Fisch?
+12413302|Ich kann diese Dummköpfe nicht mehr ertragen.
+880751|Darf ich neben dir sitzen?
+2721265|Ich freue mich darauf, diesen Winter dein Land zu besuchen.
+3972037|Ich habe dir immer misstraut.
+12582273|Ich will mehr wie du sein.
+11265066|Er kann ebensowenig schwimmen, wie ich fliegen kann.
+2285400|Ich denke, wir sollten gehen.
+4566699|Er tat, als ob er mich nicht kannte.
+11555050|Ich hörte den Donner, aber sah nicht den Blitz.
+1397517|Kann ich dich für eine Minute sprechen?
+2220608|Er bedankte sich bei mir für das Geschenk.
+12713522|Ich hätte Toms Angebot angenommen.
+7328424|Er saß vor mir.
+2980891|Sie ist die Geduld selbst.
+788357|Sie wird das Spital bald verlassen.
+11521607|Ich denke, das kann man annehmen.
+8336916|Ich muss helfen.
+4755790|Sie kam nach ungefähr dreißig Minuten zurück.
+5488216|Ich habe noch keine Entscheidung gefällt.
+7679838|Warst du zuhause oder nicht?
+10309272|Ich wollte nur, dass sie glücklich wäre.
+11321368|Möchtest du deinen Tee jetzt haben oder später?
+8396589|Kann es sein, dass du etwas übersehen hast?
+1010841|Ich war sicher, dass ich dich hier finden würde.
+6980696|Wen zeichnen Sie?
+11589758|Ich bin kein Patriot.
+8169006|Ich werde sie ganz klar vermissen.
+9040989|Sind Sie ganz zufrieden, wenn Sie nichts tun?
+2201479|Ich war in Ordnung.
+8560021|Wir haben uns getrennt. Genauer gesagt hat sie mich abserviert.
+10759044|Fährst du über Ostern weg?
+579529|Ich bin müde und ich will schlafen.
+10032187|Ich weiß bloß nicht, wie ich es machen soll.
+7548695|Er hat mir klare Arbeitsanweisungen gegeben.
+8993670|Kannst du die Katze hereinlassen?
+3499577|Ich hatte diese Geschichte schon viele Male gelesen.
+12814944|Ich will nicht gleich zur ersten Stunde zu spät kommen.
+7888856|Ich kann nicht zehn Minuten warten.
+1539612|Ich bin ein sehr guter Schachspieler.
+2024721|Haben Sie Bücher über Armenien?
+1786456|Ich will ein Stück Papier.
+8069692|Ich musste meinen Chauffeur entlassen.
+4227534|Ich habe einen anstrengenden Tag hinter mir.
+13694175|Warum glauben Sie, dass er weg ist?
+13807230|Wann wachst du auf?
+449985|Ich habe ihn schon lange nicht mehr gesehen.
+2777774|Ich muss da hingehen, auch wenn's regnet.
+1996586|Ich hätte doch auf Sie hören müssen.
+3086098|Du solltest deinen ersten Plan umsetzen.
+12060729|Wo isst du zu Abend?
+3128877|Ich sah mein Spiegelbild in dem Fenster.
+12393344|Weißt du, wie viel zwei Jungen kosten?
+787525|Sie ist lange vor Ihrer Ankunft weggegangen.
+662206|Er erklärte mir, wie die Maschine zu bedienen ist.
+5215252|Wo ist mein Igel?
+8676843|Ich bin kein Brillenträger.
+13606092|Du kannst nicht beweisen, dass ich das gesagt habe.
+13480983|Ich habe das überraschend günstig gebraucht bekommen.
+12657165|Ich habe gesehen, wie Sie gelacht haben.
+814918|Waren Sie schon mal in Kyoto?
+3533935|Ich habe den PC ausgeschaltet.
+9295392|Ich habe meiner Mutter eine Konzertkarte geschenkt.
+12498626|Sie waren gehorsam.
+5412352|Trinkst du deinen Kaffee mit oder ohne Kondensmilch?
+13968427|Ich habe den Verdacht, dass mein Nachbar verstorben ist.
+10117619|Ich habe nicht genug Zeit.
+7257190|Kann ich eine Begegnung haben?
+12501279|Hattest du heute Glück?
+1493728|Möchtest du etwas von dem?
+1526893|Ich möchte ein paar frische Eier.
+1115743|Wo hast du im letzten Jahr gewohnt?
+1575202|Ich fürchte, dass sie sich verirren.
+5611892|Ich will darüber sprechen.
+12169993|Sehen Sie ihn auch?
+13886637|Ich glaube, er war nur nervös.
+4571921|Wo sind Sie letztes Wochenende hingegangen?
+12596365|Ich mußte nicht dort sein.
+1550239|Ich kam zu dem Schluss, dass etwas nicht stimmte.
+7746328|Ich möchte gern Ihre Freundin sein.
+2996913|Du hast noch immer nicht meine Frage beantwortet.
+2987408|Hast du es gemacht?
+12612877|Haben Sie Ihre Leute angerufen?
+13452176|Seien Sie bitte vorsichtig am Steuer!
+8686845|Ich finde ihn talentiert.
+12293937|Ich habe keine Tätowierungen.
+3986972|Ich glaube, wir haben es unter Kontrolle gebracht.
+6624892|Willst du das?
+13619531|Sie wird sich besser fühlen.
+8330110|Könnten Sie bitte den letzten Teil noch einmal wiederholen?
+11877695|Ich bin eine sehr kluge Person.
+509203|Sie ist zwar wohlhabend, aber nicht glücklich.
+10081382|Ich finde, diesen Film solltest du sehen.
+13015225|Wie lange wollen Sie uns hier warten lassen?
+2465709|Ich bin Toms neue Assistentin.
+8244554|Ich regierte.
+2667500|Ich glaube, es ist Zeit, dass wir gehen.
+912451|Ich habe nicht einen Cent, geschweige denn einen Dollar.
+924201|Das ist nicht meine Meinung, nur meine Übersetzung!
+8822716|Ich möchte jetzt essen.
+5036765|Ich möchte dich so gern sehen.
+5976687|Wir alle harren aus wegen dir.
+12543663|Haben Sie den ganzen Bericht gelesen?
+4895412|Ich will Ihnen nicht zur Last fallen.
+1348369|Sie ist jetzt Ärztin.
+7716132|Sie müssen genau das tun, was ich Ihnen sage.
+1909910|Ich habe während der Reise einige interessante Erfahrungen gemacht.
+8656315|Du hast immer noch deine Arbeitsstelle.
+6931229|Ich gehe in mein Zimmer.
+7255097|Sagen Sie mir alles, was Sie über ihn wissen!
+1344037|Wann gehen Sie los?
+12636013|Ich habe nie eine Antwort von Ihnen bekommen.
+13904445|Ich bin der Kaiser der Erde.
+11952075|Wo saßen Sie?
+5299912|Gib mir bitte einen Rat, was ich tun soll!
+5789614|Ist es so einfach, dich unsicher zu machen?
+12672493|Würdest du mich bitte einfach nur in Ruhe lassen?
+7141500|Ich habe geschummelt.
+4920637|Ich denke nicht, dass mein Leben langweilig ist.
+10103833|Ich wollte das unbedingt mit dir machen.
+9014717|Findest du nicht, dass du überreagierst?
+6204465|Sie ist ekelhaft und gemein.
+10463261|Warum hast du Angst, mit der Polizei zu sprechen?
+9207476|Ich bin so oder so gespannt.
+3437824|Ich schäme mich dessen, was gestern passiert ist.
+8516915|Ich habe das Video noch nicht gesehen.
+1187224|Ich habe den Verdacht, dass dieses Taxi illegal ist.
+13404667|Ich glaube: Du wirst es nicht mögen.
+2930957|Du kannst dich uns gern anschließen, wenn du willst.
+11831632|Ich kann keinen Wein trinken.
+8244523|Ich habe schon ein paarmal darüber gesprochen.
+12772383|Nehmen Sie doch Platz!
+754317|Er ist derjenige, dem ich mein Wörterbuch gab.
+10065379|Ich bin nicht mit ihm verwandt.
+12437210|Brauchen Sie ein Hotel?
+13030031|Er hinterließ mir eine Notiz.
+788347|Mein Vater geht gerne fischen, und ich ebenso.
+8088405|Ich war im Krankenhaus.
+3307795|Weißt du, was ihnen fehlt?
+6713532|Ich war drei Wochen weg.
+5090986|Ich möchte mehr Zeit mit dir verbringen.
+3978146|Was verschafft mir das Vergnügen?
+1030393|Sie sagte die Feier ab.
+13359773|Ich wäre an jenem Tage fast gestorben.
+4641010|Es ist eine Woche her, seit ich ihn gesehen habe.
+12582342|Sie hat ihren Rechner programmiert.
+6625061|Was hast du da?
+3050850|Bist du mir böse?
+7894160|Ich will auch daran teilhaben.
+6011942|Trinkst du Kuhmilch?
+5981551|Kannst du an die Zimmerdecke tippen?
+1276778|Ich habe das erst gestern gemerkt.
+454768|Sie kann nicht Klavier spielen.
+1251355|Ich werde dich nächsten Mittwoch sehen.
+12402437|Ich wurde soeben gefeuert.
+9196727|Ich kann es noch immer nicht in Worte fassen.
+11890161|Ich fand das immer merkwürdig.
+4453465|Sie ist zu alt für dich.
+2458751|Sie ist sanftmütig und geduldig.
+6469942|Ich war versucht zu lügen, aber ich tat es nicht.
+6691550|Ich will mein Leben nicht aufs Spiel setzen.
+7364567|Kannst du Gerste von Weizen unterscheiden?
+12569221|Sind Sie wieder reingegangen?
+1570575|Es war er, der mit mir darüber gesprochen hat.
+7834070|Ich kann nicht essen.
+3407558|Was wissen Sie über Küchenschaben?
+2440101|Das ist nicht meine Muttersprache.
+3677893|Sie ist wie ein eigenes Kind für mich.
+4153483|Sie ist eine sehr ernsthafte Person.
+5299946|Ich finde das Pinguinhaus im Zoo toll.
+8577065|Er hat mich ausgeraubt.
+8794877|Ich habe es erst viel später verstanden.
+14067981|Ich bin die ganze Woche zu Hause allein gewesen.
+3226352|Hast du deine Telefonnummer vergessen?
+4483970|Ich fahre Motorrad.
+1070858|Ich hätte gern eine Limonade.
+11276116|Seine langweiligen Reden regen mich auf.
+947922|Ich habe einen Ford, genau wie du.
+11883730|Wie lange hat es gedauert, bis du gekommen bist?
+6120273|Kannst du das nicht lesen?
+2331527|Hast du die Wette nicht gewonnen?
+457138|Er verdient das Doppelte meines Gehalts.
+11584973|Pass auf, dass du nicht über die Farbdose da stolperst!
+10369545|Ich lerne noch immer in meinem zweiundneunzigsten Jahr.
+12408114|Ich bin nicht wie alle anderen eingeschlafen.
+1793870|Welchen Netznavigator verwendest du?
+13427277|Ich werde das bei Skura irgendwie wiedergutmachen.
+8128039|Sind das deine Kinder?
+367348|Ich hoffe, dass es sich bald aufklärt.
+3844736|Ich habe nicht verstanden, was Sie gesagt haben.
+5337962|Sie hat ein beklemmendes Gefühl in ihrer Brust.
+12668184|Hast du etwas gefunden, wo du wohnen kannst?
+7281285|Wie lange bin ich bewusstlos gewesen?
+12556505|Ich habe Sie das nicht sagen hören.
+2869690|Ich schalte den Fernseher aus, wenn du nicht guckst.
+12445935|Wollen Sie nicht eine Zeitlang hierbleiben?
+1586162|Ich werde einen guten Arzt für dich finden.
+2788145|Was hast du auf dem Herzen?
+12551159|Was bringt Sie zum Lachen?
+3121268|Ich habe viel zu sagen.
+13717071|Ich wußte, daß alles gutgehen würde.
+13002798|Was hast du gebraucht?
+12696488|Welchen anderen Möglichkeiten hast du noch?
+8818843|Ich denke, ich schaffe es heute nicht zu gehen.
+13137270|Ich dachte mir, dieser Typ sieht verdächtig aus.
+10822242|Ich will noch schlafen.
+912513|Sie hatte nicht einmal versucht zu helfen.
+12921071|Sag mir bitte, was du tun willst!
+10738430|Was hast du im Mund?
+5003986|Ich muss deine Bitte ablehnen.
+4842824|Ich bin mir ihrer Fehler bewusst.
+12630576|Ich wäre sehr enttäuscht, wenn Sie das täten.
+2458350|Ich habe eine Riesenidee.
+6077664|Warum tust du es hier?
+3565779|Ich möchte in einem Café frühstücken.
+6643617|Ich werde dir machen, was du willst.
+1853919|Haben Sie auch Preiselbeeren vorrätig?
+12458033|Ich hätte Sie nie verlassen dürfen.
+6643221|Mir gefällt, was ich sehe.
+2932483|Ich erwarte heute eine elektronische Benachrichtigung von der Firma.
+368527|Ich war äußerst erschüttert, als ich diese Nachricht hörte.
+12519240|Ich habe meine Schuhe schon ausgezogen.
+8872122|Ich weiß nicht wirklich, was ich tun sollte.
+8986674|Was genau soll ich tun?
+5798409|Ich mag diesen Film nicht.
+12650309|Würdest du mir das erlauben?
+4446824|Er hat versucht, mich ins Wasser zu schubsen.
+2813309|Ich bin Esperantoanfänger.
+4225716|Ich will nach Bali.
+13822137|Bist du heute zur Schule gegangen?
+3405900|Ich finde, es hätte darüber gesprochen werden müssen.
+13395767|Das ist das Portemonnaie, das ich letzte Woche verloren habe.
+652617|Er behauptet, dich gut zu kennen.
+13591321|Bist du auch ledig?
+5717413|Ich war nicht durstig.
+13969147|Lassen Sie uns einander immer die Wahrheit sagen!
+3307444|Sie sagte, sie sei eine wirkliche Königstochter.
+1179998|Ich biete Ihnen das von ganzem Herzen an.
+7369751|Ich hasse meine Eltern.
+12556068|Warum helfen Sie mir nicht?
+7935709|Ich wünschte, mehr Menschen wären wie du.
+13248257|Warum sagst du mir das nicht?
+8817323|Ich mag Toms Frisur.
+12386215|Ich bin Fischerin.
+2831634|Ich kann nicht fahren, ich habe vergessen wie es geht.
+1072245|Ich bin die fleischgewordene Unschuld.
+4046132|Du darfst das Buch benutzen, sofern du es rein hältst.
+779238|Ich pflückte Himbeeren im Garten.
+801047|Ich fahre mit dir mit.
+13713403|Wird er es dir erklären?
+3466386|Ich möchte nicht kochen, wenn es draußen warm ist.
+3135026|Möchten Sie nicht ein paar Früchte haben?
+508422|Ich habe jetzt keine Zeit.
+1238348|Sie hat die Hosen an.
+7489749|Ich lerne mehrere Sprachen.
+1013900|Ich will mich nicht mit dieser Gruppe identifizieren.
+10826520|Wie läuft es bei Ihnen? Ist alles in Ordnung?
+13824612|Sie dürfen das niemandem sagen.
+1179665|Ich denke, es ist nötig, dass du es tust.
+6978406|Es ist Wochen her, dass ich Peter gesehen habe.
+10074132|Es gibt etwas, das ich dir sagen muss.
+12483063|Das ist der beste Rat, den ich geben kann.
+1105428|Kann ich heute Nacht hierbleiben?
+2995482|Sie kann ohne Milch nicht auskommen.
+3771234|Ich bin es leid, ein solches Leben zu leben.
+12481598|Ich weiß nicht, was ich deiner Meinung nach tun soll.
+7748126|Kann mir bitte jemand helfen?
+13292112|Ich bin dankbar, daß Sie meine Privatsphäre respektieren.
+8298587|Ich bin mitten in der Nacht aufgewacht.
+3662737|Wir würden dich nicht bitten, das zu tun.
+3832284|Ich habe die Katze gehasst.
+1144354|Ich frage mich, wie viel Pferde im Bürgerkrieg umgekommen sind.
+6038677|Warum hast du nur zwei Würstchen gebraten?
+1446076|Magst du arabischen Kaffee?
+8496177|Ich habe nicht gesungen.
+1869024|Können Sie meine Kontaktlinsen für mich suchen?
+12184118|Du hast allen Grund, wütend auf mich zu sein.
+12909839|Ich agierte gemäß dem Instinkt.
+13536627|Kennen Sie Toms Privatanschrift?
+5773340|Ich bin derjenige, der sich entschuldigen sollte.
+13937171|Gehst du auf den Markt?
+12678634|Wie wirkt sich das auf mich aus?
+364968|Er ist für mich wie ein Vater gewesen.
+2291960|Ich fragte, was los sei.
+4083562|Kannst du ein paar Tage bleiben?
+7456933|Ich bin gerade damit fertig geworden.
+5928759|Ich suche meine Stiefel.
+3529230|Ich will nicht zur Arbeit.
+2068152|Ich möchte Lettisch lernen.
+5992824|Alle meine Brüder starben im Krieg.
+10788495|Was ist deine Lieblingspizza?
+10262230|Wie kommt es, dass Sie das schon wussten?
+7790747|Ich habe es mir nicht überlegt.
+12437114|Zeig mir, was du bisher geschrieben hast!
+9976539|Darf ich versuchen, dich zu überzeugen?
+6727712|Ich habe dir ein paar belgische Pralinen gekauft.
+8827818|Ich mag Wildblumen.
+2867769|Ich habe Neuigkeiten.
+4801147|Ich führte den Hund aus.
+13816159|Ich habe aus alter Gewohnheit alles überprüft.
+10258595|Ich bin hier. Ich hörte, wie du mich riefst.
+13380733|Ich glaube, ich weiß, wer das war.
+7886592|Das ist deine Sohnespflicht.
+2658002|Ich könnte dich niemals hassen.
+7824940|Weshalb hat mir niemand Bescheid gesagt?
+4818742|Mein Bruder lässt Sie herzlich grüßen.
+8223833|Das ist alles, was ich bei mir habe.
+8394649|Ich habe fünf Katzen.
+11229856|Ich bin zu deiner Linken.
+3579696|Ich bin Restaurantchef.
+13428927|Wen muß ich kontaktieren?
+13096900|Haben Sie schon etwas gegessen?
+7461010|Ich habe davon meine eigene Theorie.
+13929096|Pass auf, wenn du die Straße überquerst!
+370297|Ich lese gerade ein Buch.
+12447883|Gib mir deinen Segen!
+1524845|Sie sagte, dass sie gleich fortgehen muss.
+12549198|Hast du deine Träume verwirklicht?
+13875882|Ich fand bald das Restaurant, nach dem ich suchte.
+12572143|Es ist jetzt zu spät, um dich zu entschuldigen.
+12672481|Haben Sie Ihren Kamm verloren?
+12415142|Sie ist nicht hungrig.
+1726939|Sie will mehr.
+1935356|Mein Freund half mir.
+12209952|Ich wünschte, du würdest mir sagen, was passiert ist!
+12523333|Ich komme ständig hierher.
+1003497|Ich habe mich nicht nein sagen hören.
+8240860|Ich hasse Erdnussbutter.
+1768878|Ich werde dir den Kopf abreißen!
+13824716|Mein Mann hat Geheimnisse vor mir.
+13320750|Sie wird das nur tun, wenn sie muß.
+7872194|Ich werde es ihm sagen müssen.
+8814378|Wem soll ich jetzt glauben?
+13735361|Ich muss meiner Katze oft Futter geben.
+12638274|Hast du je gehört, daß ich mich beschwert hätte?
+787518|Ich sah einen Mann mit einem Kind.
+2438658|Wann haben Sie das Geräusch gehört?
+2888933|Ich werde eine Woche lang nicht zu Hause sein.
+2978573|Wir haben entschieden deine Idee anzuwenden.
+6977582|Sie war sowohl zufrieden als auch traurig.
+8437208|Hast du es ihm übergeben?
+6702781|Du wirst dich an das Wetter gewöhnen.
+6635521|Gehen Sie irgendwohin aus?
+12896522|Hast du Herrn Dr. Hansen mal nach dieser Warze gefragt?
+3839708|Ich denke, es passiert wieder.
+13183395|Welche Größe soll dein Kürbis haben?
+12476281|Ich habe mich dort mit ihm getroffen.
+3321535|Warum meidest du mich dann?
+2072015|Ich werde es mir wohl herunterladen müssen.
+2195780|Gefällt dir Wagner?
+7277039|Haben Sie ihn rausgehen gesehen?
+1578260|Darf ich Ihnen eine indiskrete Frage stellen?
+359646|Ich habe meine Brille verloren.
+12744661|Warum hast du eine solche Heidenangst davor, Vater zu werden?
+8025503|Trinkst du gern Wasser mit Kohlensäure?
+3233704|Ich dachte, unser Geschenk würde dir gefallen.
+11555042|Ich weiß nicht mehr, wie alles ausging.
+990973|Ich bin geliebt.
+8898199|Ich glaube nicht, dass am Mars Leben existiert.
+11859519|Sie sagte, sie sei nicht arm.
+8136127|Ich will Standardenglisch lernen.
+11767541|Ich glaube, dass sie keine Anwältin ist.
+963223|Ich würde gern mal in die Schweiz fahren.
+7896065|Ich bin derjenige, der sich mit dem Problem befasst hat.
+4486515|Ich bin nicht in Form.
+7013500|Ich habe Angst durchzudrehen.
+7961065|Ich glaube, sie haben fast alle bei der Verschwörung mitgemacht.
+616955|Ich bin an dieser Geschichte interessiert.
+5094508|Ich habe beinahe vergessen, das zu tun.
+11652250|Haben Sie eine Gabel und ein Messer?
+783869|Ich möchte gern in den Zoo gehen.
+778716|Haben Sie günstigere Zimmer?
+13803881|Ich habe in der Nähe ein Stellenangebot bekommen.
+8404056|Willst du mir nicht etwas sagen?
+618878|Darf ich mich an Ihren Tisch setzen?
+1536865|Sie hat irgendwie ihren Stil.
+2737041|Ich erkannte Toms Wagen.
+4377724|Sie ist leicht zu beeinflussen.
+5588903|Ich wusste, dass das eine schlechte Idee war.
+10094808|Lass meine Freundin in Ruhe!
+11185295|Ich werde mit dem Baby bleiben, wenn du gehen möchtest.
+13842591|Sie ist gestern gegangen.
+13307284|Warum sind Sie gegen das Klonen von Tieren?
+5853651|Was täten Sie ohne mich?
+10191333|Ich habe noch nie gewusst, wie das Perfekt verwendet wird.
+3943729|Ich will noch einmal zum Meer gehen.
+8457190|Ich will mein Zimmer so sauber wie möglich halten.
+13677783|Ich will einfach nur eine Chance, mich zu entschuldigen.
+1387083|Sie will nach Sevilla umziehen.
+12669259|Haben Sie einen Neffen?
+12418912|Wie hast du bei deinem Test abgeschnitten?
+13757965|Ich hatte noch keine Probleme.
+8493206|Ich bin noch nicht gegangen.
+3160828|Meine Schwester öffnete mir die Tür.
+9985761|Er kann dich nicht sehen.
+14074583|Kannst du ihn nicht aufhalten?
+628272|Ich will das Buch nicht lesen.
+14089337|Was findest du so lustig?
+13959548|Ich kann nicht rauchen. Ich bin krank.
+10009735|Ich kann nicht glauben, dass du wirklich so denkst.
+10178159|Mein Onkel hat mich zu dem gemacht, was ich bin.
+6641007|Wo denkst du, dass du bist?
+942963|Er war so freundlich mir zu helfen.
+2153838|Ich will, dass du mir alles sagst, was geschehen ist.
+840160|Ich muss heute das Mittagessen bereiten.
+2116509|Ich kam mit heiler Haut davon.
+2940952|Ich erwarte seine Inbetriebnahme.
+2497764|Ich bin wirklich beschäftigt.
+14155254|Ich bin der einzige, der Angst hat.
+11966663|Soll ich das Licht ausmachen?
+11464832|Darf ich helfen?
+3284153|Bist du noch im Büro?
+12363169|Weißt du, wie man zum Bahnhof kommt?
+12395102|Ich habe dich noch immer gern.
+414298|Ich suche eine Schule, in der man Portraits malen kann.
+6641321|Willst du nicht hier sein?
+3672765|Ich möchte mich bei der Geschäftsleitung beschweren.
+5616656|Was macht dich an?
+7464035|Ich habe mein Fahrrad nach Hause geschoben.
+13057547|Darf ich Ihnen noch einschenken?
+11495358|Ich bin nicht deine Frau.
+7025019|Wie stehen Sie zu der Angelegenheit?
+12663353|Ich mache mit dir huckepack.
+1185361|Kannst du mir deine Rückfahrkarte zeigen?
+6105074|Ich wünschte, deine Lippen auf den meinen zu spüren.
+11750190|Es war so rührend, dass ich hätte heulen mögen.
+14136355|Woran hast du gerade gedacht?
+12869543|Wo hast du dieses Ding gefunden?
+3868785|Sie hat sehr kurze Haare.
+13820672|Was hast du ihnen über uns erzählt?
+13922578|Ich habe das Buch gelesen und die Adaptation gesehen.
+3588429|Weißt du, ob das hier Toms ist?
+2481923|Ich muss ein lebendes Exemplar dieser Wesen haben.
+11199624|Ich will nicht, dass er sich Sorgen macht.
+3328705|Du hast mir gefehlt, Meer!
+12552967|Ich weiß nicht, wo ich meinen Gehstock gelassen habe.
+11644040|Ich kann nicht glauben, dass er tot ist.
+12264889|Ich hatte recht, und Sie hatten unrecht.
+11606618|Ich bin dumm wie Bohnenstroh.
+6641700|Was denkst du, ist los?
+1925963|Wann hast du die Konzertkarte bekommen?
+9588459|Es gibt nichts, was ich dir nicht gegeben habe.
+1894856|Ich lerne Sprachen als Hobby.
+644175|Ich weiß, warum du nicht dorthin gehen willst.
+4878174|Hast du sonst noch Familienangehörige?
+12041455|Du wirst sehen, dass ich die Wahrheit sage.
+1341164|Ich habe zu viel gegessen.
+10008086|Sie hat mich überlistet.
+12864775|Weißt du noch, wie viele Äpfel in der Kiste waren?
+8060542|Bist du sicher, dass es stimmt, was du sagst?
+12338587|Ich wurde getauft, aber ich bin kein Gläubiger.
+13945928|Ich finde, das hätte besprochen werden sollen.
+1241031|Ich werde das unverzüglich tun, aber ohne Hast.
+8830951|Ich wollte immer mal dort hingehen.
+6708658|Hast du mich im Schlaf beobachtet?
+1996657|Ich weiß nicht so genau, wie das heißt.
+13729611|Du solltest tun, was deine Anwältin dir rät.
+6116959|Ich habe dein Schweigen als Zustimmung verstanden.
+13322589|Sie tun ihm weh.
+6083765|Es war mir eine ausgesprochene Freude, dich kennenzulernen!
+3814469|Was hast du so gemacht?
+4454542|Warum hasst mich dein Bruder?
+3503018|Du bist mein Häschen.
+398893|Haben Sie die Nummer auswendig gelernt?
+13804781|Ist es dir gelungen, sie zu erreichen?
+766264|Sie war glücklich, dass sie das Examen bestanden hatte.
+12512549|Ich will einen Papagei.
+2142440|Ich habe keine kanadischen Freunde.
+343089|Ich habe zu Hause mein eigenes Zimmer.
+8559765|Ich bin in fünf Minuten dort.
+10372554|Er meinte, er wäre krank.
+5133143|Wen lachst du da aus?
+2425709|Warum bist du gestern nicht zu mir gekommen?
+10701682|Ich kann kein Polnisch.
+8224674|Waren Sie nervös?
+1729265|Stimmt es, dass du Taninna geschlagen hast?
+5430931|Was kannst du uns zu diesem Gemälde sagen?
+8017375|Ich bin seit Stunden fertig.
+3685063|Du bist erfolgreich in deinen Schulfächern.
+11816447|Hast du schon einmal Chemie unterrichtet?
+13097173|Wollen Sie die Liste nicht sehen?
+12340516|Ich fühlte mich überflüssig.
+3304424|Bitte bedien dich bei den Keksen!
+9611424|Mach die Tür zu, wenn du auf dem Pott sitzt!
+6489151|Lernen Sie Kasachisch?
+13512980|Das ist mir noch nie aufgefallen.
+558088|Ich hörte ihn ein Lied singen.
+2163270|Ich habe den Text wieder und wieder überarbeitet.
+6313331|Sehen Sie die Frauen da?
+3536367|Ich wusste nicht, was ich tat.
+1965864|Ich dachte, dass Ihnen eine Tasse Kaffee vielleicht guttäte.
+8315839|Ich mache mehr als hundert Kilometer pro Tag.
+1806743|Wohin sind Sie in den Osterferien gefahren?
+10643749|Ich werde niemandem etwas beweisen.
+12510786|Sind Sie den ganzen Tag zu Hause geblieben?
+3540562|Ich fühlte ein unangenehmes Ziehen im Magen.
+13819486|Ich hatte in meinem Leben noch nie solche Angst.
+8508959|Ich war echt stolz auf mich.
+12379840|Sie ist dämlich.
+9988588|Möchten Sie sie nicht sehen?
+1139144|Ich kann das nicht ausschließen.
+10522858|Ist das deine Schildkröte?
+6039231|Ich will eins mit dir werden.
+2863470|Ich ging zufällig in diese Richtung.
+11779236|Ich habe heute etwas getan, was ich besser gelassen hätte.
+6644584|Ich denke, das ist für dich.
+3850751|Sie wird letztlich versagen.
+3711054|Ich gehe jetzt zur Polizeiwache.
+10577040|Ich betrachte unsere Freundschaft ab sofort für beendet.
+10708432|Ich vertrete folgenden Standpunkt.
+12460234|Wir hoffen, daß du das bald tust.
+760666|Wir meinten, es sei vernünftig, die Reise nicht fortzusetzten.
+13336649|Ich riete Ihnen, das Angebot anzunehmen.
+6978397|Ich werde heute singen.
+10693561|Denken Sie, ich verstünde das nicht?
+7525356|Ich werde auf ihn aufpassen. Ich versprech’s!
+6786811|Ich habe die polnische Staatsgehörigkeit nicht.
+5867548|Ich glaube, wir sind belogen worden.
+2369639|Sie ist meine einzige richtige Freundin.
+398879|Ich bin mit dem Baden fertig.
+7451411|Ich bin Toms Nachbarin.
+12744610|Ich weiß nicht, wo Sie sind.
+11476258|Ich hatte ihn nicht dabei.
+4950460|Sie ist mir fremd geworden.
+2213083|Wie kann ich das so erklären, dass jeder es versteht?
+13046079|Ich habe Sie immer gut behandelt.
+11528886|Ich bin Ihr König und Sie sind meine Königin.
+12441420|Hast du schon Weihnachtsgeschenke gekauft?
+1779936|Ich möchte dir Herrn Braun vorstellen.
+3404080|Wissen Sie, was Sie getan haben?
+9245183|Ich weiß nicht, was ich brauche.
+444763|Ich stellte fest, dass dieser Film sehr interessant ist.
+10333457|Das ist unter anderem, weil du müde bist.
+8493579|Das ist das Zimmer meines Vaters.
+3448288|Ich bin gut gelaunt.
+1489492|Es ist schade, dass Sie nicht kommen können.
+14015713|Das sind meine persönlichen Ersparnisse.
+12824839|Sie ist eine außerordentlich talentierte Künstlerin.
+7124508|Ich habe nicht getan, wofür ich bestraft werde.
+4931894|Ich ging bis zum Eingang.
+13116094|Ich weiß nur, dass ich es nicht will.
+12152162|Ich bin in Irland geboren und aufgewachsen.
+12710189|Werden Sie uns eine Geschichte erzählen?
+6038991|Wo ist meine Hose?
+6121667|Ich habe nicht die Zeit.
+396051|Er regte mich total auf.
+6643303|Kommst du nicht mit uns?
+5064041|Kannst du mir jemals verzeihen?
+533801|Ich habe Bauchschmerzen.
+880066|Sie starben für die Freiheit.
+9387599|Ich wurde vom Lehrer der Klasse verwiesen.
+4489939|Ich habe einen Bleistift mit einem Messer angespitzt.
+973927|Würden Sie mir bitte ein Taxi rufen?
+1356156|Kannst du das übersetzen?
+455122|Ich muss mich rasieren.
+6645454|Denkst du nicht, dass es heiß ist?
+3434588|Wie kann ich behilflich sein?
+12584361|Ich möchte Ketchup.
+1239961|Er ist der großzügigste Mensch, den ich kenne.
+2799090|Warum hast du mir nicht geantwortet?
+8470611|Welchen willst du, den oder den?
+5988552|Wie geht's dir nach diesen schönen Wanderungen?
+852453|Ich glaube nicht, dass es Gespenster gibt.
+9594642|Sie ist ein Geizkragen.
+7128651|Magst du Frankreich?
+12538973|Warum erzählst du mir diesen Witz?
+12661425|Haben Sie von Ihrer Tochter gehört?
+971008|Hast du Lust, am Samstag ins Kino zu gehen?
+12909505|Ich möchte eine große Hochzeit.
+406814|Ich gehe sonntags in die Kirche.
+9177090|Ich möchte wissen, warum sie hier sind.
+5953479|Ich bin gleich bereit.
+13713402|Ich bin nicht sicher, ob ich zu Toms Hochzeit gehe.
+13600432|Haben Sie Schuldgefühle?
+12932890|Ich habe so viel über Sie gehört.
+1696104|Was ist dein Lieblingskochbuch?
+1935155|Ich sagte dir ja, dass das ein schlechter Einfall sei.
+8822940|Warum bist du noch in der Schule?
+8500104|Warum bin ich nicht eingeladen worden?
+11881549|Haben Sie Ihr Haus fertig gestrichen?
+12639783|Ich wollte Ihnen keinen Ärger machen.
+2754355|Du wirst dich besser fühlen, nachdem du etwas gegessen hast.
+12720069|Wie viele Jahre bist du hier schon Lehrer?
+6989319|Ich hatte schonmal einen Schlaganfall.
+6765844|Wann ist Ihnen schwindlig geworden?
+5782683|Hast du keine Schwester?
+12597746|Ich bin mir nicht sicher, wen ich anrufen soll.
+6955922|Ich habe gerade eine riesige Eule gesehen.
+2140761|Ich kann es nicht ertragen, vor anderen ausgelacht zu werden.
+12618767|Ich möchte wissen, welches du willst.
+11763585|Wir wollten Ihnen viel Glück wünschen.
+678800|Ich wurde von einer Katze gekratzt.
+8661856|Sie war seine Freundin.
+8628968|Ich werde mich bei ihm entschuldigen.
+1105520|Kannst du dich noch an unsere erste Begegnung erinnern?
+7860168|Mir gefällt das Kleid, das du anhast, nicht.
+9927513|Ich bin Minghui.
+13628352|Ich will wissen, was jetzt passiert.
+7149078|Ich habe mehr Bücher als du.
+10732356|Woran willst du das festmachen?
+13052749|Gefällt Ihnen Tiflis?
+12652158|Ich werde dich in der Angelegenheit beraten.
+8959115|Ich habe es versprochen!
+3548311|Ich möchte nur gern wissen, ob du kommst oder nicht.
+1302599|Was meinst du damit, dass du das nicht weißt?
+508447|Ich wünschte, ich könnte zurücknehmen, was ich gesagt habe.
+3698464|Ich habe einen Freund, der sich selbst die Haare schneidet.
+10620130|Kannst du mir helfen zu schieben?
+12388253|Willst du auch spielen?
+8276668|Sie hat ihre Brille verloren.
+14102743|Ich muss mir die Nägel lackieren.
+3404136|Ich habe meine Meinung nicht geändert.
+7949780|Welche Strategien benutzen Sie, um Ihre Ziele zu erreichen?
+10629620|Wie hast du denn so einen Job gefunden?
+9788485|Warum machst du dir Sorgen um mich?
+664012|Sie sagte, sie sei zwanzig Jahre alt, was nicht stimmte.
+11479551|Willst du nicht, dass ich bleibe?
+4456375|Bist du Übersetzer?
+2736827|Ich hätte es nicht besser formulieren können.
+2369658|Ich habe es gemäß deinen Anweisungen ausgeführt.
+10012366|Warum hast du mir das nicht früher gesagt?
+3492828|Ich will nicht, dass du nervös bist.
+1824495|Ich habe Angst in der Dunkelheit zu gehen.
+10068446|Ich glaube, sie ist hungrig.
+10121370|Ich bin seit fünf Jahren Lehrerin.
+2346730|Ich bin schlecht erzogen.
+12514720|Hast du die Tür vermessen?
+5294672|Ich werde es nie jemandem sagen.
+1107144|Hast du diesen Film gesehen?
+8158388|Hast du alles verpackt?
+12957702|Wie lange haben Sie gebraucht, um das zu lernen?
+8998367|Ich will, dass Sie fröhlich sind.
+9850737|Wie lange ist es her, dass Sie beim Zahnarzt waren?
+1888500|Ich werde nicht zulassen, dass dir irgendwas geschieht.
+13046053|Ich habe drei unveröffentlichte Manuskripte.
+10266818|Hast du das kaputt gemacht?
+9105213|Ich habe das sehr interessant gefunden.
+9480788|Ich werde nicht hingehen.
+2775717|Kommst du gut mit anderen aus?
+1996637|Ich kann das jetzt nicht.
+3404186|Ich habe es noch nicht gefunden.
+732013|Sie hat eine starke Abneigung gegenüber Insekten.
+2924181|Ich habe noch nicht ausreichend geschlafen.
+3946664|Ich muss den Zahnarzt besuchen.
+360588|Ich bin nicht gut im Zeichnen.
+12614232|Er fragte mich, ob er das Telefon benutzen dürfe.
+6291211|Wann kann er zu mir nach Hause kommen?
+7791324|Ich habe meine ganze Arbeit erledigt.
+2419582|Ich habe aber auch dich sehr geliebt.
+3204728|Ich habe dich sehr gern.
+6373646|Ich war nie dein Freund.
+12279141|Könntest du mir das holen?
+6626404|Hast du Pläne für dieses Wochenende?
+13347153|Hast du schon einmal eine gesehen?
+13748343|Hast du eine Flasche Bier?
+12639741|Hast du Toms Medizin gefunden?
+1638101|Darf ich einen Blick auf die Speisekarte werfen?
+11854390|Wie viel Gewicht haben Sie verloren?
+12002999|Was bringt Sie dazu, so zu denken?
+12560922|Wollen Sie, daß ich Sie hinbringe?
+2189778|Wollen Sie diese kostenlose Erweiterung für Ihren Netznavigator installieren?
+11838745|Was trödelst du so?
+1054580|Wie viele Eier konnten Sie gestern bekommen?
+12526302|Warum haben Sie sich entschieden, Journalismus zu studieren?
+12742281|Haben Sie den Ersatzschlüssel in der Schublade gefunden?
+2192639|Was tätest du, wenn du eine Million Yen gewännest?
+5930852|Darf ich mir die Fotos noch einmal ansehen?
+12107365|Was machen Sie später noch?
+11432407|Was glaubst du, wer nebenan einziehen wird?
+3973797|Bist du wirklich krank?
+10624638|Magst du Kinder?
+12605307|Warum fahren Sie nicht gerne Ski?
+12536836|Hast du viel Erfahrung?
+12509486|Haben Sie den Schlüssel verloren?
+10361465|Wozu brauchst du Vierteltalermünzen?
+8543010|Wer ist dein Tanzpartner?
+12626866|Gehen Sie hier noch zur Schule?
+13762056|Haben Sie die Kosten kalkuliert?
+913430|Wie hast du das Problem gelöst?
+12892241|Wie oft warst du schon campen?
+10171492|Können Sie mir die Notiz vorlesen?
+12406209|Was geht's dich an?
+5438684|Was denken Sie jetzt?
+2200601|Warum hassen mich alle?
+11303059|Wie ist deine Klausur gelaufen?
+8895318|Möchtest du nicht hereinkommen?
+12350753|Wirst du mir antworten?
+5517144|Können Sie den Irak auf der Karte finden?
+813072|Wen willst du sprechen?
+10733501|Was schulden Sie ihm?
+912341|Kann ich mit Karte zahlen?
+8887894|Kann ich dich am Montag sehen?
+594795|Kann ich Sie um einen Gefallen bitten?
+12524535|Sind Sie gestern arbeiten gegangen?
+12816660|Was gibt dir in diesen dunklen Zeiten Hoffnung?
+8844797|Warum sollte ich den Tod fürchten?
+975713|Was hast du mit deinem Fotoapparat gemacht?
+3854239|Hat Ihnen das Freude gemacht?
+1937099|Kann ich das Fernsehgerät einschalten?
+1550584|Warum hast du mich nicht gerufen?
+3289061|Wie viele Fotoapparate hast du?
+5995797|Möchtest du gerne Klavier spielen lernen?
+6061448|Würdest du mir helfen, dies nach oben zu tragen?
+4950366|Was war das Schlimmste, was du je gegessen hast?
+8576824|Hast du eine Lieblingsfarbe?
+2837459|Welche Art Blumen magst du?
+3939934|Magst du italienische Musik?
+982048|Wie trinken Sie den Kaffee, mit oder ohne Zucker?
+13930748|Was denkst du genau?
+6965585|Hast du auch ein Déjà-vu?
+6673702|Wer ist die Frau, deren Foto auf deinem Schreibtisch steht?
+989559|Möchtest du noch ein Stück Kuchen?
+3344040|Findest du das nicht etwas oberflächlich?
+13035465|Weißt du noch, was danach geschah?
+785896|Bist du mit dem Ergebnis zufrieden?
+4968511|Was genau willst du eigentlich beweisen?
+10654111|Was machst du lieber? Fernsehen oder Fahrrad fahren?
+604744|Warum lässt du dein Motorrad nicht reparieren?
+6626376|Bist du da drin?
+12866997|Wollen Sie nicht lieber etwas, was ein bißchen kleiner ist?
+850098|Wie kann ich zum Bahnhof kommen?
+2625238|Wie benimmt sich dein Sohn in der Schule?
+914017|Kann ich diese Apfelsine essen?
+12436075|Haben Sie die Nummer aufgeschrieben?
+12710951|Ist das Buch, das du da liest, interessant?
+11750149|Bist du begeistert?
+12193228|Woher hast du das Motorrad?
+6680196|Kannst du diesen Satz übersetzen?
+2223230|Wie lange warst du heute in der Schule?
+2109260|Was schreiben Sie?
+4843963|Haben Sie Brötchen mitgebracht?
+397817|Was willst du damit sagen?
+1695729|Wie bringe ich meinen Hund dazu, Hundefutter zu fressen?
+12061184|Werden Sie meine Ansprechperson für Notfälle sein?
+13831489|Glaubst du, es ist gefährlich, das zu tun?
+354425|Wie willst du sie?
+13784155|Warum muß ich immer das tun, was andere wollen?
+8056576|Warst du auf Toms Party?
+13316328|Bist du ehrlich gewesen?
+12525786|Wieso hast du nicht geantwortet?
+12642196|Bist du ein gewalttätiger Mensch?
+5941479|Ist dir die Aufgabe klar?
+2671509|Wer wird dich trösten?
+12508615|Was denken Sie, was das sein könnte?
+12340549|Wann haben Sie ihn zum letzten Mal verwendet?
+3461744|Warst du schon einmal in Skandinavien?
+2225291|Was hast du denn erwartet?
+3419088|Warum weigern Sie sich, diese grundlegende Tatsache anzuerkennen?
+5570282|Findest du, das ist gut genug so?
+8828949|Wie findest du mein Haus?
+7001161|Welche Aktivitäten begeistern Sie?
+10593971|Wann wirst du ein Krokodil haben?
+7291786|Würden Sie gerne mit mir ins Kino gehen?
+9776011|Hast du heute schon Kaffee getrunken?
+3345164|Haben Sie den Unfall gesehen?
+12659169|Wollen Sie gar nicht wissen, was das eigentliche Problem ist?
+7885107|Was hat man dir sonst noch gesagt?
+3319936|Wohin geht es, und warum bin ich in diesem Korb?
+10846566|Sollte ich den Salat waschen?
+6733954|Warum willst du mit mir sprechen?
+11077548|Kannst du die Tasche öffnen?
+12594574|Sind Sie Freund oder Feind?
+12672377|Wie lange lebst du schon allein?
+4447159|Hast du ihn erreicht?
+13084450|Wollen Sie etwa nicht mehr verdienen?
+12555957|Wollen Sie, daß er es erfährt?
+10398480|Warum meldest du dich nicht krank?
+660966|Brauchst du meine Hilfe noch?
+5868724|Wo ist mein Bier?
+2225576|Was für eine Art von Mädchen bist du?
+3404090|Bist du sicher, dass der Mann Arzt ist?
+1185837|Möchtest du ins Kino gehen?
+13759638|Hat dir das Brot geschmeckt?
+7282541|Sind Sie wach?
+13208741|Waren Sie schon mal im Knast?
+11046572|Was können Sie gut machen?
+3815717|Wann benutzt du ihn?
+8857478|Wie wäre es, wenn du langsam mal zum Friseur gingest?
+13025167|Was glaubst du, wodurch das Problem verursacht wurde?
+4734608|Woher hast du diese komischen Schuhe?
+2130901|Kannst du ein Geheimnis für dich behalten?
+13347692|Sind Sie Ukrainerinnen?
+4049342|Essen Sie jeden Tag Reis?
+3265376|Sind Sie der neue Lehrer?
+6148765|Warum entschuldigst du dich?
+7799841|Was hast du zu deiner Verteidigung zu sagen?
+11157945|Was hattest du als Jugendlicher für ein Hobby?
+1288283|Wann stehst du auf?
+8740391|Könntest du dieses Einmachglas für mich öffnen?
+660285|Darf ich umschalten?
+8457036|Sind Sie gebissen worden?
+12544052|Können Sie mich über die Grenze bringen?
+13843774|Wo waren Sie, als der Schuß fiel?
+5934954|Bist du imstande zu hamstern?
+1814319|Hast du Zugang zu ihm?
+6688929|Hast du die Präsentation gut überstanden?
+4339303|Darf ich Ihren Stift benutzen?
+12556254|Darf ich dich wenigstens zum Abendessen einladen?
+12500922|Hast du das hierhingelegt?
+3844621|Gibt es einen Ort, wo du hin möchtest?
+2051085|Was meinst du, warum ich es nie sage?
+13736511|Wer soll dein Gast bei dir zu Hause werden?
+13307298|Denkst du, daß wir uns noch verbessern werden?
+12644982|Hast du es dir schon anders überlegt?
+14135754|Wie konntest du das überhaupt vergessen?
+2557908|Bist du nicht einverstanden?
+5085825|Haben Sie ein Sonnenschutzmittel?
+13371076|Warum nutzt du dieses Gerät?
+3323635|Warum hast du nicht auf seinen Rat gehört?
+13976187|Wer hat dir dafür die Erlaubnis erteilt?
+12448931|Haben Sie dieses Brot wirklich selbst gebacken?
+726128|Welche Farbe hat dein Urin: hell, dunkelgelb, rötlich oder goldbraun?
+8053102|Warum stehen Sie ganz oben auf der Liste?
+6996587|Welche Fremdsprache wollen Sie noch lernen?
+798521|Haben Sie ein Hemd in weiß?
+4199217|Wann hast du mit dem Liederschreiben angefangen?
+7016449|Findest du, ich stelle zu viele Fragen?
+715923|Haben Sie Reiseschecks?
+10090914|Weißt du etwas über ihn?
+1683961|Was passiert, wenn ich auf diesen Knopf drücke?
+12188473|Haben Sie sich mal beraten lassen?
+6941309|Bist du einsam heut Nacht?
+4401608|Sind Sie neidisch?
+13244397|Was lachst du?
+3578159|Hast du es jemals versucht?
+8496228|Wer hat dir das blaue Auge verpasst?
+3405934|Bist du sicher, dass du weißt, was du tust?
+2005202|Bist du ein Uigure?
+638375|Gibt es jemanden, der mir helfen könnte?
+1315656|Wann hast du es gekauft?
+1122619|Warum hast du Angst?
+12921048|Kannst du dieses Wort deklinieren?
+10007396|Wer hat dir beigebracht so gut zu zeichnen?
+742721|Wozu lernst du eine Fremdsprache?
+3150268|Kann ich jetzt fernsehen?
+1051563|Haben Sie Ihren Pass dabei?
+5952377|Mögen Sie lieber Rot oder Blau?
+8418548|Siehst du, dass er glücklich ist?
+12648958|Bist du in Handschellen?
+12482892|Warum antwortest du nicht auf meine Frage?
+12824248|Wen werden Sie wählen?
+6641964|Wann kommst du mich besuchen?
+400723|Bist du an Musik interessiert?
+3382941|Warum hältst du ihre Hand?
+12706077|Wer hat dir das versprochen?
+10551986|Darf ich ihn wiedersehen?
+12448927|Haben Sie mit den Kindern gesprochen?
+14009085|Haben Sie gehört, was er gesagt hat?
+1115353|Möchtest du die Geschichte des Paul Bunyan hören?
+12956598|Haben Sie meine Gedichte gelesen?
+369865|Kennst du das gutaussehende Mädchen?
+3975207|Was glaubst du, mit wem du hier sprichst?
+13762049|Hast du die Kosten in Erfahrung gebracht?
+13765190|Könnten Sie mir die Uhrzeit sagen?
+1784574|Könntest du bitte, wenn möglich, aufhören zu reden?
+10073678|Bist du schon einmal in Frankreich gewesen?
+7533278|Soll ich Ihnen sagen, wie das geht?
+12560858|Erinnerst du dich noch an unser erstes Gespräch?
+13714934|Kannst du mir mal zehn Cent leihen?
+3469365|Was hast du da gerade gesagt?
+426459|Hast du eine Halbtagsstelle?
+2913005|Wie lange hast du gestern geschlafen?
+5336687|Welchen Fisch fängst du am liebsten?
+1550303|Können Sie mir sagen, wo der nächste Zoo ist?
+8816060|Wie können wir Ihnen helfen?
+679380|Was hast du gestern gemacht?
+3714219|Was ist los mit mir? Verliere ich meine Persönlichkeit?
+2994771|Hattest du eine gute Zeit?
+3065945|Hast du schon mal ein Pferderennen gesehen?
+7824725|Sind Sie sich im Klaren, was Sie gerade gesagt haben?
+12730828|Wer hat Ihnen gesagt, daß Sie hier parken könnten?
+12566647|Haben Sie das schon im voraus gewußt?
+8441544|Weißt du, an wen mich diese Frau erinnert?
+10053233|Möchtest du am Montag gerne Tennis spielen?
+10208681|Möchtest du eine heiße Schokolade?
+13732029|Weißt du, wie nervig das ist?
+12862681|Wer sitzt neben dir?
+7883636|Welcher Gruppe willst du dich anschließen?
+1405451|Hörst du auch dieses komische Geräusch?
+12905392|Warum haben Sie Ihre vorherige Stelle aufgegeben?
+5995160|Warum siehst du den ganzen Nachmittag fern?
+1977791|Wie gut tanzt du?
+2716749|Hast du schon etwas für das Wochenende vor?
+13347232|Haben Sie uns schon einmal tanzen sehen?
+3105406|Was ist dein Lieblingslied auf diesem Album?
+12634594|Hast du deine Versprechen gehalten?
+3519964|Bist du gegen etwas allergisch?
+13995264|Willst du dich lächerlich machen?
+7287008|Kommst du an die Sachen auf dem oberen Regal ran?
+12933996|Ist das das Wort, das du suchst?
+5342764|Haben Sie dieses Buch gelesen?
+2719906|Soll ich die Fenster öffnen?
+1932847|Wann geht dein Flug?
+11861182|Darf ich sie nach ihrem Namen fragen?
+12406415|Was führst du im Schilde?
+3429065|Warum lerne ich Isländisch?
+4326513|Hat dir das vorgeschwebt?
+12641246|Hast du dich bei irgend jemandem beschwert?
+2190152|Willst du meine Schlange sehen?
+6169890|Warum warst du nicht in der Schule?
+4796833|Hast du schon die Neunte Sinfonie gehört?
+13765618|Wie merke ich: Es hat sich etwas verändert?
+3255527|Denkst du wirklich, ich wäre so dumm, das zu glauben?
+12594562|Wie lange hast du zu Fuß dorthin gebraucht?
+12671012|Haben Sie gehört, wie es passiert ist?
+637419|Warum weinst du, Liebling?
+12569316|Hast du viel geerbt?
+4644396|Hast du von mir gestohlen?
+737298|Wer wird auf deinen Hund aufpassen?
+2403706|Warum haben Sie uns heute besucht?
+6812903|Wer davon ist deine Schwiegermutter?
+12509785|Haben Sie auf dem Tisch nachgesehen?
+10646671|Könntest du den Luftballon für mich aufblasen?
+1312763|Darf ich meinen Mantel ausziehen?
+1696099|Was ist deine Lieblingsfarbe?
+1652007|Können Sie es für den Postversand einpacken?
+1707324|Haben Sie sie getroffen?
+12681603|Darf ich fragen, warum du das machst?
+13684253|Willst du mir helfen oder dumme Sprüche machen?
+3479774|Warum hast du dein Profilbild geändert?
+12457719|Würdest du gerne mit mir einen Film sehen?
+8768142|Haben Sie Angst vor Hunden?
+1198433|Gehst du mit mir zum Geschäft?
+6641926|Warum bist du nicht zu Hause?
+2877655|Möchtest du, dass ich mich um diese Angelegenheit kümmere?
+8634132|Liest du viel Fachliteratur?
+13533516|Wie bist du auf diese Lösung gekommen?
+1766862|Kannst du ihn anrufen?
+782375|Würdest du bitte nach den Kindern schauen?
+13894881|Wozu brauchen Sie einen neuen Regenschirm?
+2498960|Haben Sie mir nachspioniert?
+7273114|Wo schlafen deine Freunde?
+2931873|Was hat dich misstrauisch gemacht?
+12673817|Haben Sie eine Liebste?
+1965812|Gibt es etwas Besonderes, was Sie essen wollen?
+12331602|Hast du einen Clown gefrühstückt oder was?
+1751574|Wann hast du das letzte Mal deine Mutter erzürnt?
+1918465|Haben Sie mal überlegt, einen Psychologen aufzusuchen?
+1998420|Hast du Spaß gehabt?
+4414720|Wo wohnt deine Mutter?
+942838|Haben Sie noch ein Zimmer frei für heute Nacht?
+12648089|Sind Sie gar nicht müde?
+5846540|Bist du deiner Schwester zugetan?
+13826317|Was hast du noch gehört?
+12442537|Hast du gekündigt, oder bist du rausgeschmissen worden?
+14055399|Darf ich diesen Rock probieren?
+9994190|Warum hast du die Tür nicht geschlossen?
+12645042|Bist du Kartenspieler?
+5415607|Sehen Sie Leute im Park?
+4343455|Hast du Wein?
+6624851|Willst du, dass ich mit dir gehe?
+11126674|Wie findest du die Party?
+4198032|Was machte dich so wütend?
+8359313|Welche Kandidatin finden Sie besser?
+3702179|Wie lange bist du dort geblieben?
+7924323|Bist du sicher, dass das nicht möglich ist?
+3755530|Weißt du eigentlich, wie teuer das ist?
+13783555|Wo ist mein Studentenausweis?
+418983|Bist du sicher, dass du nichts vergessen hast?
+13541212|Was für Joghurt essen Sie am liebsten?
+1986277|Hast du keine Schmerzen mehr?
+12657114|Was glaubst du, wo ich deine Mutter kennengelernt habe?
+13015946|Hast du schon einmal Schreibmaschine geschrieben?
+3045523|Was genau erwartest du von uns?
+12626865|Gehst du hier noch zur Schule?
+633575|Hast du einen Regenschirm mitgebracht?
+7287120|Kannst du das bitte für mich übersetzen?
+6826352|Gefällt dir mein Kleid nicht?
+13583625|Kann man dir glauben?
+8879369|Hast du sonst noch etwas gesehen?
+12543046|Möchten Sie noch etwas ergänzen?
+3889045|Kann ich noch etwas bleiben?
+3604756|Hattest du noch kein Mittagessen?
+2220200|Brauchst du sonst noch etwas?
+12389605|Was weißt du über Hunde?
+6163994|Wie schlafen Sie des Nachts?
+10018614|Was willst du zu ihm sagen?
+2994608|Möchtest du meine Briefmarkensammlung sehen?
+590976|Kennst du es?
+12498622|Woher hast du diese Liste?
+5268188|Warum sagst du mir das jetzt?
+11857745|Was wärest du für ein Tier?
+1524674|Wer ist dein Lieblings-Blogger?
+12455519|Wollen Sie auf einen Film vorbeikommen?
+2903067|Wirst du uns helfen, oder nicht?
+10266182|Bist du sicher, dass du weitermachen willst?
+8101750|Sind Sie im Ruhestand?
+6943327|Wer hat mein Lied so zerstört, Mama?
+11957927|Was wäre die kleinste akzeptable Summe für dich?
+3406006|Findest du das interessant?
+3040466|Wie lange treibst du an einem Tag Sport?
+3766303|Ist das meiner?
+6824990|Trinken Sie lieber Bier oder Schnaps?
+13637941|Woher wusstest du, dass ich hier sein werde?
+3347485|Mögen Sie Hunde?
+13231695|Wann haben Sie das letztemal ein Gedicht geschrieben?
+4340712|Wie sind Sie zu dieser Schlussfolgerung gelangt?
+2681705|Kannst du den Boden berühren?
+3608816|Haben sie dich rausgeworfen?
+11515632|Wollen Sie Ihren Schal haben?
+9969086|Wie viele Tore hast du geschossen?
+2368478|Warum wollen Sie niemals über die Vergangenheit reden?
+12606023|Hast du die Leiter zurück in den Schuppen gebracht?
+11554716|Hat Sie das wütend gemacht?
+3173468|Bist du höflich?
+8280246|Welcher Regenschirm ist deiner?
+4838694|Bist du ihm immer noch böse?
+6565903|Glaubst du, dass Thomas die Bergspitze erreichen wird?
+11142727|Wer hat dich dazu angehalten, mir das zu sagen?
+8593021|Wo finde ich eine Apotheke, die am Wochenende offen ist?
+11562588|Darf ich dich mit du ansprechen?
+702224|Warum warst du gestern nicht in der Schule?
+751640|Wie findest du diesen roten Hut?
+1678707|Wie kann ich das abwenden?
+11478461|Weshalb bist du so traurig?
+7817168|Wie komme ich vom Hotel am besten zum Bahnhof?
+1729286|Haben Sie schon einmal Briefe von Marika bekommen?
+2416963|Sind deine Kontaktlinsen vielleicht noch im Reinigungsbad?
+3776490|Hast du Bier von örtlichen Kleinbrauereien?
+12957350|Wann haben Sie angefangen zu rauchen?
+759006|Sind Sie gegen irgendwelche Pflanzen allergisch?
+7478571|Warum hast du angerufen?
+14092288|Bist du wirklich krank geworden?
+14092016|Wann waren Sie das letztemal im Museum?
+5194069|Würdest du mir den Rücken eincremen?
+7879635|Was tust du, um dich besser zu fühlen?
+7963016|Warum hast du so viel Zeit benötigt?
+11299395|Sind Sie sicher, dass Sie in der richtigen Straße sind?
+14101153|Wie fanden Sie mich?
+8386769|Hat er dir zugestimmt?
+6680649|Würdest du mir dabei helfen, diese Samen zu säen?
+2722601|Hast du das Pferd wiehern gehört?
+1100475|Könnten Sie mir einen großen Gefallen tun?
+2987407|Hast du es geschafft?
+4211525|Wann hast du meinen Bruder das letzte Mal gesehen?
+2935924|Wie interpretierst du dieses Gedicht?
+7078313|Hast du deswegen mit ihm geschlafen?
+12988824|Hat es dir in der Schule gefallen?
+10653058|Wollen Sie als Bürgermeister kandidieren?
+4401607|Bist du neidisch?
+4878346|Wie kannst du nur so viel essen, ohne zuzunehmen?
+5739949|Ist dein Vater schon da?
+372755|Würden Sie bitte ein Foto für uns machen?
+12671966|Haben Sie keine Tasche dabei?
+2664955|Willst du, dass ich mich entschuldige?
+601645|Bist du bereit mit mir mitzureisen?
+1734065|Halten Sie Kühe für schlau?
+2239281|Was, wenn ich nein sage?
+3130482|Gefällt dir Toms Tätowierung?
+12618665|Willst du da bleiben?
+13065604|Sind Sie überrumpelt worden?
+4878245|Was ist für dich dabei herausgesprungen?
+12555147|Wo willst du das Bild aufhängen?
+14088744|Wann hast du deine Eltern gesehen?
+14024598|Möchtest du kurz hereinkommen?
+14069198|Wo würdest du gerne wohnen?
+6914613|Sind Sie schon einmal in der Oper gewesen?
+12171706|Hast du die Aufgaben gelöst?
+4559646|Hast du es ihm schon gesagt?
+3165413|Welchen von denen hier findest du am gutaussehendsten?
+13457140|Essen Sie überhaupt kein Brot?
+8059177|Weshalb sollte ich lügen?
+13718531|Warum glaubst du, dass sie nicht zurückkommen wird?
+12763151|Haben dir meine Spaghetti geschmeckt?
+366377|Hast du in letzter Zeit etwas von deiner Schwester gehört?
+1674174|Warum hast du dir noch einen Wagen gekauft?
+2983152|Warum zögerst du?
+2728097|Wann muss ich den Bericht abgeben?
+12620810|Denkst du je an jemand anderen?
+12572566|Was, glauben Sie, ist unser größtes Problem?
+14102727|Denkst du, sie hat recht?
+12642764|Könnten Sie kurz warten?
+4115325|Glauben Sie, es tut ihm wirklich leid?
+7953564|Können Sie Ski fahren?
+12632151|Was brauchst du heute?
+11542037|Kannst du mal mit der Meckerei aufhören?
+2367042|Soll ich meines Bruders Hüter sein?
+5351538|Warum sind deine Kleider bloß so schmutzig?
+510908|Könnten Sie bitte langsamer sprechen?
+1855974|Warum sind Sie wütend auf ihn?
+790676|Wie kannst du so etwas Dämliches sagen?
+12509414|Bist du schon sehr lange hier?
+7852964|Weißt du, wie das Mädchen da heißt?
+2225936|Was waren in der Schule deine Lieblingsfächer?
+7768225|Wofür hast du den Fotoapparat benutzt?
+13446083|Warum bist du immer noch wach?
+799989|Wann hast du dieses Fahrrad bekommen?
+13118448|Haben Sie geöffnet?
+12581780|Sind Sie gestern abend tanzen gegangen?
+11284575|Bist du gern Single?
+13425710|Sind Sie immer noch eifersüchtig?
+2041236|Willst du, dass ich deine kaputte Schaufel repariere, oder nicht?
+12570714|Bist du heute wieder allein?
+12401340|Wo hast du Papa kennengelernt?
+8791163|Woran erkennst du das?
+2157851|Möchtest du darüber reden?
+12619008|Warum kreischen Sie?
+6641331|Willst du meine benutzen?
+8047406|Wo ist meine Bürste?
+13248125|Wo hast du es das letztemal gesehen?
+797641|Was isst du gerne?
+343444|Wieso ist dein Mund so groß?
+13231759|Was haben Sie so auf dem Rechner?
+5976254|Ist deine Wohnfläche groß?
+1184249|Wo sind deine Enkel?
+13718476|Willst du den ganzen Nachmittag hierbleiben?
+11881378|Wie viel hast du ausgegeben?
+5967935|Wie viele Fremdsprachen kannst du sprechen?
+9606687|Was fragst du noch, wenn du die Antwort schon kennst?
+14055836|Hast du immer noch Magenprobleme?
+1354080|Denkst du, dass ich hässlich bin?
+12957349|Wie viele Jahre rauchen Sie schon?
+904931|Was schlägst du vor?
+11144737|Warum hast du das überhaupt getan?
+8647021|Wie heißt dein bester Freund?
+6034863|Wen hast du lieber, die Mama oder den Papa?
+917610|Hast du keinen Quirl im Haus?
+12187752|Hast du ihn rausgeschmissen?
+1468308|Warum soll ich noch weiter leben?
+10901031|Sprichst du Rumänisch?
+6085102|Was hat Ihnen Ihr Vater beigebracht?
+6443583|Warum teilst du nicht meinen Optimismus?
+12418599|Hast du eine Wassermelone gekauft?
+3316562|Wie erkläre ich es so, dass es jeder versteht?
+10034080|Wie viel hast du ihm gezahlt?
+7300498|Wo kann ich die galicische Sprache lernen?
+500163|Hast du irgendeine Idee, wer er ist?
+6774684|Weißt du, zu welchem Sternbild Sirius gehört?
+12562661|Wollen Sie wissen, was ich darüber denke?
+12612226|Sind Sie ein Intellektueller?
+1192466|Hast du etwas gesagt?
+1688324|Darf ich dich unter vier Augen sprechen?
+2744501|Weißt du, wo wir wohnen?
+11265242|Was haben Sie hinzugefügt?
+932867|Kannst du gut kochen?
+2231820|Was soll ich denn nach deiner Meinung noch sagen?
+3813528|Was denkst du über dein Gesicht?
+13115852|Hast du meine SMS nicht bekommen?
+8634403|Haben Sie eine Medikamentenunverträglichkeit?
+10346395|Hast du den Bären gesehen?
+12462263|Brauchst du sie?
+353719|Wer ist dein Lieblingsschauspieler?
+12799934|Können Sie ihn stoppen?
+11932765|Können Sie mich gut hören?
+1364075|Wohin willst du gehen?
+3101820|Möchtest du wirklich keinen Kaffee?
+14052661|Denkst du, dass es draußen kalt ist?
+8377493|Wo bewahrst du deinen Reisepass auf?
+11540047|Wie wollen Sie vorgehen?
+12553643|Glaubst du, daß sie so etwas tun würde?
+2997281|Kannst du es mir auf der Karte zeigen?
+3740951|Trinken Sie Bier?
+10882449|Soll ich auf dich warten?
+8641603|Hast du schon das letzte Software-Update heruntergeladen?
+8103032|Hast du das schon einmal getan?
+13700636|Bist du dir sicher, dass sie Schwedin ist?
+12576925|Hast du etwas verkauft bekommen?
+3747230|Warum hasst du es so, allein zu sein?
+7107333|Wo hast du den Hut denn her?
+3165396|Wo kann ich dieses Dokument abgeben?
+5693111|Hast du vor, ihm zu helfen?
+2216152|Kann ich den Leihwagen abgeben?
+10090908|Was magst du nicht an ihm?
+6969005|Was hast du hinter deinem Rücken versteckt?
+3012972|Haben Sie ausländische Bücher?
+5706694|Wo warst du so lange?
+12610328|Wann sind Sie Lehrer geworden?
+12541884|Warum muß ich immer alles für dich tun?
+343575|Hat jemand für mich angerufen, während ich weg war?
+12711908|Welche Größe tragen Sie?
+941467|Was ist dein Geburtsdatum?
+13979856|Hast du mal einen Euro?
+9056542|Wo ist mein Laptop?
+13940699|Was bekomme ich von Ihnen zum Geburtstag?
+838|Hast du gesagt, ich könne nie gewinnen?
+2095182|Wie kann es angehen, dass du es nicht weißt?
+3233684|Kann ich bitte ein Glas Milch bekommen?
+2322242|Hast du schon einmal die Magellanstraße durchquert?
+8817720|Hörst du mir endlich zu?
+4878294|Wen kennst du denn bei der Bostoner Polizeibehörde?
+2405016|Warum glaubst du mir nicht?
+7466817|Waren Sie krank?
+6858149|Warum hast du nicht mich gefragt?
+2064411|Was weißt du über den Zentralen Nachrichtendienst?
+12693894|Haben Sie jemandem gesagt, daß ich hier bin?
+11861151|Können Sie mir einen passenden Wein empfehlen?
+8839364|Möchten Sie Saft?
+3658703|Warum haben Sie mir das gestern Nacht nicht gesagt?
+1674171|Wer hat dir diesen Wagen verkauft?
+10327311|Hast du irgendeine Ahnung, von wem diese Aufnahmen stammen?
+12847806|Willst du nicht wissen, wohin er gegangen ist?
+785888|Suchst du etwas?
+5445003|Wer glaubst du, dass es ist?
+4878329|Was versichert mir, dass du es nicht klaust?
+14134922|Wie lief deine Physikarbeit?
+12618659|Haben Sie Ihren Hund einschläfern lassen?
+10365510|Was hast du empfunden, als er gestorben ist?
+1187832|Wann kann ich dich anrufen?
+989745|Warum bist du so spät dran?
+12644529|Wie viele Singlemänner kennst du?
+13475389|Kannst du ein halbes Brot mitbringen?
+1516731|Bist du plötzlich krank geworden?
+4552801|Was wirst du sagen?
+353026|Kann ich dein Wörterbuch ausleihen?
+1948495|Ist es das hier, was du willst?
+12389145|Warum ist mein Rucksack leer?
+3304039|Warum haben Sie keinen Freund?
+12641880|Hast du dich mit Michael gestritten?
+700371|Was für einen Hut magst du?
+13489390|Ist das da drüben am Fenster dein Chef?
+2477667|Warum antwortest du nicht auf meine Nachricht?
+6364956|Hast du Angst vor Mäusen?
+4427356|Was ist für dich im Leben wichtig?
+13745430|Warum bin ich es immer, die alles machen muß?
+12980988|Wann warst du das letzte Mal in der Oper?
+1341888|Wie geht es deiner Mutter?
+10166597|Ist dir noch nicht kalt?
+9846249|Sind Sie alle da?
+2814166|Würden Sie für mich dieses Paket aufgeben?
+13112052|Wann fährst du zu Weihnachten los?
+1896392|Kennst du den Text von diesem Lied?
+13733923|Kannst du mir deine Meinung sagen?
+12124104|Möchtest du Obst?
+2698546|Was ist, wenn Sie nicht recht haben?
+5189563|Welchem dieser Jungen werden Sie das Buch geben?
+11979023|Wen hast du gestern besucht?
+3973792|Sind Sie sicher, dass es nichts anderes zu essen gibt?
+7783058|Wie siehst du die Sache?
+2049219|Spielst du noch Golf?
+12400114|Bist du auch eine echte Blondine?
+1186202|Wo warst du im Moment der Explosion?
+6216003|Kennst du irgendwelche Könige?
+383327|Kannst du mir das Stehlen beibringen?
+6321813|Weißt du, in welcher Straße die wohnen?
+5880970|Warum hast du nicht einfach jemanden nach dem Weg gefragt?
+12536677|Hattest du eine interessante Reise?
+13642404|Kennst du irgendwelche Gebärdensprachen?
+13820211|Muss ich zur Party gehen?
+11882540|Wo hast du unseren Hausschlüssel hingetan?
+1293966|Haben Sie nicht mehr zu sagen?
+367353|Wie komme ich zur Polizei?
+12669294|Hast du die ganze Nacht gelernt?
+6915911|Hat Ihnen keiner geholfen?
+4225656|Willst du die Wahrheit hören?
+3052598|Kannst du die Nachricht entziffern?
+13822288|Was ist deine Lebensphilosophie?
+7926504|Denkst du, ich möchte verlieren?
+3641661|Hast du gar keinen Willen?
+12353765|Wann wirst du mir vergeben?
+5301116|Welche Symptome sind dir aufgefallen?
+1103448|Was beschäftigt dich in diesem Land?
+8091833|Warum fasziniert Sie meine Rede von gestern?
+13462027|Hast du in deinem Gemüsegarten Gurken?
+4317495|Sind das meine Brillen?
+13980808|Wann siehst du deinen Lehrer das nächstemal?
+12655779|Brauchen Sie die Kiste?
+7369776|Können Sie es herausfinden?
+13472606|Wie viele Tage hast du im Krankenhaus gelegen?
+10020120|Was ändertest du, wenn du könntest?
+11950186|Können Sie Ihr Mobiltelefon entsperren?
+12293422|Warum hast du ihn hierhergebracht?
+12542192|Wo kann ich diese Briefe aufgeben?
+12579661|Haben Sie daran gedacht, die Fenster abzuschließen?
+9117326|Bist du sicher, dass das Buch in diesem Regal steht?
+9993396|Welches ist dein Lieblingswörterbuch?
+2950338|Kannst du so gut sein, mir zu sagen, warum?
+3815417|Wie ist es dir so ergangen?
+12667138|Dachten Sie, daß ich gestorben wäre?
+2634049|Wohin verreist du am liebsten?
+2232899|Haben Sie die Artikel durchgelesen?
+2833453|Darf ich dich drücken?
+7798780|Weißt du, wie Toms Hund heißt?
+3763547|Möchtest du einige Frikadellen haben?
+12393957|Ist Beige nicht deine Lieblingsfarbe?
+727621|Warst du schon mal in dieser Kneipe?
+1496712|Welche Zeitung liest du?
+2772923|Warum versteht mein Mann mich nicht?
+12667258|Was, glauben Sie, ist Astrologie?
+6641871|Warum gibst du mir das?
+4049330|Wie viele Tassen Kaffee trinken Sie am Tag?
+12651488|Hast du an diesem Wochenende etwas Besonderes vor?
+12296248|Was empfiehlst du?
+13597050|Darf ich mir deinen Rasenmäher leihen?
+6645754|Bist du glücklich, wo du bist?
+8668546|Erinnerst du dich, wer das getan hat?
+2708142|Warum machst du solch ein trauriges Gesicht?
+12667342|Warum vertun Sie soviel Zeit mit Fernsehen?
+6768937|Was machen Sie denn, lieber Freund?
+12482838|Wollen Sie sich mit mir einen Film ansehen?
+13783657|Wie ändere ich mein Passwort?
+13248135|Wo haben Sie sie das letztemal gesehen?
+12511553|Möchten Sie, dass ich das für Sie tue?
+2685181|Woher haben Sie dieses schöne Kleid?
+8100343|Willst du ihn waschen lassen?
+12174834|Was wollte er über mich erfahren?
+6641457|Wie bekomme ich einen davon?
+12551220|Wer kümmert sich um Sie, wenn Sie krank sind?
+12524905|Bist du gut heimgekommen?
+5172897|Warum bitten Sie sie nicht, dass sie Ihnen vergibt?
+3999207|Hast du die Wahrheit gesagt?
+13394236|Wann kommen Sie wieder hierher?
+2235545|Erinnerst du dich, was ich dir versprochen habe?
+12635228|Bist du wirklich Milliardär?
+4921767|Was verlangen Sie von mir?
+12662984|Möchten Sie Honig?
+4394767|Wie würden Sie es sagen?
+9996219|Willst du einen Schluck Wasser?
+4416260|Sind Sie beeindruckt?
+12551764|Können Sie glauben, wie schön dieser Sonnenuntergang ist?
+12543850|Könntest du mich zum Hilton bringen?
+7954728|Welche Seite soll ich dir vorlesen?
+12459009|Können Sie auf meinen Hund aufpassen, während ich weg bin?
+2200646|Was habe ich falsch gemacht?
+4933938|Wo warst du? Weißt du, wie spät es ist?
+7031242|Was hieltest du davon, wenn wir Pizza bestellten?
+8980714|Kannst du mir mal eine Kelle leihen?
+12406732|Waren Sie schon einmal Opfer eines Gewaltverbrechens?
+12454105|Was versuchen Sie da zu zeichnen?
+4140744|Sind Ihnen schon einmal Fingerabdrücke abgenommen worden?
+8074773|Haben Sie etwas herausgefunden?
+360335|Was hast du in deinen Winterferien gemacht?
+8808239|Hast du die Nachricht gesehen?
+3024840|Darf ich deine Hand halten?
+1906520|Wie gefällt dir Esperantomusik?
+8893632|Essen Sie gerne indonesisch?
+908119|Kommst du zu mir zum Palatschinkenessen?
+1497828|Was verkaufst du?
+11609904|Können Sie sich sonst noch an irgend etwas erinnern?
+2175491|Was schlussfolgerst du daraus?
+8333019|Könntest du das bitte machen?
+1736951|Wer weiß, was du verbirgst in deinem Innern?
+1771312|Wann ziehen Sie in Ihr neues Haus?
+3383555|Weißt du, warum das passiert?
+3844623|Was wirst du dort tun?
+411731|Trinken Sie Alkohol?
+13754146|Haben Sie nicht übertrieben?
+4914318|Was haben Sie je für uns getan?
+7251376|Hast du das Hühnchen gekostet?
+10067376|Bist du hier Lehrerin?
+13215915|Sprechen Sie Georgisch?
+12076582|Hast du das ganze Buch durchgelesen?
+10084838|Was hast du ihm von uns erzählt?
+1796287|Woher zum Henker soll ich das wissen?
+8737329|Trinken Sie immer viel Bier?
+12683806|Könntest du bitte ein paar Minuten warten?
+13763878|Was werden sie Ihnen antun?
+11126411|Wo sind meine Ringe?
+13257662|Wen meinst du?
+2748535|Glauben Sie in der Tat, dass das fair ist?
+3233315|Welches bevorzugst du?
+2200572|Können Sie das Hühnchen tranchieren?
+3981979|Warum hast du das Mittagessen noch nicht zubereitet?
+12641582|Bist du dir sicher, daß du das ändern willst?
+3169897|Wer glaubst du, dass gewinnen wird?
+12636310|Gehst du noch immer gern ins Kino?
+6642021|Trinken Sie?
+2041259|Kannst du mir sagen, wer du bist?
+2630013|Bist du ganz allein?
+784649|Könnten Sie das bitte noch einmal langsam wiederholen?
+2675759|Was ist deine liebste Entspannungsmethode?
+1239557|Könntest du bitte Platz machen für mich?
+13710397|Welche Gedanken halten dich nachts wach?
+10296306|Möchtest du eine Brezel?
+8457029|Bist du gebissen worden?
+12606033|Sind Sie getroffen worden?
+13875867|Hatten Sie schöne Flitterwochen?
+8296067|Essen Sie Reis?
+3730839|Wie läuft dein Eheleben so?
+7774036|Können Sie Mandarin?
+1699152|Könntest du das bitte wiederholen?
+13853176|Hat er dir noch etwas nicht gegeben?
+8047409|Bist du zum Verhandeln hier?
+2055774|Können Sie es auf den Tisch zurücklegen?
+12443922|Wie lange belügen Sie sie schon?
+8079992|Sind deine Schuhe neu?
+6166765|Halten Sie Ihre Pläne wirklich für realistisch?
+12219774|Hast du alles gekauft, was du wolltest?
+4208527|Könntest du sie bitten, mich anzurufen?
+3327280|Soll ich den Salat waschen?
+4477102|Wann hast du die Kunstgalerie das letzte Mal besucht?
+2927713|Hast du am Dienstag Zeit?
+5506218|Was genau soll ich sagen?
+2163333|Können Sie mir freundlicherweise ein Streichholz geben?
+12437209|Brauchst du ein Hotel?
+3351082|Fährst du mit meinen Schuhen?
+7772450|Was genau meinst du?
+6641743|Warum tust du es nicht?
+7500290|Wann werden Sie gehen?
+4169959|Was hast du denn bis jetzt gemacht?
+12280994|Hast du das wirklich gekauft?
+13806430|Isst du gern italienisch?
+560|Hast du Freunde in Antigua?
+634813|Möchtest du noch ein Bier?
+583040|Könntest du mir die Zuckerdose geben?
+13224655|Haben Sie einen Freund?
+3402944|Weißt du noch, was ich dir beigebracht habe?
+1832414|Könnten Sie mir erklären, wie ich diesen Satz löschen kann?
+12186450|Warum liegt deine Oma denn im Krankenhaus?
+11185346|Wie haben Sie ihn gefunden?
+8323029|Arbeiten Sie hier in der Nähe?
+11977072|Warum bist du so defensiv?
+14015384|Was für Schüler unterrichten Sie?
+13011546|Warum hasst du Google?
+12921931|Könnten Sie mir wohl sagen, wo Toms Büro ist?
+4083564|Können Sie ein paar Tage bleiben?
+12661472|Wie lange werden Sie dort bleiben?
+2686760|Warum möchten Sie das überhaupt?
+12862662|Magst du etwas Salat?
+6860370|Ist das gut für dich?
+13900374|Haben Sie etwas gegen Schnupfen?
+12612068|Bist du Vermieter?
+14098244|Wen haben Sie umgebracht?
+13396148|Haben Sie heute überhaupt schon etwas gegessen?
+1841945|Hast du das auch gehört?
+13410544|Was denkst du? Kann man das gut verwenden?
+3145003|Was schlägst du vor, wo wir das hintun?
+12641258|Wem soll ich das geben?
+2884905|Gefällt dir das Piano?
+1016774|Magst du lieber Froschnudeln oder lieber Froschfüße?
+989625|Welche Aufgaben habe ich?
+3567945|Glauben Sie an die Reinkarnation?
+3712884|Möchtest du eine Hilfe?
+12671087|Hast du die Maschine eingeschaltet?
+3327241|Was willst du heute kochen?
+12662319|Haben Sie meine Schlappen eingepackt?
+12541454|Ist dir noch nicht langweilig geworden?
+904929|Hast du eine Veränderung bemerkt?
+9752316|Soll ich die Benzinkosten übernehmen?
+12668135|Was haben Sie sich zu essen gekauft?
+359518|Muss ich einen Brief schreiben?
+9086022|Wie lange haben Sie gebraucht, um Russisch zu lernen?
+12632953|Wie schnell können Sie radfahren?
+6316963|Sind Sie sicher, dass Sie meine Hilfe nicht brauchen?
+589140|Was für eine Haarfarbe hast du?
+2226412|Warum bist du immer so zynisch?
+4590291|Sind Sie ein Lehrer?
+4169939|Würdest du mir mal dein Telefon leihen?
+3135584|Warum sind Sie so aufgebracht?
+11995393|Wie alt sind die Reifen an deinem Wagen?
+6911290|Gefällt dir dieses Parfum?
+9753639|Wie kommst du darauf, dass ich reich bin?
+3022035|Brauchst du meine Hilfe?
+4225456|Wie kann ich meine Präsentation publikumswirksamer machen?
+6667231|Woher weißt du, dass es keine gibt?
+12744734|Hast du die Blaupausen schon gesehen?
+2072019|Wie viele Videos lädst du am Tag herunter?
+5821206|Magst du die Farben?
+12566597|Gehst du gerne in Buchhandlungen?
+11918924|Warum kaufst du soviel Eis?
+12534231|Sind Sie schwul?
+3216106|Sind das deine Freunde?
+12667440|Wann müssen Sie wieder zum Zahnarzt?
+11638693|Hast du schon mit den Weihnachtseinkäufen begonnen?
+3097513|Was für Gemüse baust du gewöhnlich an?
+1036389|Hast du deine Freundin in Kanada angerufen?
+13473804|Willst du, dass er hilft?
+8323250|Kann ich mir das leisten?
+12551953|Kannst du im Flugzeug schlafen?
+12630478|Sind Sie schon lange Model?
+820526|Was machst du nächsten Sonntag?
+4808427|Willst du mit mir schwimmen gehen?
+12451980|Erinnern Sie sich noch an den Code?
+6864943|Magst du Käse-Hamburger?
+10190135|Spielst du nicht gern mit mir?
+8668189|Warum denkst du, dass sie lügt?
+1383830|Was geht mich das alles an?
+2263930|Können Sie es beheben?
+6218228|Wo ist mein Apfelsaft?
+12883881|Können Sie irgendwelche Kartentricks?
+2023359|Trinkst du gerne Wurzelbier?
+12026048|Findest du mich sonderbar?
+5853668|Was tätest du ohne uns?
+6026333|Hast du Lust, am Wochenende irgendwo hinzufahren?
+2109243|Was kannst du mir geben?
+14074797|Spielst du noch gerne Schach?
+2739818|Magst du Kaffee?
+660589|Könnten Sie mir sagen, wie man zu Ihrem Büro kommt?
+12195279|Hast du Anämie?
+12596531|Möchtest du keinen Tee?
+716676|Möchten Sie etwas essen?
+8631852|Wann werde ich frei sein?
+4774226|Magst du meinen neuen Hut?
+12526753|Wollen Sie damit sagen, daß Sie uns nicht helfen?
+12641288|Hast du irgendwelche ansteckenden Krankheiten?
+12755280|Haben Sie gegessen?
+3237036|Erinnerst du dich, wann sie Geburtstag hat?
+5968496|Wer hat dir so einen Spitznamen gegeben?
+3630620|Was, glauben Sie, ist hier passiert?
+3530448|Wer ist für dich das missliebigste Familienmitglied?
+1554848|Darf ich alles aufessen?
+4948827|Wo hast du dieses Kleid gefunden?
+378035|Wo lebst du?
+7831049|Wen möchten Sie sprechen?
+12662257|Wissen Sie, wer Marias Mann ist?
+4704468|Erinnerst du dich, was du vorigen Freitag gemacht hast?
+12647102|Wie kommst du darauf, daß das wirklich passiert ist?
+8627273|Wo hast du deine Frau kennengelernt?
+1695667|Wann sollte ich aufhören, meinem Hund Welpenfutter zu geben?
+5790451|Hast du daran gedacht, die Brote einzupacken?
+1880075|Hast du die Haustüre auch abgeschlossen?
+13879370|Könntest du mir sagen, wie ich zum nächsten Supermarkt komme?
+6624953|Was wirst du deswegen tun?
+12612275|Kannst du gut Witze erzählen?
+10335934|Willst du den ganzen Tag hierbleiben?
+13635794|Wissen Sie, wie man zum Konservatorium geht?
+10892942|Wie viele Personen werden zu deiner Party kommen?
+4243372|Kann man dir vertrauen?
+10538322|Wann können Sie frühestens anfangen?
+8161192|Hast du ihn gestern angerufen?
+9684191|Wie läuft dein Projekt?
+11156172|Hast du schon mal Grammeleis gegessen?
+5310102|Hast du schon ihre Bekanntschaft gemacht?
+11920759|Werden Sie wertgeschätzt?
+6323980|Wie gefällt dir mein neues Hütchen?
+13804322|Bist du ein Spion?
+10021425|Denkst du das wirklich?
+13806590|Kann ich mich zu ihnen setzen?
+9787420|Können Sie mich auch auf die Liste setzen?
+6771925|Hast du schon Toms neueste Erfindung gesehen?
+10001805|Hat sie dir irgendwelche Fragen gestellt?
+10266981|Kannst du einmal erklären warum du zu spät gekommen bist?
+9996578|Hat dich das nicht überrascht?
+11263401|Wirst du mir je vergeben?
+12671842|Was für Fernsehsendungen siehst du dir mit deiner Familie an?
+12448649|Sehen Sie zum ersten Male Schnee?
+14147693|Warum interessiert das dich?
+1839851|Wer hat dir das gegeben?
+5379383|Wie hast du diese Narbe bekommen?
+2772377|Haben Sie eine Antwort auf Ihren Brief erhalten?
+10283851|Wie gelingt dir immer dieses perfekte Aussehen?
+7790599|Kannst du dein Verlangen stillen?
+8907751|Haben Sie alle etwas zu trinken?
+6842041|Hast du mich an meiner Tätigkeit gehindert?
+10571939|Was machst du hier eigentlich?
+758231|Können Sie unser Spülbecken reparieren?
+12641300|Haben Sie Flugzeuge gesehen?
+9850738|Wann warst du zum letzten Mal beim Zahnarzt?
+644585|Darf ich bitten?
+13825213|Wann haben Sie diese Entscheidung getroffen?
+13306749|Woher wußtest du, wo du uns fändest?
+7885077|Hast du ihm irgendwas gesagt?
+8824352|Warum tust du das jetzt?
+340817|Weißt du, wo er seinen Fotoapparat gekauft hat?
+11148568|Was stierst du denn wie ein Mondkalb?
+12454748|Wie steht es um deinen Garten?
+9455819|Welche Farbe soll der Wagen haben, den du dir kaufst?
+4022397|Hast du noch etwas anderes gefunden?
+2913463|Soll ich dir ein Heidelbeermarmeladenbrot mit machen?
+11227047|Warum hat mir niemand davon erzählt?
+12720067|Wie viele Jahre sind Sie hier schon Lehrer?
+427510|Erinnern Sie sich an das Geburtsdatum Ihres Vaters?
+5890090|Wo wohnt dein Vater?
+1879994|Kann ich dich kurz sprechen?
+10970348|Muss ich die Vokabeln wirklich revidieren?
+6017106|Möchtest du eine davon?
+10456859|Bist du das auf dem Bild?
+10056790|Wissen Sie schon, was zu tun ist?
+1339030|Wer ist dein Lieblingskomiker?
+10520810|Wo kochst du?
+12522324|Hast du einen Korkenzieher, den ich benutzen könnte?
+12626778|Hast du genug zu essen mitgebracht?
+439506|Darf ich Sie bitten, das Fenster zu schließen?
+8307865|Haben Sie das gewaschen?
+11831067|Brauchst du einen Arbeiter?
+914390|Wie lange bist du in Kanada geblieben?
+7865376|Möchten Sie auf der Terrasse essen?
+12598233|Warum haben Sie kein Fahrrad?
+12618589|Haben Sie vergessen, was hier letztes Jahr passiert ist?
+8222642|Könnten Sie mir noch eine weitere zeigen?
+8494857|Hat sie etwas über mich gesagt?
+12510745|Hast du gestern etwas gelernt?
+12191754|Wann essen Sie zu Mittag?
+6641721|Warum würdest du sowas machen?
+7993832|Warum hast du denn schlechte Laune?
+1344127|Haben Sie den Hund gefüttert?
+4199713|Hast du schon Toms neue Freundin kennengelernt?
+13710005|Welche Orte dieser Stadt gefallen dir besonders gut?
+444112|Warum hast du so große Ohren?
+12555652|Hat es dir gefallen oder nicht?
+14084852|Wen magst du von der Klasse?
+11657831|Sprichst du persisch?
+3174620|Haben Sie Ihren Spinat gegessen?
+383807|Mögen Sie weiße Schokolade?
+12465886|Bist du in den Keller gegangen?
+5065659|Kann ich dir eine indiskrete Frage stellen?
+810696|Sprichst du Niederdeutsch?
+12200707|Bist du soweit?
+13116087|Siehst du, was aus mir geworden ist?
+4843944|Hast du sie mitgebracht?
+10067530|Sollen wir hier auf dich warten?
+13819969|Bist du bereit dafür?
+2758444|Arbeitest du?
+7373015|Kannst du mir beim Pflanzen dieses Busches helfen?
+3404169|Wissen Sie, wovon das Problem verursacht wird?
+1696000|Welchen Jungennamen magst du am liebsten?
+7003384|Wie haben Sie Ihre Pläne verwirklicht?
+7462857|Hat sie dir alles erklärt?
+12649021|Haben Sie darauf geachtet, wo ich meine Schlüssel hingelegt habe?
+1292356|Warum kommst du nicht mit mir zum Tanzen?
+12862764|Wie entspannst du dich am Wochenende am liebsten?
+12671072|Hast du dort Polizisten gesehen?
+12742288|Kommen Sie mich abholen?
+1302987|Hörst du jetzt endlich mit dem Mist auf?
+12586884|Haben Sie meinen Müll weggeworfen?
+2682248|Was machst du an diesem Wochenende?
+7260611|Was haben Sie geträumt?
+4954543|Denkst du im Ernst, ich könne keine Rattenfalle aufstellen?
+3252863|Sind Sie, verehrte Kollegen, mit meinem Vorschlag zufrieden?
+13035363|Wann bist du Lehrerin geworden?
+4883491|Haben Sie irgendeine gute Nachricht?
+413757|Was hältst du von seinem Verhalten?
+12628310|Könntest du mir in der Küche helfen?
+9563959|Bist du dir sicher, dass ich dir nicht helfen soll?
+865427|Kannst du mir mal den Hammer reichen?
+4270645|Hast du Kopfweh?
+589906|Wann kannst du kommen?
+2765075|Können Sie mir sagen, was dieses Wort bedeutet?
+12452771|Ist es dir gelungen, etwas zu retten?
+5172982|Darf ich mir dieses Buch borgen?
+12643608|Sind Sie schizophren?
+1556034|Haben Sie ein Tatami-Zimmer für zehn Personen?
+12605331|Was soll ich Ihnen bringen?
+7328704|Haben Sie Probleme mit Ihren Zähnen?
+7024635|Können Sie es beschreiben?
+10274224|Wo in Helsinki leben Sie?
+12431342|Was zum Henker lese ich da?
+1714988|Was genau versuchen Sie zu sagen?
+8677051|Bist du wirklich Krankenschwester?
+5398997|Was findest du an ihm so interessant?
+2895834|Was zum Teufel willst du damit sagen?
+2596983|Was meinst du, wie lange braucht man zum Flughafen?
+3667354|Hat dieser Mann dich bedroht?
+12466609|Hast du das Silber poliert?
+12131212|Ist dein Haar trocken geworden?
+7043499|Warum gehen Sie mir aus dem Weg?
+747481|Warum hast du mich zu dieser unmöglichen Zeit angerufen?
+13849162|Könnten Sie mich um halb drei wecken?
+1018398|Wann kann ich Sie besuchen?
+13015174|Willst du Vollmilch?
+10331252|Kennst du eines der beiden Mädchen?
+5520909|Darf ich dich knuddeln?
+12191741|Haben Sie schon etwas für mich?
+1684900|Hast du etwas Verdächtiges bemerkt?
+1843950|Erinnern Sie sich noch, wie wir uns kennenlernten?
+10033130|Hat jemand auf deiner Hochzeit gesungen?
+820175|Was für eine Krankheit habe ich?
+12615742|Haben Sie diese Puppen gemacht?
+2535035|Waren Sie schon einmal in Großbritannien?
+12744599|Bist du ein vernünftiger Mensch?
+9682409|Waren Sie schon in einem der berühmten Gärten?
+14078922|Warum müssen Sie immer so ernst sein?
+8802921|Findest du mich langweilig?
+12520119|Hast du heute nachmittag geübt?
+9976179|Warum bin ich noch am Leben?
+6284187|Was war dein Motiv?
+12783010|Hast du nicht vor, das heute zu machen?
+7560003|Hast du Fragen oder Anmerkungen?
+5363838|Suchst du etwas Bestimmtes?
+6218258|Seit wann bestiehlst du mich schon?
+11141222|Warum hat die Schule mir nichts gesagt?
+12689199|Hast du die Hecke geschnitten?
+2992552|Was hättest du an meiner Stelle getan?
+7992347|Warum ist mir niemand behilflich?
+13493343|Darf ich den Namen des Begünstigten auf Russisch schreiben?
+8506324|Kennst du dich mit C++ aus?
+5809465|Weißt du, was es war?
+5675060|Sind Sie von dieser Gegend hier?
+3102656|Was machen Sie denn noch hier?
+11952061|Wann wirst du Toms Eltern kennenlernen?
+367887|Hast du es je hageln sehen?
+4104490|Soll ich dir dabei helfen?
+6617368|Warum hast du dich nicht rasiert?
+12489814|Hast du dein Büro abgeschlossen?
+11082142|Warum willst du nicht mit uns essen?
+8501444|Brauchst du einen Anwalt?
+341474|Könnte ich ein Glas Wasser haben?
+4269664|Soll ich Ihnen zeigen, wie man das macht?
+1935123|Haben Sie sich massieren lassen?
+1528904|Hast du ein paar Minuten Zeit für mich?
+614867|Muss ich zuerst eine Münze einwerfen?
+6645749|Bist du hier, um mich zu sehen?
+9988595|Kennen Sie ihn nicht?
+3588597|Wie nennst du deinen Hund?
+6606639|Gibt es etwas, was du möchtest?
+12387669|Sind Sie mit dem Beladen des LKWs fertig?
+6216472|Sind Sie nass geworden?
+8332633|Hast du meine Blumen bekommen?
+8599136|Wer ist das Mädchen, das dir zugezwinkert hat?
+923608|Darf ich das anprobieren?
+5319774|Hast du irgendwas davon verstanden?
+12995498|Welche ist dir wichtiger?
+4776705|Haben Sie entschieden?
+2108979|Wo willst du essen?
+5707188|Hast du Enkelkinder?
+4706866|Denkst du, dass es passen wird?
+8839426|Was werden Sie tun, wenn es stimmt?
+11945465|Welchen wählen Sie?
+12628374|Hast du das jemandem gesagt?
+3276978|Warum hast du keinen festen Freund?
+10502454|Was denkst du: ist das blau oder grün?
+11547589|Glauben Sie das alles?
+2230631|Wie schön das ist! Hast du das ganz allein gemacht?
+2156329|Willst du wirklich gewinnen?
+5350672|Hast du das Fenster geschlossen?
+12657394|Wie viele brauchst du davon?
+12521567|War dein Telefon ausgeschaltet?
+880580|Kann ich bitte ein Glas Milch haben?
+568172|Könnten Sie bitte kurz auf meinen Koffer aufpassen?
+5912705|Wann hast du lesen gelernt?
+13664530|Warum trägst du keinen Ring?
+13165539|Hast du das Geschenk gemocht?
+8808208|Wie weit leben Sie von hier entfernt?
+6489144|Wie geht es dir gesundheitlich?
+13404059|Warum hattest du ihn noch gleich geschlagen?
+432141|Wann hast du sie getroffen?
+13286263|Hat es dir in Moskau gefallen?
+341436|Kann ich dieses Kleid anprobieren?
+13488923|Warum fluchst du soviel?
+4123614|Warst du früher auch so?
+11874792|Hast du Lust darauf?
+6594703|Kannst du schneller laufen?
+5986490|Was ist denn mit dir los?
+3063127|Hast du die neuesten Kriegsmeldungen gehört?
+12825999|Wer hat mein Portemonnaie?
+8314632|Denkst du, ich bin ein Dieb?
+13751746|Was kannst du mit denen machen?
+729744|Womit kann ich Ihnen helfen?
+12921933|Könntest du mir wohl sagen, wo Toms Büro ist?
+11454158|Könntest du das bitte noch mal machen?
+1645629|Gibt es keine Alternative zu deiner Methode?
+10140246|Siehst du gut mit dieser Brille?
+10021437|Glauben Sie wirklich, dass mich das interessiert?
+7876899|Was muss ich sonst noch beachten?
+1469883|Kannst du nicht schlafen?
+2964848|Bist du minderjährig?
+13600430|Hast du Schuldgefühle?
+3319656|Was ist passiert, dass Sie so lachen müssen?
+2132433|Kannst du erklären, warum unsere Mannschaft verloren hat?
+8768005|Hast du Angst vor Ratten?
+2909037|Kann mich jemand hören?
+3322128|Waren Sie schon einmal in einen Fahrstuhl eingeschlossen?
+12888216|Arbeitest du im Rathaus?
+1627275|Was ist mit mir geschehen? Bin ich krank?
+3934458|Was lässt mir der Rat durch dich verkünden?
+12862845|Hast du das wirklich nicht gesehen?
+12928322|Warum hat er das ohne mich getan?
+10069785|Was denkst du, was ich hier mache?
+1018225|Kann ich mir kurz deinen Radierer leihen?
+2243933|Haben Sie einen Anlass zur Beschwerde deswegen?
+7716606|Haben Sie sich versteckt?
+5679609|Haben Sie Ihre Weihnachtseinkäufe schon erledigt?
+12668979|Hast du überall das Licht ausgemacht?
+12655542|Wie viele Kaninchen hast du?
+13575115|Hast du die Kamera mitgebracht?
+805097|Wann wachen Sie früh auf?
+8608830|Wo waren Sie in jener Nacht?
+8463442|Kann ich euer WLAN-Passwort haben?
+12500995|Haben Sie Ihre Tasche selbst gepackt?
+8328762|Kann ich einen haben?
+12629002|Haben Sie den Motor ausgeschaltet?
+11854351|Warum schließt du den Laden?
+10754097|Möchtest du hier eine rauchen?
+10003181|Gehst du oder bleibst du?
+12901960|Erinnerst du dich an ihre Telefonnummer?
+1717478|Hast du je auf einer Feier getanzt?
+8828952|Wie finden Sie diesen Wein?
+12630538|Bist du wirklich Vegetarierin?
+1520295|Hast du das ganze Buch gelesen?
+7422728|Welches Märchen wirst du mir heute erzählen?
+6947729|Kann ich dich nach Hause begleiten?
+13392232|Was denkst du über dich?
+520695|Wen hast du dort getroffen?
+12641910|Ist für dich alles ein Witz?
+1774030|Warum willst du das tun?
+8088443|Ist das deine Freundin?
+3886361|Warum arbeiten Sie nicht?
+2636863|Willst du das wagen?
+481488|Wann gehst du nach Hause?
+2758762|Welche Farbe haben deine Nägel?
+1998423|Hattest du Spaß?
+1731375|Stimmt es, dass du auf einen Bären getroffen bist?
+6079952|Wieso? Passt dir etwas nicht?
+13577432|Sehen Sie sie oft?
+2742396|Warum passiert immer alles mir?
+932833|Soll ich lieber Sahnetorte oder Rührkuchen machen?
+1751569|Wann hast du das letzte Mal auswärts zu Mittag gegessen?
+7081899|Welchen Dienst sollst du ihnen leisten?
+5172980|Darf ich mir dieses Buch ausleihen?
+3562907|Hast du schon mal Alkohol getrunken?
+2798327|Welche Vorschläge hältst du für unakzeptabel?
+12438388|Was ist dein Lieblingskäse?
+3766177|Möchten Sie wirklich hier sein?
+10603403|Was denkt dein Vater?
+10112563|Gibt es Medikamente, die Sie regelmäßig einnehmen?
+12923644|Sind Sie ein Patient von Frau Dr. Hansen?
+12295826|Was ist denn das für ein Parfum, das du trägst?
+13864103|Kannst du mir helfen, den Sessel zu heben?
+745756|Soll ich dir etwas zum Lesen geben?
+11691160|Hat sie dich betrogen?
+12605336|Was tätest du, wenn die Welt kurz davor stünde unterzugehen?
+13003494|Wie oft gehen Sie in den Zoo?
+4797274|Warum bist du heute so schlechter Laune?
+8453162|Gehen Sie mit?
+394568|Woher kommen Sie, Karen?
+9991438|Kommst du nicht mit mir mit?
+8837813|War deine Schule groß?
+5263040|Möchtest du in Mumbai leben?
+2591464|Ist das auf mich gemünzt?
+11227052|Warum machst du dir seinetwegen solche Sorgen?
+3871486|Hast du die Puppe selber gemacht?
+4289753|Hast du je darüber nachgedacht ein Buch zu schreiben?
+13170925|Warum bist du so sehr nass?
+416603|Was mache ich jetzt, da ich angemeldet bin?
+9151898|Willst du mir verraten?
+1650927|Hatten Sie einen guten Flug?
+12600714|Darf ich hier mein Mittagessen essen?
+12683736|Was glaubst du, wie viele Minuten du dafür brauchen wirst?
+6865108|Möchtest du heute gehen?
+12666679|Woher wissen Sie so etwas?
+7523294|Kannst du mir ein wenig über dich erzählen?
+2257505|Wie haben Sie das gesehen?
+4169975|Könntest du mich das nicht tun lassen?
+7010907|Warum machen Sie das immer wieder zum Thema?
+4842761|Bist du dir deiner Fehler bewusst?
+8629012|Wann hast du das letzte Mal getanzt?
+9850693|Möchten Sie einen HIV-Test machen lassen?
+689502|Muss ich meinen Sohn in Ihr Büro bringen?
+3924169|Glauben Sie, das wird irgendetwas ändern?
+1997823|Bist du es?
+9638432|Warum hast du Toms Frage nicht beantwortet?
+1341370|Gehen Sie auch?
+13854833|Brauchst du Hilfe mit dieser Übung?
+6947837|Wo kann ich eine Apotheke finden?
+14092924|Kannst du uns sagen, was das bedeutet?
+2054700|Wie können Sie so optimistisch sein, was die Zukunft betrifft?
+5270314|Was hast du mit meinem Mobiltelefon gemacht?
+12544371|Wollen Sie, daß ich die Tür abschließe?
+12628614|Wird Sie das zufriedenstellen?
+2896700|Was? Du hast meinen Schokobären gegessen?
+923216|Könnte ich ein Glas Milch bekommen?
+773857|Was wirst du nächstes Jahr machen?
+1002805|Was ist deine Muttersprache?
+12576889|Haben Sie das Radio angelassen?
+2262308|Kann ich dies gegen einen Salat tauschen?
+7458842|Finden Sie ihn attraktiv?
+11984973|Warum kommt niemand, um mir zu helfen?
+5153600|Können Sie das bitte noch einmal überprüfen?
+7160087|Wo ist meine Baskenmütze?
+7024708|Wie viele Kreditkartenschulden hast du?
+9926900|Warum lässt du immer die Tür offen?
+12666765|Kannst du mir bitte zeigen, wie das geht?
+7958591|Können Sie sehen?
+3407578|Was gab es gestern bei dir zum Abendbrot?
+2345683|Welche Schule hast du besucht?
+14083821|Brauchst du etwas von uns?
+6641586|Was schaust du an?
+3359681|Was macht dir denn Spaß daran, Züge zu fotografieren?
+10039946|Wer bringt mich zum Flughafen?
+7936428|Wollen Sie Filmschauspielerin werden?
+12711933|Haben Sie schon einmal mit Kindern gearbeitet?
+1703000|Gibt es etwas, das du mir zu sagen hast?
+12274775|Warum schwimmen Sie denn nicht?
+14116445|Siehst du nicht, dass sie dich will?
+6770080|Ist das dein Name?
+923607|Kannst du nicht mit einem Kugelschreiber schreiben?
+541099|Hast du Geschwister?
+6625590|Sind die für mich?
+3405860|Warum wolltest du Anästhesist werden?
+3635147|Warum ist mein Freund ein Idiot?
+8068490|Haben Sie schon über mein Angebot nachgedacht?
+341433|Wo kann ich das anprobieren?
+13577452|Siehst du den Unterschied jetzt?
+1458727|Bist du gestern gut heimgekommen?
+7893253|Was hast du als Kind gern gespielt?
+7193611|Hast du Winterreifen für deinen Wagen?
+8200895|Warum streckst du dich? Bist du noch müde?
+7893250|Was bedeutet der Begriff für dich?
+3549496|Was ist dein Geheimnis?
+12747309|Wie oft gehst du wandern?
+4416259|Bist du beeindruckt?
+13767814|Könnten Sie das ein bisschen einfacher erklären?
+12612127|Waren Sie in der Vorschule?
+12596414|Hast du einen Staubwedel?
+2222403|Wohin gehst du, Vater?
+1707539|Warum überrascht mich das nicht?
+13700696|Wessen Meinung ist dir wichtig?
+359030|Kannst du mir bei meiner Arbeit helfen?
+13414173|Hast du sie auf dem Flohmarkt gekauft?
+8468699|Gehst du gerne ins Kino?
+2486969|Wann warst du das letzte Mal am Strand?
+5511594|Was tätest du denn, wenn du an meiner Stelle wärst?
+12560863|Können Sie mal kurz das Kind halten?
+9115645|Hast du saubere Hände?
+1496776|Wo kaufst du Gemüse?
+7743995|Was meint sie damit?
+13665359|Woran hast du gedacht?
+13751742|Willst du einen davon?
+12584379|Was wollten Sie werden, als Sie klein waren?
+13895634|Hast du das Fenster aufgemacht?
+5172977|Kann ich mir dieses Buch ausborgen?
+4158284|Kann jemand deine Geschichte bestätigen?
+8361958|Was wurde dir gesagt?
+6641453|Wie denkst du, wird es gehen?
+879228|Darf ich gehen?
+7089643|Warum beleidigst du mich?
+4491622|Wie trinkst du den Kaffee?
+12085313|Haben Sie dieser Frau geholfen?
+13015185|Warum sagen Sie mir nicht einfach, was los ist?
+4964273|Hast du den Hund heute schon ausgeführt?
+1339773|Bist du denn von allen guten Geistern verlassen?
+1297821|Wer wird nach dem Haus schauen, während du weg bist?
+7369843|Willst du wirklich helfen?
+8779671|Darf ich mir eine persönliche Bemerkung erlauben?
+7418823|Hast du jemanden schnarchen gehört?
+782892|Könntest du bitte langsamer sprechen?
+1015320|Hast du deine Regel?
+8646938|Warum hörte ich dir nicht zu?
+14114752|Wieso verkaufst du dich unter Wert?
+12947036|Sprichst du Volapük?
+13436584|Warum gehst du nicht ans Telefon?
+6832659|Was faselst du für einen Blödsinn?
+11683724|Was ist los mit dir in letzter Zeit, Frank?
+13691268|Wo möchten Sie arbeiten?
+10254622|Warum bist du so sauer auf mich?
+6995944|Wer hat dir verraten, sie würde hier sein?
+13595824|Könntest du bitte aus dem Weg gehen?
+12278011|Warum wollen Sie uns Leid antun?
+12831037|Hast du irgend jemanden im Verdacht?
+12553217|Wo haben Sie Ihren Freund kennengelernt?
+9991368|Hast du nicht Höhenangst?
+2441596|Wo finde ich eine Bäckerei?
+762419|Hast du den Hund gefüttert?
+12848018|Hast du Gras?
+3579710|Wie kann ich die Sendung eines Netzbriefes abbrechen?
+12882342|Wollen Sie mit mir essen?
+14131294|Was wirst du allein machen?
+905487|Warum trinken Sie Wasser?
+1610877|Warum bist du so unsicher?
+503375|Wo wohnen Sie eigentlich?
+10175381|Brauchen Sie es noch?
+12635261|Willst du immer noch Schach spielen?
+9916233|Warum tust du das für mich?
+12616684|Würdest du mich um halb drei bitte anrufen?
+12667306|Haben Sie noch andere Leute gesehen?
+3405914|Wissen Sie, was sich in jenen Behältnissen befindet?
+12512508|Haben Sie meinetwegen gekündigt?
+6587909|Hast du Karten bekommen?
+12721516|Haben Sie sich das auch gut überlegt?
+9352752|Soll ich es dir installieren?
+13540331|Gibt es etwas, was ich für dich tun kann?
+1678386|Wie sieht es mit dir aus? Vertraust du diesem Mann?
+11549379|Weißt du, was eine Dialyse ist?
+12706538|Haben Sie Kerzen angezündet?
+1646634|Warum lässt du die Ehefrau immer allein zu Hause zurück?
+12669353|Haben Sie das Wasser aufgedreht?
+3994143|Warst du schon mal da?
+347948|Kannst du mir das Salz geben, wenn du fertig bist?
+12616860|Sind Sie sicher, daß Sie kommen wollen?
+4081459|Wie lange gedenken Sie in der Bibliothek zu bleiben?
+10450134|Hast du irgendwelche besonderen Begabungen?
+971074|Hast du am Nordhimmel den Großen Wagen entdeckt?
+3310653|Kannst du die Eichhörnchen sehen?
+12706524|Waren Sie es, der diesen Baum gepflanzt hat?
+13493312|Warum fühle ich mich heute so schlapp?
+617764|Haben Sie eine größere Größe?
+8953794|Kennst du diese Gegend?
+875939|Warum brauchst du eine neue Leiter?
+8894166|Hast du kein Fahrrad?
+3758780|Kannst du uns nicht helfen?
+7961116|Was könnte ich denn tun?
+9997558|Liest du keine Bücher?
+8453856|Haben Sie den Filter ausgetauscht?
+6294075|Warum solltest du so etwas tun?
+1916755|Können Sie mir eine kurze Beschreibung des Diebs geben?
+4604220|Hast du das Handbuch gelesen?
+12357017|Wollen Sie wissen, was wirklich passiert ist?
+2322313|Hat er dir etwas Bestimmtes gesagt?
+1718187|Hast du auf diese Frage je eine Antwort gefunden?
+3262799|Warum hast du eigentlich so viele Unterstriche in deinem Benutzernamen?
+12458021|Was glauben Sie, was ich tun werde?
+12744631|Haben Sie mal im Keller nachgesehen?
+4109134|Wer will mich begleiten?
+3758731|Was könnte ich sagen?
+1731377|Stimmt es, dass Sie auf einen Bären getroffen sind?
+6550555|Hast du die Quittung verloren?
+7001188|Welche Ziele verfolgen Sie mit diesem Job?
+4140655|Können Sie meinem Bruder eine Stelle geben?
+3523233|Hast du mit jemandem von der Regierung gesprochen?
+12671746|Haben Sie sich einen Plan überlegt?
+12667487|Warum hast du es mir gesagt?
+4447300|Hast du was von ihm bekommen?
+7978792|Warum magst du mich gut leiden?
+8644285|Hast du mir etwas verschwiegen?
+1926213|Wie hast du angefangen, dich für das Sprachenlernen zu interessieren?
+2698570|Was ist, wenn du ertappt wirst?
+8240959|Kennst du den Mann, der ihm gegenüber sitzt?
+9950370|Warum bist du früher gegangen?
+4579952|Was solltest du wissen?
+7354723|Was haben Sie gelernt?
+4947748|Wo sind meine Handschuhe?
+5162378|Hast du Toilettenpapier benutzt?
+12658548|Kannst du mir dreißig Dollar für ein Taxi leihen?
+8581555|Hast du Angst, entlassen zu werden?
+6035268|Weißt du, wer das ist?
+1843954|Hast du es fallenlassen?
+8641847|Hast du eine Vollmacht?
+12590823|Hatten Sie schon einmal Schulden?
+8878232|Wann wirst du ankommen?
+5953475|Wie lange brauchst du, dieses Zimmer hier zu bemalen?
+2976328|Wie geht’s dir jetzt?
+7466723|Hast du Toms Gesicht gesehen?
+13598593|Hast du es ihm gestattet?
+12511605|Haben Sie es mit Hypnose versucht?
+2458717|Was findest du an der attraktiv?
+2200566|Kannst du das Hühnchen tranchieren?
+8108242|Wer hat dich angerufen?
+8668660|Hast du schon geöffnet?
+10080738|Was hast du mit ihm vor?
+693830|Kannst du mich bitte allein lassen?
+639554|Wo kann ich ein Taxi kriegen?
+139164|Interessierst du dich für Politik?
+10061354|Möchtest du Wodka?
+351637|Haben Sie ein günstigeres Zimmer?
+7885106|Was hat sie dir sonst noch gesagt?
+12524520|Bist du gestern zur Arbeit gefahren?
+11781287|Was glaubst du, wer beim diesjährigen Super Bowl gewinnen wird?
+10531892|Wie viele Kacheln brauchst du?
+436060|Was hat sie dir zugeflüstert?
+11929968|Haben Sie ein Foto von uns?
+7478777|Wie viel hast du gewonnen?
+11185861|Hast du die Nachrichten von heute gelesen?
+494824|Was wollen Sie mir sagen?
+12526746|Willst du damit sagen, daß du uns nicht hilfst?
+5755096|Könnte ich bitte mit Mike sprechen?
+1696087|Was isst du bei kaltem Wetter am liebsten?
+12657397|Wie viele brauchen Sie davon?
+6644866|Hast du daran gedacht?
+5857093|Was hast du denn heute bloß?
+12570741|Denken Sie wirklich, daß das falsch wäre?
+2597372|Wie würdest du mit dem Problem umgehen?
+11491349|Was glauben Sie, wer’s getan hat?
+3663747|Woran erinnert dich das?
+6624878|Willst du nicht eins davon?
+12626636|Sprichst du über unsere Mannschaft?
+8879375|Siehst du sonst noch etwas?
+13813372|Warum sind Sie heute nicht zur Arbeit erschienen?
+660284|Kann ich umschalten?
+8991072|Wie viele Sprachen kannst du flüssig sprechen?
+6673380|Warum haben Sie keine?
+8493235|Kann ich meine Freunde mitbringen?
+13750734|Möchten Sie einen von denen?
+11933023|Welchen Eindruck haben Sie von ihm?
+8176862|Möchtest du essen?
+2089267|Könnte ich eine Tasse Tee haben?
+3004942|Hast du noch nie von Rio de Janeiro gehört?
+2162295|Siehst du die goldene Kette?
+9358050|Hast du schon einmal Rhabarbermarmelade gemacht?
+10065847|Kannst du mir verraten, was hier vorgefallen ist?
+14153738|Kannst du mir diesen Karton ins Wohnzimmer tragen?
+3851427|Halten Sie sich für klug?
+2121609|Hast du Schwierigkeiten mit dem Gesetz?
+1918616|Wie oft waschen Sie Ihre Sachen?
+1972373|Was haben Sie am Freitag vor?
+4737276|Haben deiner Freundin die Blumen gefallen?
+683141|Welche Farbe ziehst du vor: Blau oder Grün?
+2882956|Könnten Sie mir ein Haus mit einem kleinen Garten besorgen?
+12633421|Sind Sie Schauspielerin?
+13031547|Wann haben Sie das letztemal jemandem ein Kompliment gemacht?
+1657682|Gibt es etwas, das ich wissen sollte?
+782470|Was haben Sie in ihrer Tasche?
+8113323|Hast du gehört?
+2461766|Hast du eine Taschenlampe, die ich mir mal leihen kann?
+14142786|Findest du auch die Trompete zu laut?
+3033650|Sind Sie wirklich Nonne?
+12921039|Hattest du Gelegenheit, mit Juri zu sprechen?
+13824796|Weißt du, warum Thomas das gemacht hat?
+10714687|Hast du Zeit zum Frühstücken?
+12699795|Wie konnten Sie mich in diese Lage bringen?
+13848539|Kannst du Polnisch?
+618687|Was hat dich davon abgehalten früher zu kommen?
+12616590|Haben Sie jemanden benachrichtigt?
+9378710|Hast du ihn wirklich gern?
+12371181|Ist das dein Mobiltelefon?
+12493677|Hast du dein Mobiltelefon dabei?
+12063458|Warum sabberst du?
+10287366|Was tätest du, wenn du deine Arbeit verlörest?
+1729449|Haben Sie schon einmal diesen Mantel anprobiert?
+12653287|Können Sie mit mir mithalten?
+12636312|Gehen Sie noch immer gern ins Kino?
+12605131|Haben Sie die Küchenarbeitsplatten saubergemacht?
+2970272|Wollen Sie mir nicht entgegenkommen?
+5787999|Wie wirst du das organisieren?
+13775474|Wer ist dieser Mann? Kennen Sie ihn?
+6641368|Wieso denkst du, dass ich dich mag?
+6036261|Wer, denkst du, kommt zuerst an?
+7464236|Wie bist du auf diese Idee gekommen?
+12221286|Wann rufst du an?
+13056788|Können Sie es aufhalten?
+2063407|Willst du gar nicht gehen?
+12464906|Haben Sie nichts gegessen?
+12667432|Kannst du mit dem Rauchen aufhören?
+1636665|Hast du schon einmal die Freiheitsstatue besucht?
+13442949|Wie viele US-Bundesstaaten kannst du nennen?
+10300271|Was hat dich das Kleid gekostet?
+13650739|Sind Sie mit Ihrem Buch fertig?
+5412307|Kann ich mit dir privat sprechen?
+12384103|Wieviel Mann hast du?
+10172204|Möchtest du immer noch nach Hause gehen?
+2335149|Findest du nicht, dass du dich etwas melodramatisch aufführst?
+672715|Warum hast du meinen Rat nicht befolgt?
+14093349|Sind Sie Tänzer?
+8388154|Kann ich etwas essen?
+816600|Warum hast du mich im Stich gelassen?
+13698467|Sehen Sie nicht, dass ich gerade zu Mittag esse?
+12463916|Haben Sie einen Stuhl, der bequemer ist?
+12673815|Haben Sie einen Liebsten?
+12930194|Wie oft tragen Sie diese Schuhe?
+13315578|Warum bist du gestern nicht hierhergekommen?
+3613035|Könnte ich ein paar Handtücher haben?
+11458219|Wo hast du das denn ausgegraben?
+868058|Was hast du mit meinem Kugelschreiber gemacht?
+706854|Dürfte ich einmal deinen Bleistift benutzen?
+11656859|Sprechen Sie Weißrussisch?
+4844690|Woher weißt du, dass sie uns suchen?
+1536084|Kannst du mir einen Fünfeuroschein wechseln?
+13347047|Haben Sie hier schon einmal eine Eule gesehen?
+1314810|Wohin bist du gegangen?
+12633096|Wie hast du die Erlaubnis bekommen?
+2121359|Haben Sie einen Fahrplan?
+3865223|Wie heißt das Wort Ausrufezeichen in deiner Sprache?
+7806558|Was kannst du mit deinen Augen wahrnehmen?
+8636757|Welche Zutaten brauchst du für den Schokoladenkuchen?
+2769353|Warum trägst du einen Regenmantel? Es regnet doch nicht, oder?
+1208649|Wirst du daraus schlau?
+10084440|Könnte ich einen Löffel haben?
+13483021|Was hast du dir gekauft?
+12500862|Sind Sie schon wieder in Schwierigkeiten gekommen?
+8387401|Warum warst du so unfreundlich?
+12592047|Warum haben Sie keine Familie?
+12605345|Was gefällt dir an Halloween am meisten?
+4546375|Woher hast du es gewusst?
+6795806|Haben Sie schon mal einen Engel gesehen?
+7242952|Was genau willst du damit machen?
+974704|Könntest du bitte das Fenster schließen?
+4046055|Möchtest du mit mir zu Abend essen?
+8684916|Was ist die Lieblingsschokolade deiner Frau?
+13710898|Hast du diesen Fehler willentlich gemacht?
+5666069|Siehst du, wo du mich da hineingezogen hast?
+6617921|Sind Sie mutig?
+6641968|Wann hast du nach der Arbeit frei?
+13834374|Arbeitest du in Albanien?
+5336481|Welche ist deine Tasse?
+2760517|Willst du mir etwa die Freundschaft aufkündigen?
+583035|Bist du schon zu einer Entscheidung gekommen?
+11979025|Wen haben Sie gestern besucht?
+2739448|Hattest du Schwierigkeiten, mein Haus zu finden?
+12826022|Wie würden Sie sich mit einem Wort beschreiben?
+12547331|Welche drei Fähigkeiten oder Eigenschaften hätten Sie gern?
+1234411|Warum willst du immer streiten?
+986881|Wieso tragen Sie keine Kontaktlinsen?
+7869431|Wen können Sie wählen?
+2534943|Welche anderen Formulare muss ich ausfüllen?
+461393|Kennst du seinen älteren Bruder?
+11935234|Warum will keiner das essen, was ich gekocht habe?
+13678440|Fahren Sie heute in die Stadt?
+6641313|Willst du seinen Namen wissen?
+927192|Kannst du mir zeigen, was du gekauft hast?
+5096752|Wie konntest du ohne mich anfangen?
+11657893|Sprichst du thailändisch?
+8387556|Warum bist du pleite?
+7158457|Warum hast du rote Augen?
+11243683|Hast du das Fenster richtig zugemacht?
+8793292|Welchen Wein brauchst du?
+14101361|Warum hat sie mich angelogen?
+14051410|Wollen Sie nicht eine Kleinigkeit essen?

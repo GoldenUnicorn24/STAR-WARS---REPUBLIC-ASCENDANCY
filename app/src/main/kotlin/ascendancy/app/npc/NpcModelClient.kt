@@ -8,7 +8,8 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** The line to [NpcModelService]. One model, one question at a time, and every wait has an end. */
 class NpcModelClient(private val context: Context) {
-    data class Reply(val text: String?, val read: Long, val written: Long, val first: Long, val total: Long, val memory: Long)
+    /** [drafts] holds every answer to the same question, the one the model trusts most first. */
+    data class Reply(val drafts: List<String>?, val read: Long, val written: Long, val first: Long, val total: Long, val memory: Long) { val text get() = drafts?.firstOrNull() }
     companion object { const val CONTEXT = 768; const val LOAD_LIMIT = 60_000L; const val WRITE_LIMIT = 15_000L
         /** How long an answer may take. Only a test on a slow emulator waits longer. */
         @Volatile internal var patience = WRITE_LIMIT }
@@ -39,9 +40,9 @@ class NpcModelClient(private val context: Context) {
         val back = file.use { ask(NpcModelService.LOAD, LOAD_LIMIT) { putParcelable("file", it); putInt("context", CONTEXT) } }
         loaded = back?.getBoolean("ok") == true; if (!loaded) close(); back?.getLong("millis")?.takeIf { loaded } }
 
-    suspend fun write(parts: List<String>, limit: Int = 60, seed: Int = 7): Reply? = withContext(Dispatchers.Main) {
-        try { val back = ask(NpcModelService.WRITE, patience) { putInt("parts", parts.size); parts.forEachIndexed { i, p -> putByteArray("part$i", p.toByteArray()) }; putInt("limit", limit); putInt("seed", seed) }
-            if (back == null) stop(); back?.let { val f = it.getLongArray("figures") ?: LongArray(4); Reply(it.getByteArray("text")?.toString(Charsets.UTF_8), f[0], f[1], f[2], f[3], it.getLong("memory")) } }
+    suspend fun write(parts: List<String>, limit: Int = 60, seed: Int = 7, drafts: Int = 1): Reply? = withContext(Dispatchers.Main) {
+        try { val back = ask(NpcModelService.WRITE, patience) { putInt("parts", parts.size); parts.forEachIndexed { i, p -> putByteArray("part$i", p.toByteArray()) }; putInt("limit", limit); putInt("seed", seed); putInt("drafts", drafts) }
+            if (back == null) stop(); back?.let { val f = it.getLongArray("figures") ?: LongArray(4); Reply(it.getByteArray("text")?.toString(Charsets.UTF_8)?.split('\u001e'), f[0], f[1], f[2], f[3], it.getLong("memory")) } }
         catch (e: CancellationException) { stop(); throw e } }
 
     fun stop() { runCatching { line?.send(Message.obtain(null, NpcModelService.STOP)) } }

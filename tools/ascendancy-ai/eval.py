@@ -47,7 +47,7 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(); p.add_argument("--modell",required=True); p.add_argument("--satz",default="val"); p.add_argument("--aus"); p.add_argument("--temp",type=float,default=0.); p.add_argument("--bos",action="store_true"); p.add_argument("--denk",default=""); p.add_argument("--zeigen",type=int,default=0); p.add_argument("--entwuerfe",type=int,default=1); p.add_argument("--gewicht",type=float,default=.5); a=p.parse_args()
     qs=fragen(a.satz); t=time.time()
     if a.modell.endswith(".gguf") and a.entwuerfe>1:
-        import gguf_lauf; leer=[teile(dict(q,zuege=["…"])) for q in qs]; aus=[]
+        import gguf_lauf; leer=[teile(dict(q,zuege=["…"])) for q in qs] if a.gewicht else None; aus=[]
         for q,z in zip(qs,gguf_lauf.entwuerfe(a.modell,[teile(q) for q in qs],leer,a.temp or .6,2,a.entwuerfe)):
             gut=[x for x in z if schleuse.annehmen(x[2],q["name"],q["sie"],q["zuege"][-1],q["zuege"][:-1])] or z; aus.append(max(gut,key=lambda x:x[0]-a.gewicht*x[1])[2])
     elif a.modell.endswith(".gguf"): import gguf_lauf; aus=gguf_lauf.antworten(a.modell,[teile(q) for q in qs],a.temp,a.denk)

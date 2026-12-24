@@ -16,11 +16,12 @@ object RuleBasedRenderer : NpcLanguageRenderer { override suspend fun render(que
 /** Asks the local model and takes its words only if they pass [OpenTalk.accept]. */
 class LocalModelRenderer(private val client: NpcModelClient, private val store: NpcModelStore, private val told: (NpcModelClient.Reply) -> Unit = {}) : NpcLanguageRenderer {
     override suspend fun render(question: OpenTalk.Question): String? { val model = store.installed() ?: return null; client.start(store.file) ?: return null
-        // Our own model is small and quick. If its first sentence does not pass, it may try once more with another draw.
-        for (attempt in 0..(if (model.own) 1 else 0)) { val reply = client.write(prompt(question, model), seed = question.key.hashCode() + attempt * 7919) ?: return null; told(reply); reply.text?.let { OpenTalk.accept(it, question) }?.let { return it }; if (reply.total > 6_000) return null }
-        return null }
+        // Our own model is small and quick: it writes several drafts, and the first one that passes is taken. A larger one has a single try.
+        val reply = client.write(prompt(question, model), seed = question.key.hashCode(), drafts = if (model.own) DRAFTS else 1) ?: return null; told(reply)
+        return reply.drafts?.firstNotNullOfOrNull { OpenTalk.accept(it, question) } }
 
     companion object {
+        const val DRAFTS = 4
         /** Marks and words in turns. What somebody typed is always a word and never a mark, so it cannot end its own line and speak for somebody else. */
         fun prompt(q: OpenTalk.Question, model: KnownModel): List<String> { val out = mutableListOf<String>()
             fun turn(who: String, text: String) { out += (if (out.isEmpty()) "" else "<|im_end|>\n") + "<|im_start|>$who\n"; out += text.replace("<|", " ").take(700) }

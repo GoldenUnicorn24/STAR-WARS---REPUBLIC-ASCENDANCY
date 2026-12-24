@@ -1,7 +1,9 @@
 // The bridge between the game and llama.cpp. It reads one model from an open file and writes text. It opens nothing itself, knows no path and no network,
 // and it runs in a process of its own without any right, see NpcModelService.
 #include <jni.h>
+#include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstdio>
 #include <mutex>
 #include <string>
@@ -34,12 +36,18 @@ extern "C" JNIEXPORT jlong JNICALL Java_ascendancy_app_npc_NativeModel_load(JNIE
     return reinterpret_cast<jlong>(e);
 }
 
-/** [parts] alternates between marks of the conversation and plain words. Only the marks may become control tokens, so nothing that was typed can pose as an instruction. */
-extern "C" JNIEXPORT jbyteArray JNICALL Java_ascendancy_app_npc_NativeModel_write(JNIEnv * env, jobject, jlong handle, jobjectArray parts, jint limit, jint seed) {
+/** How likely the model itself finds the token it has just chosen, before temperature and repetition count. */
+static double likely(const float * l, int n, llama_token k) { float top = l[0]; for (int i = 1; i < n; i++) if (l[i] > top) top = l[i]; double sum = 0; for (int i = 0; i < n; i++) sum += std::exp((double) (l[i] - top)); return l[k] - top - std::log(sum); }
+
+/**
+ * [parts] alternates between marks of the conversation and plain words. Only the marks may become control tokens, so nothing that was typed can pose as an instruction.
+ * With [drafts] above one the question is read once and answered several times. The answers come back in the order in which the model itself trusts them, with the sign 0x1E between them. The game takes the first one that it may show.
+ */
+extern "C" JNIEXPORT jbyteArray JNICALL Java_ascendancy_app_npc_NativeModel_write(JNIEnv * env, jobject, jlong handle, jobjectArray parts, jint limit, jint seed, jint drafts) {
     std::lock_guard<std::mutex> lock(one);
     auto * e = reinterpret_cast<Engine *>(handle); if (!e) return nullptr;
     e->stop = false; e->written = 0; e->first = e->last = 0;
-    const llama_vocab * vocab = llama_model_get_vocab(e->model);
+    const llama_vocab * vocab = llama_model_get_vocab(e->model); const int size = llama_vocab_n_tokens(vocab);
     std::vector<llama_token> tokens;
     for (jsize i = 0; i < env->GetArrayLength(parts); i++) {
         auto part = static_cast<jbyteArray>(env->GetObjectArrayElement(parts, i)); std::string s = text(env, part); env->DeleteLocalRef(part);
@@ -48,23 +56,31 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_ascendancy_app_npc_NativeModel_writ
         tokens.insert(tokens.end(), some.begin(), some.begin() + n);
     }
     const int room = (int) llama_n_ctx(e->ctx); if (tokens.empty() || (int) tokens.size() + limit >= room) return nullptr;
-    llama_memory_clear(llama_get_memory(e->ctx), true); e->read = (int) tokens.size();
+    auto memory = llama_get_memory(e->ctx); llama_memory_clear(memory, true); e->read = (int) tokens.size();
     const int64_t start = llama_time_us();
     for (size_t at = 0; at < tokens.size(); at += 256) { const int n = (int) std::min<size_t>(256, tokens.size() - at);
         if (e->stop || llama_decode(e->ctx, llama_batch_get_one(tokens.data() + at, n)) != 0) return nullptr; }
-    llama_sampler * chain = llama_sampler_chain_init(llama_sampler_chain_default_params());
-    llama_sampler_chain_add(chain, llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), 64, 1.1f, 0.0f, 0.0f));
-    llama_sampler_chain_add(chain, llama_sampler_init_top_k(40)); llama_sampler_chain_add(chain, llama_sampler_init_top_p(0.9f, 1));
-    llama_sampler_chain_add(chain, llama_sampler_init_temp(0.5f)); llama_sampler_chain_add(chain, llama_sampler_init_dist((uint32_t) seed));
-    std::string out;
-    while (e->written < limit && !e->stop) {
-        llama_token next = llama_sampler_sample(chain, e->ctx, -1); if (e->first == 0) e->first = llama_time_us() - start;
-        if (llama_vocab_is_eog(vocab, next)) break;
-        char piece[256]; int n = llama_token_to_piece(vocab, next, piece, sizeof piece, 0, false); if (n > 0) out.append(piece, n);
-        e->written++; if (llama_decode(e->ctx, llama_batch_get_one(&next, 1)) != 0) break;
+    std::vector<std::pair<double, std::string>> all;
+    for (int draft = 0; draft < std::max(1, (int) drafts) && !e->stop; draft++) {
+        // Back to the end of the question. Only its last token is read again.
+        if (draft > 0) { if (!llama_memory_seq_rm(memory, 0, (llama_pos) tokens.size() - 1, -1) || llama_decode(e->ctx, llama_batch_get_one(&tokens.back(), 1)) != 0) break; }
+        llama_sampler * chain = llama_sampler_chain_init(llama_sampler_chain_default_params());
+        llama_sampler_chain_add(chain, llama_sampler_init_penalties(size, 64, 1.1f, 0.0f, 0.0f));
+        llama_sampler_chain_add(chain, llama_sampler_init_top_k(40)); llama_sampler_chain_add(chain, llama_sampler_init_top_p(0.9f, 1));
+        llama_sampler_chain_add(chain, llama_sampler_init_temp(0.5f)); llama_sampler_chain_add(chain, llama_sampler_init_dist((uint32_t) (seed + draft * 7919)));
+        std::string out; double trust = 0; int count = 0;
+        while (count < limit && !e->stop) {
+            llama_token next = llama_sampler_sample(chain, e->ctx, -1); if (e->first == 0) e->first = llama_time_us() - start;
+            if (drafts > 1) trust += likely(llama_get_logits_ith(e->ctx, -1), size, next);
+            count++; if (llama_vocab_is_eog(vocab, next)) break;
+            char piece[256]; int n = llama_token_to_piece(vocab, next, piece, sizeof piece, 0, false); if (n > 0) out.append(piece, n);
+            e->written++; if (llama_decode(e->ctx, llama_batch_get_one(&next, 1)) != 0) break;
+        }
+        llama_sampler_free(chain); all.emplace_back(trust / std::max(1, count), out);
     }
-    llama_sampler_free(chain); e->last = llama_time_us() - start;
-    if (e->stop) return nullptr;
+    e->last = llama_time_us() - start; if (e->stop) return nullptr;
+    std::stable_sort(all.begin(), all.end(), [](const auto & a, const auto & b) { return a.first > b.first; });
+    std::string out; for (auto & a : all) { if (!out.empty()) out += '\x1e'; out += a.second; }
     jbyteArray result = env->NewByteArray((jsize) out.size()); env->SetByteArrayRegion(result, 0, (jsize) out.size(), reinterpret_cast<const jbyte *>(out.data())); return result;
 }
 

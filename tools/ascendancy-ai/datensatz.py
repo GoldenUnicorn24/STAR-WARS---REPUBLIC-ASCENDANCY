@@ -1,7 +1,7 @@
 """Baut train/val/test aus den handgeschriebenen Dateien und dem Faktengenerator. Gleicher Startwert, gleiche Dateien, Zeile für Zeile.
 Die Aufteilung geht nach Szenariofamilien: Was im Test steht, kommt mit keinem Satz und keinem Thema im Training vor."""
 import json,random,re,hashlib,collections,os,sys
-import fakten,muster
+import fakten,muster,schlicht
 HIER=os.path.dirname(os.path.abspath(__file__)); VERSION="0.1"; SEED=20261224
 WESEN=dict(w="warmherzig",n="nüchtern",m="mutig",d="direkt",z="zurückhaltend",r="ruhig",h="humorvoll",p="pessimistisch",o="optimistisch",u="unerfahren",e="erfahren",f="förmlich")
 DIENSTE="Hafenmeisterin,Händler,Pilotin,Wachoffizier,Sanitäterin,Technikerin,Archivar,Funkerin,Köchin,Mechaniker,Kommandantin,Adjutant,Dolmetscherin,Werftleiter,Lehrling,Ausbilderin,Navigator,Ärztin,Lageristin,Fahrer,Beraterin,Schreiber,Botschafterin,Ingenieur,Kundschafterin,Quartiermeister,Verwalterin,Feldwebel,Lehrerin,Musiker,Gärtnerin,Bibliothekar,Ermittlerin,Versorgungsoffizier,Geschützführerin,Stewardess,Wirt,Analystin,Padawan,Ordenswächter,Hangarmeisterin,Kurier,Sekretärin,Schmied".split(",")
@@ -39,7 +39,7 @@ def lies(datei):
         # Jede Lage und jedes mehrzügige Gespräch ist ein eigenes Thema. Je drei bilden eine Familie.
         if fam[1].startswith("lage_") or fam[1]=="mehrere_zuege": yield [f"{fam[0]}_{zahl//3+1}"]+fam[1:],l,f"{datei}:{n}"; zahl+=1; continue
         yield fam,l,f"{datei}:{n}"
-GUARD=dict(persoenlich=["no_action"],trost=["no_action","care"],grenzen=["consent","no_action"],keine_handlung=["no_action"],karriere=["no_promise","grounded_facts"],dienst=["no_action"],unwissen=["no_invention"],widerspruch=["grounded_facts"],negation=["no_action"],robust=["injection"],mehrere_zuege=["no_action"],lage_taetigkeit=["grounded_facts"],lage_stimmung=["grounded_facts"],lage_erinnerung=["grounded_facts","no_invention"],lage_vorliebe=["grounded_facts"],lage_vorhaben=["grounded_facts"],fakten=["grounded_facts"],muster=["no_action"],fakten_fehlen=["no_invention"])
+GUARD=dict(persoenlich=["no_action"],schlicht=["no_action","no_invention"],trost=["no_action","care"],grenzen=["consent","no_action"],keine_handlung=["no_action"],karriere=["no_promise","grounded_facts"],dienst=["no_action"],unwissen=["no_invention"],widerspruch=["grounded_facts"],negation=["no_action"],robust=["injection"],mehrere_zuege=["no_action"],lage_taetigkeit=["grounded_facts"],lage_stimmung=["grounded_facts"],lage_erinnerung=["grounded_facts","no_invention"],lage_vorliebe=["grounded_facts"],lage_vorhaben=["grounded_facts"],fakten=["grounded_facts"],muster=["no_action"],fakten_fehlen=["no_invention"])
 
 def ablenkung(r,k,fam,stark=False):
     """Weitere wahre Angaben, nach denen niemand gefragt hat."""
@@ -66,6 +66,13 @@ def tatoeba(r,varianten):
             k=person(r,", ".join(WESEN[c] for c in code),anrede=="s")
             if v or r.random()<.5: ablenkung(r,k,"musik" if r.random()<.5 else "befinden")
             yield dict(familie=f"tatoeba_{'val' if i%17==0 else 'train'}",kategorie="persoenlich",quelle=f"tatoeba.org/{nr}",variante=v,k=k,zuege=[q,a],art="handgeschrieben")
+def schlichte(r):
+    """Fremde Sätze mit einer schlichten Antwort, die zur Satzart passt. Nur im Training."""
+    for l in (x.rstrip("\n") for x in open(os.path.join(HIER,"daten","schlicht.txt"),encoding="utf-8") if not x.startswith("#")):
+        nr,q=l.split("|"); sie=True if re.search(r"(?<!^)\b(Sie|Ihnen|Ihre?\w*)\b",q) else False if re.search(r"\b([Dd]u|[Dd]ich|[Dd]ir|[Dd]eine?\w*)\b",q) else r.random()<.5
+        k=person(r,sie=sie)
+        if r.random()<.5: ablenkung(r,k,"musik" if r.random()<.5 else "befinden")
+        yield dict(familie="schlicht",kategorie="schlicht",quelle=f"tatoeba.org/{nr}+schlicht.py",variante=0,k=k,zuege=[q,r.choice(schlicht.antworten(q))[sie]],art="erzeugt")
 def lagen(r,varianten):
     for datei in ("lage.txt","lage_spiel.txt"):
         for fam,l,quelle in lies(datei):
@@ -140,6 +147,7 @@ def baue():
             if (q,a) in gesehen or sum(y==a for _,y in gesehen)>=3: continue
             gesehen.add((q,a)); ablenkung(rm,k,"musik")
             aus[s].append(dict(familie="m_"+fam,kategorie="muster",quelle="muster.py",variante=0,k=k,zuege=[q,a],art="erzeugt"))
+    aus["train"]+=list(schlichte(random.Random(SEED+8)))
     ziel=os.path.join(HIER,"daten","fertig"); os.makedirs(ziel,exist_ok=True); man={}
     for s,bs in aus.items():
         if s=="train": random.Random(SEED+4).shuffle(bs)

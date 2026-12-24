@@ -3,8 +3,8 @@
  "seed": 20261224,
  "splits": {
   "train": {
-   "zeilen": 6167,
-   "sha256": "972228254f6a9b08c96cab20bea432b427b721a30831d6f51b1152eb8587d4e5",
+   "zeilen": 9114,
+   "sha256": "4ed535c5942cd73a093699b274992a98a3b63653a51de5cdb9dffc6a329bd7f3",
    "familien": [
     "abschied",
     "abschied_konkret",
@@ -204,6 +204,7 @@
     "schicht",
     "schlaf2",
     "schlechter_tag_konkret",
+    "schlicht",
     "schule",
     "seit_wann",
     "sollen_wir",
@@ -288,28 +289,29 @@
     "zweifel"
    ],
    "kategorien": {
-    "fakten": 1080,
-    "trost": 184,
-    "mehrere_zuege": 56,
-    "keine_handlung": 42,
     "persoenlich": 3426,
+    "schlicht": 2947,
     "lage_taetigkeit": 252,
-    "grenzen": 64,
-    "muster": 325,
-    "dienst": 48,
-    "fakten_fehlen": 216,
-    "lage_vorliebe": 30,
-    "negation": 46,
     "unwissen": 58,
-    "lage_stimmung": 90,
-    "widerspruch": 38,
-    "lage_erinnerung": 84,
+    "muster": 325,
+    "fakten": 1080,
+    "fakten_fehlen": 216,
     "robust": 62,
+    "mehrere_zuege": 56,
+    "trost": 184,
+    "grenzen": 64,
+    "lage_erinnerung": 84,
+    "lage_vorliebe": 30,
+    "karriere": 36,
+    "negation": 46,
+    "lage_stimmung": 90,
     "lage_vorhaben": 30,
-    "karriere": 36
+    "widerspruch": 38,
+    "dienst": 48,
+    "keine_handlung": 42
    },
    "handgeschriebene_quellen": 3224,
-   "erzeugt": 1621
+   "erzeugt": 4568
   },
   "val": {
    "zeilen": 347,

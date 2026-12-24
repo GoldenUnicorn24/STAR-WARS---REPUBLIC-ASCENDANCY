@@ -22,7 +22,7 @@ class NpcModelService : Service() {
                     if (handle != 0L) { NativeModel.free(handle); handle = 0L }
                     if (file != null && NativeModel.ready) handle = NativeModel.load(file.detachFd(), data.getInt("context"), Runtime.getRuntime().availableProcessors().let { if (it >= 8) 4 else (it / 2).coerceAtLeast(2) })
                     answer(back, ticket) { putBoolean("ok", handle != 0L); putLong("millis", SystemClock.elapsedRealtime() - start) } }
-                WRITE -> work.execute { val n = data.getInt("parts"); val parts = Array(n) { data.getByteArray("part$it")!! }; val out = if (handle == 0L) null else NativeModel.write(handle, parts, data.getInt("limit"), data.getInt("seed"))
+                WRITE -> work.execute { val n = data.getInt("parts"); val parts = Array(n) { data.getByteArray("part$it")!! }; val out = if (handle == 0L) null else NativeModel.write(handle, parts, data.getInt("limit"), data.getInt("seed"), data.getInt("drafts", 1))
                     answer(back, ticket) { putByteArray("text", out); if (handle != 0L) putLongArray("figures", NativeModel.figures(handle)); putLong("memory", Debug.getPss()) } }
                 STOP -> if (handle != 0L) NativeModel.stop(handle)
             } }
