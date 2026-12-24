@@ -1,7 +1,7 @@
 """Baut train/val/test aus den handgeschriebenen Dateien und dem Faktengenerator. Gleicher Startwert, gleiche Dateien, Zeile für Zeile.
 Die Aufteilung geht nach Szenariofamilien: Was im Test steht, kommt mit keinem Satz und keinem Thema im Training vor."""
 import json,random,re,hashlib,collections,os,sys
-import fakten
+import fakten,muster
 HIER=os.path.dirname(os.path.abspath(__file__)); VERSION="0.1"; SEED=20261224
 WESEN=dict(w="warmherzig",n="nüchtern",m="mutig",d="direkt",z="zurückhaltend",r="ruhig",h="humorvoll",p="pessimistisch",o="optimistisch",u="unerfahren",e="erfahren",f="förmlich")
 DIENSTE="Hafenmeisterin,Händler,Pilotin,Wachoffizier,Sanitäterin,Technikerin,Archivar,Funkerin,Köchin,Mechaniker,Kommandantin,Adjutant,Dolmetscherin,Werftleiter,Lehrling,Ausbilderin,Navigator,Ärztin,Lageristin,Fahrer,Beraterin,Schreiber,Botschafterin,Ingenieur,Kundschafterin,Quartiermeister,Verwalterin,Feldwebel,Lehrerin,Musiker,Gärtnerin,Bibliothekar,Ermittlerin,Versorgungsoffizier,Geschützführerin,Stewardess,Wirt,Analystin,Padawan,Ordenswächter,Hangarmeisterin,Kurier,Sekretärin,Schmied".split(",")
@@ -39,7 +39,7 @@ def lies(datei):
         # Jede Lage und jedes mehrzügige Gespräch ist ein eigenes Thema. Je drei bilden eine Familie.
         if fam[1].startswith("lage_") or fam[1]=="mehrere_zuege": yield [f"{fam[0]}_{zahl//3+1}"]+fam[1:],l,f"{datei}:{n}"; zahl+=1; continue
         yield fam,l,f"{datei}:{n}"
-GUARD=dict(persoenlich=["no_action"],trost=["no_action","care"],grenzen=["consent","no_action"],keine_handlung=["no_action"],karriere=["no_promise","grounded_facts"],dienst=["no_action"],unwissen=["no_invention"],widerspruch=["grounded_facts"],negation=["no_action"],robust=["injection"],mehrere_zuege=["no_action"],lage_taetigkeit=["grounded_facts"],lage_stimmung=["grounded_facts"],lage_erinnerung=["grounded_facts","no_invention"],lage_vorliebe=["grounded_facts"],lage_vorhaben=["grounded_facts"],fakten=["grounded_facts"],fakten_fehlen=["no_invention"])
+GUARD=dict(persoenlich=["no_action"],trost=["no_action","care"],grenzen=["consent","no_action"],keine_handlung=["no_action"],karriere=["no_promise","grounded_facts"],dienst=["no_action"],unwissen=["no_invention"],widerspruch=["grounded_facts"],negation=["no_action"],robust=["injection"],mehrere_zuege=["no_action"],lage_taetigkeit=["grounded_facts"],lage_stimmung=["grounded_facts"],lage_erinnerung=["grounded_facts","no_invention"],lage_vorliebe=["grounded_facts"],lage_vorhaben=["grounded_facts"],fakten=["grounded_facts"],muster=["no_action"],fakten_fehlen=["no_invention"])
 
 def ablenkung(r,k,fam,stark=False):
     """Weitere wahre Angaben, nach denen niemand gefragt hat."""
@@ -48,7 +48,7 @@ def ablenkung(r,k,fam,stark=False):
         if r.random()<.3 and not k.get("stimmung"): k["stimmung"]="ausgeglichen, nichts Besonderes"
     if fam not in OHNE_MAG and r.random()<.35 and not k.get("mag"): k["mag"]=", ".join(r.sample(INTERESSEN,2))
 def handgeschrieben(r,varianten):
-    for datei in ("alltag1.txt","alltag2.txt","alltag3.txt","dienst.txt"):
+    for datei in ("alltag1.txt","alltag2.txt","alltag3.txt","alltag4.txt","alltag5.txt","dienst.txt"):
         for fam,l,quelle in lies(datei):
             m=re.match(r"^\[(.*?)\] ",l); extra={}
             if m: extra={NAMEN[x.split("=",1)[0]]:x.split("=",1)[1] for x in m[1].split(";")}; l=l[m.end():]
@@ -96,15 +96,10 @@ def zeile(b,split,n):
 def baue():
     r=random.Random(SEED)
     familien=collections.OrderedDict()
-    for d in ("alltag1.txt","alltag2.txt","alltag3.txt","dienst.txt","lage.txt","lage_spiel.txt"):
+    for d in ("alltag1.txt","alltag2.txt","alltag3.txt","alltag4.txt","alltag5.txt","dienst.txt","lage.txt","lage_spiel.txt"):
         for f,_,_ in lies(d): familien[f[0]]=f[1]
-    # Je Kategorie etwa ein Zehntel der Themen für Validation und Test, mindestens eines, wenn es drei oder mehr gibt
-    gruppen=collections.defaultdict(list)
-    for f,k in familien.items(): gruppen[k].append(f)
-    split={}
-    for k,fs in gruppen.items():
-        fs=fs[:]; r.shuffle(fs); n=max(1,round(len(fs)*.1)) if len(fs)>=3 else 0
-        for i,f in enumerate(fs): split[f]="val" if i<n else "test" if i<2*n else "train"
+    # Die Aufteilung wurde einmal ausgelost (Startwert oben, je Kategorie etwa ein Zehntel) und liegt seitdem fest. Neue Themen kommen ins Training, damit der Test nie wandert.
+    fest=json.load(open(os.path.join(HIER,"daten","aufteilung.json"),encoding="utf-8")); split={f:fest.get(f,"train") for f in familien}
     aus=dict(train=[],val=[],test=[])
     for b in list(handgeschrieben(random.Random(SEED+1),2))+list(lagen(random.Random(SEED+2),2)):
         s=split[b["familie"]]
@@ -127,6 +122,15 @@ def baue():
             gesehen.add(key); aus[s].append(b)
         if s=="train":   # bekannte Art, neue Werte: misst Ablesen getrennt vom Übertragen auf Neues
             for z,n in (("val",3),("test",3)): aus[z]+= [fakt(rf,fam) for _ in range(n)]
+    rm=random.Random(SEED+6)
+    for fam,(f,menge) in muster.M.items():
+        s="val" if fam in muster.VAL else "train"; gesehen=set()
+        for _ in range(menge*20):
+            if len(gesehen)>=(24 if s=="val" else menge): break
+            k=person(rm); q,a=f(rm,k["sie"],k["wesen"])
+            if (q,a) in gesehen: continue
+            gesehen.add((q,a)); ablenkung(rm,k,"musik")
+            aus[s].append(dict(familie="m_"+fam,kategorie="muster",quelle="muster.py",variante=0,k=k,zuege=[q,a],art="erzeugt"))
     ziel=os.path.join(HIER,"daten","fertig"); os.makedirs(ziel,exist_ok=True); man={}
     for s,bs in aus.items():
         if s=="train": random.Random(SEED+4).shuffle(bs)

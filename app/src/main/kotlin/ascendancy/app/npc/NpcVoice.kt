@@ -16,17 +16,20 @@ object RuleBasedRenderer : NpcLanguageRenderer { override suspend fun render(que
 /** Asks the local model and takes its words only if they pass [OpenTalk.accept]. */
 class LocalModelRenderer(private val client: NpcModelClient, private val store: NpcModelStore, private val told: (NpcModelClient.Reply) -> Unit = {}) : NpcLanguageRenderer {
     override suspend fun render(question: OpenTalk.Question): String? { val model = store.installed() ?: return null; client.start(store.file) ?: return null
-        val reply = client.write(prompt(question, model.muted), seed = question.key.hashCode()) ?: return null; told(reply); return reply.text?.let { OpenTalk.accept(it, question) } }
+        val reply = client.write(prompt(question, model), seed = question.key.hashCode()) ?: return null; told(reply); return reply.text?.let { OpenTalk.accept(it, question) } }
 
     companion object {
         /** Marks and words in turns. What somebody typed is always a word and never a mark, so it cannot end its own line and speak for somebody else. */
-        fun prompt(q: OpenTalk.Question, muted: Boolean): List<String> { val out = mutableListOf<String>()
+        fun prompt(q: OpenTalk.Question, model: KnownModel): List<String> { val out = mutableListOf<String>()
             fun turn(who: String, text: String) { out += (if (out.isEmpty()) "" else "<|im_end|>\n") + "<|im_start|>$who\n"; out += text.replace("<|", " ").take(700) }
+            // Our own model was trained on the bare facts of a person. It needs neither rules nor an example, and every line less is time gained on the phone.
+            if (model.own) { turn("system", OpenTalk.portrait(q)); q.said.takeLast(2).dropWhile { !it.first }.forEach { (mine, text) -> turn(if (mine) "user" else "assistant", text) }
+                turn("user", q.asked); out += "<|im_end|>\n<|im_start|>assistant\n"; return out }
             turn("system", "Du bist ${q.name}, ${q.role}, ${q.manner}, in einer Weltraumgeschichte. Ort: ${q.place}. ${if (q.doing.isBlank()) "" else "Gerade: ${q.doing}. "}Sprich Deutsch und rede dein Gegenüber mit „${if (q.formal) "Sie" else "du"}“ an. " +
                 "Antworte in einem kurzen, natürlichen Satz, so wie diese Person reden würde. Nenne keine Zahlen, keine Namen, keine neuen Ereignisse und versprich nichts.")
             turn("user", if (q.formal) "Wie war die Schicht?" else "Wie war deine Schicht?"); turn("assistant", "Lang. Aber es ist nichts kaputtgegangen, das zählt.")
             q.said.takeLast(2).forEach { (mine, text) -> turn(if (mine) "user" else "assistant", text) }
-            turn("user", q.asked); out += "<|im_end|>\n<|im_start|>assistant\n" + if (muted) "<think>\n\n</think>\n\n" else ""
+            turn("user", q.asked); out += "<|im_end|>\n<|im_start|>assistant\n" + if (model.muted) "<think>\n\n</think>\n\n" else ""
             return out }
     }
 }
@@ -56,7 +59,7 @@ class NpcVoice(private val context: Context, private val scope: CoroutineScope, 
     /** Turning it on is a real test: load, write one sentence, take the time. */
     fun turn(value: Boolean) { if (!value) { on = false; keep("npcVoice", "false"); quiet(); return }
         if (model == null || testing) return; testing = true; note = null
-        job = scope.launch { try { val start = SystemClock.elapsedRealtime(); val loaded = client.start(store.file); val reply = if (loaded == null) null else client.write(LocalModelRenderer.prompt(TEST, model!!.muted)); val took = SystemClock.elapsedRealtime() - start
+        job = scope.launch { try { val start = SystemClock.elapsedRealtime(); val loaded = client.start(store.file); val reply = if (loaded == null) null else client.write(LocalModelRenderer.prompt(TEST, model!!)); val took = SystemClock.elapsedRealtime() - start
                 if (reply?.text.isNullOrBlank()) { note = if (loaded == null) "Das Modell lässt sich auf diesem Gerät nicht laden. Die Gespräche laufen wie gewohnt weiter." else "Das Modell ist für dieses Gerät zu langsam. Es bleibt ausgeschaltet."; quiet() }
                 else { on = true; failures = 0; keep("npcVoice", "true"); note = "Läuft. Laden und erster Satz: ${(took + 500) / 1000} Sekunden, Speicher ${reply!!.memory / 1024} MB." } } finally { testing = false } } }
 

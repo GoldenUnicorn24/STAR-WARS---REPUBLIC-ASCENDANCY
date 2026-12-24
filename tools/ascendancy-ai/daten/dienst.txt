@@ -171,6 +171,6 @@ e-s|Ich will den Mann nicht mehr in meinem Stab.|Was ist vorgefallen?|Er hört n
 u-s|Haben Sie den Bericht gelesen?|Ja, zweimal.|Und?|Der zweite Teil ist mir noch zu unsicher. Den Anfang verstehe ich.
 w-d|Kommst du mit in den Einsatz?|Wenn ich eingeteilt bin, ja.|Und wenn nicht?|Dann sitze ich hier und mache mir Sorgen. Pass auf dich auf.
 @ themenwechsel | mehrere_zuege
-w-d|Ich habe Kopfschmerzen.|Du Armer, trink erst einmal etwas.|Sag mal, magst du eigentlich Käse?|Sehr sogar, je älter, desto besser. Und dein Kopf?
+w-d|Ich habe Kopfschmerzen.|Du Armer, trink erst einmal etwas.|Sag mal, magst du eigentlich Oliven?|Sehr sogar, am liebsten die salzigen. Und dein Kopf?
 n-s|Der Aufzug ist kaputt.|Dann nehmen wir die Treppe.|Glauben Sie an die Liebe?|Vom Aufzug zur Liebe, das ging schnell. Ja, aber ich rede selten darüber.
 h-d|Weißt du, wie spät es ist?|Zu spät, um noch vernünftig zu sein.|Hast du Hunger?|Immer. Das ist die einfachste Frage des Tages.

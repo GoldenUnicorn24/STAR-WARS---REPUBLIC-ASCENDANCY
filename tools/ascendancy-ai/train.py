@@ -5,18 +5,23 @@ import argparse,json,math,os,random,time,hashlib,warnings; warnings.filterwarnin
 import torch
 from transformers import AutoModelForCausalLM,AutoTokenizer
 import transformers; transformers.logging.set_verbosity_error()
+# GPT-2 rechnet mit einer eigenen Schicht. Als gewöhnliche lineare Schicht geschrieben, benutzt sie die schnelle Matrixeinheit des Prozessors. Das Ergebnis ist gleich.
+from transformers.pytorch_utils import Conv1D
+Conv1D.forward=lambda self,x: torch.nn.functional.linear(x,self.weight.t(),self.bias)
 HIER=os.path.dirname(os.path.abspath(__file__)); AN,ZU="<|im_start|>","<|im_end|>"
-def lade(s): return [json.loads(l) for l in open(os.path.join(HIER,"daten","fertig",s+".jsonl"),encoding="utf-8")]
-def text(messages,offen=False):
+def lade(s):
+    """Ein Teil des eigenen Datensatzes oder, mit einem Pfad, eine andere Datei derselben Form. Eine fremde Datei darf beide Seiten des Gesprächs lehren."""
+    return [json.loads(l) for l in open(s if os.path.sep in s else os.path.join(HIER,"daten","fertig",s+".jsonl"),encoding="utf-8")]
+def text(messages,offen=False,beide=False):
     """ChatML, dieselbe Form wie im Spiel. Gibt Stücke mit der Angabe zurück, ob gelernt wird."""
     t=[]
-    for m in messages: t+= [(f"{AN}{m['role']}\n",False),(m["content"]+ZU,m["role"]=="assistant"),("\n",False)]
+    for m in messages: t+= [(f"{AN}{m['role']}\n",False),(m["content"]+ZU,m["role"]=="assistant" or beide and m["role"]=="user"),("\n",False)]
     if offen: t.append((f"{AN}assistant\n",False))
     return t
-def kodiere(tok,messages,lang,rest):
+def kodiere(tok,messages,lang,rest,beide=False):
     ids=[];w=[]
     if tok.bos_token_id is not None and tok.bos_token!="<|endoftext|>": ids.append(tok.bos_token_id); w.append(0.)
-    for s,lernen in text(messages):
+    for s,lernen in text(messages,beide=beide):
         x=tok(s,add_special_tokens=False).input_ids; ids+=x; w+=[1. if lernen else rest]*len(x)
     return ids[:lang],w[:lang]
 def modell(k,pfad=None):
@@ -32,7 +37,7 @@ def stapel(tok,paare,groesse,r=None):
     o=sorted(range(len(paare)),key=lambda i:(len(paare[i][0])//12,r.random() if r else 0)); s=[o[i:i+groesse] for i in range(0,len(o),groesse)]
     if r: r.shuffle(s)
     for b in s:
-        n=max(len(paare[i][0]) for i in b); x=torch.full((len(b),n),tok.pad_token_id or 0); g=torch.zeros(len(b),n); a=torch.zeros(len(b),n,dtype=torch.long)
+        n=(max(len(paare[i][0]) for i in b)+15)//16*16; x=torch.full((len(b),n),tok.pad_token_id or 0); g=torch.zeros(len(b),n); a=torch.zeros(len(b),n,dtype=torch.long)
         for j,i in enumerate(b): d,w=paare[i]; x[j,:len(d)]=torch.tensor(d); g[j,:len(w)]=torch.tensor(w); a[j,:len(d)]=1
         yield x,g,a
 def fehler(m,x,g,a):
@@ -49,17 +54,20 @@ def pruefe(m,tok,paare,k):
 def main():
     p=argparse.ArgumentParser(); p.add_argument("--config",required=True); p.add_argument("--aus",required=True); p.add_argument("--schritte",type=int); p.add_argument("--minuten",type=float,default=9e9); z=p.parse_args()
     k=json.load(open(z.config)); os.makedirs(z.aus,exist_ok=True); torch.set_num_threads(k.get("kerne",os.cpu_count())); torch.manual_seed(k["seed"]); r=random.Random(k["seed"])
-    tok,m=modell(k); tr=[kodiere(tok,d["messages"],k["laenge"],k["rest"]) for d in lade("train")]; va=[kodiere(tok,d["messages"],k["laenge"],k["rest"]) for d in lade("val")]
+    tok,m=modell(k); tr=[kodiere(tok,d["messages"],k["laenge"],k["rest"],k.get("beide",False)) for d in lade(k.get("daten","train"))]; va=[kodiere(tok,d["messages"],k["laenge"],k["rest"]) for d in lade("val")]
     if k.get("lora"):
         from peft import LoraConfig,get_peft_model
         m=get_peft_model(m,LoraConfig(task_type="CAUSAL_LM",**k["lora"]))
     if k.get("dropout") is not None:
         for q in m.modules():
             if isinstance(q,torch.nn.Dropout): q.p=k["dropout"]
+        for q in m.modules():
+            if hasattr(q,"attn_dropout"): q.attn_dropout.p=0.   # kostet auf dem Prozessor viel und bringt wenig
     lern=[q for q in m.parameters() if q.requires_grad]; vor=hashlib.sha256(b"".join(q.detach().numpy().tobytes()[:4096] for q in lern)).hexdigest()[:16]
     je=math.ceil(len(tr)/k["stapel"]); ende=z.schritte or int(je*k["epochen"]); opt=torch.optim.AdamW([{"params":[q for q in lern if q.dim()>1],"weight_decay":k["verfall"]},{"params":[q for q in lern if q.dim()<2],"weight_decay":0.}],lr=k["rate"],betas=(.9,.98),fused=True)
     plan=lambda s: min(1,(s+1)/k["anlauf"])*(k["boden"]+(1-k["boden"])*.5*(1+math.cos(math.pi*min(1,s/ende))))
     s=0; ep=0; best=(9e9,-1); log=[]; stand=os.path.join(z.aus,"stand.pt")
+    if os.path.exists(os.path.join(z.aus,"letzter")): return print("schon fertig")
     if os.path.exists(stand):
         q=torch.load(stand,weights_only=False); m.load_state_dict(q["m"]); opt.load_state_dict(q["o"]); s,ep,best,log=q["s"],q["ep"],q["best"],q["log"]; print("weiter bei Schritt",s,flush=True)
     else: log.append(dict(schritt=0,val=pruefe(m,tok,va,k))); print(f"Lernbar {sum(q.numel() for q in lern)/1e6:.1f} Mio, {len(tr)} Beispiele, {ende} Schritte, Fehler vor dem Training {log[0]['val']:.3f}",flush=True)

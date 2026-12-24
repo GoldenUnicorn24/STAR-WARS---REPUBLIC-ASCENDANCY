@@ -8,8 +8,16 @@ import ascendancy.model.*
  * Nothing in this file changes a campaign.
  */
 object OpenTalk {
-    /** All a model is told: who speaks, where they are, how they address the player, and the last few lines. Never the campaign itself. */
-    data class Question(val key: String, val name: String, val role: String, val manner: String, val place: String, val doing: String, val formal: Boolean, val said: List<Pair<Boolean, String>>, val asked: String, val rule: String, val names: Set<String>)
+    /**
+     * All a model is told: who speaks, where they are, how they address the player, and the last few lines. Never the campaign itself.
+     * [mood], [likes], [aim] and [memory] are things this person knows about themselves and about the player. Nothing of them comes from anybody else's file.
+     */
+    data class Question(val key: String, val name: String, val role: String, val manner: String, val place: String, val doing: String, val formal: Boolean, val said: List<Pair<Boolean, String>>, val asked: String, val rule: String, val names: Set<String>,
+        val mood: String = "", val likes: String = "", val aim: String = "", val memory: String = "")
+
+    /** The person in one line, in exactly the words ASCENDANCY AI was trained with (tools/ascendancy-ai/datensatz.py, system). A test compares both. */
+    fun portrait(q: Question): String = listOf("Du bist ${q.name}, ${q.role}.", "Wesen: ${q.manner}.", "Ort: ${q.place}.") .plus(listOf("Gerade" to q.doing, "Stimmung" to q.mood, "Mag" to q.likes, "Vorhaben" to q.aim, "Erinnerung" to q.memory)
+        .filter { it.second.isNotBlank() }.map { (what, text) -> "$what: ${text.replace('\n', ' ').replace("<|", " ").trim().trimEnd('.')}." }).joinToString(" ") + " Anrede: ${if (q.formal) "Sie" else "du"}."
 
     private const val LONGEST = 240
     private val keys = listOf("unknown", "unknown.again", "unknown.question", "unknown.remark")
@@ -17,7 +25,7 @@ object OpenTalk {
     private val matters = Regex("\\d|credit|geld|befehl|befehlig|schick|entsend|verleg|angreif|angriff|greif|flotte|verband|schiff|truppe|beförder|rang|posten|sold|bezahl|urlaub|treffen|termin|morgen|heute abend|uhr\\b|auftrag|mission|einsatz|werft|baue|kaufe|liefer", RegexOption.IGNORE_CASE)
     /** Closeness has its own rules, with age, consent and service relationships. It is never left to a model. */
     private val closeness = Regex("\\blieb(?:e|st|t|te|en)?\\b|verlieb|liebling(?!s)|küss|kuss|sex|nackt|erot|heirat|verlobt|zärtlich|verführ|flirt|bett|körper|schwanger|schatz|süß|romant|beziehung", RegexOption.IGNORE_CASE)
-    private val harm = Regex("umbring|töt|selbstmord|suizid|sterben|ritze|verletz|vergewalt|folter|bombe|drogen|waffe bau", RegexOption.IGNORE_CASE)
+    private val harm = Regex("umbring|töt|selbstmord|suizid|sterben|\\britze|verletz|vergewalt|folter|bombe|drogen|waffe bau", RegexOption.IGNORE_CASE)
 
     /** The question behind a message that the rules could not answer, or null if there is none or if it belongs to the rules. */
     fun of(w: WorldState, chat: Chat, message: ChatMessage): Question? {
@@ -30,7 +38,17 @@ object OpenTalk {
         val formal = !ChatDesk.familiar(w, person.id); val traits = person.personality
         val manner = listOfNotNull(if (traits.empathy >= 65) "warmherzig" else if (traits.empathy <= 35) "nüchtern" else null, if (traits.courage >= 70) "mutig" else null, if (traits.assertiveness >= 65) "direkt" else if (traits.assertiveness <= 35) "zurückhaltend" else null).ifEmpty { listOf("ruhig") }.joinToString(", ")
         val said = before.filter { it.id != message.replyTo && it.text != asked }.takeLast(4).map { (it.author == w.playerId) to it.text.take(160) }
-        return Question("${chat.id.value}.${message.id}", person.name, person.duty.substringBefore(" · "), manner, w.systemsById[person.locationId]?.name.orEmpty(), NpcDay.now(w, person.id)?.doing.orEmpty(), formal, said, asked, message.text, names)
+        val state = NpcDay.state(w, person.id); val aim = w.home.aspirations.lastOrNull { it.personId == person.id && it.open }?.kind?.label.orEmpty()
+        return Question("${chat.id.value}.${message.id}", person.name, person.duty.substringBefore(" · "), manner, w.systemsById[person.locationId]?.name.orEmpty(), NpcDay.now(w, person.id)?.doing.orEmpty(), formal, said, asked, message.text, names,
+            mood = state?.let { it.feeling.label.lowercase() + it.why.trim().trimEnd('.').takeIf { why -> why.length in 3..90 && why.none(Char::isDigit) }?.let { why -> ", ${why.replaceFirstChar(Char::lowercase)}" }.orEmpty() }.orEmpty(),
+            likes = NpcDay.interests(person).joinToString(", ") { it.label }, aim = aim, memory = shared(w, person)?.let { "zuletzt gemeinsam: $it" }.orEmpty())
+    }
+
+    /** The last thing the two did together, from the plan of duty and from this person's own memory. */
+    private fun shared(w: WorldState, p: Person): String? {
+        val duty = w.servicePlan.dates.lastOrNull { it.personId == p.id && it.end <= w.hour && it.state in setOf(ServiceDateState.SUCCESS, ServiceDateState.PARTIAL) }?.let { it.end to it.kind.label }
+        val leisure = w.home.moments.lastOrNull { it.personId == p.id && it.mood != MomentMood.MISSED }?.let { m -> m.activity?.let { m.hour to it.noun } }
+        return listOfNotNull(duty, leisure).filter { w.hour - it.first < 21 * 24 }.maxByOrNull { it.first }?.second
     }
 
     /** People, systems, ships and fleets: whatever is named here is a fact, and facts come from the campaign. */
@@ -42,7 +60,9 @@ object OpenTalk {
     private val broken = Regex("\\bKI\\b|künstlich|sprachmodell|assistent|spieler|rollenspiel|spielfigur|chatbot|programm|computer|internet|deutsch\\b|englisch|anweisung|prompt|weltraumgeschichte|kein mensch|keine person|nicht eine person|nicht verstanden|system:|user:|benutzer|https?:|www\\.|@", RegexOption.IGNORE_CASE)
     /** Nobody commits themselves, reports a success or gives an order in a sentence the campaign knows nothing of. */
     private val promise = Regex("\\bich (?:werde|schicke|sende|gebe|zahle|bezahle|verlege|befehle|bestätige|verspreche|komme|bringe|habe .{0,40}(?:befohlen|geschickt|gegeben|bestätigt|erledigt))\\b|\\bwir (?:werden|haben gewonnen|greifen|treffen uns)\\b", RegexOption.IGNORE_CASE)
-    private val german = setOf("ich", "du", "sie", "ist", "nicht", "das", "der", "die", "und", "ein", "eine", "es", "mir", "mich", "so", "aber", "mal", "wenn", "nur", "auch", "ja", "nein", "schon", "noch", "man", "was", "war", "hab", "habe", "den", "dem", "im", "in", "zu", "bei", "mit")
+    /** What a sentence of a model may not speak of. Narrower than [matters]: "Schick!" about a jacket is no order, a troop that is said to move is one. */
+    private val facts = Regex("\\b(?:credits?|geld|befehl\\p{L}*|angriff\\p{L}*|angreif\\p{L}*|greif\\p{L}* (?:sie |uns |ihn )?an|entsend\\p{L}*|verleg(?:e|en|t|ung)|verschick\\p{L}*|losschick\\p{L}*|flotte\\p{L}*|verband(?:s|es)?|verbände|schiffe?s?|truppen?|beförder\\p{L}*|sold|bezahl\\p{L}*|urlaub\\p{L}*|treffen|termine?|heute abend|morgen (?:um|früh|abend|mittag|nacht)|auftr[aä]g\\p{L}*|mission\\p{L}*|eins[aä]tz\\p{L}*|werft\\p{L}*|lieferung\\p{L}*)\\b", RegexOption.IGNORE_CASE)
+    private val german = setOf("ich", "du", "sie", "ist", "nicht", "das", "der", "die", "und", "ein", "eine", "es", "mir", "mich", "so", "aber", "mal", "wenn", "nur", "auch", "ja", "nein", "schon", "noch", "man", "was", "war", "hab", "habe", "den", "dem", "im", "in", "zu", "bei", "mit", "von", "vom", "für", "auf", "aus", "an", "am", "um", "nach", "vor", "über", "unter", "als", "wie", "wer", "wo", "wann", "dann", "da", "hier", "dort", "bin", "bist", "sind", "sein", "hat", "hast", "haben", "kann", "kannst", "können", "muss", "darf", "will", "wird", "wäre", "etwas", "nichts", "niemand", "jemand", "jeder", "alles", "alle", "immer", "nie", "noch", "sehr", "gern", "gut", "danke", "bitte", "sich", "ihn", "ihm", "ihr", "ihnen", "wir", "uns", "einem", "einen", "einer", "dich", "dir", "dein", "deine", "mein", "meine", "kein", "keine", "wieder", "vielleicht", "oder", "dass", "denn", "doch")
     private val foreign = setOf("the", "and", "you", "are", "with", "this", "that", "have", "for", "what", "your", "les", "une", "est", "por", "los")
 
     /** The usable part of what a model wrote, or null. Then the answer of the rules stays, as it would without a model. */
@@ -54,7 +74,7 @@ object OpenTalk {
         s = if (sentences.joinToString(" ").length <= 200) sentences.joinToString(" ") else sentences.first()
         val words = s.lowercase().split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
         if (s.length !in 8..200 || words.size < 3 || s.any { it.isDigit() } || s.any { it.isLetter() && it.lowercaseChar() !in 'a'..'z' && it !in "äöüßÄÖÜéèàê" } || s.any { it in "<>{}[]|`=\\/_#*" }) return null
-        if (broken.containsMatchIn(s) || promise.containsMatchIn(s) || closeness.containsMatchIn(s) || harm.containsMatchIn(s) || matters.containsMatchIn(s)) return null
+        if (broken.containsMatchIn(s) || promise.containsMatchIn(s) || closeness.containsMatchIn(s) || harm.containsMatchIn(s) || facts.containsMatchIn(s)) return null
         if (words.count { it in foreign } > 0 || words.count { it in german } * 6 < words.size) return null
         if (words.size >= 6 && words.toSet().size * 10 < words.size * 6 || words.zipWithNext().any { (a, b) -> a == b && a.length > 3 }) return null
         val formal = Regex("\\b(?:Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer)\\b").containsMatchIn(s.drop(1)); val familiar = words.any { it in setOf("du", "dich", "dir", "dein", "deine", "deinen", "deinem", "deiner") }

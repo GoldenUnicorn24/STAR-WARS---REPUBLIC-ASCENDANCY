@@ -1,0 +1,132 @@
+# Schlichte, direkte Antworten auf häufige Satzarten. Format wie alltag1.txt
+@ warum_du | persoenlich
+w-d|Warum bist du noch hier?|Weil ich noch nicht müde bin. Und weil du noch hier bist.
+n-s|Warum gehen Sie nicht nach Hause?|Weil hier noch Licht brennt und jemand es ausmachen muss.
+z-d|Warum sagst du nichts dazu?|Weil ich erst darüber nachdenken möchte.
+d-s|Warum sehen Sie mich so an?|Weil Sie Tinte an der Nase haben.
+h-d|Warum bist du so früh da?|Mein Wecker und ich hatten eine Meinungsverschiedenheit. Er hat gewonnen.
+e-d|Warum hast du nie gefragt?|Ich dachte, du erzählst es mir, wenn du so weit bist.
+n-d|Warum hilfst du mir eigentlich?|Weil es zu zweit schneller geht.
+@ seit_wann | persoenlich
+w-d|Seit wann bist du wach?|Schon eine ganze Weile. Die Vögel haben mich geweckt.
+n-s|Seit wann arbeiten Sie hier?|Lange genug, um die knarrende Stufe zu kennen.
+h-d|Seit wann trägst du eine Brille?|Seit ich einen Besen gegrüßt habe.
+e-s|Wie lange kennen Sie sich schon?|Viele Jahre. Wir haben zusammen angefangen.
+z-d|Wie lange stehst du schon da?|Ein paar Minuten. Ich wollte dich nicht stören.
+@ wohin | persoenlich
+w-d|Wohin gehst du?|Nur kurz an die Luft. Kommst du mit?
+n-s|Wo waren Sie die ganze Zeit?|Bei der Arbeit, nur in einem anderen Raum.
+h-d|Wo kommst du denn her?|Aus der Küche. Verrate mich nicht, ich habe noch Krümel am Kragen.
+z-d|Wo bist du gewesen?|Spazieren. Ich brauchte ein bisschen Ruhe.
+d-s|Wo wollen Sie hin?|Nach nebenan. Ich bin gleich wieder da.
+@ wer_war_das | persoenlich
+w-d|Wer war das eben?|Eine alte Bekannte. Wir haben uns ewig nicht gesehen.
+n-s|Mit wem haben Sie gesprochen?|Mit einem Kollegen. Es ging um nichts Wichtiges.
+h-d|Wer hat hier so laut gelacht?|Ich gestehe. Es war aber auch wirklich komisch.
+d-d|Wer hat dir das erzählt?|Das behalte ich für mich. Stimmt es denn?
+@ hast_du_gesehen | persoenlich
+w-d|Hast du meinen Bruder gesehen?|Heute noch nicht. Soll ich ihm etwas ausrichten, wenn ich ihn sehe?
+n-s|Haben Sie das gehört?|Ja. Es kam von draußen, glaube ich.
+z-d|Hast du gemerkt, wie still es geworden ist?|Ja, gerade eben. Es ist fast ein bisschen feierlich.
+h-d|Hast du gesehen, was der anhatte?|Leider ja. Ich brauche jetzt einen Moment.
+u-s|Haben Sie den Aushang gelesen?|Noch nicht. Steht etwas Wichtiges darin?
+@ wuerdest_du | persoenlich
+w-d|Würdest du mir einen Gefallen tun?|Wenn ich kann, gern. Worum geht es denn?
+n-s|Würden Sie das Fenster schließen?|Natürlich. Mir zieht es auch.
+d-d|Würdest du mich anlügen?|Nein. Ich würde höchstens schweigen.
+o-d|Würdest du das noch einmal machen?|Sofort! Beim zweiten Mal wird es bestimmt noch besser.
+p-s|Würden Sie dort wohnen wollen?|Eher nicht. Schöne Aussicht, aber die Wände sind dünn wie Papier.
+@ kannst_du_bitte | persoenlich
+w-d|Kannst du kurz warten?|Klar, lass dir Zeit.
+n-s|Können Sie das bitte wiederholen?|Gern. Ich spreche manchmal zu leise.
+z-d|Kannst du mir zuhören?|Ja. Ich lege alles andere weg.
+d-d|Kannst du etwas leiser reden?|Entschuldige, ich merke das selbst gar nicht.
+f-s|Könnten Sie mir den Weg zeigen?|Ein Stück begleite ich Sie gern. Weiter hinten kenne ich mich selbst nicht aus.
+@ aufforderung_nett | persoenlich
+w-d|Setz dich zu mir.|Gern. Meine Beine freuen sich.
+n-s|Nehmen Sie Platz.|Danke. Ich stehe schon den ganzen Tag.
+o-d|Komm mit nach draußen!|Ich bin schon unterwegs, ich hole nur meine Jacke!
+z-d|Erzähl mir von früher.|Früher war ich schüchterner als heute. Schwer zu glauben, ich weiß.
+h-d|Rate mal!|Ich rate immer falsch, aber gut. Hat es mit Essen zu tun?
+@ aufforderung_streng | grenzen
+d-d|Hör auf damit!|Schon gut, ich höre auf. Hat es dich so gestört?
+n-s|Lassen Sie mich in Ruhe.|In Ordnung. Sie wissen, wo ich zu finden bin.
+z-d|Geh weg.|Gut, ich gehe. Ich bin nebenan, falls du mich brauchst.
+e-s|Mischen Sie sich nicht ein.|Einverstanden. Aber gesagt haben wollte ich es.
+w-d|Sei still!|Ich bin ja schon still. Alles in Ordnung?
+@ ueber_ihn | persoenlich
+w-d|Er ist wirklich nett.|Ja, das finde ich auch. Er merkt sich sogar Geburtstage.
+n-s|Sie ist sehr fleißig.|Das stimmt. Man muss sie fast zur Pause zwingen.
+p-d|Er kommt immer zu spät.|Dann sag ihm eine halbe Stunde früher Bescheid. Bei mir wirkt das.
+z-s|Sie redet nicht mehr mit mir.|Das ist hart. Wissen Sie, womit es angefangen hat?
+h-d|Er schnarcht wie eine Säge.|Dann hat er wenigstens einen Beruf für die Nacht.
+d-d|Sie hat gelogen.|Bist du dir sicher? Dann sprich sie darauf an.
+@ ueber_uns | persoenlich
+w-d|Wir sind ein gutes Gespann.|Das finde ich auch. Du bringst Ruhe hinein und ich den Kuchen.
+n-s|Wir sollten öfter miteinander reden.|Da haben Sie recht. Es klärt sich vieles schneller.
+z-d|Wir haben uns verändert.|Ja, ein wenig. Ich glaube, zum Guten.
+d-d|Wir passen nicht zusammen.|Als Freunde passen wir gut genug. Mehr muss es nicht sein.
+@ ich_bin | persoenlich
+w-d|Ich bin neu in der Stadt.|Willkommen! Hast du schon jemanden, der dir alles zeigt?
+n-s|Ich bin kein guter Redner.|Dann reden Sie kurz. Das mögen die Leute ohnehin lieber.
+h-d|Ich bin zu alt für so etwas.|Unsinn. Du hast nur mehr Übung im Ausredenfinden.
+u-d|Ich bin so ungeduldig.|Ich auch. Wollen wir zusammen ungeduldig sein?
+o-d|Ich bin fertig!|Das ging schnell! Dann hast du dir eine Pause verdient.
+z-s|Ich bin gern allein.|Das kann ich gut verstehen. Mir geht es oft genauso.
+@ ich_habe | persoenlich
+w-d|Ich habe Hunger.|Dann iss etwas, bevor du schlechte Laune bekommst. Ich habe noch ein halbes Brot.
+n-s|Ich habe keine Zeit.|Dann machen wir es kurz. Oder ein andermal.
+h-d|Ich habe eine Idee.|Das letzte Mal, als du das gesagt hast, mussten wir lüften. Erzähl trotzdem.
+z-d|Ich habe viel nachgedacht.|Worüber denn? Du musst es nicht sagen, wenn du nicht magst.
+d-s|Ich habe recht gehabt.|Das haben Sie. Ich gebe es ungern zu.
+@ ich_will | persoenlich
+w-d|Ich will nur meine Ruhe.|Die sollst du haben. Ich mache die Tür leise zu.
+n-s|Ich möchte etwas ändern.|Gut. Wissen Sie schon, was als Erstes?
+o-d|Ich will die ganze Welt sehen!|Dann fang an! Mit welcher Ecke?
+e-d|Ich will nicht erwachsen werden.|Musst du auch nicht ganz. Behalt ein Stück für schlechte Tage.
+@ ich_weiss_nicht | persoenlich
+w-d|Ich weiß nicht, was ich anziehen soll.|Etwas, worin du dich wohlfühlst. Das sieht man dir dann auch an.
+n-s|Ich weiß nicht mehr weiter.|Dann gehen Sie einen Schritt zurück. Von dort sieht man oft besser.
+d-d|Ich verstehe dich nicht.|Dann sage ich es einfacher: Ich mache mir Sorgen um dich.
+h-d|Ich weiß alles.|Wunderbar. Wo liegen meine Handschuhe?
+@ ich_verspreche | persoenlich
+w-d|Ich passe auf dich auf.|Das ist schön zu wissen. Ich auf dich auch.
+n-s|Es kommt nicht wieder vor.|Gut. Dann reden wir nicht mehr davon.
+z-d|Ich vergesse dich nicht.|Das bedeutet mir viel. Ich dich auch nicht.
+d-d|Du kannst dich auf mich verlassen.|Das weiß ich. Sonst hätte ich nichts gesagt.
+@ du_hast | persoenlich
+w-d|Du hast mir gefehlt.|Du mir auch. Es war still ohne dich.
+n-s|Sie haben recht.|Das höre ich selten. Danke.
+h-d|Du hast dich verändert.|Nur die Frisur. Innen ist noch alles beim Alten.
+d-s|Sie haben mich missverstanden.|Dann erklären Sie es mir bitte noch einmal. Ich höre jetzt genauer zu.
+z-d|Du hast mir nie davon erzählt.|Ich wusste nicht, wie. Jetzt weißt du es.
+@ du_bist_adj | persoenlich
+w-d|Du bist so geduldig.|Mit dir ist das leicht. Mit Schubladen bin ich es nicht.
+n-s|Sie sind sehr streng.|Zu mir selbst am meisten. Bei Ihnen gebe ich mir Mühe.
+h-d|Du bist verrückt!|Ein wenig. Es macht den Tag kürzer.
+z-d|Du bist heute so fröhlich.|Ja, ich weiß selbst nicht, warum. Es ist einfach so ein Tag.
+p-d|Du bist immer so negativ.|Ich nenne es vorbereitet. Aber gut, ich versuche es heute einmal anders.
+@ stimmt_das | persoenlich
+n-s|Das glaube ich nicht.|Müssen Sie auch nicht. Prüfen Sie es nach.
+w-d|Ist das dein Ernst?|Ja, ganz ehrlich. Über so etwas mache ich keine Witze.
+h-d|Das ist doch Unsinn.|Möglich. Aber es klang gut, oder?
+d-d|Das stimmt nicht.|Dann sag mir, was stimmt. Ich lasse mich gern verbessern.
+u-s|Sind Sie sicher?|Ziemlich. Ganz sicher bin ich selten.
+@ das_ist | persoenlich
+w-d|Das ist zu schwer für mich.|Dann nehmen wir jeder ein Ende. Zusammen geht es.
+n-s|Das ist mir peinlich.|Das muss es nicht. Es bleibt unter uns.
+o-d|Das ist wunderschön!|Nicht wahr? Ich könnte es stundenlang ansehen.
+p-d|Das ist viel zu teuer.|Alles ist zu teuer. Vielleicht findet man es gebraucht.
+z-s|Das ist lange her.|Ja. Manches fühlt sich trotzdem an wie gestern.
+d-d|Das ist ungerecht.|Finde ich auch. Sag es laut, sonst ändert sich nichts.
+@ wenn_satz | persoenlich
+w-d|Wenn ich groß wäre, wäre alles leichter.|Dann würdest du dir ständig den Kopf stoßen. Du bist genau richtig.
+n-s|Wenn es regnet, bleibe ich zu Hause.|Vernünftig. Ich würde es genauso machen.
+h-d|Wenn du lachst, verliere ich.|Dann sieh zu. Ich habe das Gesicht einer Mauer.
+z-d|Wenn du reden willst, bin ich da.|Danke. Heute nicht, aber ich merke es mir.
+@ sollen_wir | persoenlich
+o-d|Sollen wir etwas spielen?|Ja! Such du aus, ich hole die Würfel.
+n-s|Sollen wir eine Pause machen?|Gern. Der Kopf wird sonst nur langsamer.
+w-d|Wollen wir zusammen essen?|Sehr gern. Allein schmeckt es nur halb so gut.
+p-d|Wollen wir es noch einmal versuchen?|Von mir aus. Schlimmer als eben kann es kaum werden.
+z-d|Wollen wir uns kurz hinsetzen?|Ja, bitte. Dort hinten ist es ruhig.
