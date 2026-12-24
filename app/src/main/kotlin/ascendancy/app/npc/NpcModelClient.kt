@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
 class NpcModelClient(private val context: Context) {
     /** [drafts] holds every answer to the same question, the one the model trusts most first. */
     data class Reply(val drafts: List<String>?, val read: Long, val written: Long, val first: Long, val total: Long, val memory: Long) { val text get() = drafts?.firstOrNull() }
-    companion object { const val CONTEXT = 768; const val LOAD_LIMIT = 60_000L; const val WRITE_LIMIT = 15_000L
+    companion object { const val CONTEXT = 768; const val BIND_LIMIT = 10_000L; const val LOAD_LIMIT = 60_000L; const val WRITE_LIMIT = 15_000L
         /** How long an answer may take. Only a test on a slow emulator waits longer. */
         @Volatile internal var patience = WRITE_LIMIT }
 
@@ -35,9 +35,9 @@ class NpcModelClient(private val context: Context) {
     suspend fun start(model: File): Long? = withContext(Dispatchers.Main) {
         if (loaded) return@withContext 0L
         if (line == null) { val wait = CompletableDeferred<Boolean>(); bound = wait; if (!context.bindService(Intent(context, NpcModelService::class.java), connection, Context.BIND_AUTO_CREATE)) return@withContext null
-            if (withTimeoutOrNull(10_000) { wait.await() } != true) { close(); return@withContext null } }
+            if (withTimeoutOrNull(BIND_LIMIT.coerceAtLeast(patience.takeIf { it > WRITE_LIMIT } ?: 0)) { wait.await() } != true) { close(); return@withContext null } }
         val file = runCatching { ParcelFileDescriptor.open(model, ParcelFileDescriptor.MODE_READ_ONLY) }.getOrNull() ?: return@withContext null
-        val back = file.use { ask(NpcModelService.LOAD, LOAD_LIMIT) { putParcelable("file", it); putInt("context", CONTEXT) } }
+        val back = file.use { ask(NpcModelService.LOAD, LOAD_LIMIT.coerceAtLeast(patience)) { putParcelable("file", it); putInt("context", CONTEXT) } }
         loaded = back?.getBoolean("ok") == true; if (!loaded) close(); back?.getLong("millis")?.takeIf { loaded } }
 
     suspend fun write(parts: List<String>, limit: Int = 60, seed: Int = 7, drafts: Int = 1): Reply? = withContext(Dispatchers.Main) {

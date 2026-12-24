@@ -68,9 +68,10 @@ class NpcVoice(private val context: Context, private val scope: CoroutineScope, 
     /** Turning it on is a real test: load, write one sentence, take the time. */
     fun turn(value: Boolean) { if (!value) { on = false; keep("npcVoice", "false"); quiet(); return }
         if (model == null || testing) return; testing = true; note = null; sample = null
-        job = scope.launch { try { val start = SystemClock.elapsedRealtime(); val loaded = client.start(store.file); val reply = if (loaded == null) null else client.write(LocalModelRenderer.prompt(TEST, model!!)); val took = SystemClock.elapsedRealtime() - start
-                if (reply?.text.isNullOrBlank()) { note = if (loaded == null) "Das Modell lässt sich auf diesem Gerät nicht laden. Die Gespräche laufen wie gewohnt weiter." else "Das Modell ist für dieses Gerät zu langsam. Es bleibt ausgeschaltet."; quiet() }
-                else { on = true; failures = 0; keep("npcVoice", "true"); sample = reply!!.text!!.substringBefore("<|").trim(); note = "Läuft. Laden und erster Satz: ${(took + 500) / 1000} Sekunden, Speicher ${reply.memory / 1024} MB." } } finally { testing = false } } }
+        job = scope.launch { try { val start = SystemClock.elapsedRealtime(); val loaded = client.start(store.file); val reply = if (loaded == null) null else client.write(LocalModelRenderer.prompt(TEST, model!!), drafts = if (model!!.own) LocalModelRenderer.DRAFTS else 1); val took = SystemClock.elapsedRealtime() - start
+                val said = reply?.drafts?.let { d -> LocalModelRenderer.pick(d, TEST, emptyList()) ?: d.firstOrNull { it.isNotBlank() } }?.substringBefore("<|")?.trim()
+                if (said.isNullOrBlank()) { note = when { loaded == null -> "Das Modell lässt sich auf diesem Gerät nicht laden. Die Gespräche laufen wie gewohnt weiter."; reply?.drafts == null -> "Das Modell ist für dieses Gerät zu langsam. Es bleibt ausgeschaltet."; else -> "Das Modell hat keinen Satz geschrieben. Es bleibt ausgeschaltet." }; quiet() }
+                else { on = true; failures = 0; keep("npcVoice", "true"); sample = said; note = "Läuft. Laden und erster Satz: ${(took + 500) / 1000} Sekunden, Speicher ${reply!!.memory / 1024} MB." } } finally { testing = false } } }
 
     /** The same test again for somebody who wants to see it. A fresh start, so the time is the time of a first answer. */
     fun selfTest() { if (model == null || testing) return; quiet(); turn(true) }
