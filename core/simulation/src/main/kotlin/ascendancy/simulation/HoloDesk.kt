@@ -30,13 +30,15 @@ object HoloDesk {
         DispatchKind.NAVAL, DispatchKind.ARRIVAL, DispatchKind.DEPARTURE, DispatchKind.MISSION -> HoloCategory.FLEET
     }
 
+    /** After three days an alarm is history. It keeps its own line but asks for nothing any more. */
+    private const val FRESH = 72L
     private fun urgent(d: Dispatch) = d.kind in ALARM && d.detail?.let { "Gefechtsbefehl" in it || "Bodenbefehl" in it || "eingeschifft" in it || "ausgeschifft" in it || "versorgt" in it } != true ||
         d.detail?.let { "Versorgungsmangel" in it || "ohne Geleit" in it || "Kontrollverlust" in it } == true
 
     /** [text] turns a report into one line. The screen already knows how. */
     fun service(w: WorldState, text: (Dispatch) -> String): List<HoloItem> {
         val (single, routine) = w.dispatches.partition(::urgent)
-        val alarms = single.map { HoloItem("report:${it.id.value}", it.hour, it.kind.category(), text(it), emptyList(), true, listOf(it.id), systemId = it.systemId) }
+        val alarms = single.map { HoloItem("report:${it.id.value}", it.hour, it.kind.category(), text(it), emptyList(), w.hour - it.hour <= FRESH, listOf(it.id), systemId = it.systemId) }
         val daily = routine.groupBy { it.hour / 24 to it.kind.category() }.map { (key, list) ->
             val (day, category) = key
             if (list.size == 1) return@map HoloItem("report:${list[0].id.value}", list[0].hour, category, text(list[0]), emptyList(), false, listOf(list[0].id), systemId = list[0].systemId)

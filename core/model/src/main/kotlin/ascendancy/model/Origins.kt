@@ -93,6 +93,8 @@ data class OriginDraft(
     val age: Int? = null,
     /** Page of the setup form that is open, so a parked draft comes back where it was left. */
     val page: SetupPage = SetupPage.IDENTITY,
+    /** Goals for the first days and short hints, or none of it. Can be changed at any time in the campaign. */
+    val guided: Boolean = true,
 )
 
 @Serializable

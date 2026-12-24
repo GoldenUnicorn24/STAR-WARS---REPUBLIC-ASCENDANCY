@@ -57,7 +57,7 @@ internal fun AffairCard(world: WorldState, leads: Boolean, open: (Detail) -> Uni
             PersonPortrait(world, person.id, 48)
             Column(Modifier.weight(1f)) {
                 Text(person.name, style = MaterialTheme.typography.titleSmall, color = Os.text)
-                Text(if (affair.step == AffairStep.REVIEW) "${affair.result}." else affair.reason, style = Os.body, color = Os.quiet)
+                Text(if (affair.step == AffairStep.REVIEW) "${affair.result}." else LocalStep.current?.takeIf { leads }?.why?.substringAfter(" braucht ")?.let { "Braucht $it" } ?: affair.reason, style = Os.body, color = if (leads) Os.text else Os.quiet)
             }
         }
         LeadAction(leads, if (affair.step == AffairStep.REVIEW) "Gespräch führen" else "Entscheiden", { open(Detail(DetailKind.AFFAIR, affair.id)) }, Modifier.fillMaxWidth().testTag("affair_open"))

@@ -55,7 +55,9 @@ enum class GuideMode { OFF, OFFERED, ON }
 
 /** The voluntary help of one campaign. [done] holds steps the world has really shown once. */
 @Serializable
-data class GuideRecord(val mode: GuideMode = GuideMode.OFF, val done: Set<String> = emptySet())
+data class GuideRecord(val mode: GuideMode = GuideMode.OFF, val done: Set<String> = emptySet(),
+    /** Goals of the first days that were met, pages that were opened, hints that were put away. */
+    val seen: Set<String> = emptySet())
 
 @Serializable
 data class ServiceRecord(

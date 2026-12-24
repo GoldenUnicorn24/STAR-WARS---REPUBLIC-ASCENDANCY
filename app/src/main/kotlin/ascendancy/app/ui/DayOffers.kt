@@ -52,7 +52,7 @@ private fun short(o: DayBoard.Offer) = when (o.kind) {
 }
 
 @Composable
-private fun OfferPreview(world: WorldState, offer: DayBoard.Offer, model: CampaignViewModel) = Column(Modifier.fillMaxWidth().padding(top = Os.s).testTag("offer_preview"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
+internal fun OfferPreview(world: WorldState, offer: DayBoard.Offer, model: CampaignViewModel) = Column(Modifier.fillMaxWidth().padding(top = Os.s).testTag("offer_preview"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
     val person = world.peopleById[offer.person] ?: return@Column
     Text(offer.title, style = MaterialTheme.typography.titleMedium, color = Os.text); Text(offer.reason, style = Os.body, color = Os.quiet)
     if (offer.leisure == Leisure.MEAL) ordered("scene.evening-out", null)?.let { Artwork(it, Modifier.fillMaxWidth().height(104.dp).testTag("offer_art")) }

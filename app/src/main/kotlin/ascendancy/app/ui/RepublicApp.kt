@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +26,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ascendancy.app.CampaignViewModel
@@ -36,21 +38,25 @@ import ascendancy.model.WorldState
 import ascendancy.model.responsibilities
 
 internal enum class Destination(val title: String, val icon: ImageVector) {
-    TODAY("Heute", Glyphs.SpaceDashboard),
-    PROFILE("Person", Glyphs.Badge),
+    TODAY("Zentrale", Glyphs.SpaceDashboard),
     GALAXY("Galaxis", Glyphs.Public),
-    MANAGE("Dienst", Glyphs.AccountTree),
-    HOLONET("Kontakte", Glyphs.Sensors);
+    MANAGE("Kommando", Glyphs.AccountTree),
+    PROFILE("Karriere", Glyphs.Badge),
+    MORE("Mehr", Glyphs.MoreHoriz),
+    /** Reached by the letter at the upper edge, from every area. */
+    HOLONET("HoloNet", Glyphs.Sensors);
 
-    /** Same page either way. The name tells whether there is something to command. */
-    fun label(command: Boolean) = if (this == MANAGE && command) "Kommando" else title
+    companion object {
+        /** Five areas in one order for every career. Neither names nor places change. */
+        val bar = listOf(TODAY, GALAXY, MANAGE, PROFILE, MORE)
+    }
 }
 
 internal enum class DetailKind {
     FLEET, SHIP, SYSTEM, PERSON, YARD, REPORT, COURSE, BUILD, LEDGER,
     BODY, ORGANIZATION, ORGANIZATIONS, POSITION, CHRONICLE, EVENT,
     FORMATION, TRAINING, BATTLE, GROUND_OP, CHAT, CUSTODY, OPERATION, OPERATION_PLAN, MANDATES, MANDATE_PLAN, FRONT, STORY, QUARTERS, QUARTERS_CHATS, CANON_REGISTER, PLAN, STAFF_TASK, STAFF_PLAN, AFFAIR,
-    COUNCIL, MOTION, MOTION_PLAN, TREATY, TREATY_PLAN, TALE,
+    COUNCIL, MOTION, MOTION_PLAN, TREATY, TREATY_PLAN, TALE, MATTER, OVERVIEW, CIRCLE, PEOPLE, GLOSSARY, GUIDE,
 }
 
 private val recordKinds = setOf(
@@ -186,6 +192,8 @@ fun RepublicApp(model: CampaignViewModel) {
             led != null && showBattle -> { model.playBattle(0); showBattle = false }
             detailStack.isNotEmpty() -> closeDetail()
             fullMap -> fullMap = false
+            // Back leads home first. Only from there does it leave the campaign.
+            tab != Destination.TODAY -> tab = Destination.TODAY
             else -> returnToMenu()
         }
     }
@@ -275,7 +283,6 @@ fun RepublicApp(model: CampaignViewModel) {
                                         detailStack = emptyList()
                                     }
                                 },
-                                search = { overlay = Overlay.SEARCH },
                                 clock = { overlay = Overlay.CLOCK },
                                 onSpeed = ::setSpeed,
                                 detail = detail,
@@ -291,6 +298,7 @@ fun RepublicApp(model: CampaignViewModel) {
                                                 close = ::closeDetail,
                                                 clock = { overlay = Overlay.CLOCK },
                                                 embedded = wide,
+                                                go = { detailStack = emptyList(); fullMap = false; tab = it },
                                             )
                                         }
                                     }
@@ -311,10 +319,8 @@ fun RepublicApp(model: CampaignViewModel) {
                                             world = snapshot,
                                             model = model,
                                             open = ::open,
-                                            saves = ::saves,
-                                            settings = { overlay = Overlay.SETTINGS },
-                                            menu = ::returnToMenu,
                                         )
+                                        Destination.MORE -> More(snapshot, model, ::open, { detailStack = emptyList(); tab = it }, { overlay = Overlay.SEARCH }, ::saves, { overlay = Overlay.SETTINGS }, ::returnToMenu)
                                     }
                                 }
                             }
@@ -412,14 +418,12 @@ private fun CampaignFrame(
     fullMap: Boolean,
     model: CampaignViewModel,
     select: (Destination) -> Unit,
-    search: () -> Unit,
     clock: () -> Unit,
     onSpeed: (Int) -> Unit,
     detail: Detail?,
     detailContent: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val command = remember(world.appointments, world.delegations, world.fleets) { world.responsibilities(world.playerId).any { it.military } }
     ProvideAccent(remember(world.memberships, world.player.factionId, world.appointments) { world.accent() })
     Row(Modifier.fillMaxSize().deck().safeDrawingPadding()) {
         if (wide && !fullMap) {
@@ -440,14 +444,13 @@ private fun CampaignFrame(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    for (destination in Destination.entries) {
+                    for (destination in Destination.bar) {
                         PremiumNavigationItem(
-                            label = destination.label(command),
+                            label = destination.title,
                             icon = destination.icon,
                             selected = tab == destination,
                             onClick = { select(destination) },
-                            badgeCount = if (destination == Destination.HOLONET) unreadCount else 0,
-                            compact = true,
+                                                        compact = true,
                             modifier = Modifier.width(72.dp).testTag("nav_${destination.name}"),
                         )
                     }
@@ -464,7 +467,7 @@ private fun CampaignFrame(
                 }
             } else {
                 if (!fullMap) {
-                    CampaignBar(world, wide, model.speed, search, clock, onSpeed)
+                    CampaignBar(world, wide, model.speed, unreadCount, tab == Destination.HOLONET, { select(Destination.HOLONET) }, clock, onSpeed)
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Box(Modifier.weight(1f).fillMaxHeight()) { content() }
@@ -484,14 +487,13 @@ private fun CampaignFrame(
                         horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        for (destination in Destination.entries) {
+                        for (destination in Destination.bar) {
                             PremiumNavigationItem(
-                                label = destination.label(command),
+                                label = destination.title,
                                 icon = destination.icon,
                                 selected = tab == destination,
                                 onClick = { select(destination) },
-                                badgeCount = if (destination == Destination.HOLONET) unreadCount else 0,
-                                modifier = Modifier.weight(if (destination == Destination.MANAGE && command) 1.25f else 1f).testTag("nav_${destination.name}"),
+                                                                modifier = Modifier.weight(if (destination == Destination.MANAGE) 1.25f else 1f).testTag("nav_${destination.name}"),
                             )
                         }
                     } }
@@ -506,7 +508,9 @@ private fun CampaignBar(
     world: WorldState,
     wide: Boolean,
     speed: Int,
-    search: () -> Unit,
+    unread: Int,
+    reading: Boolean,
+    mail: () -> Unit,
     clock: () -> Unit,
     onSpeed: (Int) -> Unit,
 ) {
@@ -521,7 +525,8 @@ private fun CampaignBar(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    galacticDate(world.hour),
+                    "Tag ${world.hour / 24 + 1} · ${(world.hour % 24).toString().padStart(2, '0')}:00 Uhr",
+                    maxLines = 1,
                     style = MaterialTheme.typography.labelLarge,
                     color = Republic.Paper,
                 )
@@ -581,13 +586,17 @@ private fun CampaignBar(
             val narrow = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 340
             ClockPill(speed, clock, brief = narrow)
         }
-        PremiumIconButton(
-            icon = Glyphs.Search,
-            contentDescription = "Suche und Befehle",
-            onClick = search,
-            size = 40.dp,
-        )
+        Mail(unread, reading, mail)
     } }
+}
+
+/** Messages from people and about the service. The figure counts only what is addressed to the player and not yet read. */
+@Composable
+private fun Mail(unread: Int, reading: Boolean, onClick: () -> Unit) = Box(Modifier.size(48.dp).clip(Republic.SmallCorner).clickable(role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick).testTag("nav_HOLONET")
+    .semantics(mergeDescendants = true) { contentDescription = if (unread > 0) "HoloNet, $unread neu" else "HoloNet"; selected = reading }, contentAlignment = Alignment.Center) {
+    Icon(Glyphs.Sensors, null, Modifier.size(24.dp), tint = if (reading) Republic.Blue else Republic.Paper)
+    if (unread > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 3.dp).heightIn(min = 18.dp).widthIn(min = 18.dp).clip(CircleShape).background(Republic.Blue), contentAlignment = Alignment.Center) {
+        Text(if (unread > 99) "99+" else "$unread", Modifier.padding(horizontal = 4.dp).clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall, color = Republic.Oled) }
 }
 
 @Composable
@@ -607,12 +616,12 @@ internal fun ClockPill(speed: Int, onClick: () -> Unit, brief: Boolean = false) 
         ) {
             Icon(
                 if (active) Glyphs.PlayCircle else Glyphs.PauseCircle,
-                if (brief) (if (active) "Zeit läuft, ${speed}×" else "Pause") else null,
+                if (brief) (if (active) "Zeit läuft, ${speed}×" else "Zeit steht. Tempo wählen") else null,
                 Modifier.size(if (brief) 20.dp else 16.dp),
                 tint = if (active) Republic.Mint else Republic.Blue,
             )
             if (!brief) Text(
-                if (active) "${speed}×" else "Pause",
+                if (active) "${speed}×" else "Zeit",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = Republic.Paper,
             )

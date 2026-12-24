@@ -175,12 +175,17 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         else -> "Krisenpause · Meldung aus Vulpter"
     }
 
+    /** What the last step has changed, with the hour it belongs to. Compared from two worlds, never announced beforehand. */
+    var change by mutableStateOf<Pair<Long, List<ascendancy.simulation.Changes.Line>>?>(null); private set
+    private fun compare(before: WorldState?) { val now = world.value ?: return; val lines = before?.let { ascendancy.simulation.Changes.between(it, now) }.orEmpty(); if (lines.isNotEmpty()) change = now.hour to lines }
+    fun say(text: String) { notice = text }
+
     /** Jumps to a known hour. Says what came of it: why it stopped, or what is new. */
     fun skipTo(hour: Long) = perform("Zeit konnte nicht fortgesetzt werden.") {
         speed = 0
         val before = world.value ?: return@perform
         val stopped = repository.advanceTo(hour)
-        val now = world.value ?: return@perform
+        val now = world.value ?: return@perform; compare(before)
         val ships = now.ships.filter { s -> before.ships.none { it.id == s.id } && now.fleetsById[s.fleetId]?.factionId == now.player.factionId }
         val wings = now.squadrons.filter { s -> before.squadrons.none { it.id == s.id } && s.factionId == now.player.factionId }
         val fresh = (ships.map { it.name } + wings.map { it.name })
@@ -311,19 +316,20 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun startFromDraft(done: () -> Unit) {
         val draft = originDraft ?: return
         (StartAge.problem(draft) ?: Encounters.problems(draft).firstOrNull())?.let { notice = it; return }
-        start(draft.commander(), done)
+        start(draft.commander(), draft.guided, done)
     }
 
-    fun start(draft: CommanderDraft, done: () -> Unit) = perform("Kampagne konnte nicht erstellt werden.") {
+    fun start(draft: CommanderDraft, guided: Boolean = true, done: () -> Unit) = perform("Kampagne konnte nicht erstellt werden.") {
         withDraftLocked {
             draftWriter.flush()
             repository.start(draft)
+            repository.guide(if (guided) ascendancy.model.GuideMode.ON else ascendancy.model.GuideMode.OFF)
             if (draft.originOutcome != null) {
                 draftWriter.discard()
                 originDraft = null
             }
         }
-        speed = 0
+        speed = 0; change = null
         discardPortraitCrop()
         recent = emptyList()
         readDispatches = emptySet()
@@ -333,7 +339,9 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
 
     fun nextDuty(hours: Int) = perform("Zeit konnte nicht fortgesetzt werden.") {
         speed = 0
+        val before = world.value
         repository.advance(hours.coerceIn(1, 100), pauseAtCrisis = true)
+        compare(before)
     }
 
     fun move(fleet: EntityId, destination: EntityId, ship: EntityId?, plan: FlightPlan, done: () -> Unit) =
@@ -351,8 +359,10 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     private fun order(done: () -> Unit, create: (EntityId) -> Order) = perform("Auftrag konnte nicht gespeichert werden.") {
         val actor = checkNotNull(world.value).playerId
         val command = create(actor)
+        val before = world.value
         when (val result = repository.order(command)) {
             is OrderResult.Applied -> {
+                compare(before)
                 val event = result.world.chronicle.recent.lastOrNull()?.takeIf { it.triggerId == command.id }
                 notice = when (command) {
                     // The answer stands in the chat. A second notice would only cover it.

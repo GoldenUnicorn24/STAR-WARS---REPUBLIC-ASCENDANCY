@@ -23,50 +23,6 @@ import ascendancy.designsystem.*
 import ascendancy.model.*
 import ascendancy.simulation.*
 
-/**
- * Today opens with one matter and nothing else beside it: [Agenda] decides which, it gets the picture, the light headline and the only filled button.
- * Below it the day as a line with hours, the people at the player's side, the own command in rows and what has changed.
- */
-@Composable
-internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, go: (Destination) -> Unit, open: (Detail) -> Unit) {
-    val matters = remember(world) { Agenda.of(world) }
-    CompositionLocalProvider(LocalPagePlace provides world.player.locationId.takeUnless { world.travelling(world.playerId) }) {
-    val first: LazyListScope.() -> Unit = {
-        val lead = matters.first()
-        // Captivity has its own page and no picture of a place. The own line then stands above it.
-        if (lead == Agenda.Matter.CAPTIVITY) item(key = "head") { PlayerLine(world, open) }
-        item(key = "matter_$lead") { CompositionLocalProvider(LocalFocusTop provides { PlayerLine(world, open) }) { MatterCard(world, lead, true, model, open) } }
-    }
-    val content: LazyListScope.() -> Unit = {
-        item(key = "next") { NextUp(world, model, open) }
-        matters.drop(1).forEach { matter ->
-            // The state of the own fleets follows below in any case. A second card saying the same would only push it down.
-            if (matter == Agenda.Matter.SITUATION && world.fleets.any { world.canCommand(world.playerId, it) } && world.corridor.status != CorridorStatus.DISRUPTED) return@forEach
-            item(key = "matter_$matter") { MatterCard(world, matter, false, model, open) }
-        }
-        if (world.tales.isNotEmpty()) item(key = "tales") { TaleList(world, open) }
-        if (world.affairs.isNotEmpty()) item(key = "affairs") { AffairList(world, open) }
-        // Switched on it stands right below the leading matter. Only offered, it waits below the own command.
-        val guided = world.service.guide.mode == GuideMode.ON
-        if (guided) item(key = "guide") { GuideCard(world, model, go, open) }
-        item(key = "own_command") { OwnCommand(world, model, go, open) }
-        item(key = "front") { FrontPanel(world, open) }
-        if (!guided) item(key = "guide") { GuideCard(world, model, go, open) }
-    }
-    val aside: LazyListScope.() -> Unit = {
-        item { DailyBrief(world, model, go, open) }
-        item { Requests(world, open) }
-        item(key = "day") { DayPanel(world, open) }
-    }
-    if (wide) Row(Modifier.fillMaxSize()) {
-        CampaignList(Modifier.weight(1.15f)) { first(); content() }
-        VerticalDivider(thickness = 0.75.dp, color = Republic.Hairline)
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(0.85f).fillMaxHeight(), contentPadding = PaddingValues(Republic.Inset),
-            verticalArrangement = Arrangement.spacedBy(Os.l), content = aside)
-    } else CampaignList { first(); content(); aside() }
-    }
-}
-
 /** What stands on the upper edge of the leading picture. Only the page Today puts the player there. */
 internal val LocalFocusTop = compositionLocalOf<(@Composable () -> Unit)?> { null }
 
@@ -81,25 +37,26 @@ internal fun LeadAction(leads: Boolean, label: String, onClick: () -> Unit, modi
 internal fun MatterPanel(leads: Boolean, place: EntityId?, eyebrow: String, title: String, tint: Color = Republic.Blue, modifier: Modifier = Modifier,
     scene: AssetId? = null, content: @Composable ColumnScope.() -> Unit) {
     if (!leads) return Waiting(eyebrow, title, modifier, tint, content)
+    val step = LocalStep.current
     val head = LocalFocusTop.current; val art = scene?.takeIf { hasArtwork(it) } ?: place?.let { AssetId(it.value) }?.takeIf { hasArtwork(it) } ?: LocalPagePlace.current?.let { AssetId(it.value) }?.takeIf { hasArtwork(it) }
-    Focus(eyebrow, title, modifier.bleed(top = if (head != null) Os.l else 0.dp), tint, height = if (head == null) 216.dp else if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 780) 200.dp else 336.dp, top = head?.let { { it() } }, media = { PlaceBackdrop(art, tint) }) {
+    Focus(step?.kicker ?: eyebrow, step?.title ?: title, modifier.bleed(top = if (head != null) Os.l else 0.dp), tint, height = if (head == null) 216.dp else if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 780) 200.dp else 336.dp, top = head?.let { { it() } }, media = { PlaceBackdrop(art, tint) }) {
         // Everything after the headline is one block with even distances.
         CompositionLocalProvider(LocalFocusTop provides null) { content() } }
 }
 
 @Composable
-private fun MatterCard(world: WorldState, matter: Agenda.Matter, leads: Boolean, model: CampaignViewModel, open: (Detail) -> Unit) = when (matter) {
+internal fun MatterCard(world: WorldState, matter: Agenda.Matter, leads: Boolean, model: CampaignViewModel, open: (Detail) -> Unit) = when (matter) {
     Agenda.Matter.BATTLE -> world.tactical?.let { session ->
         MatterPanel(leads, session.systemId, "GEFECHT · ANGEHALTEN", "Gefecht über ${world.system(session.systemId).name}", Republic.Red) {
-            Caption("Angehalten. Die Galaxis wartet, bis du es beendest.")
-            LeadAction(leads, "Zum Gefecht über ${world.system(session.systemId).name}", { open(Detail(DetailKind.BATTLE, session.battleId)) }, icon = Glyphs.Crosshair)
+            Text(LocalStep.current?.why ?: "Angehalten. Die Galaxis wartet, bis du es beendest.", style = MaterialTheme.typography.bodyLarge, color = Os.text)
+            LeadAction(leads, LocalStep.current?.button ?: "Zum Gefecht über ${world.system(session.systemId).name}", { open(Detail(DetailKind.BATTLE, session.battleId)) }, icon = Glyphs.Crosshair)
         }
     } ?: Unit
     Agenda.Matter.GROUND -> Agenda.ground(world)?.let { op ->
         val place = world.system(op.systemId).name
         MatterPanel(leads, op.systemId, if (world.ground != null) "BODENGEFECHT · ANGEHALTEN" else "ANGRIFF AUF DEINE TRUPPEN", "${op.goal.label} · $place", Republic.Crimson, Modifier.testTag("ground_matter")) {
             Caption(if (world.ground != null) "Angehalten. Die Galaxis wartet, bis du es beendest." else "${op.phase.label}, nächste Phase in ${duration(op.nextPhaseHour - world.hour)}. Führe selbst, wenn du vor Ort bist, oder überlass es den Offizieren.")
-            LeadAction(leads, if (world.ground != null) "Zum Gefecht auf $place" else "Lage ansehen", { open(Detail(DetailKind.GROUND_OP, op.id)) }, icon = Glyphs.Flag)
+            LeadAction(leads, LocalStep.current?.button ?: if (world.ground != null) "Zum Gefecht auf $place" else "Lage ansehen", { open(Detail(DetailKind.GROUND_OP, op.id)) }, icon = Glyphs.Flag)
         }
     } ?: Unit
     Agenda.Matter.CAPTIVITY -> CaptivePanel(world, model)
@@ -157,33 +114,23 @@ private fun Offers(world: WorldState, leads: Boolean, model: CampaignViewModel, 
 
 /** The greeting of the day: who, where, in which offices. One line that opens the own file. Every office keeps its own rank. */
 @Composable
-private fun PlayerLine(world: WorldState, open: (Detail) -> Unit) {
-    val player = world.player; val org = world.primaryMembership(player.id)?.let { world.organizationsById[it.organizationId] }
-    val posts = world.activePositionsOf(player.id); val post = posts.firstOrNull { it.organizationId == org?.id }; val office = post?.name ?: player.duty
-    val rank = world.primaryRank(player.id)?.name?.takeUnless { office.startsWith(it, ignoreCase = true) }
+internal fun PlayerLine(world: WorldState, open: (Detail) -> Unit) {
+    val player = world.player
     val place = if (world.travelling(player.id)) "Auf Reisen" else listOfNotNull(world.system(player.locationId).name, player.aboard?.let { world.fleetsById[it]?.name }).joinToString(", ")
     val hour = (world.hour % 24).toInt(); val hello = if (world.hour < 5) "Willkommen" else when (hour) { in 5..10 -> "Guten Morgen"; in 11..17 -> "Guten Tag"; in 18..22 -> "Guten Abend"; else -> "Es ist spät" }
-    val state: @Composable () -> Unit = {
-        if (world.fleets.any { world.canCommand(player.id, it) }) when {
-            world.tactical != null || world.fleets.any { world.attended(it) && world.activeBattleForFleet(it.id) != null } -> Presence("Im Gefecht", Republic.Red)
-            world.corridor.status == CorridorStatus.DISRUPTED -> Presence("Störung", Republic.Amber)
-            else -> Presence("Bereit", Republic.Mint)
-        }
-    }
     val title: @Composable (Modifier) -> Unit = { m -> Text("$hello, ${player.name.substringBefore(' ')}", m, style = MaterialTheme.typography.titleLarge, color = Republic.Paper) }
     val rest: @Composable () -> Unit = {
-        Text((listOfNotNull(rank, office) + posts.filter { it.id != post?.id && post != null }.map { it.name }).distinct().joinToString(" · "), style = Os.note, color = Republic.Paper)
-        Text(place, style = Os.note, color = Republic.Paper)
+        Text(listOfNotNull(PlayerJourney.seat(world), world.primaryRank(player.id)?.name?.takeIf { it != PlayerJourney.seat(world) }).distinct().joinToString(" · "), style = Os.note, color = Republic.Paper)
+        Text("$place · ${galacticDate(world.hour).substringBeforeLast(" · ")}", style = Os.note, color = Republic.Paper)
     }
     val frame = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Eigene Akte öffnen") { open(Detail(DetailKind.PERSON, player.id)) }.testTag("today_stage").heightIn(min = 56.dp)
     // With large type the three do not fit side by side. The offices then get the whole width.
     if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.4f) Column(frame, verticalArrangement = Arrangement.spacedBy(Os.xs)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Os.m), Alignment.CenterVertically) { PersonPortrait(world, player.id, 52); title(Modifier.weight(1f)) }
-        rest(); state()
+        rest()
     } else Row(frame, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Os.m)) {
         PersonPortrait(world, player.id, 52)
         Column(Modifier.weight(1f)) { title(Modifier); rest() }
-        state()
     }
 }
 
@@ -251,7 +198,7 @@ private fun Situation(world: WorldState, leads: Boolean, model: CampaignViewMode
 
 /** Fleets and fights the player answers for. The complete overview is one touch further. */
 @Composable
-private fun OwnCommand(world: WorldState, model: CampaignViewModel, go: (Destination) -> Unit, open: (Detail) -> Unit) {
+internal fun OwnCommand(world: WorldState, model: CampaignViewModel, go: (Destination) -> Unit, open: (Detail) -> Unit) {
     val fleets = world.fleets.filter { world.attended(it) }
     val troops = world.groundFormations.filter { world.canCommandGround(world.playerId, it) && world.autonomous(it.organizationId) == null }
     val battles = world.battles.filter { b -> fleets.any { world.activeBattleForFleet(it.id)?.id == b.id } && b.id != world.tactical?.battleId }
@@ -292,7 +239,7 @@ private fun OwnCommand(world: WorldState, model: CampaignViewModel, go: (Destina
 
 /** Decisions other people are waiting for. */
 @Composable
-private fun Requests(world: WorldState, open: (Detail) -> Unit) {
+internal fun Requests(world: WorldState, open: (Detail) -> Unit) {
     val requests = world.applications.filter { app ->
         val post = world.positionsById[app.positionId] ?: return@filter false
         app.personId == world.playerId || world.hasAuthority(world.playerId, post.organizationId, Permission.APPOINT)
@@ -317,7 +264,7 @@ private fun Requests(world: WorldState, open: (Detail) -> Unit) {
 
 /** What has really changed in the last day, with the reason the chronicle gives. A quiet day is called quiet. */
 @Composable
-private fun DayPanel(world: WorldState, open: (Detail) -> Unit) {
+internal fun DayPanel(world: WorldState, open: (Detail) -> Unit) {
     val entries = remember(world) { DayReview.of(world).take(4) }
     Column(Modifier.testTag("day_review")) {
         OsSection("Die letzten 24 Stunden", action = "Chronik") { open(Detail(DetailKind.CHRONICLE)) }
@@ -342,13 +289,14 @@ private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: Campai
     MatterPanel(leads, offerArt, if (job.phase == DutyPhase.OFFER) (if (job.required) "DIENSTBEFEHL" else "DIENSTANGEBOT") else "AKTUELLER AUFTRAG · ${job.phase.label}",
         job.title, if (job.required) Republic.Amber else Republic.Blue) {
         val running = job.phase != DutyPhase.OFFER && !job.phase.terminal
-        Text(world.system(job.system).name + " · " + (world.organizationsById[job.organization]?.name ?: "") +
-            if (military) "" else " · ${job.skill.label} ${world.player.skills[job.skill]} von ${DutyDesk.difficulty(world, job)}", style = Os.note, color = Os.quiet)
+        val step = LocalStep.current.takeIf { leads }
+        if (step != null) Text(step.why, Modifier.testTag("now_why"), style = MaterialTheme.typography.bodyLarge, color = Os.text)
+        else Text(world.system(job.system).name + " · " + (world.organizationsById[job.organization]?.name ?: ""), style = Os.note, color = Os.quiet)
         if (job.steps.isNotEmpty() && !job.phase.terminal) {
             if (running) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 job.steps.indices.forEach { i -> Box(Modifier.weight(1f).height(3.dp).background(if (i < job.done) Os.good else if (i == job.done) Os.action else Os.line)) }
             }
-            Text(if (running) "Schritt ${job.done + 1} von ${job.steps.size}: ${job.step?.title}" else "${job.steps.size} Schritte, zuerst: ${job.steps.first().title}", Modifier.testTag("duty_next"), style = Os.body, color = Os.text)
+            if (running || step == null) Text(if (running) "Schritt ${job.done + 1} von ${job.steps.size}: ${job.step?.title}" else "${job.steps.size} Schritte, zuerst: ${job.steps.first().title}", Modifier.testTag("duty_next"), style = Os.note, color = if (step == null) Os.text else Os.quiet)
         }
         if (job.unit != null && running) Caption("Schutzdienst kostet 5 Versorgung. Bereitschaft beeinflusst die Prüfung.")
         if (job.steps.isNotEmpty()) DutyChainView(world, job, model, open, leads) { act(it) }
@@ -380,12 +328,14 @@ private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: Campai
         var briefing by rememberSaveable(job.serial) { mutableStateOf(false) }
         // With large letters the third word moves to the next line as a whole.
         FlowRow(Modifier.fillMaxWidth()) {
-            QuietAction(if (briefing) "Briefing schließen" else "Briefing", modifier = Modifier.testTag("duty_briefing")) { briefing = !briefing }
-            if (job.phase == DutyPhase.OFFER && choices > 1) QuietAction(if (choosing) "Auswahl schließen" else "Auswahl ($choices)", modifier = Modifier.testTag("duty_choices"), onClick = choose)
+            QuietAction(if (briefing) "Weniger" else "Einzelheiten", modifier = Modifier.testTag("duty_briefing")) { briefing = !briefing }
+            if (job.phase == DutyPhase.OFFER && choices > 1) QuietAction(if (choosing) "Auswahl schließen" else "Andere ($choices)", modifier = Modifier.testTag("duty_choices"), onClick = choose)
             if (job.phase == DutyPhase.OFFER) QuietAction(if (choices > 1) (if (job.required) "Verweigern" else "Ablehnen") else if (job.required) "Verweigern · −2 Ruf, 24 h Pause" else "Ablehnen · 24 h Pause", !model.busy) { act(DutyAction.DECLINE) }
             else if (!job.phase.terminal) QuietAction(if (job.required) "Abbrechen · −2 Ruf" else "Abbrechen · −1 Ruf", !model.busy) { act(DutyAction.ABORT) }
         }
         if (briefing) Column(Modifier.testTag("duty_details"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FactLine("Dienststelle", world.organizationsById[job.organization]?.name ?: "")
+            if (!military) FactLine("Verlangt", "${job.skill.label} ${DutyDesk.difficulty(world, job)}, du hast ${world.player.skills[job.skill]}")
             job.steps.forEachIndexed { index, step ->
                 val done = index < job.done
                 Text((if (done) "✓ " else "${index + 1} · ") + step.title, style = Os.body, color = if (done) Os.good else if (index == job.done && running) Os.text else Os.quiet)

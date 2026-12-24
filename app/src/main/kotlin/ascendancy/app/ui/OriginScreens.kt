@@ -371,6 +371,9 @@ private fun IdentityPage(model: CampaignViewModel, draft: OriginDraft, onUpdate:
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CharacterGender.entries.forEach { chosen -> PremiumFilterChip(chosen.label, selectedGender == chosen, { onUpdate { it.copy(gender = chosen.label, pronouns = chosen.pronouns) } }, Modifier.testTag("gender_${chosen.name.lowercase()}").semantics { selected = selectedGender == chosen }) }
     }
+    val stated = remember(draft) { StartAge.problem(draft) } != null
+    // A name is enough to begin. Everything with a proposal lies one touch deeper, and opens by itself when something does not fit.
+    Disclosure("Alter und Aussehen", "Optional. Beides hat einen passenden Vorschlag.", "identity_more", open = stated || draft.age != null) {
     val suggestion = remember(draft.template, draft.track, draft.homeworldId, draft.choices, draft.practice) { StartAge.suggested(draft) }
     val limits = remember(draft.template, draft.track) { StartAge.limits(draft) }
     val problem = remember(draft) { StartAge.problem(draft) }
@@ -383,6 +386,7 @@ private fun IdentityPage(model: CampaignViewModel, draft: OriginDraft, onUpdate:
     ) { value -> onUpdate { it.copy(age = value) } }
     OsSection("Aussehen")
     PortraitEditor(model, draft)
+    }
     if (draft.template == null) OutlinedTextField(draft.note, { value -> onUpdate { it.copy(note = value.take(400)) } },
         Modifier.fillMaxWidth().testTag("origins_note_input"), label = { Text("Persönliche Notiz · lokal") })
     Caption("Geschlecht bestimmt die automatische deutsche Grammatik. Alter und Geschlecht bringen keine Spielwerte-Nachteile.", color = Republic.Subtle)
@@ -492,6 +496,11 @@ private fun CareerPage(draft: OriginDraft, allSystemsById: Map<String, StarSyste
 
 @Composable
 private fun RulesPage(draft: OriginDraft, onUpdate: ((OriginDraft) -> OriginDraft) -> Unit) {
+    OsSection("Spielweise")
+    Column {
+        OsRow("Geführtes Spiel", "Tagesziele für die ersten drei Tage und kurze Hinweise. Empfohlen.", Modifier.testTag("play_guided"), chosen = draft.guided) { onUpdate { it.copy(guided = true) } }
+        OsRow("Freies Spiel", "Ohne Ziele und Hinweise. Alle Funktionen sind dieselben, und du kannst später wechseln.", Modifier.testTag("play_free"), chosen = !draft.guided) { onUpdate { it.copy(guided = false) } }
+    }
     RepublicSectionHeader("Spielmodus", "REGELWERK")
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         GameMode.entries.forEach { gameMode ->

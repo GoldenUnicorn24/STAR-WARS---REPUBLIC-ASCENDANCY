@@ -53,6 +53,7 @@ internal fun DetailContent(
     clock: () -> Unit,
     embedded: Boolean = false,
     resumeBattle: () -> Unit = {},
+    go: (Destination) -> Unit = {},
 ) {
     val subject = detail.id
     val isFavorite = detail.record in model.favorites
@@ -79,6 +80,12 @@ internal fun DetailContent(
                     DetailKind.REPORT -> "HoloNet-Bericht"
                     DetailKind.COURSE -> "Flugbefehl"
                     DetailKind.BUILD -> "Bauauftrag"
+                    DetailKind.MATTER -> "Deine Sache"
+                    DetailKind.OVERVIEW -> "Lagebild"
+                    DetailKind.CIRCLE -> "Personal"
+                    DetailKind.PEOPLE -> "Alle Personen"
+                    DetailKind.GLOSSARY -> "Begriffe"
+                    DetailKind.GUIDE -> "Spielhilfe"
                     DetailKind.LEDGER -> "Dienstkonto"
                     DetailKind.BODY -> "Himmelskörper"
                     DetailKind.ORGANIZATION -> "Organisationsakte"
@@ -134,6 +141,10 @@ internal fun DetailContent(
             Box(Modifier.weight(1f)) { CanonArchive(world, subject?.value, open) }
             return@Column
         }
+        if (detail.kind == DetailKind.PEOPLE) {
+            Box(Modifier.weight(1f)) { People(world, open) }
+            return@Column
+        }
         if (detail.kind == DetailKind.QUARTERS_CHATS) {
             Box(Modifier.weight(1f)) { ChatList(world, model, open) }
             return@Column
@@ -164,6 +175,11 @@ internal fun DetailContent(
                     val hull = world.hulls.find { it.id == detail.auxiliary }
                     if (yard != null && hull != null) BuildFile(world, yard, hull, model, close) else Missing()
                 }
+                DetailKind.MATTER -> MatterFile(world, subject?.value, model, open)
+                DetailKind.OVERVIEW -> OverviewFile(world, model, go, open)
+                DetailKind.CIRCLE -> CircleFile(world, model, { open(Detail(DetailKind.PEOPLE)) }, open)
+                DetailKind.GLOSSARY -> GlossaryFile()
+                DetailKind.GUIDE -> GuideFile(world, model, go, open)
                 DetailKind.LEDGER -> LedgerFile(world, model)
                 DetailKind.BODY -> world.bodies.find { it.id == subject }?.let { BodyFile(world, it, open) } ?: Missing()
                 DetailKind.ORGANIZATION -> world.organizationsById[subject]?.let { OrganizationFile(world, it, model, open) } ?: Missing()
@@ -183,7 +199,7 @@ internal fun DetailContent(
                 DetailKind.MOTION_PLAN -> MotionPlanner(world, subject, model, close)
                 DetailKind.TREATY -> world.council.treaties.find { it.id == subject }?.let { TreatyFile(world, it, model, open) } ?: Missing()
                 DetailKind.TREATY_PLAN -> TreatyPlanner(world, model, close)
-                DetailKind.QUARTERS_CHATS, DetailKind.CANON_REGISTER -> Unit
+                DetailKind.QUARTERS_CHATS, DetailKind.CANON_REGISTER, DetailKind.PEOPLE -> Unit
                 DetailKind.EVENT -> world.chronicle.searchable().find { it.id == subject }?.let { EventFile(world, it, open) } ?: Missing()
                 DetailKind.FORMATION -> world.groundFormations.find { it.id == subject }?.let { GroundFormationFile(world, it, model, open) } ?: Missing()
                 DetailKind.TRAINING -> world.facilities.find { it.id == subject }?.let { TrainingFacilityFile(world, it, model, open, detail.target) } ?: Missing()

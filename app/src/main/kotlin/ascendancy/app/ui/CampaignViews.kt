@@ -421,9 +421,6 @@ internal fun Profile(
     world: WorldState,
     model: CampaignViewModel,
     open: (Detail) -> Unit,
-    saves: () -> Unit,
-    settings: () -> Unit,
-    menu: () -> Unit,
 ) {
     val person = world.player
     val playerMembership = world.primaryMembership(person.id)
@@ -500,7 +497,6 @@ internal fun Profile(
         if (world.officialAssignments.isNotEmpty()) item(key = "opening_assignment") { Column { AssignmentRows(world, world.playerId, open, document = false) } }
         item(key = "offices") { Column { ResponsibilityPanel(world, open) } }
         item(key = "succession") { SuccessionPanel(world, model) }
-        item(key = "politics") { Column { OsSection("Politik"); CouncilRow(world, open) } }
         item(key = "story") { StoryPanel(world, open) }
         item(key = "files") {
             Column {
@@ -517,18 +513,6 @@ internal fun Profile(
                 OsSection("Konten")
                 FactLine("Privat", "${number(world.accounts.find { it.id == person.accountId }?.balance?.credits ?: 0)} Credits")
                 FileLink("Dienstkonto", "${number(world.account.balance.credits)} Credits · ${number(world.account.balance.alloy)} Legierung · ${number(world.account.balance.fuel)} Treibstoff", Glyphs.AccountBalance) { open(Detail(DetailKind.LEDGER)) }
-            }
-        }
-
-        item {
-            RepublicSectionHeader("Kampagne", "SYSTEM & ARCHIV")
-            Spacer(Modifier.height(6.dp))
-            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base, padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
-                RepublicRow("Speicherstände", "Manuell sichern, laden, importieren oder exportieren", Modifier.testTag("to_saves"), icon = Glyphs.Save, onClick = saves, trailing = { RowArrow() })
-                RepublicHairline()
-                RepublicRow("Einstellungen", "Haptik, Krisenpause, Animationen & Grafikbestand", icon = Glyphs.Tune, onClick = settings, trailing = { RowArrow() })
-                RepublicHairline()
-                RepublicRow("Hauptmenü", "Der letzte Simulationsstand ist automatisch gesichert.", Modifier.testTag("to_menu"), icon = Glyphs.Home, onClick = menu, trailing = { RowArrow() })
             }
         }
     }

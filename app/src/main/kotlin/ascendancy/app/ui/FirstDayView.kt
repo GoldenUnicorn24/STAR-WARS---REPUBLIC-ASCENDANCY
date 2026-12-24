@@ -61,13 +61,16 @@ internal fun FirstDayCard(world: WorldState, leads: Boolean, model: CampaignView
     }
     MatterPanel(leads, person.locationId, if (day.step == FirstDayStep.NOTICE) "${assignment?.assigningInstitution.orEmpty().uppercase()} · ZUTEILUNG" else "ERSTER TAG · ${steps.indexOf(day.step) + 1} VON ${steps.size}",
         title, Republic.Mint, Modifier.testTag("first_day"), scene = SceneArt.Arrival) {
+        LocalStep.current?.takeIf { leads }?.let { Text(it.why, Modifier.testTag("now_why"), style = MaterialTheme.typography.bodyLarge, color = Os.text) }
         key(day.step) {
             when (day.step) {
             FirstDayStep.NOTICE -> {
-                assignment?.notes?.let { Text(it, Modifier.testTag("first_day_notice"), style = MaterialTheme.typography.bodyLarge, color = Os.text) }
                 LeadAction(leads, "${person.name.substringBefore(' ')} empfangen", { send { id, actor -> ServiceOrder.Acknowledge(id, actor) } }, full.testTag("first_day_next"), enabled = !model.busy)
-                SecondaryAction("Personalakte", { open(Detail(DetailKind.PERSON, person.id)) }, full.testTag("first_day_file"), Glyphs.Badge)
-                if (assignment != null) Disclosure("Dienststellung und Rechte", null, "first_day_facts") { AssignmentFacts(world, assignment) }
+                Row(horizontalArrangement = Arrangement.spacedBy(Os.l)) {
+                    QuietAction("Wer ist ${person.name.substringBefore(' ')}?", true, Modifier.testTag("first_day_file")) { open(Detail(DetailKind.PERSON, person.id)) }
+                    QuietAction("Überspringen", !model.busy, Modifier.testTag("first_day_skip")) { send { id, actor -> ServiceOrder.CloseDay(id, actor) } }
+                }
+                if (assignment != null) Disclosure("Der Befehl im Wortlaut", null, "first_day_facts") { assignment.notes?.let { Text(it, Modifier.testTag("first_day_notice"), style = Os.body, color = Os.text) }; AssignmentFacts(world, assignment) }
             }
             FirstDayStep.GREETING -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -104,7 +107,7 @@ internal fun FirstDayCard(world: WorldState, leads: Boolean, model: CampaignView
             }
             Unit
         }
-        if (day.step != FirstDayStep.REVIEW) QuietAction("Einführung überspringen", !model.busy, Modifier.testTag("first_day_skip")) { send { id, actor -> ServiceOrder.CloseDay(id, actor) } }
+        if (day.step != FirstDayStep.REVIEW && day.step != FirstDayStep.NOTICE) QuietAction("Einführung überspringen", !model.busy, Modifier.testTag("first_day_skip")) { send { id, actor -> ServiceOrder.CloseDay(id, actor) } }
     }
 }
 
@@ -133,7 +136,7 @@ private fun DateFacts(world: WorldState, date: ServiceDate) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DateActions(world: WorldState, date: ServiceDate, model: CampaignViewModel) {
+internal fun DateActions(world: WorldState, date: ServiceDate, model: CampaignViewModel) {
     if (date.state == ServiceDateState.DELEGATED) Caption("Übertragen. ${world.peopleById[date.personId]?.name.orEmpty()} meldet sich danach mit einem Bericht.")
     if (!date.state.open || world.hour >= date.hour) return
     FlowRow(Modifier.fillMaxWidth()) {
@@ -172,14 +175,14 @@ private fun Long.clock() = "${(this % 24).toString().padStart(2, '0')}:00"
  * An appointment with somebody can be moved or cancelled right where it stands. The last point of the line takes the clock to the next event.
  */
 @Composable
-internal fun PlanPreview(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit, count: Int = 4, title: String = "Dein Tag", only: Set<DayPlanner.Source>? = null) {
+internal fun PlanPreview(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit, count: Int = 4, title: String = "Dein Tag", only: Set<DayPlanner.Source>? = null, offers: Boolean = true, clock: Boolean = true, quiet: Boolean = false) {
     val entries = remember(world, only) { DayPlanner.entries(world, 48).filter { (only == null || it.source in only) && (it.source != DayPlanner.Source.TALE || it.hour - world.hour <= 24) } }
     val shown = entries.take(count); val board = remember(world, only) { if (only == null) DayBoard.of(world) else null }
     Column(Modifier.testTag("plan_preview")) {
-        val offers = board?.let { it.duties + listOfNotNull(it.leisure) }.orEmpty()
-        OsSection(title, note = when (offers.size) { 0 -> null; 1 -> "Ein Vorschlag"; else -> "${offers.size} Vorschläge" }, action = if (only == null) "Dienstplan" else null) { open(Detail(DetailKind.PLAN)) }
+        val ideas = if (offers) board?.let { it.duties + listOfNotNull(it.leisure) }.orEmpty() else emptyList()
+        OsSection(title, note = when (ideas.size) { 0 -> null; 1 -> "Ein Vorschlag"; else -> "${ideas.size} Vorschläge" }, action = if (only == null) "Dienstplan" else null) { open(Detail(DetailKind.PLAN)) }
         if (only == null) OutcomeCard(world, open)
-        if (shown.isEmpty() && offers.isEmpty()) Caption(if (only == null) "In den nächsten 48 Stunden steht nichts Festes an." else "Zurzeit ist nichts verabredet.", Modifier.padding(bottom = Os.s))
+        if (shown.isEmpty() && ideas.isEmpty() && !quiet) Caption(if (only == null) "Heute und morgen steht nichts Festes an." else "Zurzeit ist nichts verabredet.", Modifier.padding(bottom = Os.s))
         val fixed = shown.map { e ->
             val day = e.hour / 24 - world.hour / 24; val running = e.end != null && world.hour >= e.hour; val date = world.rendezvous.find { it.id == e.date }
             Slot(if (running) "Jetzt" else if (day == 0L) e.hour.clock() else if (day == 1L) "Morgen" else "In ${day} T.", e.title, listOfNotNull(e.hour.clock().takeIf { day > 0 }, e.note).joinToString(" · ") + if (e.state != null && e.state != "Läuft") " · ${e.state}" else "",
@@ -187,11 +190,11 @@ internal fun PlanPreview(world: WorldState, model: CampaignViewModel, open: (Det
                 extra = date?.let { { AppointmentActions(world, it, model) } }) { open(link(e)) }
         }
         DayLine(fixed)
-        OfferStrip(world, offers, model)
-        board?.answer?.let { id -> world.peopleById[id]?.let { p -> OsRow("${p.name.substringBefore(' ')} hat geantwortet", "Ein eigener Vorschlag wartet auf dein Ja.", Modifier.testTag("day_answer"), state = "Lesen", tint = Os.action, lead = { PersonPortrait(world, p.id, 40) }) { open(Detail(DetailKind.CHAT, Chats.direct(p.id))) } } }
-        board?.hint?.let { hint -> Column(Modifier.testTag("day_hint")) { Caption(hint, Modifier.padding(vertical = Os.s)); board.about?.let { id -> world.peopleById[id]?.let { p -> QuietAction("Akte von ${p.name.substringBefore(' ')}", true) { open(Detail(DetailKind.PERSON, id)) } } } } }
+        OfferStrip(world, ideas, model)
+        if (offers) board?.answer?.let { id -> world.peopleById[id]?.let { p -> OsRow("${p.name.substringBefore(' ')} hat geantwortet", "Ein eigener Vorschlag wartet auf dein Ja.", Modifier.testTag("day_answer"), state = "Lesen", tint = Os.action, lead = { PersonPortrait(world, p.id, 40) }) { open(Detail(DetailKind.CHAT, Chats.direct(p.id))) } } }
+        if (offers) board?.hint?.let { hint -> Column(Modifier.testTag("day_hint")) { Caption(hint, Modifier.padding(vertical = Os.s)); board.about?.let { id -> world.peopleById[id]?.let { p -> QuietAction("Akte von ${p.name.substringBefore(' ')}", true) { open(Detail(DetailKind.PERSON, id)) } } } } }
         if (entries.size > shown.size) Caption("${entries.size - shown.size} weitere Einträge im Dienstplan.")
-        if (only == null) TimeJump(world, model)
+        if (only == null && clock) TimeJump(world, model)
     }
 }
 
