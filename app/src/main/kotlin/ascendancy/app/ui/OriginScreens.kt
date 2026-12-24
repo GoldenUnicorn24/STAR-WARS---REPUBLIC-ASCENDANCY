@@ -521,7 +521,7 @@ private fun RulesPage(draft: OriginDraft, onUpdate: ((OriginDraft) -> OriginDraf
                 border = BorderStroke(if (selected) 1.25.dp else 0.75.dp, if (selected) Republic.Blue else Republic.Line),
             ) {
                 Box(Modifier.padding(vertical = 12.dp, horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                    Text(gameMode.label, style = MaterialTheme.typography.labelLarge, color = if (selected) Republic.Paper else Republic.Muted)
+                    Text(if (gameMode == GameMode.CREATIVE) "Kreativ" else gameMode.label, style = MaterialTheme.typography.labelLarge, color = if (selected) Republic.Paper else Republic.Muted)
                 }
             }
         }

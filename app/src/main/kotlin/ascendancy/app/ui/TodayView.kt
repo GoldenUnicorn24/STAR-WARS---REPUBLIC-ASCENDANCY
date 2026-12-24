@@ -319,7 +319,7 @@ private fun DutyCard(world: WorldState, job: Duty, leads: Boolean, model: Campai
             }
             DutyPhase.WORK, DutyPhase.WAIT -> {
                 val left = ((job.ready ?: world.hour) - world.hour).coerceIn(1, 100).toInt()
-                key(world.hour) { LeadAction(leads, "Vorspulen · bis zu $left h", { model.nextDuty(left) }, full.testTag("duty_time"), enabled = !model.busy) }
+                key(world.hour) { LeadAction(leads, "Weiter · ${duration(left.toLong())}", { model.nextDuty(left) }, full.testTag("duty_time"), Glyphs.FastForward, enabled = !model.busy) }
             }
             else -> LeadAction(leads, "Bericht abgeben", { act(DutyAction.FILE) }, full.testTag("duty_file"), enabled = !model.busy)
         }

@@ -105,6 +105,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
             }
         }
     }
+    if (world.service.active?.let { it.phase != DutyPhase.OFFER } == true) item(key = "mission") { MissionRow(world, open) }
     if (military) item(key = "deeds") { Deeds(listOf(
         Deed("Auftrag erteilen", Glyphs.Flag, "command_task", led.isNotEmpty()) { open(Detail(DetailKind.STAFF_PLAN, led.firstOrNull()?.id)) },
         Deed("Operation planen", Glyphs.Crosshair, "command_operation", led.isNotEmpty()) { open(Detail(DetailKind.OPERATION_PLAN)) },

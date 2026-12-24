@@ -95,7 +95,7 @@ class PremiumUiQaTest {
         checkColor(green)
         nav("TODAY")
         checkColor(green)
-        compose.onNodeWithContentDescription("Suche und Befehle").performClick()
+        tag("nav_MORE").performClick(); tag("more_search").performClick()
         waitFor("UNIVERSALE SUCHE")
         tap("Eigene Personalakte")
         waitFor("Personalakte")
@@ -174,7 +174,7 @@ class PremiumUiQaTest {
         compose.waitForIdle()
 
         // Universal Search 4.0 + Named Portrait NPC (Ilyra Vey)
-        compose.onNodeWithContentDescription("Suche und Befehle").performClick()
+        tag("nav_MORE").performClick(); tag("more_search").performClick()
         waitFor("UNIVERSALE SUCHE")
         captureSheet("29-universale-suche")
         tap("Charaktere")
@@ -751,7 +751,7 @@ class PremiumUiQaTest {
         pressBackButton()
 
         // 5. Real Moon Dossier (body.yavin-iv) via Universal Search
-        compose.onNodeWithContentDescription("Suche und Befehle").performClick()
+        tag("nav_MORE").performClick(); tag("more_search").performClick()
         waitFor("UNIVERSALE SUCHE")
         tap("Planeten")
         compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("Yavin 4")
@@ -823,7 +823,7 @@ class PremiumUiQaTest {
         pressBackButton()
 
         // 2. Open Coruscant via Universal Search -> verify 1 Bio. & 1.000.000.000.000
-        compose.onNodeWithContentDescription("Suche und Befehle").performClick()
+        tag("nav_MORE").performClick(); tag("more_search").performClick()
         waitFor("UNIVERSALE SUCHE")
         tap("Planeten")
         compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("Coruscant")

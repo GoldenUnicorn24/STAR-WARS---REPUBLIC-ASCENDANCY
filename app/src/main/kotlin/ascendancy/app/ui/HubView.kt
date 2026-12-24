@@ -42,7 +42,9 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
             item(key = "now") { CompositionLocalProvider(LocalStep provides now, LocalFocusTop provides { PlayerLine(world, open) }) { Column(Modifier.testTag("now")) { NowCard(world, now, model, open) } } }
         }
         val rest: LazyListScope.() -> Unit = {
-            item(key = "news") { Column(verticalArrangement = Arrangement.spacedBy(Os.s)) { ChangeLine(world, model); Morning(world, open) } }
+            item(key = "change") { ChangeLine(world, model) }
+            if (!wide) item(key = "ways") { Ways(world, open) }
+            item(key = "news") { Morning(world, open) }
             if (world.service.guide.mode == GuideMode.OFFERED) item(key = "guide") { GuideOffer(model) }
             if (journey.also.isNotEmpty()) item(key = "also") { Also(world, journey, model, open) }
             // Before the first decision the day is empty and the clock has nothing to say.
@@ -50,7 +52,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
             FirstSteps.next(world)?.let { aim -> item(key = "aim") { AimRow(world, aim, go, open) } }
         }
         val ways: LazyListScope.() -> Unit = {
-            item(key = "ways") { Ways(world, open) }
+            if (wide) item(key = "ways") { Ways(world, open) }
             item(key = "overview") { OsRow("Lagebild", overviewLine(world, journey), Modifier.testTag("open_overview"), lead = { SignThumb(Glyphs.Layers) }) { open(Detail(DetailKind.OVERVIEW)) } }
         }
         if (wide) Row(Modifier.fillMaxSize()) {
@@ -113,7 +115,7 @@ private fun Morning(world: WorldState, open: (Detail) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) { Text("Tag ${day.day} ist vorbei", Modifier.weight(1f).semantics { heading() }, style = Os.title, color = Os.text)
             IconButton({ away = day.day }, Modifier.testTag("morning_close")) { Icon(Glyphs.Close, "Zusammenfassung schließen", Modifier.size(20.dp), tint = Os.quiet) } }
         @Composable fun part(title: String, lines: List<String>) { if (lines.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(end = 12.dp, top = 2.dp)) { Text(title, Modifier.width(72.dp), style = Os.note, color = Os.quiet); Column(Modifier.weight(1f)) { lines.forEach { Text(it, style = Os.body, color = Os.text) } } } }
-        part("Geschafft", day.done.ifEmpty { listOf("Ein ruhiger Tag") }); part("Offen", day.open); part("Heute", day.ahead)
+        part("Geschafft", day.done.ifEmpty { listOf(if (day.open.any { it.startsWith("Auftrag") }) "Dienst für deinen Auftrag" else "Ein ruhiger Tag") }); part("Offen", day.open); part("Heute", day.ahead)
     }
 }
 
@@ -137,7 +139,7 @@ private fun Also(world: WorldState, journey: PlayerJourney.Journey, model: Campa
         journey.also.forEach { step ->
             val offer = step.offer
             if (offer != null) { val here = picked == step.key
-                OsRow(step.title, listOfNotNull(step.cost, step.why).joinToString("\n"), Modifier.testTag("offer_${offer.kind?.name ?: "PRIVAT"}").semantics { selected = here; stateDescription = if (here) "Geöffnet" else "Vorschlag" }, state = if (here) "Schließen" else "Ansehen", tint = if (offer.kind == null) Republic.Rose else Os.action,
+                OsRow(step.title, listOfNotNull(step.cost, step.why).joinToString("\n"), Modifier.testTag("offer_${offer.kind?.name ?: "PRIVAT"}").semantics { selected = here; stateDescription = if (here) "Geöffnet" else "Vorschlag" }, state = if (here) "Schließen" else "Ansehen", lines = 4, tint = if (offer.kind == null) Republic.Rose else Os.action,
                     lead = { PersonPortrait(world, offer.person, 44) }) { picked = if (here) null else step.key }
                 if (here) OfferPreview(world, offer, model)
             } else OsRow(step.title, step.why.take(120) + if (step.why.length > 120) "…" else "", Modifier.testTag("also_${step.key.substringBefore('.')}"), state = step.button, tint = if (step.level == PlayerJourney.Level.DECISION) Os.warning else Os.action,
@@ -157,7 +159,7 @@ private fun DayStrip(world: WorldState, now: PlayerJourney.Step, model: Campaign
 @Composable
 private fun AimRow(world: WorldState, aim: FirstSteps.Aim, go: (Destination) -> Unit, open: (Detail) -> Unit) {
     val all = remember(world) { FirstSteps.today(world) }
-    OsRow("Tagesziel: ${aim.title}", aim.text, Modifier.testTag("aim_${aim.name}"), value = "${all.count { it.done }}/${all.size}", tint = Os.good, lead = { SignThumb(Glyphs.Star) }) { when (aim) {
+    OsRow("Tagesziel: ${aim.title}", aim.text, Modifier.testTag("aim_${aim.name}"), value = "${all.count { it.done }}/${all.size}", tint = Os.good, lines = 3, lead = { SignThumb(Glyphs.Star) }) { when (aim) {
         FirstSteps.Aim.TALK -> open(Detail(DetailKind.CIRCLE)); FirstSteps.Aim.TRAIN -> open(Detail(DetailKind.PERSON, world.playerId, EntityId("tab.skills"))); FirstSteps.Aim.MAP -> go(Destination.GALAXY)
         FirstSteps.Aim.PRIVATE -> open(Detail(DetailKind.QUARTERS)); else -> open(Detail(DetailKind.GUIDE)) } }
 }
@@ -170,6 +172,14 @@ private fun Ways(world: WorldState, open: (Detail) -> Unit) {
         if (fleet != null) Deed("Dein Verband", Glyphs.Ship, "way_unit") { open(Detail(DetailKind.FLEET, fleet.id)) } else if (troops != null) Deed("Deine Truppe", Glyphs.Flag, "way_unit") { open(Detail(DetailKind.FORMATION, troops.id)) }
         else Deed("Training", Glyphs.TrendingUp, "way_unit") { open(Detail(DetailKind.PERSON, world.playerId, EntityId("tab.skills"))) },
         Deed("Privatleben", Glyphs.Home, "way_private") { open(Detail(DetailKind.QUARTERS)) }, Deed("Dienstplan", Glyphs.Calendar, "way_plan") { open(Detail(DetailKind.PLAN)) }))
+}
+
+/** The running assignment as a line: what, where and what is missing now. On the page of a unit only if this unit carries it out. */
+@Composable
+internal fun MissionRow(world: WorldState, open: (Detail) -> Unit, fleet: Fleet? = null) {
+    val job = world.service.active?.takeIf { it.phase != DutyPhase.OFFER && (fleet == null || it.fleet == fleet.id) } ?: return
+    OsRow(job.title, world.system(job.system).name + (if (job.steps.isNotEmpty() && !job.phase.terminal) " · Schritt ${job.done + 1} von ${job.steps.size}" else "") + "\n" + if (PlayerJourney.waits(world, job)) PlainWords.waiting(world, job) else PlainWords.now(world, job),
+        Modifier.testTag("mission_row"), state = "Zum Auftrag", tint = Os.action, lines = 4, lead = { SignThumb(Glyphs.Flag) }) { open(Detail(DetailKind.MATTER, EntityId("DUTY"))) }
 }
 
 /** One matter with all its choices on a page of its own. Rows and messages lead here. */

@@ -375,9 +375,7 @@ internal fun DutyChainView(world: WorldState, job: Duty, model: CampaignViewMode
     if (job.phase.terminal || job.phase == DutyPhase.OFFER || step == null) return
     Caption("Frist: noch ${duration(((job.deadline ?: world.hour) - world.hour).coerceAtLeast(0))}")
     val fleet = job.fleet?.let { world.fleetsById[it] }
-    if (fleet != null && world.player.aboard != fleet.id && TravelRules.board(world, world.playerId, fleet.id) == null) {
-        SecondaryAction("Mit dem Verband reisen", { model.submit { id, actor -> SocietyOrder.Board(id, actor, fleet.id) } }, full.testTag("duty_board"), Glyphs.Ship)
-    }
+    val boarding = fleet != null && world.player.aboard != fleet.id && TravelRules.board(world, world.playerId, fleet.id) == null
     val battle = fleet?.let { world.activeBattleForFleet(it.id) }
     val waiting = world.travelling(world.playerId) || fleet?.voyage != null || battle != null || job.ready != null ||
         job.unit?.let { world.activeGroundOpFor(it) } != null
@@ -399,6 +397,8 @@ internal fun DutyChainView(world: WorldState, job: Duty, model: CampaignViewMode
                 val missing = DutyNeeds.of(world, job)
                 missing.take(5).forEach { Caption("• $it", color = Republic.Amber) }
                 if (missing.isEmpty()) Caption("Alles bereit. Der Stand wird mit der nächsten Stunde übernommen.")
+                // What is missing is ordered where the unit is looked after, one touch from here.
+                else (fleet?.let { "Verband öffnen" to Detail(DetailKind.FLEET, it.id) } ?: job.unit?.let { "Truppe öffnen" to Detail(DetailKind.FORMATION, it) })?.let { (word, page) -> LeadAction(leads, word, { open(page) }, full.testTag("duty_unit"), Glyphs.ChevronRight) }
             }
             StepKind.DECIDE -> {
                 for (choice in listOf(DutyAction.DIRECT, DutyAction.CAREFUL, DutyAction.TEACH)) {
@@ -423,6 +423,7 @@ internal fun DutyChainView(world: WorldState, job: Duty, model: CampaignViewMode
                     StepKind.TRAVEL -> "Dorthin reisen"
                     else -> "Beginnen · ${step.hours} h"
                 }, { act(DutyAction.STEP) }, full.testTag("duty_step"), enabled = !model.busy)
+                if (boarding) SecondaryAction("Vorher selbst an Bord gehen", { model.submit { id, actor -> SocietyOrder.Board(id, actor, fleet!!.id) } }, full.testTag("duty_board"), Glyphs.Ship)
                 if (fleet != null && (step.kind == StepKind.RETURN || step.kind == StepKind.DEPLOY)) {
                     val diagnosis = EmergencyRepairDesk.diagnoseFlight(
                         world, world.playerId, fleet.id, step.system,
@@ -449,7 +450,9 @@ internal fun DutyChainView(world: WorldState, job: Duty, model: CampaignViewMode
             job.unit?.let { world.activeGroundOpFor(it)?.nextPhaseHour }) + activeEmergencyReady).filter { it > world.hour }.minOrNull()
         val hours = ((next ?: (world.hour + 24)) - world.hour).coerceIn(1, 100).toInt()
         if (waiting || step.kind == StepKind.READY || step.kind == StepKind.HOLD || activeEmergencyReady.isNotEmpty())
-            key(world.hour) { SecondaryAction("Vorspulen · bis zu $hours h", { model.nextDuty(hours) }, modifier.testTag("duty_time"), enabled = !model.busy) }
+            key(world.hour) { val ready = step.kind != StepKind.READY || DutyNeeds.of(world, job).isEmpty()
+                LeadAction(leads && ready && battle == null, "Zeit weiterlaufen lassen", { model.nextDuty(hours) }, modifier.testTag("duty_time"), Glyphs.FastForward, enabled = !model.busy)
+                Caption("Höchstens ${duration(hours.toLong())}. Bei wichtigen Ereignissen hält die Zeit von selbst an.") }
     }
 }
 

@@ -51,7 +51,7 @@ class TacticalFlowTest {
             tag(key).performScrollTo().performClick()
             settle()
         }
-        press("duty_accept"); press("duty_board"); press("duty_step")
+        press("now_go"); press("duty_accept"); press("duty_board"); press("duty_step")
         var guard = 0
         while (vm.world.value!!.battles.isEmpty()) { check(guard++ < 12); press("duty_time") }
         press("duty_battle")

@@ -75,7 +75,13 @@ class FirstPlayableTest {
         press("origins_launch_campaign")
         val model = vm
         settle { model.world.value != null }
+        // A new career is guided unless the player chose otherwise, and begins with the arrival.
+        assertEquals(GuideMode.ON, world.service.guide.mode); press("now_go"); settle { "arrival" in world.service.guide.seen }
     }
+    /** The clock forward with the button of the centre, wherever it stands. */
+    private fun onward() { nav("TODAY"); quiet(); val list = compose.onNodeWithTag("campaign_list"); list.performScrollToIndex(0)
+        val here = listOf("duty_time", "time_jump", "now_go").first { t -> compose.onAllNodesWithTag(t).fetchSemanticsNodes().isNotEmpty() || runCatching { list.performScrollToNode(hasTestTag(t)) }.isSuccess }; press(here) }
+    private fun guide(tag: String) { nav("MORE"); press("more_guide"); press(tag); settle(); back(); nav("TODAY") }
 
     private fun order(tag: String, label: String, more: Int = 0) {
         press(tag)
@@ -92,15 +98,12 @@ class FirstPlayableTest {
         assertEquals(Funding.BUILDUP, start.rules.funding)
         assertEquals(GameMode.CAREER, start.rules.mode)
         capture("80-heute")
-        press("guide_accept")
-        settle { world.service.guide.mode == GuideMode.ON }
-        compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
-        capture("81-starthilfe")
+        nav("MORE"); press("more_guide"); wait(hasTestTag("guide_step"), "round of a command"); capture("81-starthilfe"); back(); nav("TODAY")
         assertEquals("the help costs and orders nothing", start.account, world.account)
 
         // Money, next grant and limits before the first order.
-        press("today_account"); wait(hasTestTag("account_facts"), "account")
-        capture("82-dienstkonto"); back()
+        press("open_overview"); press("today_account"); wait(hasTestTag("account_facts"), "account")
+        capture("82-dienstkonto"); back(); back(); nav("MANAGE")
 
         press("yard_facility.kuat")
         order("quick_order_hull.venator", "Bauauftrag verbindlich erteilen")
@@ -118,7 +121,7 @@ class FirstPlayableTest {
 
         // The clock jumps from one finished order to the next. Everything arrives in the own command.
         var guard = 0
-        while (mine().isNotEmpty()) { check(guard++ < 12) { "${world.orders}" }; val hour = world.hour; press("time_jump"); settle { world.hour > hour } }
+        while (mine().isNotEmpty()) { check(guard++ < 12) { "${world.orders}" }; val hour = world.hour; onward(); settle { world.hour > hour } }
         assertEquals(3, world.ships.count { ".run." in it.id.value && world.attended(world.fleet(it.fleetId)) })
         assertEquals(2, world.squadrons.count { g -> ".run." in g.id.value && g.factionId == world.player.factionId && world.ships.none { it.id == g.carrierShipId && !world.attended(world.fleet(it.fleetId)) } })
         assertTrue("build time is real: ${world.hour}", world.hour >= 120)
@@ -142,7 +145,7 @@ class FirstPlayableTest {
             check(guard++ < 30) { world.service.active.toString() }
             val duty = world.service.active!!
             val fleet = world.fleetsById[duty.fleet]
-            if (duty.step?.kind == StepKind.RETURN && fleet?.voyage == null) press("duty_step") else press("time_jump")
+            if (duty.step?.kind == StepKind.RETURN && fleet?.voyage == null) press("duty_step") else onward()
         }
         val paid = world.ledger.filter { it.reason == LedgerReason.MISSION_GRANT }
         assertEquals(if (world.service.active!!.phase == DutyPhase.FAILURE) 0 else 1, paid.size)
@@ -166,7 +169,7 @@ class FirstPlayableTest {
         assertTrue(world.ledger.any { it.reason == LedgerReason.REPAIR || it.reason == LedgerReason.RESUPPLY })
         nav("TODAY")
         guard = 0
-        while (mine().any { it.repairOf != null }) { check(guard++ < 12); press("time_jump") }
+        while (mine().any { it.repairOf != null }) { check(guard++ < 12); onward() }
 
         // The second mission is a choice again, not the end of a chain.
         compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
@@ -198,7 +201,7 @@ class FirstPlayableTest {
         settle { world.service.active?.kind == DutyKind.STRIKE }
         press("duty_board"); press("duty_step")
         var guard = 0
-        while (world.battles.none { ascendancy.simulation.WarDesk.concerns(world, it.attackerFleetIds + it.defenderFleetIds) }) { check(guard++ < 20); press("time_jump") }
+        while (world.battles.none { ascendancy.simulation.WarDesk.concerns(world, it.attackerFleetIds + it.defenderFleetIds) }) { check(guard++ < 20); onward() }
         press("duty_battle"); press("battle_lead")
         val model = vm
         settle { model.battle.value != null }
@@ -219,16 +222,16 @@ class FirstPlayableTest {
 
     @Test fun captainWithoutHelpIsFreeFromTheStart() {
         begin("COMMANDER")
-        press("guide_decline")
+        guide("guide_hide")
         settle { world.service.guide.mode == GuideMode.OFF }
         assertTrue(world.circle != CircleMode.PARTNER)
-        press("yard_facility.kuat"); order("quick_order_hull.arquitens", "Bauauftrag verbindlich erteilen"); back()
+        nav("MANAGE"); press("yard_facility.kuat"); order("quick_order_hull.arquitens", "Bauauftrag verbindlich erteilen"); back(); nav("TODAY")
         compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
         press("duty_choices")
         press("offer_BUILDUP"); press("duty_accept")
         settle { world.service.active?.kind == DutyKind.BUILDUP }
         capture("89-aufbau-auftrag")
-        press("guide_on"); settle { world.service.guide.mode == GuideMode.ON }
+        guide("guide_on"); settle { world.service.guide.mode == GuideMode.ON }
         assertTrue("what was done before counts", GuideDesk.Step.BUILD.name in world.service.guide.done)
     }
 
@@ -244,8 +247,7 @@ class FirstPlayableTest {
         for (tag in listOf("today_account", "yard_facility.kuat", "duty_choices")) assertTrue(tag, compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty())
         // The purse in the bar is the own one, not the account of the fleet.
         compose.onNodeWithTag("bar_money", useUnmergedTree = true).assertTextContains("Eigenes Geld", substring = true)
-        press("guide_accept"); settle { world.service.guide.mode == GuideMode.ON }
-        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("guide_step"))
+        assertEquals(GuideMode.ON, world.service.guide.mode); nav("MORE"); press("more_guide"); wait(hasTestTag("guide_step"), "own steps")
         compose.onNodeWithText("Dienst annehmen").assertExists()
         capture("90-buerger")
     }

@@ -63,12 +63,18 @@ abstract class UiFlow(private val path: LifePath?, private val prepare: (WorldSt
 
     /** Saves under a name, leaves for the main menu, loads this very save there and comes back to the campaign. Every step is a touch. */
     protected fun saveLeaveAndLoad(name: String): WorldState {
-        tab("nav_PROFILE"); settle { true }; tap("to_saves"); type("save_name", name); tap("save_confirm"); compose.waitUntil(Host.PATIENCE) { idle(); !vm.busy && vm.slots.any { it.name == name } }
+        tab("nav_MORE"); settle { true }; tap("to_saves"); type("save_name", name); tap("save_confirm"); compose.waitUntil(Host.PATIENCE) { idle(); !vm.busy && vm.slots.any { it.name == name } }
         val before = world; swipeBack(); tap("to_menu"); compose.waitUntil(Host.PATIENCE) { idle(); seen("continue_campaign") && !vm.busy }
         tap("slots"); val slot = vm.slots.first { it.name == name }; tap("slot_${slot.id}"); tap("slot_load")
         compose.waitUntil(Host.PATIENCE) { idle(); !vm.busy && seen("campaign_list") }; settle { true }
         return before
     }
+    /** Everything that is not the next step lies one touch behind the centre since 1.3.0. */
+    protected fun overview() { tab("nav_TODAY"); settle { true }; listed("open_overview"); tap("open_overview"); tag("overview") }
+    /** The clock forward by the button of the centre, wherever it stands: in the leading step or in the plan of the day. */
+    protected fun onward() { tab("nav_TODAY"); settle { true }; tap(listOf("time_jump", "now_go").first { there(it) }); settle { true } }
+    /** The first page after the arrival. */
+    protected fun arrive() { if (there("now_arrival") || seen("now_arrival")) { tap("now_go"); settle { !seen("now_arrival") } } }
     protected fun back() { compose.onNodeWithContentDescription("Zurück").performClick(); compose.waitForIdle() }
     /** Asks somebody for an evening until both agree: a yes counts at once, another suggestion is accepted in the conversation, a no leads to another activity. */
     protected fun agree(person: EntityId, shots: String): Rendezvous {

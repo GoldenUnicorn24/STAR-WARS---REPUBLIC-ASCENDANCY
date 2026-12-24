@@ -82,7 +82,7 @@ abstract class DayOneFlow : UiFlow(null) {
 
     /** Arrival, welcome, first duty, result. The post is written on the page and not only in the save. */
     private fun firstDay(name: String, shots: String) {
-        listed("first_day"); assertTrue(name in content("first_day_notice")); shot("tag-$shots-zuteilung"); tap("first_day_next"); settle { true }; tap("welcome_WARM"); settle { world.servicePlan.firstDay?.welcome == Welcome.WARM }
+        listed("first_day"); if (!seen("first_day_notice")) tap("first_day_facts"); assertTrue(name in content("first_day_notice")); shot("tag-$shots-zuteilung"); tap("first_day_next"); settle { true }; tap("welcome_WARM"); settle { world.servicePlan.firstDay?.welcome == Welcome.WARM }
         tap("first_duty_0"); settle { true }; repeat(6) { if (world.servicePlan.firstDay?.step == FirstDayStep.SERVICE) { tap("first_day_go"); settle { true } } }
         tag("first_day_result"); assertTrue(world.servicePlan.dates.single().let { !it.state.open && !it.report.isNullOrBlank() }); shot("tag-$shots-bilanz"); tap("first_day_close"); settle { world.servicePlan.firstDay?.step == FirstDayStep.CLOSED }
         assertFalse(seen("first_day"))
@@ -90,9 +90,9 @@ abstract class DayOneFlow : UiFlow(null) {
     /** The day after the introduction: something is offered, its preview says what it changes, it is entered, the clock goes there, and the page tells what came of it. */
     private fun planned(shots: String) {
         tab("nav_TODAY"); settle { true }; val offer = DayBoard.of(world).duties.firstOrNull() ?: throw AssertionError("Der Tag bietet nichts an: ${DayBoard.of(world)}"); val row = "offer_${offer.kind!!.name}"; val known = world.servicePlan.dates.size
-        listed("next_up"); tag(row).performScrollTo(); shot("tag-$shots-angebote"); tap(row); assertTrue(content("offer_preview"), offer.effects.first() in content("offer_preview")); tag("offer_take").performScrollTo(); shot("tag-$shots-angebot"); tap("offer_take"); settle { world.servicePlan.dates.size == known + 1 }
+        listed("day_offers"); tag(row).performScrollTo(); shot("tag-$shots-angebote"); tap(row); assertTrue(content("offer_preview"), offer.effects.first() in content("offer_preview")); tag("offer_take").performScrollTo(); shot("tag-$shots-angebot"); tap("offer_take"); settle { world.servicePlan.dates.size == known + 1 }
         val date = world.servicePlan.dates.last(); assertEquals(offer.kind, date.kind); assertEquals(offer.person, date.personId); assertEquals(offer.hour, date.hour)
-        repeat(12) { if (world.servicePlan.dates.first { it.id == date.id }.state.open) { listed("next_up"); tap("time_jump"); settle { true } } }
+        repeat(12) { if (world.servicePlan.dates.first { it.id == date.id }.state.open) onward() }
         val held = world.servicePlan.dates.first { it.id == date.id }; assertFalse("$held", held.state.open); assertNotNull("$held", held.reaction); listed("next_up"); tag("day_outcome").performScrollTo(); assertTrue(content("day_outcome"), held.reaction!! in content("day_outcome")); shot("tag-$shots-ergebnis")
         assertEquals("nur einmal", 1, world.servicePlan.dates.count { it.id == date.id }); assertTrue(DayBoard.of(world).duties.none { it.key == offer.key })
     }
@@ -108,7 +108,7 @@ abstract class DayOneFlow : UiFlow(null) {
     }
     /** The first job without anybody at one's side: read and accepted. Without a fleet it is also carried through to its report. */
     private fun firstWork() {
-        tab("nav_TODAY"); settle { true }; tap("duty_briefing"); tag("duty_details"); tap("duty_accept"); settle { world.service.active?.phase.let { it != null && it != DutyPhase.OFFER } }
+        tab("nav_TODAY"); settle { true }; arrive(); tap("duty_briefing"); tag("duty_details"); tap("duty_accept"); settle { world.service.active?.phase.let { it != null && it != DutyPhase.OFFER } }
         listed("duty_next"); assertTrue(content("duty_next"), Regex("Schritt \\d von \\d").containsMatchIn(content("duty_next"))); if (world.service.active!!.fleet != null) return
         repeat(20) { if (world.service.last.isBlank()) { listOf("duty_file", "duty_step", "duty_careful", "duty_time").firstOrNull { inList(it) && compose.onAllNodes(hasTestTag(it) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }?.let { tap(it); settle { true } } } }
         assertTrue("Die erste Aufgabe ist nicht fertig geworden: ${world.service.active}", world.service.last.isNotBlank())

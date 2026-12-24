@@ -271,6 +271,7 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
         Triple("Hülle im Mittel", "$avgCondition %", Os.condition(avgCondition)),
         Triple("kleinster Vorrat", "${ships.minOf { it.stock }} %", Os.condition(ships.minOf { it.stock })),
         Triple("Staffeln", "${world.fleetSquadrons(fleet.id).size}", Os.text)), Modifier.testTag("fleet_figures"))
+    MissionRow(world, open, fleet)
 
     if (transit != null) {
         val progress = ((world.hour - transit.departureHour).toFloat() /

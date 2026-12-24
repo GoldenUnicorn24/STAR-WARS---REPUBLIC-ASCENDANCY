@@ -50,7 +50,7 @@ class FirstStartDeviceTest {
         // Leaving the introduction early keeps the assignment and sets the first goal.
         tap("first_day_skip"); compose.waitUntil(30_000) { world.servicePlan.firstDay?.step == FirstDayStep.CLOSED }
         assertEquals(1, world.officialAssignments.size); assertEquals(PathStep.INSPECTION, PathDesk.of(world, Encounters.companion)?.step)
-        inList("path_card"); captureQaScreenshot(instrumentation, "v080-07-ziel")
+        captureQaScreenshot(instrumentation, "v130-zentrale-nach-dem-ersten-tag"); tap("way_people"); node("path_card").performScrollTo(); captureQaScreenshot(instrumentation, "v080-07-ziel"); Espresso.pressBack(); compose.waitForIdle()
 
         // The sound stays on over all pages. Never more than two players, and no bridge in the menus.
         listOf("nav_PROFILE" to "08-person", "nav_GALAXY" to "09-galaxis", "nav_HOLONET" to "10-kontakte", "nav_MANAGE" to "11-kommando").forEach { (tab, name) ->
@@ -90,7 +90,7 @@ class FirstStartDeviceTest {
         tap("setup_CIRCLE"); person("CAPTIVE", "Dara", "Venn"); tap("setup_DOSSIER"); launch()
         assertTrue(world.officialAssignments.isEmpty()); assertNull(world.servicePlan.firstDay)
         assertEquals(world.playerId, world.custody.single { it.personId == Encounters.companion }.keeperId)
-        inList("today_held"); captureQaScreenshot(instrumentation, "v080-20-gewahrsam-heute")
+        tap("now_go"); tap("open_overview"); node("today_held").performScrollTo(); captureQaScreenshot(instrumentation, "v080-20-gewahrsam-heute")
         tap("today_held"); node("custody_talk").performScrollTo(); captureQaScreenshot(instrumentation, "v080-21-gewahrsam")
         tap("custody_talk"); compose.waitUntil(30_000) { world.custody.single { it.personId == Encounters.companion }.talkHour != null }
         captureQaScreenshot(instrumentation, "v080-22-gespraech")

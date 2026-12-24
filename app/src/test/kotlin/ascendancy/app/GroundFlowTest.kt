@@ -55,7 +55,7 @@ class GroundFlowTest {
     @Test fun landLeadAndReport() {
         compose.waitUntil(30_000) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); compose.onAllNodes(hasTestTag("continue_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         tap("continue_campaign", scroll = true); wait("campaign_list"); settle()
-        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("today_troops")); tap("today_troops")
+        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("way_unit")); tap("open_overview"); tap("today_troops")
         wait("start_ground_op"); compose.onNodeWithTag("start_ground_op").performScrollTo(); capture("01-landung-planen")
         tap("start_ground_op", scroll = true); settle { vm.world.value!!.groundOperations.isNotEmpty() }
         wait("ground_lead"); capture("02-bodenoperation"); tap("ground_lead", scroll = true); settle { vm.ground.value != null }

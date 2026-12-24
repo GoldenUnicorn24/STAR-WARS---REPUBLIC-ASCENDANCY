@@ -70,8 +70,11 @@ object PlayerJourney {
         }
     }
 
+    /** Posts that are named after the place and not after the person. */
+    private val places = setOf("Kommando", "Leitung", "Führung", "Stab")
+    private fun rank(w: WorldState) = w.membershipsByPerson[w.playerId].orEmpty().mapNotNull { w.ranksById[it.rankId] }.maxByOrNull { it.level }?.name
     /** The office in words that also mean something to somebody who has never played. */
-    fun seat(w: WorldState): String = w.responsibilities(w.playerId).firstOrNull { it.military }?.post?.name?.substringBefore(" · ")?.takeIf { it.isNotBlank() } ?: w.player.duty.substringBefore(" · ").ifBlank { "neu im Dienst" }
+    fun seat(w: WorldState): String = w.responsibilities(w.playerId).firstOrNull { it.military }?.post?.name?.substringBefore(" · ")?.takeIf { it.isNotBlank() && it !in places } ?: rank(w).takeIf { w.responsibilities(w.playerId).any { r -> r.military } } ?: w.player.duty.substringBefore(" · ").ifBlank { "neu im Dienst" }
     /** An office is what somebody is, a place of work is what somebody does. */
     private fun intro(w: WorldState) = if (w.responsibilities(w.playerId).any { it.military }) "Du bist ${seat(w)} auf ${w.system(w.player.locationId).name}." else "Dein Dienst: ${seat(w)}, ${w.system(w.player.locationId).name}."
     fun area(w: WorldState): String {
@@ -175,7 +178,7 @@ object PlainWords {
             DutyKind.INQUIRY -> "Auf $place sind Fragen offen. Reise hin, sieh dich um und entscheide."
             DutyKind.SHIFT -> "Deine Dienststelle braucht dich auf $place. Melde dich dort und erledige die Schicht."
         }
-        val time = look.travelHours?.let { " Allein der Anflug dauert etwa ${days(it.toLong())}." } ?: d.steps.sumOf { it.hours }.takeIf { it > 0 }?.let { " Das dauert etwa ${days(it.toLong())}." }.orEmpty()
+        val time = look.travelHours?.let { " Allein der Anflug dauert etwa ${days(it.toLong()).removeSuffix(".")}." } ?: d.steps.sumOf { it.hours }.takeIf { it > 0 }?.let { " Das dauert etwa ${days(it.toLong()).removeSuffix(".")}." }.orEmpty()
         return what + time
     }
 

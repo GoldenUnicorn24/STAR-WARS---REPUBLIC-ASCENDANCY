@@ -147,6 +147,10 @@ internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {
         Text("Einstellungen", style = MaterialTheme.typography.headlineLarge, color = Republic.Paper)
         OsSection("Bedienung")
         Column(Modifier.fillMaxWidth()) {
+            model.world.collectAsState().value?.let { now -> val guided = ascendancy.simulation.FirstSteps.guided(now)
+                PremiumSwitchRow(title = "Geführtes Spiel", subtitle = "Tagesziele in den ersten Tagen und kurze Hinweise. Gilt für die laufende Karriere.", checked = guided,
+                    onCheckedChange = { on -> model.guide(if (on) ascendancy.model.GuideMode.ON else ascendancy.model.GuideMode.OFF) }, modifier = Modifier.testTag("guided_toggle").semantics { contentDescription = "Geführtes Spiel" })
+                RepublicHairline() }
             PremiumSwitchRow(
                 title = "Haptisches Feedback",
                 subtitle = "Kurze Rückmeldung bei Zeitsteuerung und Aktionen.",

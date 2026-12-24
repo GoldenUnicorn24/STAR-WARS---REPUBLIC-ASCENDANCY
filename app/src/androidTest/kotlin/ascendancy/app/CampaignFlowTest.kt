@@ -48,17 +48,21 @@ class CampaignFlowTest {
         // Faster than a third of a second counts as the second half of a double tap.
         Thread.sleep(400)
         tag("origins_launch_campaign").performClick()
-        waitFor("Bereit")
+        // The arrival: who, where and what is waiting. Then the centre with the first assignment.
+        waitFor("Ankunft auf")
         compose.onNodeWithTag("monogram.person.commander", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("Porträt von Ari Sol").assertDoesNotExist()
         capture("03-heute")
+        tag("now_go").performScrollTo().performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag("duty_accept").fetchSemanticsNodes().isNotEmpty() }
+        capture("03b-zentrale")
 
         nav("GALAXY")
         tag("open_full_map")
         capture("04-galaxis")
         nav("TODAY")
-        tag("campaign_list").performScrollToNode(hasTestTag("fleet_card_fleet.first"))
-        tag("fleet_card_fleet.first").performScrollTo().performClick()
+        tag("campaign_list").performScrollToNode(hasTestTag("way_unit"))
+        tag("way_unit").performScrollTo().performClick()
         waitFor("Stationiert")
         capture("05-flotte")
         tap("RS Vigilanz")
@@ -93,6 +97,8 @@ class CampaignFlowTest {
         nav("PROFILE")
         waitFor("Nächster Schritt")
         capture("09-profil")
+        nav("MORE")
+        capture("09b-mehr")
         tapInList("Speicherstände")
         tag("save_name").performScrollTo().performTextInput("Vulpter gesichert")
         Espresso.closeSoftKeyboard()

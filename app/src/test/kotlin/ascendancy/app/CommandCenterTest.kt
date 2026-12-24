@@ -92,6 +92,8 @@ class CommandCenterTest {
         compose.onward("origins_launch_campaign", "campaign_list")
         val model = vm
         settle(model) { model.world.value != null }
+        // Since 1.3.0 a career begins with the arrival: where, as what, and what is waiting.
+        compose.onNodeWithTag("now_go").assertIsDisplayed().performClick(); settle(model) { "arrival" in model.world.value!!.service.guide.seen }
         return model
     }
 
@@ -102,8 +104,8 @@ class CommandCenterTest {
         // Identity, next action and the beginning of the second area without scrolling.
         val screen = compose.onRoot().fetchSemanticsNode().size.height
         for (tag in listOf("duty_accept", "duty_briefing")) compose.onNodeWithTag(tag).assertIsDisplayed()
-        val second = compose.onNodeWithText("Unter deinem Kommando").fetchSemanticsNode().boundsInRoot
-        assertTrue("second area at ${second.top} of $screen", second.bottom < screen * 0.9f)
+        val main = compose.onNodeWithTag("duty_accept").fetchSemanticsNode().boundsInRoot
+        assertTrue("main button at ${main.bottom} of $screen", main.bottom < screen * 0.75f)
 
         task("Auftrag annehmen") { tap("duty_accept") }
         settle(model) { world().service.active != null }
@@ -114,11 +116,11 @@ class CommandCenterTest {
         capture("42-heute-briefing")
         compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
 
-        task("Flottenzustand prüfen") { nav("TODAY"); tap("fleet_card_fleet.first") }
+        task("Flottenzustand prüfen") { nav("TODAY"); compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("way_unit")); tap("way_unit") }
         compose.onNodeWithTag("fleet_figures").assertIsDisplayed()
         capture("43-verband")
         back()
-        task("Waffen eines Schiffs ansehen") { tap("fleet_card_fleet.first"); tap(hasText("RS Vigilanz")); tab("Bewaffnung") }
+        task("Waffen eines Schiffs ansehen") { compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("way_unit")); tap("way_unit"); tap(hasText("RS Vigilanz")); tab("Bewaffnung") }
         val hardpoints = WeaponCatalog.ships.getValue(EntityId("hull.venator")).hardpoints
         assertEquals("exactly the hardpoints that fire in battle", hardpoints.map { "battery_${it.id}" }.toSet(), compose.onAllNodes(SemanticsMatcher("battery") {
             it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("battery_") == true }).fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }.toSet())
@@ -254,8 +256,8 @@ class CommandCenterTest {
         repeat(3) { compose.runOnIdle { model.nextDuty(100) }; settle(model) }
         while (ascendancy.simulation.EncounterDesk.open(world()) != null && world().hour < 200) { compose.runOnIdle { model.nextDuty(50) }; settle(model) }
         nav("TODAY")
-        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("daily_brief")); compose.waitForIdle()
-        capture("93-heute-holonet")
+        compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("open_overview")); compose.onNodeWithTag("open_overview").performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("daily_brief").performScrollTo(); capture("93-heute-holonet"); back()
         nav("HOLONET"); capture("94-chats"); audit("Chats")
         tap("contacts_Meldungen"); capture("95-meldungen"); audit("Meldungen")
         val groups = ascendancy.simulation.HoloDesk.service(world()) { it.detail.orEmpty() }.filter { it.lines.isNotEmpty() }
@@ -381,12 +383,11 @@ class CommandCenterTest {
         start(); capture("61-360dp-beginn")
         println("MESSWERT | BEDIENUNG | 360 × 740 | " + listOf("duty_accept", "duty_briefing", "next_up", "day_offers", "time_jump", "own_command", "nav_TODAY").joinToString { tag -> "$tag ${compose.onAllNodesWithTag(tag).fetchSemanticsNodes().map { it.boundsInRoot.let { b -> "${(b.top / 2).toInt()}-${(b.bottom / 2).toInt()} dp" } }}" })
         compose.onNodeWithTag("duty_accept").assertIsDisplayed()
-        compose.onNodeWithText("Unter deinem Kommando").assertIsDisplayed()
         walk("61-360dp")
     }
 
     @Test @Config(sdk = [34], qualifiers = "w430dp-h932dp-xxhdpi")
-    fun largePhone() { start(); compose.onNodeWithText("Unter deinem Kommando").assertIsDisplayed(); walk("62-430dp") }
+    fun largePhone() { start(); compose.onNodeWithTag("duty_accept").assertIsDisplayed(); walk("62-430dp") }
 
     @Test @Config(sdk = [34], qualifiers = "w393dp-h852dp-xxhdpi", fontScale = 1.3f)
     fun largerType() { start(); walk("63-schrift130") }

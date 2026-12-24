@@ -59,7 +59,7 @@ object DayClose {
         fun first(id: EntityId) = w.peopleById[id]?.name?.substringBefore(' ').orEmpty()
         val dates = w.servicePlan.dates.filter { !it.state.open && it.state != ServiceDateState.CANCELLED && it.end in from + 1..to }
         val done = dates.map { "${it.kind.label} mit ${first(it.personId)}: ${it.state.label.lowercase()}" } + w.home.moments.filter { it.hour in from until to }.map { "${it.activity?.label ?: "Gemeinsame Zeit"} mit ${first(it.personId)}" } +
-            DayReview.of(w, (w.hour - from).toInt().coerceAtLeast(1), 6).filter { it.event.hour < to && it.near.ordinal <= DayReview.Near.UNIT.ordinal && dates.none { d -> it.event.triggerId == d.id } }.map { it.event.effect }
+            DayReview.of(w, (w.hour - from).toInt().coerceAtLeast(1), 6).filter { it.event.hour < to && it.near.ordinal <= DayReview.Near.UNIT.ordinal && dates.none { d -> it.event.triggerId == d.id } }.map { if (it.event.effect.startsWith("Erfolg · Ruf")) "Auftrag gelungen, dein Ruf steigt" else it.event.effect }
         val duty = w.service.active?.takeIf { it.phase != DutyPhase.OFFER }
         val open = listOfNotNull(duty?.let { d -> "Auftrag „${d.title}“" + (d.deadline?.let { ", noch ${ServiceWords.hours(it - w.hour)}" } ?: "") }) + PlayerJourney.of(w).let { listOf(it.now) + it.also }.filter { it.level == PlayerJourney.Level.DECISION }.map { it.title }
         val ahead = DayPlanner.entries(w, 24).filter { it.state != "Frist" }.map { "${(it.hour % 24).toString().padStart(2, '0')}:00 ${it.title}" }

@@ -42,7 +42,7 @@ class FirstDayDeviceTest {
         assertEquals("Jedi-Rat", world.officialAssignments.single().assigningInstitution)
         val mentorship = world.mentorRelationships.single()
         assertEquals(world.playerId, mentorship.mentorId); assertEquals(Encounters.companion, mentorship.studentId); assertEquals(MentorStatus.ACTIVE, mentorship.status)
-        text("first_day_notice", "Der Jedi-Rat hat Lina Vale Eurer Ausbildung anvertraut")
+        tap("first_day_facts"); text("first_day_notice", "Der Jedi-Rat hat Lina Vale Eurer Ausbildung anvertraut")
         playTheDay("padawan")
         // The lesson went through the training plan, or it is honestly noted as failed.
         val lesson = world.servicePlan.dates.single { it.kind == ServiceDateKind.LESSON }
@@ -57,7 +57,7 @@ class FirstDayDeviceTest {
         assertEquals(PositionKind.DEPUTY, post.kind); assertEquals(world.playerId, record.superiorId)
         val fleet = world.fleets.first { world.canCommand(world.playerId, it) }
         assertTrue(world.canCommand(Encounters.companion, fleet))
-        text("first_day_notice", "Mira Voss")
+        tap("first_day_facts"); text("first_day_notice", "Mira Voss")
         playTheDay("commander")
         tap("nav_MANAGE")
         inList("official_assignment")

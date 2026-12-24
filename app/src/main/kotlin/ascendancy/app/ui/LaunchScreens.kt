@@ -223,13 +223,12 @@ internal fun NewsList() = Column(Modifier.testTag("news_list"), verticalArrangem
 }
 
 private val news = listOf(
-    "Neue Oberfläche" to "Ruhigere Flächen, eine klare Hauptsache auf jeder Seite, der Tag als Linie mit Uhrzeiten. Alles Bekannte ist weiter da.",
-    "Begleitung" to "Zuerst wählst du, wer die Person für dich ist und wie ihr euch begegnet. Eine Vorschau zeigt den ersten Tag, bevor er beginnt.",
-    "Privatleben" to "Quartier, Wohnung, gemeinsame Abende, eigene Vorhaben der anderen, Abstand und Trennung. Alles freiwillig, und ein Nein bleibt ein Nein.",
-    "Menschen" to "Alle haben einen Tag mit Dienst, freier Zeit und Schlaf, eine Stimmung mit Grund und eigene Pläne. Du siehst, was jemand gerade tut.",
-    "Geschichten" to "Vier neue große und acht neue persönliche Handlungen, dazu drei Ereignisse auf Reisen.",
-    "Flotte und Gefechte" to "Konvois decken, Depots räumen, Nachschub abfangen. Große Schiffe halten mehr aus, kleine sind kein Allheilmittel mehr.",
-    "Politik und Lage" to "Drei neue Anträge, ein zweiter Weg nach einer Ablehnung, und jede Seite zeigt, was sie gerade will.",
+    "Zentrale" to "Oben steht immer eine Sache: das Wichtigste, das du gerade tun kannst, mit einem Satz dazu und einer großen Taste.",
+    "Fünf feste Bereiche" to "Zentrale, Galaxis, Kommando, Karriere und Mehr. Das HoloNet öffnest du oben rechts. „Zurück“ führt immer erst zur Zentrale.",
+    "Geführt oder frei" to "Auf Wunsch mit Tageszielen für die ersten drei Tage, kurzen Hinweisen und einer Zusammenfassung am Morgen. Umschalten kannst du unter Mehr.",
+    "Was sich geändert hat" to "Nach jedem Schritt stehen Zeit, Erfahrung und Vertrauen da, so wie sie sich wirklich verändert haben.",
+    "Personal" to "Die Menschen um dich an einem Ort: wer an deiner Seite ist, wer über dir steht, wer für dich arbeitet und wer gerade erreichbar ist.",
+    "Lagebild und Begriffe" to "Alles, was früher auf der ersten Seite stand, liegt im Lagebild. Unter Begriffe ist jedes Fachwort kurz erklärt.",
 )
 
 @Composable

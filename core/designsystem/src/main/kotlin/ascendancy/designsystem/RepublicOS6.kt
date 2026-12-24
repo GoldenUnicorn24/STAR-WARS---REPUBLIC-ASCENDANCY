@@ -128,7 +128,7 @@ fun KeyFigures(figures: List<Triple<String, String, Color>>, modifier: Modifier 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun OsRow(
-    title: String, note: String, modifier: Modifier = Modifier, value: String? = null, state: String? = null, tint: Color = Os.quiet,
+    title: String, note: String, modifier: Modifier = Modifier, value: String? = null, state: String? = null, tint: Color = Os.quiet, lines: Int = 2,
     chosen: Boolean? = null, onHold: (() -> Unit)? = null, lead: @Composable (() -> Unit)? = null, onClick: () -> Unit,
 ) {
     val large = largeType()
@@ -144,7 +144,7 @@ fun OsRow(
         lead?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = Os.text, maxLines = if (large) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
-            Text(note, style = Os.note, color = Os.quiet, maxLines = if (large) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+            Text(note, style = Os.note, color = Os.quiet, maxLines = if (large) Int.MAX_VALUE else lines, overflow = TextOverflow.Ellipsis)
             if (large && value != null) Text(value, style = MaterialTheme.typography.titleSmall, color = Os.text)
             if (large && state != null) Text(state, style = Os.note, color = tint)
         }

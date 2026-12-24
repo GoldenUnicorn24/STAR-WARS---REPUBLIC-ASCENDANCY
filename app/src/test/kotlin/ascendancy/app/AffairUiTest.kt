@@ -56,7 +56,7 @@ class AffairUiTest {
         tap("staff_debrief_PRAISE"); settle { task().phase == StaffPhase.CLOSED }
         val hour = world.hour; compose.runOnIdle { vm.skipTo(hour + 2) }; settle { !affair(AffairKind.GAP).open }
         back(); compose.onNodeWithTag("affair_result").performScrollTo().assertExists(); shot("06-anliegen-ergebnis")
-        back(); listed("affair_list"); tap("affairs_closed"); compose.onAllNodesWithTag("affair_row").onFirst().assertExists(); shot("07-heute-erledigt")
+        back(); tab("nav_TODAY"); listed("open_overview"); tap("open_overview"); tag("affair_list").performScrollTo(); tap("affairs_closed"); compose.onAllNodesWithTag("affair_row").onFirst().assertExists(); shot("07-heute-erledigt")
         // The person wrote it down as well, and the message leads to the same file.
         assertTrue(world.chats.first { it.id == Chats.direct(affair(AffairKind.GAP).personId) }.messages.any { it.causeId == affair(AffairKind.GAP).id })
     }

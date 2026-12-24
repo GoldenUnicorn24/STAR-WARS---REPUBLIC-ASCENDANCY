@@ -40,7 +40,7 @@ class TapsV110Test : UiFlow(LifePath.JEDI_GENERAL) {
         repeat(6) { if (!seen("nav_TODAY")) { compose.activity.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; idle(); compose.waitForIdle(); Host.breath(compose) } }
         // The next way begins as after the start of the app: Kommando on its first register, the first page at its top.
         fun top() { compose.onAllNodesWithTag("campaign_list").onFirst().performScrollToIndex(0); compose.waitForIdle() }
-        tab("nav_MANAGE"); compose.onAllNodes(register("Lage")).onFirst().performClick(); compose.waitForIdle(); top(); tab("nav_PROFILE"); top()
+        tab("nav_MANAGE"); if (compose.onAllNodes(register("Lage")).fetchSemanticsNodes().isNotEmpty()) compose.onAllNodes(register("Lage")).onFirst().performClick(); compose.waitForIdle(); top(); tab("nav_PROFILE"); top()
         tab("nav_TODAY"); compose.onAllNodesWithTag("campaign_list").onFirst().performScrollToIndex(0); compose.waitForIdle(); return steps.size to swipes
     }
 
@@ -53,7 +53,7 @@ class TapsV110Test : UiFlow(LifePath.JEDI_GENERAL) {
             Way("Front beurteilen", listOf(t("nav_GALAXY"), t("open_front")), listOf(manage, t("command_front"))),
             Way("Privatleben öffnen", listOf(profile, t("open_quarters")), listOf(profile, t("open_quarters"))),
             Way("Training planen", listOf(profile, t("profile_skills")), listOf(profile, t("profile_training"))),
-            Way("Politik öffnen", listOf(manage, t("manage_council")), listOf(profile, t("profile_council"))),
+            Way("Politik öffnen", listOf(manage, t("manage_council")), listOf(t("nav_MORE"), t("more_council"))),
             Way("Nahestehender Person schreiben", listOf(holo, t("chat_${ascendancy.model.Chats.direct(ascendancy.model.EntityId(near)).value}") or t("chat_new_$near") or t("person_$near"), t("chat_input")), listOf(holo, t("near_$near"), t("chat_input"))),
             Way("Verband verlegen", listOf(manage, starts("fleet_card_"), t("course")), listOf(manage, t("fleet_course"))),
             Way("Zustand eines Schiffs", listOf(manage, starts("fleet_card_"), starts("fleet_ship_")), listOf(manage, starts("fleet_card_"), starts("fleet_ship_"))),
