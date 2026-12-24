@@ -93,7 +93,7 @@ abstract class GroundFlow(units: Map<String, Int>, enemy: Map<String, Int>, priv
     protected val session get() = vm.ground.value!!
     private var before = 0
     protected fun begin() {
-        enter(); before = world.formationsById.getValue(TestGround.troops).totalElements; listed("today_troops"); tap("today_troops"); tap("start_ground_op"); settle { world.groundOperations.any { TestGround.troops in it.attackerFormationIds } }; tap("ground_lead"); settle { vm.ground.value != null }
+        enter(); before = world.formationsById.getValue(TestGround.troops).totalElements; overview(); tap("today_troops"); tap("start_ground_op"); settle { world.groundOperations.any { TestGround.troops in it.attackerFormationIds } }; tap("ground_lead"); settle { vm.ground.value != null }
         tag("ground_screen"); shot("boden-$name-1-beginn"); tap("ground_all"); tap("ground_move"); compose.onNodeWithTag("ground_field").performTouchInput { click(Offset(width * 0.5f, height * 0.45f)) }; compose.waitUntil(10_000) { idle(); session.commands == 1 }
         tap("ground_follow"); run(200); shot("boden-$name-2-vormarsch"); val held = session.tick; Thread.sleep(300); idle(); assertEquals("die Pause hält", held, session.tick)
     }

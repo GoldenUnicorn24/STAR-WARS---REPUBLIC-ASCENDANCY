@@ -17,6 +17,11 @@ object Voices {
 
     fun tone(p: Person): Tone = PersonalityEngine.tone(p)
 
+    private val heard = java.util.concurrent.ConcurrentHashMap<String, List<Regex>>()
+    /** Whether [text] is one of the lines written for [key], however somebody was addressed in it. */
+    fun said(key: String, text: String): Boolean = heard.getOrPut(key) { bank[key]?.let { it.warm + it.brisk + it.calm + it.all }.orEmpty().map { line ->
+        Regex("(?s)^.*" + Regex("\\{([^|}]*)\\|([^}]*)\\}|%\\w+%").split(line).let { fixed -> var i = 0; val holes = Regex("\\{([^|}]*)\\|([^}]*)\\}|%\\w+%").findAll(line).map { m -> if (m.value[0] == '%') ".+" else "(?:${Regex.escape(m.groupValues[1])}|${Regex.escape(m.groupValues[2])})" }.toList(); fixed.joinToString("") { part -> Regex.escape(part) + (holes.getOrNull(i++) ?: "") } } + ".*$") } }.any { it.matches(text) }
+
     internal class Lines(val warm: List<String> = emptyList(), val brisk: List<String> = emptyList(), val calm: List<String> = emptyList(), val all: List<String> = emptyList(), val ordered: Boolean = false)
 
     private val bank: Map<String, Lines> = TalkLines.bank + DayWords.bank + mapOf(

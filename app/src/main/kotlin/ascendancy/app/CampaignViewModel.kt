@@ -67,6 +67,8 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     var crisisPause by mutableStateOf(true)
         private set
     val audio = ascendancy.app.audio.GameAudio(application)
+    /** Optional and off: a language model on this phone that finds other words where the rules have no answer. */
+    val npc = ascendancy.app.npc.NpcVoice(application, viewModelScope) { name, value -> preference(name, value) }
     var voiceVolume by mutableIntStateOf(audio.voice); private set
     var masterVolume by mutableIntStateOf(audio.master); private set
     var musicVolume by mutableIntStateOf(audio.music); private set
@@ -322,8 +324,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun start(draft: CommanderDraft, guided: Boolean = true, done: () -> Unit) = perform("Kampagne konnte nicht erstellt werden.") {
         withDraftLocked {
             draftWriter.flush()
-            repository.start(draft)
-            repository.guide(if (guided) ascendancy.model.GuideMode.ON else ascendancy.model.GuideMode.OFF)
+            repository.start(draft, if (guided) ascendancy.model.GuideMode.ON else ascendancy.model.GuideMode.OFF)
             if (draft.originOutcome != null) {
                 draftWriter.discard()
                 originDraft = null
@@ -737,6 +738,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         haptics = repository.preference("haptics") != "false"
         crisisPause = repository.preference("crisisPause") != "false"
         animationsEnabled = repository.preference("animationsEnabled") != "false"
+        npc.restore { repository.preference(it) }
         suspend fun volume(name: String, usual: Int) = repository.preference(name)?.toIntOrNull()?.coerceIn(0, 100) ?: usual
         volumes(volume("musicVolume", musicVolume), volume("effectVolume", effectVolume), volume("uiVolume", uiVolume), volume("airVolume", airVolume), master = volume("masterVolume", masterVolume), voice = volume("voiceVolume", voiceVolume), store = false)
         battleQuality = repository.preference("battleQuality")?.let { name -> ascendancy.app.battle.BattleQuality.entries.find { it.name == name } } ?: battleQuality

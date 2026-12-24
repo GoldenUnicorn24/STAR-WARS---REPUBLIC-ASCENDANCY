@@ -168,6 +168,8 @@ class DraftInputTest {
             }
             type(NAME, "Ari Sol")
             click("Weiblich")
+            // Age and look have a proposal and lie behind one word since 1.3.0.
+            tag("identity_more").performScrollTo(); if (compose.onAllNodesWithTag("age_input").fetchSemanticsNodes().isEmpty()) tag("identity_more").performClick(); compose.waitForIdle()
             field(AGE).performTextInput("4")
             assertField(AGE, "4")
             tag("age_input_problem").performScrollTo()

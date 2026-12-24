@@ -54,7 +54,7 @@ class IntegratedUiTest {
         tag("companion_advanced").performScrollTo().performClick(); compose.waitForIdle()
         text("Vorgeschichte (optional)", "Mag alte Frachter")
         page("IDENTITY")
-        click("Männlich")
+        click("Männlich"); tag("identity_more").performScrollTo().performClick(); compose.waitForIdle()
         fast("Name" to "Ari Ren", "Alter beim Dienstantritt" to "31")
         page("CIRCLE")
         fast("Nachname" to "Voss", "Alter" to "29")
@@ -114,7 +114,7 @@ class IntegratedUiTest {
         nav("PROFILE")
         compose.onAllNodesWithTag("post_position.harbor-hand").assertCountEquals(1)
         nav("MANAGE")
-        wait("Du hast keine Befehlsgewalt")
+        wait("Register einsehen")
         capture("03-buerger-dienst")
     }
 
@@ -133,6 +133,7 @@ class IntegratedUiTest {
         compose.onNodeWithTag("post_position.jedi-knight").assertExists()
         capture("12-general-aemter")
         nav("TODAY")
+        press("now_go")
         press("duty_accept")
         press("duty_board")
         press("duty_step")
@@ -328,9 +329,10 @@ class IntegratedUiTest {
         val model = vm
         settle { model.world.value != null }
         capture("31-${path.lowercase()}-heute")
-        assertEquals(if (command) 1 else 0, compose.onAllNodesWithText("Bereit").fetchSemanticsNodes().size)
+        // The arrival says what one is and what one answers for.
+        assertEquals(if (command) 0 else 1, compose.onAllNodesWithText("Dein Dienst:", substring = true).fetchSemanticsNodes().size)
         nav("MANAGE")
-        wait(if (command) "Befehlskette" else "Du hast keine Befehlsgewalt")
+        wait(if (command) "Befehlskette" else "Register einsehen")
         compose.onAllNodesWithTag("command_figures").assertCountEquals(if (command) 1 else 0)
         capture("32-${path.lowercase()}-dienst")
         nav("PROFILE")
@@ -340,6 +342,7 @@ class IntegratedUiTest {
     @Test fun everyStepOfTheOwnStoryIsReachableAndKeepsItsValues() {
         open("own_story")
         text("Name", "Ari Sol")
+        tag("identity_more").performScrollTo().performClick(); compose.waitForIdle()
         text("Alter beim Dienstantritt", "34")
         capture("40-eigene-identitaet")
         for (page in listOf("CAREER", "CIRCLE", "RULES", "DOSSIER")) { tag("origins_next_page").performClick(); compose.waitForIdle(); capture("41-eigene-${page.lowercase()}") }

@@ -1,0 +1,42 @@
+package ascendancy.app.npc
+
+import android.content.Context
+import android.net.Uri
+import kotlinx.coroutines.*
+import java.io.File
+import java.security.MessageDigest
+
+/** Models that were tried with this game. Only these files are taken: name, size and checksum have to fit, so a damaged or foreign file never reaches the library. */
+enum class KnownModel(val title: String, val file: String, val bytes: Long, val sha256: String, val licence: String, val source: String, val muted: Boolean) {
+    EURO("EuroLLM 1.7B Instruct, Q4_K_M", "EuroLLM-1.7B-Instruct.Q4_K_M.gguf", 1_045_157_088, "1cade17f491ea46a686dbee51fbd52442e0f001f102380c3b9d66b4a77f84093", "Apache-2.0", "huggingface.co/mradermacher/EuroLLM-1.7B-Instruct-GGUF", false),
+    QWEN35("Qwen3.5 0.8B, Q4_K_M", "Qwen3.5-0.8B-Q4_K_M.gguf", 532_517_120, "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517", "Apache-2.0", "huggingface.co/unsloth/Qwen3.5-0.8B-GGUF", true),
+    QWEN25("Qwen2.5 0.5B Instruct, Q4_K_M", "qwen2.5-0.5b-instruct-q4_k_m.gguf", 491_400_032, "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db", "Apache-2.0", "huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF", false),
+}
+
+/** The one imported model, as a private copy inside the app. */
+class NpcModelStore(private val context: Context) {
+    private val folder get() = File(context.filesDir, "npcmodel")
+    val file get() = File(folder, "model.gguf")
+    private val mark get() = File(folder, "model.txt")
+    fun installed(): KnownModel? = runCatching { mark.readText().trim() }.getOrNull()?.let { name -> KnownModel.entries.find { it.name == name } }?.takeIf { file.length() == it.bytes }
+
+    /** Copies and checks. Returns the reason in words if the file is not taken, and leaves an earlier model untouched in that case. */
+    suspend fun import(uri: Uri, progress: (Float) -> Unit): String? = withContext(Dispatchers.IO) {
+        val size = runCatching { context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } }.getOrNull()?.takeIf { it > 0 }
+        if (size != null && KnownModel.entries.none { it.bytes == size }) return@withContext "Diese Datei passt zu keinem geprüften Modell. In den Hinweisen steht, welche es sind."
+        if (folder.apply { mkdirs() }.usableSpace < (size ?: KnownModel.entries.maxOf { it.bytes }) + 200_000_000L) return@withContext "Dafür ist nicht genug Speicher frei."
+        val part = File(folder, "part"); val hash = MessageDigest.getInstance("SHA-256"); var done = 0L
+        try {
+            val input = context.contentResolver.openInputStream(uri) ?: return@withContext "Die Datei lässt sich nicht öffnen."
+            input.use { from -> part.outputStream().use { to -> val block = ByteArray(1 shl 20)
+                while (true) { ensureActive(); val n = from.read(block); if (n < 0) break
+                    if (done == 0L && (n < 4 || String(block, 0, 4, Charsets.US_ASCII) != "GGUF")) return@withContext "Das ist keine Modelldatei im Format GGUF."
+                    if (done + n > KnownModel.entries.maxOf { it.bytes }) return@withContext "Diese Datei ist zu groß."
+                    to.write(block, 0, n); hash.update(block, 0, n); done += n; if (size != null) progress(done.toFloat() / size) } } }
+            val sum = hash.digest().joinToString("") { "%02x".format(it) }; val known = KnownModel.entries.find { it.sha256 == sum && it.bytes == done } ?: return@withContext "Die Prüfsumme stimmt nicht. Die Datei ist unvollständig oder eine andere."
+            file.delete(); if (!part.renameTo(file)) return@withContext "Die Datei konnte nicht abgelegt werden."
+            mark.writeText(known.name); null
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { "Der Import ist fehlgeschlagen. Es wurde nichts verändert." } finally { part.delete() }
+    }
+    fun remove() { folder.deleteRecursively() }
+}

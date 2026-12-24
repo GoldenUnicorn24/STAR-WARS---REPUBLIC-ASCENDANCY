@@ -159,7 +159,7 @@ private fun DayStrip(world: WorldState, now: PlayerJourney.Step, model: Campaign
 @Composable
 private fun AimRow(world: WorldState, aim: FirstSteps.Aim, go: (Destination) -> Unit, open: (Detail) -> Unit) {
     val all = remember(world) { FirstSteps.today(world) }
-    OsRow("Tagesziel: ${aim.title}", aim.text, Modifier.testTag("aim_${aim.name}"), value = "${all.count { it.done }}/${all.size}", tint = Os.good, lines = 3, lead = { SignThumb(Glyphs.Star) }) { when (aim) {
+    OsRow("Tagesziel: ${aim.title}", aim.text, Modifier.testTag("aim_${aim.name}"), value = if (FirstSteps.day(world) <= FirstSteps.DAYS) "${all.count { it.done }}/${all.size}" else null, tint = Os.good, lines = 3, lead = { SignThumb(Glyphs.Star) }) { when (aim) {
         FirstSteps.Aim.TALK -> open(Detail(DetailKind.CIRCLE)); FirstSteps.Aim.TRAIN -> open(Detail(DetailKind.PERSON, world.playerId, EntityId("tab.skills"))); FirstSteps.Aim.MAP -> go(Destination.GALAXY)
         FirstSteps.Aim.PRIVATE -> open(Detail(DetailKind.QUARTERS)); else -> open(Detail(DetailKind.GUIDE)) } }
 }

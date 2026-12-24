@@ -77,6 +77,7 @@ class ImeInputTest {
             assertEquals("Léon-K’ai · Coruscant", value(NOTE))
         } else {
             // Move IME focus to the Age field and back to Name so focus switching is exercised on templates too
+            tag("identity_more").performScrollTo().performClick(); compose.waitForIdle()
             enter(AGE, "20")
             assertEquals("20", value(AGE))
         }

@@ -17,5 +17,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- The optional language model: a process without rights, files and network. Started only while a conversation needs it. -->
+        <service android:name=".npc.NpcModelService" android:exported="false" android:isolatedProcess="true" android:process=":npc" />
     </application>
 </manifest>

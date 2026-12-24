@@ -69,8 +69,8 @@ class GroundDeviceTest {
     @Test fun landLeadLeaveAndReport() {
         compose.waitUntil(45_000) { compose.onAllNodes(hasTestTag("continue_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         node("continue_campaign").performScrollTo().performClick()
-        node("campaign_list").performScrollToNode(hasTestTag("operation_${operation.value}"))
-        node("operation_${operation.value}").performClick()
+        node("campaign_list").performScrollToNode(hasTestTag("open_overview")); node("open_overview").performClick()
+        node("operation_${operation.value}").performScrollTo().performClick()
         node("operation_proceed").performScrollTo().performClick()
         settle { vm.world.value!!.groundOperations.any { troops in it.attackerFormationIds } }
         node("operation_landing").performScrollTo().performClick()

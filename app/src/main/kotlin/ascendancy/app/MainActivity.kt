@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         model.foreground = false
+        model.npc.quiet()
         model.checkpoint()
         super.onPause()
     }

@@ -485,7 +485,8 @@ internal fun ChatActions(world: WorldState, chat: Chat, model: CampaignViewModel
 internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel, open: (Detail) -> Unit) {
     var draft by rememberSaveable(chat.id.value) { mutableStateOf("") }
     var voiceNotice by remember(chat.id) { mutableStateOf<String?>(null) }
-    DisposableEffect(chat.id) { onDispose { model.audio.stopSpeech() } }
+    DisposableEffect(chat.id) { onDispose { model.audio.stopSpeech(); model.npc.quiet() } }
+    LaunchedEffect(chat.last?.id, model.npc.on) { if (model.npc.on) chat.last?.let { ascendancy.simulation.OpenTalk.of(world, chat, it) }?.let { model.npc.answer("${world.seed}", it) } }
     val list = rememberLazyListState()
     val messages = chat.messages.asReversed()
     // The table that helps to understand messages is read before the first one is sent.
@@ -581,7 +582,11 @@ private fun Message(world: WorldState, chat: Chat, message: ChatMessage, first: 
                         Text(q.text, style = Os.note, color = Os.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                Text(message.text, style = MaterialTheme.typography.bodyLarge, color = Republic.Paper)
+                val key = "${world.seed}.${chat.id.value}.${message.id}"; val other = if (mine) null else model.npc.said[key]
+                Text(other ?: message.text, style = MaterialTheme.typography.bodyLarge, color = Republic.Paper)
+                if (other != null) Text("frei formuliert", Modifier.testTag("npc_free"), style = Os.note, color = Os.faint)
+                if (model.npc.writing == key) Row(verticalAlignment = Alignment.CenterVertically) { Text("Antwort wird formuliert", Modifier.testTag("npc_writing"), style = Os.note, color = Os.quiet)
+                    TextButton({ model.npc.cancel() }, Modifier.heightIn(min = 48.dp).testTag("npc_cancel")) { Text("Abbrechen") } }
             }
             message.proposal?.let { Proposal(world, chat, message, it, model) }
             // The message leads to the file it is about, as long as there is one.

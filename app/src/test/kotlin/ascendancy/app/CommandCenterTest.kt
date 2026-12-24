@@ -93,7 +93,7 @@ class CommandCenterTest {
         val model = vm
         settle(model) { model.world.value != null }
         // Since 1.3.0 a career begins with the arrival: where, as what, and what is waiting.
-        compose.onNodeWithTag("now_go").assertIsDisplayed().performClick(); settle(model) { "arrival" in model.world.value!!.service.guide.seen }
+        compose.onNodeWithTag("now_go").performScrollTo().assertIsDisplayed().performClick(); settle(model) { "arrival" in model.world.value!!.service.guide.seen }
         return model
     }
 

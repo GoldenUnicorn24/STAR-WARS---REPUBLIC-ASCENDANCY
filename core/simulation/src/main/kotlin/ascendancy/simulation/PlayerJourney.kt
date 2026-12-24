@@ -24,7 +24,7 @@ object PlayerJourney {
     fun of(w: WorldState): Journey {
         val all = steps(w); val now = all.first()
         // A step that says the same as the first one in other words is left out.
-        val rest = all.drop(1).filter { it.level != Level.REST && it.level != Level.DATE && (now.offer == null || it.offer?.key != now.offer.key) }
+        val rest = all.drop(1).filter { it.level != Level.REST && (it.level != Level.DATE || it.matter == Agenda.Matter.DUTY) && (now.offer == null || it.offer?.key != now.offer.key) }
         val quiet = now.level == Level.CRISIS || now.level == Level.ARRIVAL
         val shown = if (quiet) emptyList() else { val urgent = rest.filter { it.level != Level.IDEA }.take(2); urgent + rest.filter { it.level == Level.IDEA }.take(ALSO - urgent.size) }
         return Journey(now, shown, if (quiet) 0 else rest.count { it.level != Level.IDEA } - shown.count { it.level != Level.IDEA })
@@ -33,7 +33,7 @@ object PlayerJourney {
     /** The same step, read once more from the present state. Null if it no longer applies. */
     fun holds(w: WorldState, step: Step): Step? = steps(w).find { it.key == step.key }
 
-    private fun steps(w: WorldState): List<Step> = (crises(w) + arrival(w) + listOfNotNull(mission(w)) + decisions(w) + listOfNotNull(date(w)) + listOfNotNull(offer(w)) + ideas(w) + rest(w)).distinctBy { it.key }
+    private fun steps(w: WorldState): List<Step> = (crises(w) + arrival(w) + listOfNotNull(mission(w), operation(w)) + decisions(w) + listOfNotNull(date(w)) + listOfNotNull(offer(w)) + ideas(w) + rest(w)).distinctBy { it.key }
 
     // ---- what cannot wait ----------------------------------------------------------------------------------------------
 
@@ -110,6 +110,10 @@ object PlayerJourney {
         if (waits(w, d)) return null
         return Step("duty.${d.serial}", Level.MISSION, kicker, d.title, PlainWords.now(w, d), "Zum Auftrag", Way(Place.MATTER, EntityId("DUTY")), Agenda.Matter.DUTY, place = d.system, due = d.deadline)
     }
+
+    /** An own operation that cannot go on without an order. Waiting and flying need nobody. */
+    private fun operation(w: WorldState): Step? = w.jointOperations.filter { it.open && it.question == null && it.commanderId == w.playerId }.firstNotNullOfOrNull { o -> OperationDesk.next(w, o).takeIf { it.orders.isNotEmpty() && it.obstacle == null }?.let { s ->
+        Step("proceed.${o.id.value}.${s.kind.name}", Level.MISSION, "OPERATION · NÄCHSTER SCHRITT", o.name, s.text, "Zur Operation", Way(Place.OPERATION, o.id), place = o.target) } }
 
     private fun offer(w: WorldState): Step? = DutyDesk.current(w)?.takeIf { it.phase == DutyPhase.OFFER }?.let { d ->
         Step("offer.${d.serial}", Level.OFFER, if (d.required) "BEFEHL" else "NEUER AUFTRAG", d.title, PlainWords.offer(w, d), "Ansehen", Way(Place.MATTER, EntityId("OFFER")), Agenda.Matter.OFFER, place = d.system) }

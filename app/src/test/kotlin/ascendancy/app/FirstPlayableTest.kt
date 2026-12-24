@@ -186,6 +186,8 @@ class FirstPlayableTest {
     }
 
     private fun find(tag: String) { quiet()
+        // A matter of somebody else may stand first. Then the assignment is a row below, and one touch opens it.
+        if (tag == "duty_accept" && compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() && runCatching { compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("also_offer")) }.isSuccess) press("also_offer")
         if (compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()) runCatching { compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag(tag)) }
         wait(hasTestTag(tag), "offer")
     }

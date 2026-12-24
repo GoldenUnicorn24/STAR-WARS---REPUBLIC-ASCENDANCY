@@ -81,7 +81,7 @@ class PremiumUiQaTest {
                 !vm.busy && vm.draftPortrait != null
             }
         }
-        waitFor("Bereit")
+        waitFor("Ankunft auf")
         checkColor(blue)
         nav("PROFILE")
         waitFor("Nächster Schritt")
@@ -162,7 +162,7 @@ class PremiumUiQaTest {
         waitFor("Geprägte Fähigkeiten")
         capture("02c-neues-spiel-zusammenfassung")
         tag("origins_launch_campaign").performClick()
-        waitFor("Bereit")
+        waitFor("Ankunft auf")
         compose.onNodeWithTag("monogram.person.commander", useUnmergedTree = true).assertIsDisplayed()
         capture("03-heute")
 
@@ -291,6 +291,7 @@ class PremiumUiQaTest {
         capture("25-chronik")
         pressBackButton()
 
+        nav("MORE")
         scrollListAndTap("Speicherstände")
         tag("save_name").performScrollTo().performTextInput("Vulpter gesichert")
         tag("save_confirm").performScrollTo().performClick()
@@ -308,7 +309,7 @@ class PremiumUiQaTest {
     @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
     fun flagshipTallDisplayPortraitScreenshots() {
         completeNewCampaignWizard("Ari Sol")
-        waitFor("Bereit")
+        waitFor("Ankunft auf")
         capture("31-s26-ultra-heute")
         nav("HOLONET")
         scrollListTo("Einsatzverband bereit")
@@ -359,7 +360,7 @@ class PremiumUiQaTest {
     @Config(sdk = [34], qualifiers = "w840dp-h412dp-land-xhdpi")
     fun landscapeMasterDetailAndScreenshots() {
         completeNewCampaignWizard("Ari Sol")
-        waitFor("Bereit")
+        waitFor("Ankunft auf")
         capture("12-heute-querformat")
 
         nav("GALAXY")
@@ -392,7 +393,7 @@ class PremiumUiQaTest {
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi", fontScale = 1.35f)
     fun largeFontAccessibilityRendersWithoutErrors() {
         completeNewCampaignWizard("Ari Sol")
-        waitFor("Bereit")
+        waitFor("Ankunft auf")
         capture("15-heute-grosse-schrift")
         nav("GALAXY")
         tag("open_full_map").performClick()
@@ -415,7 +416,7 @@ class PremiumUiQaTest {
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
     fun navalCampaignThroughServiceAndRestore() {
         completeNewCampaignWizard("Ari Sol")
-        waitFor("Bereit")
+        waitFor("Ankunft auf")
         val activity = compose.activity
         val vm = compose.runOnIdle { androidx.lifecycle.ViewModelProvider(activity)[CampaignViewModel::class.java] }
         fun world() = requireNotNull(vm.world.value)
@@ -548,12 +549,15 @@ class PremiumUiQaTest {
             }
             compose.waitForIdle()
         }
+        fun listed(key: String) = runCatching { tag("campaign_list").performScrollToNode(hasTestTag(key)) }.isSuccess
         fun press(key: String) {
-            tag("campaign_list").performScrollToNode(hasTestTag(key))
+            // Something of another person may stand first. Then the assignment is one row below and opens on a page of its own.
+            val aside = !listed(key); if (aside) { val row = listOf("also_offer", "also_duty").first { listed(it) }; tag(row).performClick(); compose.waitForIdle() }
             tag(key).performScrollTo().performClick()
             settle()
+            if (aside) pressBackButton()
         }
-        settle()
+        settle(); press("now_go")
         repeat(3) {
             press("duty_accept")
             press("duty_careful")
@@ -563,7 +567,7 @@ class PremiumUiQaTest {
             press("duty_file")
         }
         assertTrue(vm.world.value!!.service.qualified)
-        tag("campaign_list").performScrollToNode(hasTestTag("duty_accept"))
+        assertTrue(listed("duty_accept") || listed("also_offer"))
         captureV032("dienst-$path")
     }
 
@@ -706,7 +710,7 @@ class PremiumUiQaTest {
     @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
     fun v031MilitaryAndAssetsEndToEnd() {
         completeNewCampaignWizard("Ari Sol")
-        waitFor("Bereit")
+        waitFor("Ankunft auf")
         waitForArtLoaded()
 
         // 1. Fleet + Strategic Mission Sheet with live CombatForecast uncertainty range
@@ -811,15 +815,16 @@ class PremiumUiQaTest {
 
         compose.breath()
         tag("origins_launch_campaign").performClick()
-        scrollListTo("Laufbahn · Jedi-Orden")
+        waitFor("Ankunft auf")
         captureV032("v032-05-origins-heute")
+        tag("campaign_list").performScrollToNode(hasTestTag("open_overview")); tag("open_overview").performClick(); waitFor("Laufbahn · Jedi-Orden")
 
         // Execute live playable Jedi training action on Today, then open Character File
-        scrollListAndTap("Disziplin trainieren")
-        scrollListTo("Personalakte öffnen")
-        scrollListAndTap("Personalakte öffnen")
+        scrollDetailAndTap("Disziplin trainieren")
+        scrollDetailAndTap("Personalakte öffnen")
         waitFor("Vorgeschichte")
         captureV032("v032-06-personalakte-lebenslauf")
+        pressBackButton()
         pressBackButton()
 
         // 2. Open Coruscant via Universal Search -> verify 1 Bio. & 1.000.000.000.000
@@ -846,7 +851,8 @@ class PremiumUiQaTest {
 
         // 3. Open Manage -> Flotten, Werft, Bodenkräfte
         nav("MANAGE")
-        waitFor("Du hast keine Befehlsgewalt")
+        waitFor("Register einsehen")
+        tap("Register einsehen")
         tap("Produktion")
         scrollListAndTap("Orbitalwerft Kuat")
         waitFor("Werftplatz frei")
@@ -863,8 +869,8 @@ class PremiumUiQaTest {
     }
 
     private fun openFirstFleet() {
-        tag("campaign_list").performScrollToNode(hasTestTag("fleet_card_fleet.first"))
-        tag("fleet_card_fleet.first").performScrollTo().performClick()
+        tag("campaign_list").performScrollToNode(hasTestTag("way_unit"))
+        tag("way_unit").performScrollTo().performClick()
         compose.waitForIdle()
     }
 
