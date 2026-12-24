@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.3.0] · Klarheit (Build 30, Speicherformat 16)
+
+- **Zentrale.** Oben steht eine Sache: das Wichtigste, das du gerade tun kannst, mit einem Satz und einer großen Taste. Darunter vier Wege, höchstens drei andere Möglichkeiten und dein Tag. Alles Übrige liegt im Lagebild.
+- **Fünf feste Bereiche.** Zentrale, Galaxis, Kommando, Karriere, Mehr, für jede Laufbahn gleich. Das HoloNet öffnet sich oben rechts. „Zurück“ führt zuerst zur Zentrale und nicht mehr aus der Kampagne.
+- **Geführt oder frei.** Neue Karrieren beginnen mit einer Ankunft, Tageszielen für drei Tage, kurzen Hinweisen und einer Zusammenfassung am Morgen. Abschaltbar, jederzeit. Alte Spielstände werden einmal gefragt.
+- **Was sich geändert hat.** Nach jedem Schritt stehen Zeit, Erfahrung, Vertrauen und Bereitschaft da, verglichen und nicht angekündigt.
+- **Personal.** Begleitung, Vorgesetzte, Stab und Bekannte an einem Ort. Auf der Personenseite ist „Kontakt aufnehmen“ die Haupttaste, mit Grund und Ausweg, wenn es nicht geht.
+- **Kommando ohne Kommando.** Wer nichts führt, sieht Auftrag, Laufbahn, Training und Stellen statt leerer Register.
+- **HoloNet.** Was eine Handlung braucht zuerst, dann Neues, dann Gelesenes. Alte Alarme heißen nach drei Tagen nicht mehr dringend.
+- **Begriffe.** 32 Fachwörter kurz erklärt.
+- **Auftragskarte.** Sagt in Alltagssprache, was zu tun ist. Fehlt dem Verband etwas, führt die Taste dorthin.
+- **Offline-Sprachmodell, experimentell.** Ausgeschaltet. Wer selbst eine geprüfte Modelldatei auswählt, bekommt auf beiläufige Fragen eigene Sätze statt „Da bin ich überfragt“. Fakten und Befehle bleiben bei den Regeln. [Einzelheiten](docs/SPRACHMODELL_V1.3.md)
+- Kein gleicher Dienst mehr zweimal am selben Tag, Reiter im HoloNet laufen bei doppelter Schrift nicht mehr über.
+- Spielstände aus 0.4.4 bis 1.2.0 laden.
+
+[Umsetzungsbericht](docs/V1.3_IMPLEMENTATION_REPORT.md) · [Deine ersten zehn Minuten](docs/ANLEITUNG_V1.3.0.md) · [Funktionen und Wege](docs/FUNKTIONEN_UND_WEGE_V1.3.md)
+
 ## [1.2.0] · Living Galaxy Quality (Build 29, Speicherformat 16)
 
 - **Dein Tag bietet etwas an.** Höchstens zwei Dienste und eine freie Stunde, für jede der vierzehn Laufbahnen, jeweils mit Anlass aus der Welt. Vorschau vor dem Eintragen, Ergebnis danach, und die andere Person sagt etwas dazu.

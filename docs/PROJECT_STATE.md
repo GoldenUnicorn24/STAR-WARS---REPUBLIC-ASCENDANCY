@@ -1,4 +1,22 @@
-# Projektstand ASCENDANCY 1.2.0
+# Projektstand ASCENDANCY 1.3.0
+
+| Merkmal | Stand |
+| --- | --- |
+| Entwicklungsbranch | `claude/v1.3.0-player-experience` |
+| Ausgangscommit | `136f92b` (`claude/v1.2.0-living-galaxy-quality`) |
+| App-ID, Gradle-Version | `com.goldenunicorn24.republicascendancy`, `1.3.0`, Build `30` |
+| Spielstand | Datenbankschema 1, Spielstandformat 16 mit einem neuen optionalen Feld (`seen` an der Spielhilfe), Transportarchiv 1 |
+| Grafik | 311 geprüfte Laufzeitdateien, unverändert. [Inventar](ART_INVENTORY.csv) |
+| Native Bibliotheken | `libnpcmodel.so` und `libnpcmodel_dot.so` für arm64, für x86_64 nur in Debug-Builds, aus festem Stand von llama.cpp. [Sprachmodell](SPRACHMODELL_V1.3.md) |
+| Signatur | Nicht Teil von 1.3.0. Konfiguration unverändert, letzte signierte Basis bleibt Build 20 / 0.4.4 |
+
+Wo der neue Code liegt: `PlayerJourney.kt` (was jetzt dran ist), `FirstSteps.kt` (Tagesziele, Tagesabschluss, Veränderungen) und `OpenTalk.kt` in der Simulation; `HubView.kt`, `MoreView.kt`, `NpcModelSection.kt` und das Paket `npc` in der App; `tools/npcmodel` für die native Brücke; `.github/workflows/npc-model.yml` für den Nachweis des Modells.
+
+[Umsetzungsbericht mit Restliste](V1.3_IMPLEMENTATION_REPORT.md) · [Funktionen und Wege](FUNKTIONEN_UND_WEGE_V1.3.md) · [Fahrplan](MASTER_ROADMAP.md) · [Entscheidungen](DECISIONS.md)
+
+---
+
+## Vorheriger Stand 1.2.0
 
 | Merkmal | Stand |
 | --- | --- |

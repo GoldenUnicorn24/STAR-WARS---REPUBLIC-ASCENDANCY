@@ -2,6 +2,15 @@
 
 Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termine. V1.0 ist ein Ausgangspunkt, kein Ende.
 
+## Im Spiel (1.3.0, Testfassung)
+
+- Zentrale mit einer führenden Handlung, fünf feste Bereiche, Lagebild und Mehr
+- Geführtes und freies Spiel, Ankunft, Tagesziele, Tagesabschluss
+- Personal, Begriffe, HoloNet nach Handlung und Neuem
+- Optionales Sprachmodell für beiläufige Fragen, experimentell
+
+Als Nächstes, in dieser Reihenfolge: Rückmeldung zum Einstieg von Menschen, die das Spiel nicht kennen; Messung und Hörprobe auf einem Telefon; die langen Verwaltungsseiten von Verband und Person auf dieselbe Klarheit bringen; Entscheidung über die 24 Porträts bekannter Figuren; Sprachmodell nach echten Erfahrungen ausbauen oder entfernen.
+
 ## Im Spiel (1.2.0, Testfassung)
 
 - Lebendiger Dienstplan: Angebote, Vorschau, Ergebnis, Reaktion, für alle vierzehn Laufbahnen

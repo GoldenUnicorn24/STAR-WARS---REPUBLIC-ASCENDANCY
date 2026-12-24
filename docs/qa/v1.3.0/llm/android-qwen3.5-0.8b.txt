@@ -1,0 +1,15 @@
+12-24 02:57:04.433  6850  6872 I RepublicOS: NPC_MODEL import=QWEN35 bytes=532517120 millis=2480
+12-24 02:57:06.273  6850  6872 I RepublicOS: NPC_MODEL load_ms=645 threads=4 cpu=x86_64
+12-24 02:57:06.381  6850  6872 I RepublicOS: NPC_MODEL process=u0_i9002     com.goldenunicorn24.republicascendancy:npc:ascendancy.app.npc.NpcModelService
+12-24 02:57:14.800  6850  6872 I RepublicOS: NPC_MODEL read=134 written=8 first_ms=7530 total_ms=8396 pss_mb=679 | Magst du eigentlich Regen? | gezeigt: Nein, es ist nicht so.
+12-24 02:57:23.363  6850  6872 I RepublicOS: NPC_MODEL read=137 written=8 first_ms=7690 total_ms=8543 pss_mb=680 | Hast du als Kind gern gemalt? | gezeigt: Ja, ich habe gerne gemalt.
+12-24 02:57:32.259  6850  6872 I RepublicOS: NPC_MODEL read=139 written=10 first_ms=7768 total_ms=8872 pss_mb=680 | Was hältst du von Droiden als Kollegen? | gezeigt: Sie wissen, dass es keine echten Kollegen gibt.
+12-24 02:57:41.589  6850  6872 I RepublicOS: NPC_MODEL read=136 written=16 first_ms=7555 total_ms=9305 pss_mb=680 | Welche Musik hörst du gern? | gezeigt: Ich schätze Musik von den Sternen, die uns überall im Universum hören.
+12-24 02:57:50.701  6850  6872 I RepublicOS: NPC_MODEL read=135 written=15 first_ms=7419 total_ms=9087 pss_mb=680 | Findest du Stille angenehm? | gezeigt: Ja, das Stille ist für mich sehr angenehm, besonders im Kern.
+12-24 02:58:00.650  6850  6872 I RepublicOS: NPC_MODEL read=135 written=20 first_ms=7661 total_ms=9922 pss_mb=680 | Was bringt dich zum Lachen? | gezeigt: Ich leide nicht davon, mich zu lachen; ich lasse mich nicht dazu verleiten.
+12-24 02:58:12.762  6850  6872 I RepublicOS: NPC_MODEL read=140 written=38 first_ms=7869 total_ms=12091 pss_mb=680 | Der Kaffee hier schmeckt nach Maschinenöl. | abgelehnt: Das ist ein bekanntes Problem in Corellia: die Kaffeebrennen sind extrem heiß und produzieren oft zu viel Öl, was den Ge
+12-24 02:58:22.719  6850  6872 I RepublicOS: NPC_MODEL read=140 written=19 first_ms=7863 total_ms=9935 pss_mb=680 | Was würdest du auf eine einsame Insel mitnehmen? | gezeigt: Ich brauche keine speziellen Gegenstände, sondern nur meine Ruhe und den Blick auf die Sterne.
+12-24 02:58:31.926  6850  6872 I RepublicOS: NPC_MODEL read=135 written=16 first_ms=7470 total_ms=9186 pss_mb=680 | Hast du Höhenangst? | gezeigt: Nein, ich habe keine Höhenangst. Das ist ein guter Tag.
+12-24 02:58:41.560  6850  6872 I RepublicOS: NPC_MODEL read=136 written=19 first_ms=7509 total_ms=9611 pss_mb=680 | Mein Nachbar singt jede Nacht. | abgelehnt: Das ist ein wunderbarer Gedanke, der die Weltraumgeschichte noch so spannend macht.
+12-24 02:58:51.576  6850  6872 I RepublicOS: NPC_MODEL shown=8 of=10
+12-24 02:59:24.034  6850  6872 I RepublicOS: NPC_MODEL chat=Hast du Höhenangst? rule=Da muss ich passen. Wie kommen Sie darauf? shown=Nein, ich habe keine Höhenangst. Das ist ein guter Tag.

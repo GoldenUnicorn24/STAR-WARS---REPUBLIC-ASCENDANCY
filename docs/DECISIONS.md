@@ -36,4 +36,10 @@
 - **Ein Maß für Schiff und Staffel (1.2.0).** Bis 1.1 bekam eine Staffel je Punkt Stärke halb so viel Wirkung wie ein Schiff und schoss nur im Anflug. Jetzt 40 statt 24, ein Schiff hat 46.
 - **Tippfehler nur, wenn ein Wort falsch aussieht (1.2.0).** Ein erster Entwurf hätte aus „Frauen“ „trauen“ gemacht. Geprüft gegen die 30.000 häufigsten Wörter.
 - **Eine Figur sagt, dass kein Mensch antwortet (1.2.0).** Wer fragt, bekommt es offen gesagt.
+- **Eine Regel entscheidet, was oben steht (1.3.0).** `PlayerJourney` liest den Spielstand und legt nichts Eigenes an. Jede Seite fragt dieselbe Stelle, darum widersprechen sich keine zwei Seiten.
+- **Die Namen der Bereiche ändern sich nie (1.3.0).** Bis 1.2 hieß derselbe Bereich je nach Laufbahn „Dienst“ oder „Kommando“. Wer erklärt bekommt, wo etwas ist, soll es dort finden.
+- **Weniger zeigen, nichts entfernen (1.3.0).** Was nicht jeden Tag gebraucht wird, liegt im Lagebild oder unter Mehr. [Liste aller Funktionen](FUNKTIONEN_UND_WEGE_V1.3.md).
+- **Führung sperrt nichts (1.3.0).** Tagesziele gelten als erreicht, sobald der Spielstand es zeigt, egal auf welchem Weg.
+- **Das Sprachmodell bekommt nur, was die Regeln nicht beantworten (1.3.0).** Beim Umformulieren richtiger Antworten haben alle vier geprüften Modelle Inhalte verdreht. Als Lückenfüller für beiläufige Fragen kann es nichts kaputt machen.
+- **Das Sprachmodell läuft in einem Prozess ohne Rechte (1.3.0).** Ein Absturz oder Speichermangel trifft nur ihn, nicht den Spielstand.
 

@@ -51,10 +51,12 @@ class TacticalFlowTest {
             tag(key).performScrollTo().performClick()
             settle()
         }
-        press("now_go"); press("duty_accept"); press("duty_board"); press("duty_step")
+        // The same file measures 1.2.0, which has neither an arrival nor a leading button.
+        fun there(k: String) = runCatching { tag("campaign_list").performScrollToNode(hasTestTag(k)) }.isSuccess
+        if (there("now_arrival")) press("now_go"); press("duty_accept"); press("duty_board"); press("duty_step")
         var guard = 0
         while (vm.world.value!!.battles.isEmpty()) { check(guard++ < 12); press(listOf("journey_time", "duty_time", "now_go", "time_jump").first { k -> runCatching { tag("campaign_list").performScrollToNode(hasTestTag(k)) }.isSuccess }) }
-        press("now_go")
+        press(if (there("duty_battle")) "duty_battle" else "now_go")
         tag("battle_lead").performScrollTo().performClick()
         settle { vm.battle.value != null }
         val orientation = compose.activity.resources.configuration.orientation

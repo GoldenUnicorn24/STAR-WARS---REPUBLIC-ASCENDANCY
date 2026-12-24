@@ -1,4 +1,6 @@
-# Republic Ascendancy · 1.2.0 in Erprobung
+# Republic Ascendancy · 1.3.0 in Erprobung
+
+**1.3.0, Build 30:** Eine Zentrale, die sagt, was jetzt dran ist, fünf feste Bereiche, geführter Einstieg. Testfassung, noch nicht auf einem Telefon gemessen. [Deine ersten zehn Minuten](docs/ANLEITUNG_V1.3.0.md) · [Bericht und Restliste](docs/V1.3_IMPLEMENTATION_REPORT.md)
 
 **1.2.0, Build 29:** Ein Tag, der etwas anbietet, Figuren, die über sich Auskunft geben, Einsätze mit klarem Auftrag. Testfassung, noch nicht auf einem Telefon gemessen oder gehört. [Bericht und Restliste](docs/V1.2_IMPLEMENTATION_REPORT.md)
 

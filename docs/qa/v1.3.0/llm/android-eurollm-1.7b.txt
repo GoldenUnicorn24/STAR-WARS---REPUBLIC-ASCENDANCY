@@ -1,0 +1,15 @@
+12-24 02:51:27.780  3832  4208 I RepublicOS: NPC_MODEL import=EURO bytes=1045157088 millis=7207
+12-24 02:51:31.863  3832  4208 I RepublicOS: NPC_MODEL load_ms=2552 threads=4 cpu=x86_64
+12-24 02:51:32.106  3832  4208 I RepublicOS: NPC_MODEL process=u0_i9000     com.goldenunicorn24.republicascendancy:npc:ascendancy.app.npc.NpcModelService
+12-24 02:52:03.620  3832  4208 I RepublicOS: NPC_MODEL read=137 written=6 first_ms=29863 total_ms=31455 pss_mb=1138 | Magst du eigentlich Regen? | gezeigt: Ja, es regnet.
+12-24 02:52:30.830  3832  4208 I RepublicOS: NPC_MODEL read=139 written=13 first_ms=24657 total_ms=27171 pss_mb=1138 | Hast du als Kind gern gemalt? | gezeigt: Ja, ich war schon immer sehr kreativ. Das gefällt mir!
+12-24 02:52:52.927  3832  4208 I RepublicOS: NPC_MODEL read=141 written=20 first_ms=17190 total_ms=22055 pss_mb=1138 | Was hältst du von Droiden als Kollegen? | gezeigt: Ich mag sie nicht, aber ich muss. Sie sind effizient und gut ausgerüstet.
+12-24 02:53:13.752  3832  4208 I RepublicOS: NPC_MODEL read=138 written=16 first_ms=16729 total_ms=20789 pss_mb=1139 | Welche Musik hörst du gern? | gezeigt: Ich habe keine Musik. Ich konzentriere mich auf den Job und das Wetter.
+12-24 02:53:31.180  3832  4208 I RepublicOS: NPC_MODEL read=139 written=2 first_ms=17029 total_ms=17397 pss_mb=1139 | Findest du Stille angenehm? | abgelehnt: Ja.
+12-24 02:53:48.460  3832  4208 I RepublicOS: NPC_MODEL read=138 written=3 first_ms=16692 total_ms=17249 pss_mb=1139 | Was bringt dich zum Lachen? | abgelehnt: Die Luft.
+12-24 02:54:09.321  3832  4208 I RepublicOS: NPC_MODEL read=141 written=18 first_ms=17405 total_ms=20824 pss_mb=1139 | Der Kaffee hier schmeckt nach Maschinenöl. | gezeigt: Ja, es ist etwas gewöhnungsbedürftig. Wie war der letzte Raumflug?
+12-24 02:54:30.427  3832  4208 I RepublicOS: NPC_MODEL read=143 written=21 first_ms=17217 total_ms=21069 pss_mb=1139 | Was würdest du auf eine einsame Insel mitnehmen? | gezeigt: Ich würde auf eine einsame Insel mitnehmen: Was ich mag, und die meisten anderen Leute auch.
+12-24 02:54:51.935  3832  4208 I RepublicOS: NPC_MODEL read=137 written=28 first_ms=16305 total_ms=21473 pss_mb=1139 | Hast du Höhenangst? | gezeigt: Nein. Ich bin nicht so faul, wie sie es nennen würden.
+12-24 02:55:14.945  3832  4208 I RepublicOS: NPC_MODEL read=138 written=35 first_ms=16454 total_ms=22978 pss_mb=1139 | Mein Nachbar singt jede Nacht. | abgelehnt: Ich werde es versuchen, aber das ist nicht so leicht. Er singt zu jeder Gelegenheit und ich muss ihn erst einmal einweih
+12-24 02:55:36.073  3832  4208 I RepublicOS: NPC_MODEL shown=7 of=10
+12-24 02:56:37.685  3832  4208 I RepublicOS: NPC_MODEL chat=Hast du Höhenangst? rule=Da muss ich passen. Wie kommen Sie darauf? shown=Nein. Ich bin nicht so faul, wie sie es nennen würden.

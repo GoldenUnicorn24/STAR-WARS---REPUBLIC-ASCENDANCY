@@ -69,7 +69,8 @@ class GroundDeviceTest {
     @Test fun landLeadLeaveAndReport() {
         compose.waitUntil(45_000) { compose.onAllNodes(hasTestTag("continue_campaign") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         node("continue_campaign").performScrollTo().performClick()
-        node("campaign_list").performScrollToNode(hasTestTag("open_overview")); node("open_overview").performClick()
+        // The same file measures 1.2.0, where the operation stood on the first page.
+        if (runCatching { node("campaign_list").performScrollToNode(hasTestTag("open_overview")) }.isSuccess) node("open_overview").performClick() else node("campaign_list").performScrollToNode(hasTestTag("operation_${operation.value}"))
         node("operation_${operation.value}").performScrollTo().performClick()
         node("operation_proceed").performScrollTo().performClick()
         settle { vm.world.value!!.groundOperations.any { troops in it.attackerFormationIds } }

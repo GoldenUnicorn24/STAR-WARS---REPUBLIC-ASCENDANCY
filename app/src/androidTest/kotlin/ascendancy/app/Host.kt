@@ -17,5 +17,5 @@ internal object Host {
     fun <A : ComponentActivity> back(compose: AndroidComposeTestRule<*, A>) { compose.waitForIdle(); androidx.test.espresso.Espresso.pressBackUnconditionally(); compose.waitForIdle() }
     fun typed(compose: AndroidComposeTestRule<*, *>) { compose.waitForIdle(); androidx.test.espresso.Espresso.closeSoftKeyboard(); compose.waitForIdle() }
     fun breath(compose: AndroidComposeTestRule<*, *>) { compose.waitForIdle(); Thread.sleep(350) }
-    fun <A : ComponentActivity> shot(compose: AndroidComposeTestRule<*, A>, name: String) { compose.waitForIdle(); captureQaScreenshot(InstrumentationRegistry.getInstrumentation(), "v120-$name") }
+    fun <A : ComponentActivity> shot(compose: AndroidComposeTestRule<*, A>, name: String) { compose.waitForIdle(); captureQaScreenshot(InstrumentationRegistry.getInstrumentation(), "v130-$name") }
 }

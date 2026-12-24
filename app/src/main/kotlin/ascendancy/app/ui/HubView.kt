@@ -142,7 +142,7 @@ private fun Also(world: WorldState, journey: PlayerJourney.Journey, model: Campa
                 OsRow(step.title, listOfNotNull(step.cost, step.why).joinToString("\n"), Modifier.testTag("offer_${offer.kind?.name ?: "PRIVAT"}").semantics { selected = here; stateDescription = if (here) "Geöffnet" else "Vorschlag" }, state = if (here) "Schließen" else "Ansehen", lines = 4, tint = if (offer.kind == null) Republic.Rose else Os.action,
                     lead = { PersonPortrait(world, offer.person, 44) }) { picked = if (here) null else step.key }
                 if (here) OfferPreview(world, offer, model)
-            } else OsRow(step.title, step.why.take(120) + if (step.why.length > 120) "…" else "", Modifier.testTag("also_${step.key.substringBefore('.')}"), state = step.button, tint = if (step.level == PlayerJourney.Level.DECISION) Os.warning else Os.action,
+            } else OsRow(step.title, step.why, Modifier.testTag("also_${step.key.substringBefore('.')}"), state = step.button, lines = 3, tint = if (step.level == PlayerJourney.Level.DECISION) Os.warning else Os.action,
                 lead = { val who = step.person?.takeIf { it in world.peopleById }; if (who != null) PersonPortrait(world, who, 44) else SignThumb(if (step.level == PlayerJourney.Level.OFFER) Glyphs.Flag else Glyphs.WarningAmber) }) { step.way?.let { open(it.detail()) } }
         }
         val board = remember(world) { DayBoard.of(world) }; board.hint?.takeIf { journey.also.none { s -> s.offer != null } }?.let { Caption(it, Modifier.padding(vertical = Os.s).testTag("day_hint")) }

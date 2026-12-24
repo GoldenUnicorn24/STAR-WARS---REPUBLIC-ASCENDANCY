@@ -16,6 +16,7 @@ class PlayerJourneyV130Test {
         assertEquals(j, PlayerJourney.of(w), "$where: gleiche Lage, gleiche Antwort")
         (listOf(j.now) + j.also).forEach { s ->
             assertTrue(s.title.isNotBlank() && s.why.isNotBlank() && s.button.isNotBlank() && s.kicker.isNotBlank(), "$where: ${s.key} spricht nicht")
+            assertFalse(".." in s.why || "  " in s.why || "null" in s.why || ".." in s.title, "$where: ${s.why}")
             assertTrue(s.key == PlayerJourney.ARRIVED || s.way != null || s.skip != null || s.offer != null, "$where: ${s.key} führt nirgendwohin")
             assertNotNull(PlayerJourney.holds(w, s), "$where: ${s.key} gilt nicht")
             s.skip?.let { assertTrue(it > w.hour, "$where: ${s.key} springt nicht nach vorn") }
