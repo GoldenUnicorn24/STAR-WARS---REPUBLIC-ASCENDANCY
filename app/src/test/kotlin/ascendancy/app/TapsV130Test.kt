@@ -43,6 +43,8 @@ abstract class TapsV130(path: LifePath?, prepare: (WorldState) -> WorldState = {
         println("MESSWERT | WEG13 | ${BuildConfig.VERSION_NAME} | ${way.name} | ${steps.size} | $swipes"); return steps.size to swipes
     }
     protected fun home() { repeat(8) { if (!seen("nav_TODAY")) { compose.activity.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; idle(); compose.waitForIdle(); Host.breath(compose) } }
+        // In 1.2.0 one step back from any area left the campaign.
+        if (seen("continue_campaign")) { println("MESSWERT | WEG13 | ${BuildConfig.VERSION_NAME} | Zurück verlässt die Kampagne"); enter() }
         // As after the start of the app: every area on its first register and at its top.
         fun top() { compose.onAllNodesWithTag("campaign_list").onFirst().performScrollToIndex(0); compose.waitForIdle() }
         tab("nav_MANAGE"); if (compose.onAllNodes(register("Lage")).fetchSemanticsNodes().isNotEmpty()) compose.onAllNodes(register("Lage")).onFirst().performClick(); compose.waitForIdle(); top(); tab("nav_PROFILE"); top(); tab("nav_TODAY"); top() }

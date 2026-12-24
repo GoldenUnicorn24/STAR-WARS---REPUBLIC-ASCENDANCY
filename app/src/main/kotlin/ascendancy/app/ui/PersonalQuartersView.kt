@@ -3,6 +3,7 @@ package ascendancy.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -127,12 +128,15 @@ internal fun MomentRow(world: WorldState, m: SharedMoment, open: (Detail) -> Uni
 }
 
 /** With whom, what, when. The answer is not known before it is asked, only what stands in the way of asking. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun InvitePanel(world: WorldState, model: CampaignViewModel, person: EntityId? = null, done: () -> Unit = {}) {
     val people = remember(world) { world.relationshipsByPerson[world.playerId].orEmpty().filter { it.to !in world.unmet && world.together(world.playerId, it.to) && it.to !in world.captivity }.sortedByDescending { it.sympathy + it.affection + it.trust }.mapNotNull { world.peopleById[it.to] }.take(8) }
     var who by rememberSaveable { mutableStateOf(person?.value ?: people.firstOrNull()?.id?.value.orEmpty()) }
     val guest = world.peopleById[EntityId(who)]
-    Column(Modifier.fillMaxWidth().testTag("invite_panel"), verticalArrangement = Arrangement.spacedBy(Os.m)) {
+    // The panel opens below the row of ways. The page moves so that its button is in view as well.
+    val whole = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }; LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); whole.bringIntoView() }
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(whole).testTag("invite_panel"), verticalArrangement = Arrangement.spacedBy(Os.m)) {
         OsSection("Zeit miteinander")
         if (person == null) { if (people.isEmpty()) { Caption("Zurzeit ist niemand hier, den du kennst. Einladen kannst du, wer im selben System ist."); return@Column }
             FilterLine(people.map { it.name }, guest?.name.orEmpty()) { name -> who = people.first { it.name == name }.id.value } }
