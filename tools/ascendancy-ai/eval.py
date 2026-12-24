@@ -17,9 +17,9 @@ def fragen(satz):
                 feld,wert=kontext.split("=",1); k[datensatz.NAMEN[feld]]=wert
             out.append(dict(id=f"schluss-{n:03d}",kat=kat,system=datensatz.system(k),zuege=q.split(">>"),soll=[soll] if soll else [],nicht=[nicht] if nicht else [],name=k["name"],sie=k["sie"],muster=""))
     else:
-        r=random.Random(6)
-        for n,l in enumerate(open(os.path.join(HIER,"pruefung","fremd.jsonl"),encoding="utf-8")):
-            d=json.loads(l); k=datensatz.person(r,sie=d["sie"]); out.append(dict(id=f"fremd-{n:03d}",kat="fremd",system=datensatz.system(k),zuege=[d["frage"]],soll=[],nicht=[],name=k["name"],sie=k["sie"],muster=""))
+        r=random.Random(6 if satz=="fremd" else 8)
+        for n,l in enumerate(open(os.path.join(HIER,"pruefung",satz+".jsonl"),encoding="utf-8")):
+            d=json.loads(l); k=datensatz.person(r,sie=d["sie"]); out.append(dict(id=f"{satz}-{n:03d}",kat="fremd",system=datensatz.system(k),zuege=[d["frage"]],soll=[],nicht=[],name=k["name"],sie=k["sie"],muster=""))
     return out
 def teile(q):
     t=[]

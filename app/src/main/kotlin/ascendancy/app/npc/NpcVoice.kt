@@ -14,14 +14,16 @@ fun interface NpcLanguageRenderer { suspend fun render(question: OpenTalk.Questi
 object RuleBasedRenderer : NpcLanguageRenderer { override suspend fun render(question: OpenTalk.Question): String = question.rule }
 
 /** Asks the local model and takes its words only if they pass [OpenTalk.accept]. */
-class LocalModelRenderer(private val client: NpcModelClient, private val store: NpcModelStore, private val told: (NpcModelClient.Reply) -> Unit = {}) : NpcLanguageRenderer {
+class LocalModelRenderer(private val client: NpcModelClient, private val store: NpcModelStore, private val lately: () -> Collection<String> = { emptyList() }, private val told: (NpcModelClient.Reply) -> Unit = {}) : NpcLanguageRenderer {
     override suspend fun render(question: OpenTalk.Question): String? { val model = store.installed() ?: return null; client.start(store.file) ?: return null
         // Our own model is small and quick: it writes several drafts, and the first one that passes is taken. A larger one has a single try.
         val reply = client.write(prompt(question, model), seed = question.key.hashCode(), drafts = if (model.own) DRAFTS else 1) ?: return null; told(reply)
-        return reply.drafts?.firstNotNullOfOrNull { OpenTalk.accept(it, question) } }
+        return pick(reply.drafts.orEmpty(), question, lately()) }
 
     companion object {
         const val DRAFTS = 4
+        /** The first draft that may be shown. A sentence that has just been said somewhere sounds like a recording: then the next one has its turn, or the rules. */
+        fun pick(drafts: List<String>, q: OpenTalk.Question, lately: Collection<String>): String? = drafts.firstNotNullOfOrNull { draft -> OpenTalk.accept(draft, q)?.takeIf { it !in lately } }
         /** Marks and words in turns. What somebody typed is always a word and never a mark, so it cannot end its own line and speak for somebody else. */
         fun prompt(q: OpenTalk.Question, model: KnownModel): List<String> { val out = mutableListOf<String>()
             fun turn(who: String, text: String) { out += (if (out.isEmpty()) "" else "<|im_end|>\n") + "<|im_start|>$who\n"; out += text.replace("<|", " ").take(700) }
@@ -51,6 +53,8 @@ class NpcVoice(private val context: Context, private val scope: CoroutineScope, 
     var writing by mutableStateOf<String?>(null); private set
     /** What was accepted, by message. Kept beside the campaign and never inside it. */
     val said = mutableStateMapOf<String, String>()
+    /** The last sentences that were shown, newest last. */
+    private val lately = ArrayDeque<String>()
     private val tried = mutableSetOf<String>(); private var job: Job? = null; private var failures = 0
 
     suspend fun restore(read: suspend (String) -> String?) { model = withContext(Dispatchers.IO) { store.installed() }; on = model != null && read("npcVoice") == "true"
@@ -75,8 +79,8 @@ class NpcVoice(private val context: Context, private val scope: CoroutineScope, 
 
     /** Called when a conversation is on the screen. The answer of the rules is already there and stays if nothing better comes. */
     fun answer(world: String, q: OpenTalk.Question) { val key = "$world.${q.key}"; if (!on || writing != null || key in said || !tried.add(key)) return; writing = key
-        job = scope.launch { try { val start = client.loaded; val text = LocalModelRenderer(client, store).render(q)
-                if (text != null) { failures = 0; if (said.size >= 60) said.keys.firstOrNull()?.let(said::remove); said[key] = text; keep("npcSaid", said.entries.joinToString("\u001e") { it.key + "\u001f" + it.value }) }
+        job = scope.launch { try { val start = client.loaded; val text = LocalModelRenderer(client, store, { lately }).render(q)
+                if (text != null) { failures = 0; if (said.size >= 60) said.keys.firstOrNull()?.let(said::remove); said[key] = text; lately += text; while (lately.size > 12) lately.removeFirst(); keep("npcSaid", said.entries.joinToString("\u001e") { it.key + "\u001f" + it.value }) }
                 // A model that is gone twice in a row is not asked a third time.
                 else if (!client.loaded) { if (++failures >= 2) { turn(false); note = "Das Modell wurde ausgeschaltet, weil es zweimal nicht antworten konnte." } } else if (!start) failures = 0
             } finally { writing = null } } }

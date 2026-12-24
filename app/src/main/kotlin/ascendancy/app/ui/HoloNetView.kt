@@ -487,7 +487,7 @@ internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel, o
     var draft by rememberSaveable(chat.id.value) { mutableStateOf("") }
     var voiceNotice by remember(chat.id) { mutableStateOf<String?>(null) }
     DisposableEffect(chat.id) { onDispose { model.audio.stopSpeech(); model.npc.quiet() } }
-    LaunchedEffect(chat.last?.id, model.npc.on) { if (model.npc.on) chat.last?.let { ascendancy.simulation.OpenTalk.of(world, chat, it) { id -> model.npc.said["${world.seed}.${chat.id.value}.$id"] } }?.let { model.npc.answer("${world.seed}", it) } }
+    LaunchedEffect(chat.last?.id, model.npc.on) { if (model.npc.on) chat.last?.let { last -> val own = model.npc.model?.own == true; kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ascendancy.simulation.OpenTalk.of(world, chat, last, doubt = own) { id -> model.npc.said["${world.seed}.${chat.id.value}.$id"] } } }?.let { model.npc.answer("${world.seed}", it) } }
     val list = rememberLazyListState()
     val messages = chat.messages.asReversed()
     // The table that helps to understand messages is read before the first one is sent.

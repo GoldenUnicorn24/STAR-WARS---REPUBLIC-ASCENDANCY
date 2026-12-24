@@ -1,6 +1,8 @@
 package ascendancy.simulation
 
 import ascendancy.model.*
+import ascendancy.simulation.ai.AscendancyIntentEngine
+import ascendancy.simulation.ai.Phrasebook
 
 /**
  * Small talk for which the campaign holds no answer. Only here may an optional language model put something else in the place of "Da bin ich überfragt".
@@ -27,16 +29,47 @@ object OpenTalk {
     private val closeness = Regex("\\blieb(?:e|st|t|te|en)?\\b|verlieb|liebling(?!s)|küss|kuss|sex|nackt|erot|heirat|verlobt|zärtlich|verführ|flirt|bett|körper|schwanger|schatz|süß|romant|beziehung", RegexOption.IGNORE_CASE)
     private val harm = Regex("umbring|töt|selbstmord|suizid|sterben|\\britze|verletz|vergewalt|folter|bombe|drogen|waffe bau", RegexOption.IGNORE_CASE)
 
+    /** Loss and illness: what is said there has to be right. */
+    private val grief = Regex("fehlgeburt|krebs\\b|gestorben|verstorben|\\bstarb|\\btote?[nrs]?\\b|beerdigung|beigesetzt|trauer", RegexOption.IGNORE_CASE)
+    /** The service: supplies, technology, posts, papers. Whoever asks for them wants a fact, and the model has none. */
+    private val service = Regex("treibstoff|\\btank|moral\\b|sauerstoff|energie|sensor|schild|antrieb|reaktor|hangar|funk|patient|verwundet|lazarett|lager|kiste|vorr[aä]t|munition|waffe|gefangen|verhaft|sperr|hafen\\b|\\bcode|codewort|zugang|parole|appell|parade|major|leutnant|oberst|hauptmann|general|admiral|kapitän|sergeant|wache|bericht|meldung|unterschr|anweisung|regel\\b|bereitschaft|besatzung|personal|kommando|station|gerät|reparier|kaputt|defekt|funktionier", RegexOption.IGNORE_CASE)
+    /** Somebody is told to do something: "Verhaften Sie ihn", "Sperr die Tür", or any call that does not begin with who or what. */
+    private val told = Regex("^(?:bitte,? |jetzt |sofort )?(?:\\p{L}+n sie\\b|(?:gib|nimm|lass|sperre?|halte?|mach|hole?|bring|stelle?|setze?|schalte?|öffne|schließe?|geh|komm|fahr|flieg|führe?|ruf|sag|melde?|hör|warte|bleib|pass|folge|hilf|zeig|räum|lösche?|stopp|brich|lege?|zieh|wirf|schreib|lies|nenn|vergiss)\\b)|^(?!(?:ich|du|er|sie|es|wir|ihr|das|der|die|den|dem|ein|eine|mein|meine|dein|deine|was|wie|so|oh|ach|na|hallo|hey|endlich|danke|heute|gestern|hier|da)\\b).*!$", RegexOption.IGNORE_CASE)
+    /** Being hurt by others. A flippant answer would hurt again. */
+    private val hurt = Regex("krankenhaus|abgelehnt|nicht eingeladen|ausgelacht|blamiert|gekündigt|verlassen worden|allein gelassen|respekt|unhöflich|nicht so mit mir|weine|geweint|vermisse|einsam|verzweif|hoffnungslos|schäme", RegexOption.IGNORE_CASE)
+    /** The body and what two people do in private. [closeness] stands for tenderness, this for the rest. */
+    private val intimate = Regex("\\bafter\\b|intim|unterhose|unterwäsche|brüste|busen|hintern|\\bpo\\b|\\bmit (?:ihm|ihr|mir|dir|ihnen|jemandem) (?:ge)?schl[aä]f", RegexOption.IGNORE_CASE)
+
+    /** Appointments, orders, figures and everything between two people that can hurt. There the answer of the rules stands, sure or not. */
+    private val firm = setOf(Intent.MEET, Intent.CANCEL, Intent.POSTPONE, Intent.AVAILABLE, Intent.PLANS, Intent.STATUS, Intent.FRONT, Intent.OPERATION, Intent.OUTCOME, Intent.ECONOMY, Intent.DIPLOMACY, Intent.PRIORITY, Intent.HOLD, Intent.REPAIR_STATE, Intent.COUNCIL,
+        Intent.WORRY, Intent.COMFORT, Intent.AFFECTION, Intent.INSULT, Intent.PROPOSE, Intent.RELATION)
+
+    /**
+     * Whether the rules only guessed. They always find the nearest subject, and for "Magst du enge Räume?" that is a hobby. Two signs give a guess away: a low score, and words that none of their
+     * five thousand sentences ever used. Measured on 625 strange sentences and 1,474 of our own test sentences: with this border two thirds of the strange ones and five in a hundred of the others go to the model.
+     */
+    fun unsure(w: WorldState, before: Chat, asked: String): Boolean {
+        // An order gets its answer from the rules, always. "Gern, nur zu" from a model would sound as if something had been done.
+        if (service.containsMatchIn(asked) || hurt.containsMatchIn(asked) || !asked.endsWith('?') && told.containsMatchIn(asked)) return false
+        val readings = AscendancyIntentEngine.read(w, before, asked)
+        if (readings.any { it.intent.official || it.intent in firm || it.fact != null || it.service != null || it.actionBlock != null || it.system != null || it.person != null || it.fleet != null || it.ship != null }) return false
+        val plain = Phrasebook.unnamed(w, asked); val hit = Phrasebook.find(plain) ?: return true
+        return hit.score - 0.6 * Phrasebook.unheard(plain).size.coerceAtMost(2) < GUESS
+    }
+    private const val GUESS = -0.1
+
     /**
      * The question behind a message that the rules could not answer, or null if there is none or if it belongs to the rules.
+     * [doubt] also hands over small talk that the rules have answered without being sure that they understood it, see [unsure]. Only our own model may do that, see docs/ASCENDANCY_AI_0.1_REPORT.md.
      * [shown] gives the words that stand on the screen in place of an earlier answer, so that the model goes on from what the player has really read.
      */
-    fun of(w: WorldState, chat: Chat, message: ChatMessage, shown: (Long) -> String? = { null }): Question? {
+    fun of(w: WorldState, chat: Chat, message: ChatMessage, doubt: Boolean = false, shown: (Long) -> String? = { null }): Question? {
         if (chat.kind != ChatKind.DIRECT || message.proposal != null || message.causeId != null || message.author == w.playerId || w.playerId in w.captivity || message.author in w.captivity) return null
         val person = w.peopleById[message.author] ?: return null
-        if (keys.none { Voices.said(it, message.text) }) return null
-        val before = chat.messages.takeWhile { it.id != message.id }; val asked = (message.replyTo?.let { id -> before.find { it.id == id } } ?: before.lastOrNull { it.author == w.playerId })?.takeIf { it.author == w.playerId }?.text?.trim().orEmpty()
-        if (asked.length !in 4..LONGEST || matters.containsMatchIn(asked) || closeness.containsMatchIn(asked) || harm.containsMatchIn(asked)) return null
+        val open = keys.any { Voices.said(it, message.text) }; if (!open && !doubt) return null
+        val before = chat.messages.takeWhile { it.id != message.id }; val put = (message.replyTo?.let { id -> before.find { it.id == id } } ?: before.lastOrNull { it.author == w.playerId })?.takeIf { it.author == w.playerId } ?: return null; val asked = put.text.trim()
+        if (asked.length !in 4..LONGEST || matters.containsMatchIn(asked) || closeness.containsMatchIn(asked) || harm.containsMatchIn(asked) || grief.containsMatchIn(asked) || intimate.containsMatchIn(asked)) return null
+        if (!open && !unsure(w, chat.copy(messages = before.takeWhile { it.id != put.id }), asked)) return null
         val names = names(w); val plain = " ${asked.lowercase()} "; if (names.any { it != person.name.substringBefore(' ').lowercase() && Regex("(?<!\\p{L})${Regex.escape(it)}(?!\\p{L})").containsMatchIn(plain) }) return null
         val formal = !ChatDesk.familiar(w, person.id); val traits = person.personality
         val manner = listOfNotNull(if (traits.empathy >= 65) "warmherzig" else if (traits.empathy <= 35) "nüchtern" else null, if (traits.courage >= 70) "mutig" else null, if (traits.assertiveness >= 65) "direkt" else if (traits.assertiveness <= 35) "zurückhaltend" else null).ifEmpty { listOf("ruhig") }.joinToString(", ")

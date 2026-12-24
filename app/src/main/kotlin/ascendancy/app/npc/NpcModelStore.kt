@@ -8,6 +8,8 @@ import java.security.MessageDigest
 
 /** Models that were tried with this game. Only these files are taken: name, size and checksum have to fit, so a damaged or foreign file never reaches the library. */
 enum class KnownModel(val title: String, val file: String, val bytes: Long, val sha256: String, val licence: String, val source: String, val muted: Boolean, val own: Boolean = false) {
+    /** Made for this game, see docs/ASCENDANCY_AI_0.1_REPORT.md. The file is handed over in private and is neither in the app nor in the repository. */
+    ASCENDANCY("ASCENDANCY AI 0.1, Q5_K_M", "ASCENDANCY-AI-0.1.gguf", 98_788_224, "f888bf6ae5bc8a4dc6e42104a05ab345997f57ded25f8f1e9469b553e4146564", "MIT", "Für dieses Spiel trainiert, fine-tuned from huggingface.co/benjamin/gerpt2, Stand 0093b45e", false, own = true),
     EURO("EuroLLM 1.7B Instruct, Q4_K_M", "EuroLLM-1.7B-Instruct.Q4_K_M.gguf", 1_045_157_088, "1cade17f491ea46a686dbee51fbd52442e0f001f102380c3b9d66b4a77f84093", "Apache-2.0", "huggingface.co/mradermacher/EuroLLM-1.7B-Instruct-GGUF", false),
     QWEN35("Qwen3.5 0.8B, Q4_K_M", "Qwen3.5-0.8B-Q4_K_M.gguf", 532_517_120, "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517", "Apache-2.0", "huggingface.co/unsloth/Qwen3.5-0.8B-GGUF", true),
 }
