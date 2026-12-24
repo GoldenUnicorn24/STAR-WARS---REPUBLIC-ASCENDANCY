@@ -1,0 +1,83 @@
+"""Überwachtes Feintuning eines kleinen Sprachmodells auf dem eigenen Datensatz. Nur die Antworten der Figur tragen zum Fehler bei.
+  python train.py --config konfig/gerpt2.json --aus /pfad/ausserhalb/des/repos
+Fortsetzen: derselbe Aufruf, der letzte Zwischenstand liegt in <aus>/stand.pt. Die Gewichte gehören nie ins Repository."""
+import argparse,json,math,os,random,time,hashlib,warnings; warnings.filterwarnings("ignore")
+import torch
+from transformers import AutoModelForCausalLM,AutoTokenizer
+import transformers; transformers.logging.set_verbosity_error()
+HIER=os.path.dirname(os.path.abspath(__file__)); AN,ZU="<|im_start|>","<|im_end|>"
+def lade(s): return [json.loads(l) for l in open(os.path.join(HIER,"daten","fertig",s+".jsonl"),encoding="utf-8")]
+def text(messages,offen=False):
+    """ChatML, dieselbe Form wie im Spiel. Gibt Stücke mit der Angabe zurück, ob gelernt wird."""
+    t=[]
+    for m in messages: t+= [(f"{AN}{m['role']}\n",False),(m["content"]+ZU,m["role"]=="assistant"),("\n",False)]
+    if offen: t.append((f"{AN}assistant\n",False))
+    return t
+def kodiere(tok,messages,lang,rest):
+    ids=[];w=[]
+    if tok.bos_token_id is not None and tok.bos_token!="<|endoftext|>": ids.append(tok.bos_token_id); w.append(0.)
+    for s,lernen in text(messages):
+        x=tok(s,add_special_tokens=False).input_ids; ids+=x; w+=[1. if lernen else rest]*len(x)
+    return ids[:lang],w[:lang]
+def modell(k,pfad=None):
+    tok=AutoTokenizer.from_pretrained(pfad or k["basis"]); m=AutoModelForCausalLM.from_pretrained(pfad or k["basis"],dtype=torch.float32)
+    neu=[t for t in (AN,ZU) if t not in tok.get_vocab()]
+    if neu:
+        tok.add_special_tokens({"additional_special_tokens":neu}); alt=m.get_input_embeddings().weight.shape[0]; m.resize_token_embeddings(len(tok))
+        with torch.no_grad():
+            e=m.get_input_embeddings().weight; mittel=e[:alt].mean(0)
+            for i in range(alt,len(tok)): e[i]=mittel+torch.randn_like(mittel)*e[:alt].std(0)*.1
+    return tok,m
+def stapel(tok,paare,groesse,r=None):
+    o=sorted(range(len(paare)),key=lambda i:(len(paare[i][0])//12,r.random() if r else 0)); s=[o[i:i+groesse] for i in range(0,len(o),groesse)]
+    if r: r.shuffle(s)
+    for b in s:
+        n=max(len(paare[i][0]) for i in b); x=torch.full((len(b),n),tok.pad_token_id or 0); g=torch.zeros(len(b),n); a=torch.zeros(len(b),n,dtype=torch.long)
+        for j,i in enumerate(b): d,w=paare[i]; x[j,:len(d)]=torch.tensor(d); g[j,:len(w)]=torch.tensor(w); a[j,:len(d)]=1
+        yield x,g,a
+def fehler(m,x,g,a):
+    """Das Vokabular wird nur dort berechnet, wo gelernt wird. Das spart den größten Teil von Zeit und Speicher."""
+    voll=m.get_base_model() if hasattr(m,"get_base_model") else m
+    h=voll.base_model(input_ids=x,attention_mask=a).last_hidden_state[:,:-1]; o=g[:,1:]>0
+    l=voll.get_output_embeddings()(h[o]).float(); w=g[:,1:][o]
+    return (torch.nn.functional.cross_entropy(l,x[:,1:][o],reduction="none")*w).sum(),w.sum()
+def pruefe(m,tok,paare,k):
+    m.eval(); s=n=0.
+    with torch.no_grad(),torch.autocast("cpu",torch.bfloat16):
+        for x,g,a in stapel(tok,[(i,[float(y==1) for y in w]) for i,w in paare],k["stapel"]): u,v=fehler(m,x,g,a); s+=u.item(); n+=v.item()
+    m.train(); return s/n
+def main():
+    p=argparse.ArgumentParser(); p.add_argument("--config",required=True); p.add_argument("--aus",required=True); p.add_argument("--schritte",type=int); p.add_argument("--minuten",type=float,default=9e9); z=p.parse_args()
+    k=json.load(open(z.config)); os.makedirs(z.aus,exist_ok=True); torch.set_num_threads(k.get("kerne",os.cpu_count())); torch.manual_seed(k["seed"]); r=random.Random(k["seed"])
+    tok,m=modell(k); tr=[kodiere(tok,d["messages"],k["laenge"],k["rest"]) for d in lade("train")]; va=[kodiere(tok,d["messages"],k["laenge"],k["rest"]) for d in lade("val")]
+    if k.get("lora"):
+        from peft import LoraConfig,get_peft_model
+        m=get_peft_model(m,LoraConfig(task_type="CAUSAL_LM",**k["lora"]))
+    if k.get("dropout") is not None:
+        for q in m.modules():
+            if isinstance(q,torch.nn.Dropout): q.p=k["dropout"]
+    lern=[q for q in m.parameters() if q.requires_grad]; vor=hashlib.sha256(b"".join(q.detach().numpy().tobytes()[:4096] for q in lern)).hexdigest()[:16]
+    je=math.ceil(len(tr)/k["stapel"]); ende=z.schritte or int(je*k["epochen"]); opt=torch.optim.AdamW([{"params":[q for q in lern if q.dim()>1],"weight_decay":k["verfall"]},{"params":[q for q in lern if q.dim()<2],"weight_decay":0.}],lr=k["rate"],betas=(.9,.98),fused=True)
+    plan=lambda s: min(1,(s+1)/k["anlauf"])*(k["boden"]+(1-k["boden"])*.5*(1+math.cos(math.pi*min(1,s/ende))))
+    s=0; ep=0; best=(9e9,-1); log=[]; stand=os.path.join(z.aus,"stand.pt")
+    if os.path.exists(stand):
+        q=torch.load(stand,weights_only=False); m.load_state_dict(q["m"]); opt.load_state_dict(q["o"]); s,ep,best,log=q["s"],q["ep"],q["best"],q["log"]; print("weiter bei Schritt",s,flush=True)
+    else: log.append(dict(schritt=0,val=pruefe(m,tok,va,k))); print(f"Lernbar {sum(q.numel() for q in lern)/1e6:.1f} Mio, {len(tr)} Beispiele, {ende} Schritte, Fehler vor dem Training {log[0]['val']:.3f}",flush=True)
+    m.train(); t0=time.time(); w=0; summe=[]
+    while s<ende:
+        rr=random.Random(k["seed"]*1000+ep); alle=list(stapel(tok,tr,k["stapel"],rr)); ab=s-ep*je
+        for x,g,a in alle[ab:]:
+            for gr in opt.param_groups: gr["lr"]=k["rate"]*plan(s)
+            with torch.autocast("cpu",torch.bfloat16): u,v=fehler(m,x,g,a)
+            (u/v).backward(); torch.nn.utils.clip_grad_norm_(lern,1.,foreach=False); opt.step(); opt.zero_grad(set_to_none=True); s+=1; w+=int(a.sum()); summe.append((u/v).item())
+            if s%k["pruefen"]==0 or s==ende:
+                v=pruefe(m,tok,va,k); log.append(dict(schritt=s,epoche=round(s/je,2),train=sum(summe)/len(summe),val=v,sekunden=round(time.time()-t0),token_je_s=round(w/(time.time()-t0)))); summe=[]; print(json.dumps(log[-1]),flush=True)
+                if v<best[0]:
+                    best=(v,s); ziel=os.path.join(z.aus,"best"); (m.merge_and_unload() if False else m).save_pretrained(ziel); tok.save_pretrained(ziel)
+                json.dump(dict(config=k,log=log,best=best,gewichte_vorher=vor,gewichte_nachher=hashlib.sha256(b"".join(q.detach().numpy().tobytes()[:4096] for q in lern)).hexdigest()[:16]),open(os.path.join(z.aus,"lauf.json"),"w"),indent=1)
+            if s>=ende or (time.time()-t0)/60>z.minuten: break
+        else: ep+=1; continue
+        break
+    torch.save(dict(m=m.state_dict(),o=opt.state_dict(),s=s,ep=s//je,best=best,log=log),stand); print("Ende bei Schritt",s,"bester",best,flush=True)
+    if s>=ende: ziel=os.path.join(z.aus,"letzter"); m.save_pretrained(ziel); tok.save_pretrained(ziel); os.remove(stand)
+if __name__=="__main__": main()

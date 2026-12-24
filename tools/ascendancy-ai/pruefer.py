@@ -59,7 +59,7 @@ for s in ("val","test"):
 exam=[]
 for l in open(os.path.join(HIER,"pruefung","schluss.txt"),encoding="utf-8"):
     if l.startswith("#") or not l.strip(): continue
-    p=l.rstrip("\n").split("|")
+    p=l.rstrip("\n").split("\t")
     if p[0]=="lage": continue   # hier ist die Frage mit Absicht bekannt und nur die Lage neu
     exam.append(("schluss","",p[3].split(">>")[-1],"","handgeschrieben"))
 blind=os.path.join(HIER,"pruefung","fremd.jsonl")
