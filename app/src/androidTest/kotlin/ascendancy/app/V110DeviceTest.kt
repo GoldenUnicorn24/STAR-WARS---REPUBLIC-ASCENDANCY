@@ -36,11 +36,13 @@ class SoundDeviceTest : UiFlow(LifePath.JEDI_GENERAL) {
         // The main menu already plays its music. What other apps do is counted while this one is silent.
         val usual = vm.masterVolume; compose.runOnIdle { vm.volumes(master = 0) }
         // Only when our own player is really gone does the count show the others. After a fixed pause a slow machine still counted ours, and "one more than before" could never come true again.
-        calm("Titelmusik still") { "Spieler 0" in compose.runOnIdle { vm.audio.status() } }; Thread.sleep(1_000); val before = running(); compose.runOnIdle { vm.volumes(master = usual) }
+        calm("Titelmusik still") { "Spieler 0" in compose.runOnIdle { vm.audio.status() } }; Thread.sleep(1_000); var before = running(); compose.runOnIdle { vm.volumes(master = usual) }
         enter(); calm("Musik läuft") { running() > before }
         for (page in listOf("nav_TODAY", "nav_PROFILE", "nav_GALAXY", "nav_MANAGE", "nav_HOLONET")) { tab(page); Thread.sleep(1_500); val now = running() - before; Log.i("RepublicOS", "SOUND_PROFILE page=$page players=$now ${compose.runOnIdle { vm.audio.status() }}"); assertTrue("$page: $now Spieler zugleich", now <= 2) }
         // In the background, and back again.
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED); calm("im Hintergrund still") { running() <= before }
+        // A sound of the system that was counted at the start may have ended by now. The lower number is the honest one, and it makes every later silence harder to pass.
+        Thread.sleep(1_000); before = minOf(before, running())
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED); calm("danach wieder da") { running() > before }
         compose.runOnIdle { vm.volumes(master = 0) }; calm("ausgeschaltet still") { running() <= before }
         repeat(30) { compose.runOnIdle { vm.volumes(master = if (it % 2 == 0) usual else 0) }; Thread.sleep(60) }; calm("nach schnellem Umschalten still") { running() <= before }

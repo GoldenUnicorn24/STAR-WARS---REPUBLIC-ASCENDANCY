@@ -132,11 +132,39 @@ Bedienung Schritt für Schritt: [Anleitung](ANLEITUNG_ASCENDANCY_AI.md).
 
 ## Auf Android gemessen
 
-@@ANDROID@@
+**Mit den echten Gewichten.** Android 14 in einem Emulator ohne Hardwarebeschleunigung, der diese Werkstatt nie verlassen hat. Der Prozessor ist dort nur nachgebildet, darum sagen die Sekunden nichts über ein Telefon. Geprüft und bestanden: Import mit Prüfsumme, Laden im abgetrennten Prozess ohne Rechte (`u0_i9000`), zehn Fragen mit zehn zeigbaren Sätzen, Anhalten mitten im Schreiben, danach weiterarbeiten, Löschen. Arbeitsspeicher des Modellprozesses: 186 MB. [Protokoll](qa/v1.3.1/android-emulator-privat.txt)
+
+**Mit einem untrainierten Zwilling in der CI.** Die echten Gewichte sind privat und werden nirgends hochgeladen. In der öffentlichen CI tritt darum das Basismodell an, genauso gekürzt und quantisiert, auf das Byte gleich groß. Es zeigt Tempo und Speicher, nicht die Güte.
+
+| Emulator mit vier Kernen, ohne neuere Prozessorbefehle | Zwilling von ASCENDANCY AI | Qwen3.5 0.8B | EuroLLM 1.7B |
+| --- | ---: | ---: | ---: |
+| Datei | 99 MB | 533 MB | 1.045 MB |
+| Laden | 0,06 s | 0,5 s | 1,6 s |
+| Erstes Wort | 0,5–0,6 s | 6,2–6,6 s | 14–25 s |
+| Ganze Antwort | 0,6–1,7 s für vier Entwürfe | 7–11 s | 14–26 s |
+| Arbeitsspeicher | 186 MB | 680 MB | 1.147 MB |
+
+Die Prüfsumme des Zwillings stimmte auf dem CI-Rechner mit meiner überein. Kürzen und Ausfuhr sind also wiederholbar. Der Import hat ihn richtig abgelehnt, weil er nicht das geprüfte Modell ist.
+
+**Nicht geprüft:** ein vollständiges Gespräch mit Berührungen und den echten Gewichten zugleich. Der nachgebildete Emulator ist dafür zu langsam. Denselben Weg durch die Oberfläche haben EuroLLM und Qwen in der CI bestanden, die echten Gewichte alles darunter.
 
 ## Tests
 
-@@TESTS@@
+Stand des Programms: `839d70c`.
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Lokale Tests | 712 bestanden, keiner übersprungen: App 243, Daten 424, Simulation 45. In 1.3.0 waren es 702 |
+| Lint, Übersetzen | Ohne Fehler |
+| CI „Android Foundation“ auf `839d70c` | Lauf 51623926071, grün |
+| CI „Language model on Android“ | Lauf 51620392896, grün: Zwilling, Qwen und EuroLLM |
+| Bilder | 311 von 311 geprüft, unverändert |
+| Gewichte im Repository | Keine |
+| Berechtigungen der App | Kein Internet |
+
+**Neue Tests** prüfen: Python und Kotlin bauen dieselbe Eingabe und urteilen gleich über Antworten; nur unsichere Alltagssätze gehen ans Modell, Befehle, Dienst, Kummer und Nähe nie; eine gleich große, aber fremde Datei wird abgelehnt; Getipptes wird nie zum Steuerzeichen; kein Satz kommt zweimal hintereinander.
+
+**Ein Test war unzuverlässig.** Der Klangtest auf dem Emulator scheiterte in drei von zehn Läufen, zuletzt in Lauf 51620392901. Er zählte manchmal einen Ton des Systems mit, der später endete. Der Vergleichswert wird jetzt in der Stille neu bestimmt. Am Spiel selbst lag es nach allem, was die Protokolle zeigen, nicht.
 
 ## Offen
 
