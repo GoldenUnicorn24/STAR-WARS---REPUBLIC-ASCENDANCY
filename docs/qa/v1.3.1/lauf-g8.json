@@ -1,0 +1,54 @@
+{
+ "config": {
+  "basis": "/home/claude/ai/lauf/g7/letzter",
+  "seed": 13,
+  "laenge": 320,
+  "stapel": 16,
+  "epochen": 1,
+  "rate": 3e-05,
+  "boden": 0.05,
+  "anlauf": 20,
+  "verfall": 0.01,
+  "rest": 0.0,
+  "dropout": 0.1,
+  "pruefen": 190,
+  "halten": [],
+  "schreibweise": true
+ },
+ "log": [
+  {
+   "schritt": 0,
+   "val": 2.587333476188266
+  },
+  {
+   "schritt": 190,
+   "epoche": 0.33,
+   "train": 1.7355127588698738,
+   "val": 2.6617303761076,
+   "sekunden": 665,
+   "token_je_s": 313
+  },
+  {
+   "schritt": 380,
+   "epoche": 0.67,
+   "train": 1.594706690311432,
+   "val": 2.689692323956675,
+   "sekunden": 1318,
+   "token_je_s": 323
+  },
+  {
+   "schritt": 570,
+   "epoche": 1.0,
+   "train": 1.5602782465909657,
+   "val": 2.6911854677805445,
+   "sekunden": 1865,
+   "token_je_s": 342
+  }
+ ],
+ "best": [
+  2.6617303761076,
+  190
+ ],
+ "gewichte_vorher": "29aca1e41c96e803",
+ "gewichte_nachher": "bb99d38e512ef4cc"
+}

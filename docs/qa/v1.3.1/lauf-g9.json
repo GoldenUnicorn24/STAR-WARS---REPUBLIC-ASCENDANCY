@@ -1,0 +1,62 @@
+{
+ "config": {
+  "basis": "/home/claude/ai/lauf/g8/letzter",
+  "seed": 14,
+  "laenge": 320,
+  "stapel": 16,
+  "epochen": 1,
+  "rate": 2.5e-05,
+  "boden": 0.05,
+  "anlauf": 20,
+  "verfall": 0.01,
+  "rest": 0.0,
+  "dropout": 0.1,
+  "pruefen": 285,
+  "halten": [],
+  "schreibweise": true
+ },
+ "log": [
+  {
+   "schritt": 0,
+   "val": 2.6911854677805445
+  },
+  {
+   "schritt": 285,
+   "epoche": 0.33,
+   "train": 1.3308852998833907,
+   "val": 2.816365873377134,
+   "sekunden": 953,
+   "token_je_s": 324
+  },
+  {
+   "schritt": 570,
+   "epoche": 0.67,
+   "train": 1.1784739981617844,
+   "val": 2.8963569379107694,
+   "sekunden": 1844,
+   "token_je_s": 330
+  },
+  {
+   "schritt": 855,
+   "epoche": 1.0,
+   "train": 1.1833851021632813,
+   "val": 2.872348097418828,
+   "sekunden": 2711,
+   "token_je_s": 338
+  },
+  {
+   "schritt": 856,
+   "epoche": 1.0,
+   "train": 1.2822717428207397,
+   "val": 2.872627227068327,
+   "sekunden": 2729,
+   "token_je_s": 336
+  }
+ ],
+ "best": [
+  2.816365873377134,
+  285
+ ],
+ "gewichte_vorher": "bb99d38e512ef4cc",
+ "gewichte_nachher": "30ad7285df04a213"
+}

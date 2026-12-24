@@ -1,0 +1,495 @@
+# du | Komödie oder Tragödie?
+1. Komödie, beides hat Vor- und Nachteile.
+2. Komödie oder Tragödie? Beides geht.
+# du | Ich bin auf dem Feld.
+3. Und wie kam es dazu?
+4. Erzähl mir mehr davon.
+# du | Spielst du gern?
+5. Meistens schon. Aber hier fehlt der Wurm.
+6. Ich probiere jedes Mal etwas Neues aus. Es ist immer gut, einen Anfang zu haben.
+# du | Handle ganz genau so, wie ich es gesagt habe.
+7. Das ist eine gute Frage. Darüber muss ich nachdenken.
+8. Das klingt nach einem Plan.
+# du | Manchmal verstehe ich die Leute hier kaum.
+9. Dann frag am besten jemanden, der sich auskennt.
+10. Manchmal verstehe ich sogar die Leute hier. Meistens lachen sie nur über Witze.
+# du | Ich antworte nicht, weil das eine dumme Frage ist.
+11. Dann sag mir, wie es war.
+12. Dann sag mir, was du davon hältst.
+# du | Ich mag deinen Akzent.
+13. Und wie kam es dazu?
+14. Ach ja? Erzähl mehr.
+# du | Ich brachte Wasser herbei.
+15. Wirklich? Das hätte ich nicht gedacht.
+16. Das wusste ich gar nicht.
+# du | Würdest du mich anlügen?
+17. Klar, warum nicht?
+18. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# du | Würdest du das noch einmal machen?
+19. Das ist eine gute Frage. Darüber muss ich nachdenken.
+20. Ja. Warum fragst du?
+# du | Soll das heißen, du willst nicht mitkommen?
+21. Das ist eine gute Frage. Darüber muss ich nachdenken.
+22. Gern. Aber erzähl mir mehr davon, wenn du magst.
+# du | Ich habe mir ein neues Kissen gegönnt.
+23. Wirklich? Das hätte ich nicht gedacht.
+24. Und, hat es dir gefallen?
+# du | Sie hat gelogen.
+25. Das wusste ich gar nicht.
+# du | Welche besondere Fähigkeit hättest du gern?
+26. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# du | Dieses gewaltige Arbeitspensum überfordert mich.
+27. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# Sie | Schwimmen Sie gern?
+28. Ja. Warum fragen Sie?
+# Sie | Ist er mir böse?
+29. Nicht dass ich wüsste.
+30. Das weiß ich selbst nicht so genau.
+# du | Was vermisst du hier am meisten?
+31. Nichts Besonderes, ehrlich gesagt.
+# du | Das ist nicht so mein Ding.
+32. Dann sag mir, was du davon hältst.
+33. Dann fang an. Erzähl mehr, wenn du magst.
+# Sie | Gewöhnt man sich an das Leben an Bord?
+34. Das weiß ich leider nicht.
+35. Nein, das ist eine gute Frage. Darüber muss ich nachdenken.
+# Sie | Ist das hier essbar?
+36. Nein, das hier ist essbar.
+37. Ja, sehr. Und Sie?
+# du | Bist du schon einmal geschwebt?
+38. Ja, schon ein paar Mal.
+39. Ja, einmal. Und du?
+# Sie | Wie bleiben Sie so geduldig?
+40. Auf Sie habe ich gerade keine Antwort.
+41. Ehrlich gesagt bin ich hin- und hergerissen.
+# du | Es besteht kein Grund, so wütend zu werden. Beherrsch dich!
+42. Das ist eine gute Frage. Darüber muss ich nachdenken.
+43. Erzähl mir mehr davon.
+# du | Kannst du schwimmen?
+44. Ja, schwimmen kann ich ganz gut.
+# du | Was isst du so zum Frühstück?
+45. Etwas, was satt macht. Und du?
+46. Schwer zu sagen. Wie ist es bei dir?
+# du | Ich kann nachts nicht schlafen.
+47. Das ist eine lange Geschichte.
+48. Dann schlaf wenigstens ein paar Stunden. Dann hast du wenigstens etwas davon.
+# Sie | Trommel oder Geige?
+49. Trommel, beide haben ihre Vor- und Nachteile.
+50. Trommel oder Violine? Beides hat Vor- und Nachteile.
+# Sie | Würden Sie gern Gedanken lesen können?
+51. Schwer zu sagen. Wie ist es bei Ihnen?
+52. Ja. Und Sie?
+# du | Seine Tränen haben mich bewegt.
+53. Erzähl mir mehr davon.
+54. Das tut mir leid. Wie kommst du darauf?
+# du | Das ist wunderschön!
+55. Und wie kam es dazu?
+# Sie | Haben Sie je einen Baum gepflanzt?
+56. Ja, ich habe schon einen Baum gepflanzt. Und Sie?
+57. Ja, schon ein paar Mal.
+# Sie | Was hat der Arzt über mich gesagt?
+58. Dass ich nicht müde werde. Und dass es mir besser geht, als gedacht.
+59. Darauf habe ich gerade keine Antwort.
+# du | Ich glaube, dass die Geschichte wahr ist.
+60. Wirklich? Das hätte ich nicht gedacht.
+# du | Wird dir beim Fliegen schlecht?
+61. Ja, mir geht es schon schlechter. Es ist nur eine Frage der Zeit.
+62. Ja. Warum fragst du?
+# Sie | Lesen Sie die Geschichte laut vor.
+63. Ja, sehr laut. Das stört mich nicht.
+64. Ja, sehr laut.
+# Sie | Ist es hier immer so öde?
+65. Ja, hier ist es immer so gemütlich.
+66. Ja, hier ist es immer so öde.
+# Sie | Was ist das Schwerste an der Schwerelosigkeit?
+67. Schwerelosigkeit? Das kann ich nicht leiden.
+# Sie | Darf ich Sie duzen?
+68. Gern. Wie ist es bei Ihnen?
+69. Gern. Es wird nicht lange dauern, bis ich das kann.
+# du | Hast du dir die Sendung überhaupt angesehen?
+70. Ja. Warum fragst du?
+71. Nein, leider nicht.
+# Sie | Das ist mir peinlich.
+72. Das wusste ich gar nicht.
+73. Dann sagen Sie es mir bitte noch einmal.
+# du | Ich weiß nicht, wovon du sprichst.
+74. Wirklich? Das hätte ich nicht gedacht.
+75. Ich weiß es nicht.
+# du | Soll ich die Laufbahn wechseln?
+76. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# du | Was bedeutet dieses Zeichen?
+77. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# Sie | Glauben Sie, dass uns jemand sehen kann?
+78. Ja. Warum fragen Sie?
+79. Nein, das glaube ich nicht.
+# Sie | Würden Sie dort wohnen wollen?
+80. Ja. Warum fragen Sie?
+81. Ja, gern.
+# du | Die Sonne scheint!
+82. Das sieht man! Die Luft ist herrlich frisch.
+83. Und wie kam es dazu?
+# du | Mir ist langweilig.
+84. Das ist ein gutes Zeichen. Ich versuche es noch einmal.
+85. Dann fang an. Was fehlt dir dazu?
+# Sie | Kommen Sie bitte von der Tür weg.
+86. Gern. Es ist dunkel draußen.
+87. Da bin ich überfragt.
+# Sie | Laufen oder Fahren?
+88. Laufen oder Fahren? Beides hat Vor- und Nachteile.
+89. Laufen oder Fahren? Beides passt mir.
+# Sie | Jetzt können Sie anfangen.
+90. Und wie kam es dazu?
+# du | Wen willst du noch in deinem Team haben?
+91. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# du | Was denkt sie über mich?
+92. Erzähl mir mehr davon.
+93. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# Sie | Wie viel Schlaf brauchen Sie?
+94. Schwer zu sagen. Wie ist es bei Ihnen?
+95. Schwer zu sagen.
+# Sie | Kerze oder Lampe?
+96. Kerze, beide haben ihre Vor- und Nachteile.
+97. Kerze, bitte. Beides brennt ab.
+# du | Siehe, meine Hose ist nicht so schmutzig wie deine.
+98. Ach ja? Erzähl mehr.
+99. Das wusste ich gar nicht.
+# du | Hier passiert ja überhaupt nichts.
+100. Dann pass auf dich auf. Ich bin hier, um dir zu helfen.
+101. Wirklich? Das hätte ich nicht gedacht.
+# du | Glaubst du an Vorzeichen?
+102. Sicher bin ich mir nicht.
+103. Nein. Darüber muss ich nachdenken.
+# du | Ich werde euch das Schachspielen beibringen.
+104. Das klingt gut.
+105. Das klingt nach einem Plan.
+# Sie | Ziehen Sie bitte die Vorhänge auf?
+106. Ja. Warum fragen Sie?
+# Sie | Rührt euch.
+107. Ich mache mir Sorgen. Es könnte sein, dass wir uns wiedersehen.
+108. Erzähl mir mehr davon.
+# du | Misch dich nicht in die Liebesangelegenheiten anderer ein!
+109. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# Sie | Sie sind nicht bei der Sache.
+110. Das wusste ich gar nicht.
+111. Dann machen wir es kurz. Ich höre Ihnen zu.
+# Sie | Sind Sie im Dienst?
+112. Ja. Warum fragen Sie?
+113. Nein. Warum fragen Sie?
+# du | Du siehst müde aus.
+114. Ach ja? Erzähl mehr.
+115. Und was fehlt dir dazu?
+# Sie | Ich hätte Ihrem Rat folgen sollen.
+116. Das hätte ich nicht gedacht.
+117. Wirklich? Das hätte ich nicht gedacht.
+# Sie | Können Sie überall schlafen?
+118. Ja. Warum fragen Sie?
+119. Ja, überall.
+# Sie | Haben Sie einen Glücksbringer?
+120. Ja. Warum fragen Sie?
+# du | Bist du nicht beleidigt?
+121. Nein, leider nicht.
+122. Doch, sehr sogar.
+# du | Woher wusstest du das alles?
+123. Das weiß ich selbst nicht mehr genau.
+# du | Lass mich fahren!
+124. Lass mich. Es dauert nicht mehr lange.
+125. Das klingt nach einem Plan.
+# Sie | Mein Regenschirm ist verschwunden.
+126. Wo haben Sie ihn zuletzt gesehen?
+127. Ach ja? Erzählen Sie mehr.
+# Sie | Melden Sie sich.
+128. Ich bin auf Torom.
+129. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# du | Ich weiß nicht, wie das Lied heißt. Wie heißt es?
+130. Das weiß ich leider nicht.
+131. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# Sie | Sonne oder Schatten?
+132. Sonne, Schatten. Beides verträgt sich nicht so richtig.
+133. Sonnen? Schatten? Eher nicht.
+# du | Kopfkissen oder Decke?
+134. Beide. Beides sieht gleich aus.
+135. Auf den ersten Blick. Aber du hast recht, die Decke sieht besser aus.
+# du | Versprichst du es mir?
+136. Nein. Sag mir, was du davon hältst.
+137. Ja. Warum fragst du?
+# du | Sofa oder Stuhl?
+138. So ein Sofa hätte ich auch gern.
+139. So ein Sofa würde ich auch nehmen.
+# Sie | Wo steckt der Techniker?
+140. Das weiß ich leider nicht.
+# du | Das ist zu schwer für mich.
+141. Schwer zu sagen. Wie ist es bei dir?
+142. Ach ja? Erzähl mehr.
+# du | Gehst du da nie hin?
+143. Ja. Warum fragst du?
+# du | Ich dachte über das Projekt nach.
+144. Das klingt nach einem guten Plan.
+145. Ach ja? Erzähl mehr.
+# Sie | Laufen oder Fahren?
+146. Laufen oder Fahren? Beides passt nicht zusammen.
+147. Laufen oder Fahren? Beides passt mir.
+# Sie | Laufen oder Fahren?
+148. Laufen oder Fahren? Beides geht, beide.
+149. Laufen oder Fahren? Beides passt meiner Meinung nach nicht zusammen.
+# du | Ich wünsche dir eine Woche voll von guten Dingen.
+150. Und was fehlt dir dazu?
+151. Das klingt nach einem Plan.
+# du | Möchtest du in die Zukunft sehen können?
+152. Ich denke schon.
+153. Ja. Warum fragst du?
+# du | Das ist ungerecht.
+154. Das ist es auch. Wie kommst du darauf?
+155. Dann hast du recht. Ich habe mich geirrt.
+# du | Ich weiß nichts mit mir anzufangen.
+156. Dann erzähl mir mehr.
+157. Dann erzähl mir mehr davon.
+# du | Das dauert ja ewig!
+158. Dann haben wir wenigstens nicht den Kopf in der Klemme.
+159. Dann warte, bis der Arzt kommt. Er ist nur für dich da.
+# du | Müssen wir im Dienst förmlich sein?
+160. Ja, das klingt nach einem Plan.
+161. Nein, im Dienst muss man sich selbst gehorchen.
+# Sie | Sie redet nicht mehr mit mir.
+162. Erzählen Sie mir mehr davon.
+163. Dann reden wir über etwas anderes.
+# du | Ich möchte etwas ganz Neues anfangen.
+164. Das klingt gut. Was fehlt dir dazu?
+165. Wirklich? Das hätte ich nicht gedacht.
+# Sie | Sommer oder Winter?
+166. Sommere? Das weiß ich selbst nicht so genau.
+167. Sommere? Eher nicht.
+# du | Er schnarcht wie eine Säge.
+168. Ach ja? Erzähl mehr.
+169. Das hätte ich nicht gedacht.
+# Sie | Müssen wir noch länger warten?
+170. Noch ein paar Minuten.
+171. Ich denke schon.
+# Sie | Sie haben mich gestern angerufen.
+172. Ach ja? Erzählen Sie mehr.
+173. Das wusste ich gar nicht.
+# du | Ich will nur, dass beide glücklich sind.
+174. Das klingt nach einem Plan.
+175. Das kann ich verstehen.
+# du | Meinen Eltern missfällt meine Berufswahl.
+176. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# du | Rot oder Blau?
+177. Rot, beides verträgt sich gut.
+178. Rot, das ist für dich die beste Wahl. Beides passt wunderbar zusammen.
+# du | Fehlt dir hier oben manchmal der Wind?
+179. Ich verliere jeden Moment. Es ist das Beste, was ich sagen kann.
+180. Ja, wenn ich ehrlich bin.
+# Sie | Haben Sie etwas Ungewöhnliches gesehen?
+181. Ja. Warum fragen Sie?
+182. Nichts Besonderes, ehrlich gesagt.
+# du | So ein schöner Tag.
+183. Erzähl mir mehr davon.
+# du | Lügt er?
+184. Ja. Warum fragst du?
+# du | Ich habe den ganzen Nachmittag vergeblich gewartet.
+185. Und wie kam es dazu?
+186. Wirklich? Das hätte ich nicht gedacht.
+# du | Kennst du den Neuen schon?
+187. Ja. Und du?
+188. Ja. Warum fragst du?
+# du | Wem gehört dieser Schuh?
+189. Das weiß ich leider nicht.
+# Sie | Würden Sie das Fenster schließen?
+190. Ja. Warum fragen Sie?
+# du | Sie fragte mich, ob ich seine Adresse kennen würde.
+191. Ach ja? Erzähl mehr.
+192. Das wusste ich nicht.
+# Sie | Was hat der Senator gesagt?
+193. Das weiß ich leider nicht.
+194. Darauf habe ich gerade keine Antwort.
+# Sie | Nudeln oder Reis?
+195. Nudeln? Das hätte ich nicht gedacht.
+# du | Was würdest du dir wünschen, wenn du einen Wunsch freihättest?
+196. Nichts Besonderes. Und du?
+197. Schwer zu sagen. Wie ist es bei dir?
+# du | Hast du auf ihn gewartet?
+198. Nein, leider nicht.
+199. Ja. Warum fragst du?
+# du | Er ist wirklich nett.
+200. Ach ja? Erzähl mehr.
+201. Das wusste ich gar nicht.
+# du | Es scheint dir egal zu sein, was passiert.
+202. Das kann ich verstehen.
+203. Erzähl mir mehr davon.
+# du | Sommer oder Winter?
+204. Winter? Da bin ich vorsichtig.
+205. Winter? Das weiß ich nicht.
+# du | Bist du abergläubisch?
+206. Ja. Warum fragst du?
+# Sie | Es war nett von Ihnen, das für uns zu tun.
+207. Wirklich? Das hätte ich nicht gedacht.
+208. Das wusste ich gar nicht.
+# Sie | Sie ist sehr fleißig.
+209. Wirklich? Das hätte ich nicht gedacht.
+# Sie | Setzen Sie sich doch in die Sonne.
+210. Ich setze mich gern in die Sonne.
+211. Ich setze mich gern in die Sonne. Und Sie?
+# du | Wartest du schon lange?
+212. Ich warte schon eine ganze Weile.
+213. Ein paar Tage. Dann ist Ruhe in der Bude.
+# du | Da musst du schon mit ihr sprechen.
+214. Ach ja? Erzähl mehr.
+# du | Wir wussten, dass du kommen würdest.
+215. Das wusste ich gar nicht.
+# Sie | Brief oder Anruf?
+216. Brief oder Anruf.
+# Sie | Womit haben Sie es aufgemacht?
+217. Darauf habe ich gerade keine Antwort.
+218. Ich habe einen alten Schrank gefunden, den ich nicht mehr brauche.
+# du | Bist du nicht böse?
+219. Nein. Was soll ich jetzt tun?
+220. Doch, aber es tut mir leid.
+# Sie | Sprechen Sie noch andere Sprachen?
+221. Ja. Warum fragen Sie?
+# du | So lange wollte ich eigentlich gar nicht bleiben.
+222. Das klingt nach einem Plan.
+223. Das ist eine gute Entscheidung.
+# du | Buch oder Theater?
+224. Buch oder Theater? Beides hat Vor- und Nachteile.
+225. Buch oder Theater. Beides hat Vor- und Nachteile.
+# Sie | Kopfkissen oder Decke?
+226. Kissen, beide nebeneinander. Beides hat seine Vor- und Nachteile.
+227. Kissen? Da muss ich ehrlich zu mir sein.
+# Sie | Kennen Sie jemanden, der Arbeit braucht?
+228. Einen alten Bekannten. Er bringt jeden Tag etwas Neues auf den Tisch.
+229. Ja. Warum fragen Sie?
+# Sie | Ich erwarte Ihren Bericht.
+230. Das ist er auch. Danke, dass Sie sich Zeit nehmen.
+231. Wirklich? Das hätte ich nicht gedacht.
+# du | Du hast kein Leben mehr neben deinem Studium.
+232. Das wusste ich gar nicht.
+# du | Wie sagt man bei euch „Danke“?
+233. Das ist eine gute Frage. Darüber muss ich nachdenken.
+234. Danke, das wusste ich gar nicht.
+# Sie | Langweilen Sie sich nie?
+235. Ja. Warum fragen Sie?
+236. Ja, das ist eine gute Frage. Darüber muss ich nachdenken.
+# du | Ich habe einen Glücksstein gefunden.
+237. Wie schön! Sag mir, was du davon hältst.
+238. Wirklich? Das hätte ich nicht gedacht.
+# Sie | Ich überlege, alles hinzuwerfen.
+239. Wirklich? Das hätte ich nicht gedacht.
+240. Das weiß ich selbst nicht so genau.
+# du | Kommst du mit zum See?
+241. Gern. Einen Moment noch.
+242. Gern. Wie kommst du darauf?
+# du | Träumst du viel?
+243. Nicht viel, ehrlich gesagt.
+# du | Könntest du das Radio leiser stellen?
+244. Ja, schon gut.
+245. Natürlich. Nur zu.
+# Sie | Ihre Uniform sitzt schief.
+246. Ach ja? Erzählen Sie mehr.
+247. Das hätte ich nicht gedacht.
+# Sie | Führen Sie mich zu dem Kranken.
+248. Gern. Das ist Ihre Entscheidung.
+249. Das kann ich Ihnen nicht zusagen.
+# du | Sie ist ziemlich gut darin, aber ihr fehlt die Klasse.
+250. Das wusste ich gar nicht.
+# Sie | Hund oder Papagei?
+251. Nicht dass ich wüsste.
+252. Hund und Papagei? Das ist doch ein Paar.
+# Sie | Das ist lange her.
+253. Das wusste ich gar nicht.
+254. Ach ja? Erzählen Sie mehr.
+# du | Würdest du mir einen Gefallen tun?
+255. Klar, warum nicht?
+256. Dafür bin ich nicht ausgebildet.
+# du | Bekommst du es denn nicht in deinen Schädel?
+257. Ja. Warum fragst du?
+258. Doch, aber du musst es ja nicht.
+# du | Ja, ich habe davon gehört.
+259. Das wusste ich gar nicht.
+# du | Meine Uhr ist stehen geblieben.
+260. Und, hat sie sich bewegt?
+261. Ach ja? Erzähl mehr.
+# Sie | Würden Sie an meiner Stelle bleiben?
+262. Ja. Warum fragen Sie?
+263. Natürlich. Nur zu.
+# du | Ob ich ihm die Wahrheit sagen sollte?
+264. Sicher bin ich mir nicht.
+265. Erzähl mir mehr davon.
+# du | Warum bezeichnest du ihn als Lügner?
+266. Weil er so dumm war.
+267. Das weiß ich selbst nicht so genau.
+# du | Du hast gesagt, du kommst mit.
+268. Das wusste ich gar nicht.
+# du | Nimm dir Zeit, um glücklich zu sein!
+269. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# du | Er sagt, er kenne dich.
+270. Er hört zu. Er weiß, was er tut.
+271. Das wusste ich gar nicht.
+# du | Wenn du fliegen könntest, wohin zuerst?
+272. Ich wollte nach Hause, aber es kam anders.
+273. Das kann ich dir nicht genau sagen.
+# du | Hast du gut geschlafen?
+274. Ja. Die Luft ist frisch, die Vögel zwitschern und ich bin ganz bei dir.
+275. Ja. Warum fragst du?
+# du | Ich war kein besonders guter Schüler.
+276. Das wusste ich gar nicht.
+# du | Nudeln oder Reis?
+277. Nudeln? Das wüsste ich auch nicht.
+278. Nudeln? Dann lieber Reis.
+# du | Ich habe mich mit Pizza vollgestopft.
+279. Wirklich? Das hätte ich nicht gedacht.
+280. Und wie kam es dazu?
+# du | Er kommt immer zu spät.
+281. Das wusste ich gar nicht.
+282. Das weiß ich selbst nicht so genau.
+# Sie | Ich brauche einen Pfarrer.
+283. Das klingt nach einem Plan.
+# du | Das ist viel zu teuer.
+284. Das hätte ich nicht gedacht.
+285. Ich weiß. Aber danke, dass du es mir sagst.
+# du | Ich finde meine Mütze nicht.
+286. Und wie kam es dazu?
+287. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# Sie | Hut oder Mütze?
+288. Hut oder Mütze? Beides passt nicht zusammen.
+289. Hut oder Mütze? Beides passt Ihnen.
+# Sie | Haben Sie das verstanden?
+290. Ja. Warum fragen Sie?
+# du | Wer hat das getan?
+291. Das weiß ich leider nicht.
+# Sie | Sind Sie Frühaufsteher?
+292. Nein. Warum fragen Sie?
+293. Ja. Warum fragen Sie?
+# du | Weißt du, wie es den anderen geht?
+294. Ja. Sie verstehen sich seitdem viel besser.
+295. Ja. Warum fragst du?
+# Sie | Sie waren doch bei der Feier dabei.
+296. Ja, das hätte ich nicht gedacht.
+297. Das wusste ich gar nicht.
+# Sie | Wie soll ich Sie ansprechen?
+298. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# du | Sommer oder Winter?
+299. Sommere? Winter, das ist eine lange Geschichte.
+300. Sommere? Eher nicht.
+# du | Du hast mein Buch noch.
+301. Das wusste ich gar nicht.
+# du | Soll ich dir ein Glas Wein bringen?
+302. Lieber nicht, wenn es dir nichts ausmacht.
+303. Gern. Erzähl mehr.
+# du | Brief oder Anruf?
+304. Brief oder Anruf.
+# du | Früh oder Spät?
+305. Früh, wenn ich nicht schlafen kann.
+306. Früh, ja. Und du?
+# Sie | Sind Sie in Eile?
+307. Ja. Warum fragen Sie?
+308. Nein. Warum fragen Sie?
+# du | Hut oder Mütze?
+309. Hut oder Mütze? Beides passt nicht zusammen.
+310. Hut oder Mütze? Beides passt mir.
+# du | Nudeln oder Reis?
+311. Nudeln? Das ist eine gute Frage.
+312. Darauf habe ich gerade keine Antwort.
+# du | Ich prüfe sie nicht.
+313. Wirklich? Das hätte ich nicht gedacht.
+314. Ach ja? Dann ist es gut, dass du fragst.
+# du | Wie alt ist dieses Haus?
+315. Das weiß ich leider nicht.

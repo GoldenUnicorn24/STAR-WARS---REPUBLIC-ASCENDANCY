@@ -5,3 +5,4 @@ qwen35 https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6
 # third run: reads the mark below a free answer as well
 # fourth run, 1.3.1: several drafts per question. The line below builds the untrained twin of ASCENDANCY AI 0.1, whose real weights are private
 @twin
+# fifth run: an empty answer in the self-test is told apart from a slow one

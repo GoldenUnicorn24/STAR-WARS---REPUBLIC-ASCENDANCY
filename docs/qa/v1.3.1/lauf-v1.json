@@ -1,0 +1,62 @@
+{
+ "config": {
+  "basis": "/home/claude/ai/base/gerpt2-28k",
+  "daten": "/home/claude/ai/guten/vorstufe.jsonl",
+  "beide": true,
+  "seed": 11,
+  "laenge": 320,
+  "stapel": 24,
+  "epochen": 2,
+  "rate": 8e-05,
+  "boden": 0.2,
+  "anlauf": 40,
+  "verfall": 0.01,
+  "rest": 0.0,
+  "dropout": 0.1,
+  "pruefen": 130
+ },
+ "log": [
+  {
+   "schritt": 0,
+   "val": 4.803098870089734
+  },
+  {
+   "schritt": 130,
+   "epoche": 0.33,
+   "train": 4.240098681816688,
+   "val": 3.340347024491194,
+   "sekunden": 562,
+   "token_je_s": 289
+  },
+  {
+   "schritt": 260,
+   "epoche": 0.66,
+   "train": 3.544029454084543,
+   "val": 3.2445717317512237,
+   "sekunden": 945,
+   "token_je_s": 336
+  },
+  {
+   "schritt": 390,
+   "epoche": 1.0,
+   "train": 3.526728663077721,
+   "val": 3.24390553342929,
+   "sekunden": 1412,
+   "token_je_s": 347
+  },
+  {
+   "schritt": 520,
+   "epoche": 1.33,
+   "train": 3.326623432452862,
+   "val": 3.2443451581390668,
+   "sekunden": 1904,
+   "token_je_s": 343
+  }
+ ],
+ "best": [
+  3.24390553342929,
+  390
+ ],
+ "gewichte_vorher": "cf703c975e30b5d4",
+ "gewichte_nachher": "126f883e88db91b4"
+}

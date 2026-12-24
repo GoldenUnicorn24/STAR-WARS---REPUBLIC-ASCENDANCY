@@ -1,0 +1,470 @@
+# du | Kannst du Poker?
+1. 
+2. Da muss ich passen. Wie kommen Sie darauf?
+3. Ja. Warum fragst du?
+# du | Nun, übersetzt du oder spielst du mit den Fingern?
+4. Ich habe das Gefühl, dass ich mich in der Vergangenheit befinde.
+5. Da gibt es eines, das mir immer hilft: einen kleinen Garten pflegen, so klein wie eine Kiste.
+6. Ich versuche es.
+# du | Hast du schon mal Poker gespielt?
+7. Ja, schon ein paar Mal.
+8. 
+9. Zu wenig und zu schnell, wie immer im Dienst. Essen Sie Sie wenigstens ordentlich.
+# du | Würdest du gerne mit mir spielen?
+10. Ich bin eine Studentin an der Universität.
+Die Uni ist ein Ort, wo ich mich wohl fühle und die Möglichkeit habe, meine Persönlichkeit zu entwickeln. Wenn du diese Eigenschaften hast, dann kann es sehr schwierig sein, mit mir zusammenzukommen. Ich möchte dich bitten, dir Zeit für die Dinge zu nehmen
+11. Freut mich.
+12. Gern, warum nicht?
+# Sie | Sie machte achtzig Liegestütze.
+13. Das wusste ich gar nicht.
+14. Sie haben die Prüfung bestanden.
+15. Ich glaube an gute Wartung und an Menschen, die aufpassen. Der Rest ist Glück.
+# Sie | Sie hätten etwas sagen sollen.
+16. Sie haben etwas gesagt, was Sie nicht wollten.
+Sie hätten nichts sagen sollen.
+17. Dafür müsste erst etwas schiefgegangen sein. Bisher ist es das nicht.
+18. Ach ja? Erzählen Sie mehr.
+# du | Du solltest dich bei ihm bedanken.
+19. Guter Rat. Ich nehme ihn an, bevor ich es mir anders überlege.
+20. Das sehe ich etwas anders.
+21. 
+# Sie | Welche Zeitung haben Sie abonniert?
+22. Wie viele Bücher haben Sie gelesen?
+Welche Filme haben Sie gesehen?
+Was hat Ihnen in der Schule gefehlt?
+23. Ich komme von Corellia, bin 49 Jahre alt und mache das hier: Hafenmeisterin. Der Rest ist eine längere Geschichte.
+24. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# du | Hast du gesehen?
+25. 
+26. Nein, tut mir leid.
+27. Ich bin auf Corellia.
+# du | Bist du mit ihm befreundet?
+28. Wir kennen uns noch kaum. Fragen Sie mich das in ein paar Monaten noch einmal.
+29. Ja. Warum fragst du?
+30. Bist du mit ihm befreundet?
+# Sie | Warum sollten wir Ihnen folgen?
+31. Das weiß ich selbst nicht so genau.
+32. "Das ist ja auch nicht so schlimm. Es gibt da eine Menge Leute, die sich in Sachen Politik und Wirtschaft gut fühlen."
+33. Worauf beziehen Sie sich?
+# Sie | Haben Sie reserviert?
+34. Ganz ordentlich. Die Tage sind voll, aber es geht. Ich bereite mich noch auf den ersten Tag vor.
+35. Ja. Warum fragen Sie?
+36. 
+# du | Hast du mit ihm geschlafen?
+37. Von wem reden Sie gerade?
+38. Ich bin kein Freund von dir, aber ich will dich
+39. Ja. Warum fragst du?
+# du | Freust du dich nicht auf deine nächste Chance zu sprechen?
+40. Immer. Worum geht es?
+41. 
+42. Ja. Warum fragst du?
+# Sie | Was war der Anlass dafür, dass Sie angefangen haben, Geige zu spielen?
+43. Darauf habe ich gerade keine Antwort.
+44. Worauf beziehen Sie sich?
+45. Was haben Sie an der Uni gemacht?
+Wie sind Sie auf die Idee gekommen, Geige zu spielen?
+Haben Sie schon einmal eine Geige gespielt?
+Ich habe früher in einem Orchester gearbeitet. Das hat mir Spaß gemacht. Ich spiele jetzt seit gut 10 Jahren Geige und auch mit meiner Freundin. Wir
+# du | Warum glaubst du, dass er nicht zurückkommt?
+46. Das weiß ich selbst nicht so genau.
+47. 
+48. Worauf beziehen Sie sich?
+# du | Wie oft liest du Bücher?
+49. 
+50. Schwer zu sagen. Wie ist es bei dir?
+51. Da gibt es eines, das mir immer hilft: einen kleinen Garten pflegen, so klein wie eine Kiste.
+# du | Ich mag dich, wie du bist.
+52. Ich mag dich, wie du bist.
+53. Das ist eine gute Frage. Darüber muss ich nachdenken.
+54. Danke. Ich möchte, dass unser Umgang so bleibt, wie er ist.
+# Sie | Wann haben Sie zuletzt ein Faxgerät benutzt?
+55. Das weiß ich leider nicht.
+56. 
+57. Im Moment habe ich Luft. Heute um 19 Uhr zum Beispiel.
+# Sie | Gestatten Sie mir, die Situation darzustellen und zu erklären.
+58. Ich führe nichts, worüber ich Meldung machen könnte. Fragen Sie lieber Ihren Stab.
+59. 
+60. Ich habe nicht mitgezählt.
+# du | Hast du denn keine Freundin?
+61. Wir kennen uns noch kaum. Fragen Sie mich das in ein paar Monaten noch einmal.
+62. Ja. Warum fragst du?
+63. Wir sind die einzigen, die mit uns zusammen sein können.
+# Sie | Was möchten Sie heute nachmittag machen?
+64. "Mein Freund, der ehemalige Präsident von Washington, hat mir gesagt: "Ich habe meine Freunde verloren. Ich bin nicht mehr hier."
+Das war die Antwort eines ehemaligen Präsidenten auf eine Frage, die er in seinem Wahlkampf gestellt hatte: Wie können wir Menschen, die sich für den Frieden einsetzen, dazu
+65. Nichts Besonderes, ehrlich gesagt.
+66. Im Moment habe ich Luft. Heute um 19 Uhr zum Beispiel.
+# Sie | Wollen Sie, dass ich es ihr sage?
+67. Heute lieber nicht, danke.
+68. Das möchte ich nicht. Lassen Sie uns es so, wie es ist.
+69. Ich bin ein Mann. Der Mann ist einfach der Herr des Universums, ich will es ihm sagen.
+# du | Plane deine Arbeit, bevor du loslegst!
+70. Ruhig genug, um Antworten zu schreiben. Hafenmeisterin, wie gehabt.
+71. 
+72. Das klingt nach einem Plan.
+# Sie | Lassen Sie sich diese einmalige Gelegenheit nicht entgehen!
+73. Sie können sich hier kostenlos anmelden.
+74. Das klingt nach einem Plan.
+75. Kein offener Befehl. Ohne Ihre Bestätigung läuft ohnehin nichts.
+# Sie | Gehen Sie ins Kino?
+76. 
+77. Ja. Warum fragen Sie?
+78. Gern. Heute um 19 Uhr hätte ich Zeit: ein gemeinsamer Lauf.
+# du | Was möchtest du denn, dass ich ihn frage?
+79. Darauf habe ich gerade keine Antwort.
+80. Fragen Sie mich, wie es mir geht, wo ich bin oder was es Neues gibt. Und wenn wir am selben Ort sind, können wir uns verabreden.
+81. Ich habe mich für einen der beiden entschieden.
+Wir haben uns auf die Suche nach einem gemeinsamen Ziel gemacht.
+Als wir dann in den Urlaub fuhren, war ich mir sicher:
+„Das ist doch schön“, sagte er und lächelte.
+Er war ein sehr ehrgeiziger Mann. Er hatte
+# Sie | Sie haben Angst, das öffentlich zu sagen.
+82. Wir denken an alle, die draußen sind. Auch an Sie.
+83. Das wusste ich gar nicht.
+84. Sie können sich nicht vorstellen, dass sie ein Kind bekommen werden.
+Die meisten Menschen haben Angst vor dem Tod und vor der Geburt eines Kindes - aber es gibt auch viele andere Gründe für das Leben in dieser Welt. Ein Grund könnte sein, dass Sie gerade eine Trennung erlebt haben oder Ihre Eltern verloren gegangen
+# du | Fürchtest du dich bei Horrorfilmen?
+85. 
+86. Wir denken an alle, die draußen sind. Auch an Sie.
+87. Ja. Warum fragst du?
+# du | Warst du schon einmal in Großbritannien?
+88. Ja, schon ein paar Mal.
+89. Darüber spreche ich im Dienst nicht. Nehmen Sie es mir nicht übel.
+90. Ich bin seit vier Jahren in Großbritannien.
+Ich habe schon einmal in England gelebt, aber ich wollte unbedingt einen Besuch auf einer Insel machen. Ich war damals mit meiner Familie dort und es hat mir sehr gefallen.
+Wie hast du England erlebt?
+Als Kind habe ich gerne Fußball gespielt. Als Jugendlicher
+# du | Ist das deine oder ihre Tasche?
+91. Da muss ich passen. Wie kommen Sie darauf?
+92. 
+93. Nein, sie ist meine. Und du?
+# du | Könntest du mir bitte eine Heftmaschine leihen?
+94. Ich habe mir überlegt, dass ich für dieses Jahr einen neuen Trainer brauche.
+Es war ein sehr langer Weg, aber es hat sich gelohnt:
+Die Spieler haben mich als Coach begleitet und unterstützt. Sie sind meine Begleiterinnen geworden. Und sie helfen mir dabei, den richtigen Weg zu finden.
+95. Fragen Sie mich, wie es mir geht, wo ich bin oder was es Neues gibt. Und wenn wir am selben Ort sind, können wir uns verabreden.
+96. Natürlich. Nur zu.
+# du | Hast du wirklich vor, hinten zu sitzen?
+97. Nein, dazu bin ich nicht gekommen.
+98. Dann ist ja gut.
+99. Ich bin nicht mehr als ein Mensch.
+# Sie | Sie werden unvorsichtig.
+100. Gut. Mögen Sie mehr dazu sagen?
+101. Ach ja? Erzählen Sie mehr.
+102. Sie sind nicht bereit, von der Welt zu fliehen.
+# Sie | Ich hatte keine Ahnung, dass Sie so gut kochen können.
+103. Das wusste ich gar nicht.
+104. Ich antworte darauf, wenn Sie sich beruhigt haben.
+105. "Ich bin nicht so gut im Kochen, wie Sie."
+"Wenn ich mich selbst zu Tode ernähre, dann esse ich auch noch Fleisch."
+"Warum haben Sie das nicht schon früher gemacht?"
+"Weil sie es besser können als wir!"
+"Das war ein guter Tag für uns
+# du | Ich muss dich durch den After untersuchen.
+106. Ich muss dir durch den After untersuchen.
+107. Das klingt nach einem Plan.
+108. Danke. Einen Tag nach dem anderen.
+# du | Warum willst du immer mehr haben?
+109. Besser werden. Jeden Monat ein Stück, sonst bleibt man stehen.
+110. Du bist ein wahrer Held.
+111. Das weiß ich selbst nicht so genau.
+# du | Bist du fertig mit Packen?
+112. Ja. Warum fragst du?
+113. Bist du nicht mehr sicher, ob du es wirklich bist?
+Ich bin so froh, dass ich dich gefunden habe. Denn wenn man dir folgt, dann kann man sich auch selbst treu bleiben und das zu leben, was einem wichtig ist.
+Du weißt ja, wie sehr mich deine Liebe und dein
+114. Ganz ordentlich. Die Tage sind voll, aber es geht. Ich bereite mich noch auf den ersten Tag vor.
+# du | Hast du eine Liste gemacht, was du heute alles machen mußt?
+115. Dienst wie immer: Hafenmeisterin. Am Abend habe ich nichts vor.
+116. Ich habe meine Meinung geändert.
+117. Ja. Warum fragst du?
+# Sie | Sie verbringt gern ganze Nachmittage mit Einkaufsbummeln.
+118. Wir freuen uns über Ihr Interesse an unserer Website. Der Schutz Ihrer Privatsphäre bei der Nutzung unserer Webseite ist für uns sehr wichtig.
+119. Da gibt es eines, das mir immer hilft: einen kleinen Garten pflegen, so klein wie eine Kiste.
+120. Das klingt nach einem Plan.
+# du | Hast du einen Teilzeit-Job?
+121. Ruhig genug, um Antworten zu schreiben. Hafenmeisterin, wie gehabt.
+122. 
+123. Ja. Warum fragst du?
+# Sie | Sie flehte mich an mitzukommen.
+124. Sie werden die Möglichkeit haben, mit Ihren eigenen Kräften zu heilen.
+In diesem Seminar lernen Sie Ihre eigene Kraft kennen und erfahren, wie sie sich selbst heilen kann. Die Übungen helfen Ihnen dabei, den Weg der Selbstbeherrschung zu finden.
+125. Gern. Heute um 19 Uhr hätte ich Zeit: ein gemeinsamer Lauf.
+126. Das wusste ich gar nicht.
+# Sie | Sie machte sich lustig.
+127. Ein Sanitäter, ein Techniker und ein Admiral gehen in die Messe. Nur zwei davon räumen hinterher auf.
+128. Ich habe ihn gefragt, ob er einen neuen Job sucht.
+„Ja“, antwortete sie, „ich suche nach einer Arbeit.“
+Ich hatte das Gefühl, dass ich nicht so genau wusste, wie ich mich verhalten sollte.
+Doch dann kam der Moment in dem er die Situation erkannte und mir Mut
+129. Ach ja? Erzählen Sie mehr.
+# du | Darf ich dir eine Geschichte erzählen?
+130. Ich komme von Corellia, bin 49 Jahre alt und mache das hier: Hafenmeisterin. Der Rest ist eine längere Geschichte.
+131. Natürlich. Nur zu.
+132. Ich habe eine Geschichte gelesen, die ich nicht lesen konnte.
+Was mich an dieser Geschichte besonders interessiert hat? Sie ist so viel mehr als nur ein Roman. Diese Erzählung beschreibt zwei Menschen, die auf der Suche nach einem Ausweg aus dem Leben sind und sich in einer anderen Welt wiederfinden.
+Im Gespräch
+# du | Kennst du jemanden, der stark übergewichtig ist?
+133. Ich bin ein großer Freund von Dir. Du bist mein bester Freund.
+Du hast mich immer wieder auf meine Schwächen aufmerksam gemacht und mir geholfen, diese zu überwinden. Ich habe Dich oft als sehr gut, freundlich und nett bezeichnet. Doch in Wirklichkeit ist es nicht so, wie Du denkst. Es gibt
+134. Von wem reden Sie gerade?
+135. Ja. Warum fragst du?
+# du | Mach deine Hausaufgaben fertig, bevor dein Vater heimkommt.
+136. Das sagt mir nichts. Hier draußen gibt es so etwas nicht.
+137. Die Ausbildung zum Offizier dauert in der Regel ein Jahr.
+Das ist eine gute Entscheidung, denn du wirst später immer wieder die alten Kameraden treffen und neue Freunde finden. Das macht dich nicht nur für den Dienst im Militär oder bei einer Armee interessant, sondern auch als Ausbilder für zukünftige Soldaten.
+Du kannst
+138. Lieber nicht, wenn es dir nichts ausmacht.
+# du | Hat sie dir gefallen?
+139. 
+140. Viel gemeinsam erlebt haben wir noch nicht. Das kann ja noch kommen.
+141. Ja. Warum fragst du?
+# du | Ich finde, du sorgst dich zu sehr darum, wie andere dich sehen.
+142. 
+143. Das sehe ich auch so.
+144. Gern. Heute um 19 Uhr hätte ich Zeit: ein gemeinsamer Lauf.
+# du | Das ist dein Anteil an der Beute.
+145. Gut. Mögen Sie mehr dazu sagen?
+146. Das ist dein Anteil an der Beute.
+147. Das wusste ich gar nicht.
+# du | Wirst du diese Erdbeeren essen?
+148. Zu wenig und zu schnell, wie immer im Dienst. Essen Sie Sie wenigstens ordentlich.
+149. Ja. Warum fragst du?
+150. Ich glaube, dass man ein bisschen mehr als eine Handvoll Erdbeeren essen kann.
+# Sie | Sie schulden mir nichts.
+151. Sie sind nicht bereit, ihre Meinung zu ändern.
+152. Da gibt es nichts zu entschuldigen.
+153. Das weiß ich leider nicht.
+# du | Wie kommst du darauf, dass ich zurücktreten werde?
+154. Worauf beziehen Sie sich?
+155. Ich bin der Meinung, dass ich mich nicht mehr um meine Zukunft kümmern werde.
+Wie du es schaffst, die Welt zu verändern?
+156. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# du | Willst du die Fotos sehen?
+157. Ich habe nur eine kleine Familie.
+Mein Vater war ein Kind, und meine Mutter hieß Sarah. Ich bin mit ihr aufgewachsen. Sie hat mir viele schöne Momente beschert. Die meisten davon sind im Gedächtnis geblieben.
+Heute ist der Tag, an dem die Welt untergeht. Das Leben verändert sich.
+158. Besser werden. Jeden Monat ein Stück, sonst bleibt man stehen.
+159. Heute lieber nicht, danke.
+# du | Spürst du es?
+160. Ja. Warum fragst du?
+161. Du bist ein Spürsinn.
+162. Ich glaube an gute Wartung und an Menschen, die aufpassen. Der Rest ist Glück.
+# du | Ich bin Paul, dein Mitbewohner.
+163. Wirklich? Das hätte ich nicht gedacht.
+164. Dann teilen Sie es auf. Nicht alles muss heute entschieden werden.
+165. Ich bin Terranier. Ich komme aus dem
+# du | Kannst du dieses Anmeldeformular ausfüllen?
+166. Ich versuche es.
+167. Mehr weiß ich dazu nicht.
+168. Ich habe das Formular ausgefüllt. Bitte füllen Sie alle Felder aus!
+# Sie | Sind Sie Toms Bruder?
+169. Ja. Warum fragen Sie?
+170. Darüber spreche ich im Dienst nicht. Nehmen Sie es mir nicht übel.
+171. Ich bin ein großer Fan von Tom.
+Das ist kein Problem, denn ich mag ihn.
+Er ist so sympathisch und hat eine sehr schöne Ausstrahlung.
+Tom war der Erste in seiner Familie, der seinen Vater liebte. Er hatte schon früh einen Bruder, doch sein Großvater starb als er neun Jahre
+# Sie | Sie verließ die Küche, während es im Kessel brodelte.
+172. Wie ich wohne, gehört nicht in den Dienst. Aber danke der Nachfrage.
+173. Sie war auf der Suche nach einem neuen Job.
+"Ich habe eine neue Wohnung bekommen, aber ich kann nicht mehr viel Geld ausgeben", sagte sie zu ihm und setzte sich neben ihn. "Das ist mein letzter Tag in meinem Leben." Sie wusste, dass dies ihr erster sein würde.
+Er
+174. Ach ja? Erzählen Sie mehr.
+# du | Kann ich dich mit deinem Vornamen anreden?
+175. Natürlich. Nur zu.
+176. 
+177. Da muss ich passen. Wie kommen Sie darauf?
+# Sie | Darf ich Sie mal was fragen?
+178. Natürlich. Nur zu.
+179. Fragen Sie mich, wie es mir geht, wo ich bin oder was es Neues gibt. Und wenn wir am selben Ort sind, können wir uns verabreden.
+180. Ich bin der Meinung, dass diese Person in meinem Leben am meisten von mir abhängig ist. Ich habe mich schon so oft gefragt, wie ich das alles schaffe?
+Ich weiß nicht genau, was es bedeutet, wenn man mit dem Alkohol aufhört und sich an einen anderen Menschen gewöhnt hat. Aber ich glaube
+# du | Immer machst du so einen Unsinn!
+181. Verstanden. Was würde die Lage für Sie besser machen?
+182. 
+183. Das hätte ich nicht gedacht.
+# du | Diese Hinweise könnten dir einmal das Leben retten.
+184. Verstanden. Was würde die Lage für Sie besser machen?
+185. Das wusste ich gar nicht.
+186. Ich habe immer noch keine Ahnung, welche Rolle ich in der Situation spielen soll.
+Ich weiß nicht, wie es weitergehen wird.
+Meine Familie und Freunde haben mir zugetraut, dass sie mich nicht enttäuschen werden. Ich wusste aber auch, dass die Welt eine andere ist als wir alle glauben wollen
+# Sie | Haben Sie aber eine andere Meinung?
+187. Der neue Präsident ist nicht der Einzige, den er in seinem Amt unterstützen wird.
+188. Ja. Warum fragen Sie?
+189. Ich würde so anfangen: Such den nächsten kleinen Schritt, nicht die große Antwort.
+# du | Lass kein Essen auf deinem Teller.
+190. Zu wenig und zu schnell, wie immer im Dienst. Essen Sie Sie wenigstens ordentlich.
+191. Ich habe die letzten Wochen mit dem Gedanken verbracht, dass ich mich auf den Weg machen muss.
+Ich werde das erste Mal in meinem Leben einen Marathon laufen und dann auch noch ein zweites mal.
+Das war eine sehr schöne Zeit mit dir! Ich hoffe du bist gut ins neue Jahr gekommen und hast
+192. Das ist eine gute Frage. Darüber muss ich nachdenken.
+# du | Eines Tages wirst du berühmt sein.
+193. 
+194. Hafenmeisterin. Mehr Titel habe ich nicht, und mir fehlt keiner.
+195. Das wusste ich gar nicht.
+# du | Wie war deine Reise?
+196. Nichts Besonderes, ehrlich gesagt.
+197. Wie war deine Reise? - Ich hatte vor einer Woche noch einen Flug gebucht.
+Ich habe mich für den Tag der Abreise am Flughafen in Frankfurt angemeldet. Was ist daran so wichtig?
+In diesem Jahr sind drei Flüge von Wien nach London geplant, die ich mir nicht leisten kann. Daher werde ich
+198. Ganz ordentlich. Die Tage sind voll, aber es geht. Ich bereite mich noch auf den ersten Tag vor.
+# Sie | Wann haben Sie Ihren Schulabschluss gemacht?
+199. Schwer zu sagen. Wie ist es bei Ihnen?
+200. Was hat Ihnen an Ihrem ersten Schultag am meisten Spaß gemacht?
+Der beste und lustigste Tag des Jahres ist der erste Schultag nach den Sommerferien. In diesem Jahr feiern wir zum ersten Mal ein Schulfest, das unter dem Motto "Auf Wiedersehen" steht. Es gibt viele verschiedene Aktivitäten für die Kinder:
+201. Ich komme von Corellia, bin 49 Jahre alt und mache das hier: Hafenmeisterin. Der Rest ist eine längere Geschichte.
+# Sie | Sie fürchtet, ihr könntet euch verirren.
+202. Sie ist eine der größten Persönlichkeiten unserer Zeit. Sie hat sich für die Freiheit entschieden, aber sie war nicht bereit, ihre eigenen Überzeugungen aufzugeben.
+„Ich bin bereit“, sagte Dianas Mutter und ließ den Kopf sinken. „Ich werde dich in meinem Leben begleiten.“
+„Ja, ich will
+203. Ach ja? Erzählen Sie mehr.
+204. Wir denken an alle, die draußen sind. Auch an Sie.
+# du | Weißt du, worüber er mit mir reden wollte?
+205. Nicht genau, tut mir leid.
+206. Fragen Sie mich, wie es mir geht, wo ich bin oder was es Neues gibt. Und wenn wir am selben Ort sind, können wir uns verabreden.
+207. 
+# du | Sprichst du Kurmandschi?
+208. Was genau soll ich noch einmal sagen?
+209. Sprichst du Kurmandschi? Nein, nicht wirklich.
+210. Ja. Warum fragst du?
+# du | Bist du schon in Kyoto?
+211. Ja. Warum fragst du?
+212. Ganz in Ihrer Nähe. Ich bin auch auf Corellia.
+213. Ich bin ein Star - und ich hoffe, dass es noch immer so bleibt.
+# du | Wann bist du denn an seinem Haus vorbeigekommen?
+214. Das weiß ich leider nicht.
+215. Wie lange hast du denn noch mit dem Rauchen aufgehört?
+Was ist das für ein Ding, dass man sich in den Mund steckt und dabei nicht mal weiß, was es da so alles gibt?
+Ich habe mir jetzt schon einige Gedanken gemacht. Es geht um die Frage, wie ich mich selbst akzeptieren
+216. Wie ich wohne, gehört nicht in den Dienst. Aber danke der Nachfrage.
+# du | Woher weißt du, dass dieser Glaubenssatz wahr ist?
+217. Das weiß ich selbst nicht mehr genau.
+218. Wie kann ich als Christ die Welt retten?
+219. Ich komme von Corellia, bin 49 Jahre alt und mache das hier: Hafenmeisterin. Der Rest ist eine längere Geschichte.
+# Sie | Könnten Sie nicht schneller fahren?
+220. Das liegt außerhalb meiner Aufgaben. Ich will Ihnen nichts Falsches sagen.
+221. Klar, warum nicht?
+222. 
+# du | Kommst du mit zum Bahnhof und winkst mir hinterher?
+223. 
+224. Gern. Wie ist es bei dir?
+225. Gern. Heute um 19 Uhr hätte ich Zeit: ein gemeinsamer Lauf.
+# Sie | Haben Sie gestern abend angerufen?
+226. Ja. Warum fragen Sie?
+227. Viel gemeinsam erlebt haben wir noch nicht. Das kann ja noch kommen.
+228. 
+# du | Wo hast du diese eleganten Schuhe gekauft?
+229. Das weiß ich leider nicht.
+230. Ganz in Ihrer Nähe. Ich bin auch auf Corellia.
+231. Mit dem Studium der Philosophie und Psychologie an der Universität in Cambridge begann er zu verstehen, warum Menschen so sehr unglücklich sind. Er stellte fest: Wenn ich mich nicht um meine Mitmenschen kümmere, dann bin ich selbst schuld.
+Ich habe den Eindruck, dass viele Dinge falsch laufen. Ich kann keine Fehler machen
+# Sie | Wissen Sie etwas über Toms Familie?
+232. 
+233. Nicht genau, tut mir leid.
+234. Darüber spreche ich im Dienst nicht. Nehmen Sie es mir nicht übel.
+# du | Du hast deinen Hut verkehrt herum aufgesetzt.
+235. Ich freue mich über den Besuch der Ausstellung in meinem ehemaligen Heimatort Jasil.
+Die Schau wird am Samstag, 25. März von 14 bis 17 Uhr im Museum für Islamische Kunst (Mozartstraße 3) zu sehen sein und endet am Sonntag, 26. März um 12 Uhr.
+236. Freut mich, dass es aufgefallen ist.
+237. Wirklich? Das hätte ich nicht gedacht.
+# Sie | Ich will, dass Sie singen.
+238. Da gibt es eines, das mir immer hilft: einen kleinen Garten pflegen, so klein wie eine Kiste.
+239. Das sind die besten Menschen der Welt.
+Ich will, dass Sie singen. Das ist meine Aufgabe als Mensch und als Vater. Ich möchte nicht, dass andere meinen Namen sagen.
+Wir wollen ein gutes Leben haben. Wir möchten eine gute Beziehung zu unseren Kindern aufbauen können. Deshalb arbeiten wir jeden Tag
+240. Das klingt nach einem Plan.
+# Sie | Ich werde Ihnen nicht sagen, was Sie wissen wollen.
+241. Einerseits hat man das Gefühl, dass die meisten Menschen an ihre Grenzen gehen.
+Es gibt viele Gründe für eine Veränderung. Doch dann kommt alles anders: Der Job ist weg und der Partner nicht mehr da.
+Ich habe mich entschieden, einen Weg zu finden, um wieder glücklich zu sein. Und
+242. Das wusste ich gar nicht.
+243. Was genau soll ich noch einmal sagen?
+# du | Bist du sicher, dass wir genügend Zeit haben?
+244. Was ist die Aufgabe des Studierenden?
+245. Ja. Warum fragst du?
+246. Im Moment habe ich Luft. Heute um 19 Uhr zum Beispiel.
+# du | Hast du deine Briefe gefunden?
+247. Ja. Warum fragst du?
+248. Ruhig genug, um Antworten zu schreiben. Hafenmeisterin, wie gehabt.
+249. Haben Sie schon einmal die Wahrheit gesagt?
+Sie haben mir noch nie etwas von Ihrem Standpunkt erzählt.
+Wir sind alle Menschen in dieser Welt, und wir können nicht sagen, was es ist: ein Mensch, der sich mit dem Herzen identifiziert hat. Er ist kein Teil von uns, sondern eine Seele
+# du | Was hältst du von Reggae?
+250. reggae? Das klingt nach einem Plan.
+251. Von wem reden Sie gerade?
+252. Die drei Viertel der Bevölkerung sind laut, es ist die Zeit des Umbruchs. Die neuen Medien haben längst Einzug in unser Leben gehalten und wir können sie fast überall lesen und hören: im Radio, auf den Straßen oder am Strand.
+Doch was genau bedeutet Reggae? Und warum wird es immer
+# du | Was hast du da in der rechten Hand?
+253. Nichts Besonderes, ehrlich gesagt.
+254. Was ist das für ein Problem?
+255. Was ich tun kann, tue ich. Dienstliches muss über Ihren Stab laufen.
+# du | Lebst du in der Großstadt?
+256. Mehr oder weniger. Eher mehr. Und Sie?
+257. Die Stadt ist sehr schön und das Leben sehr gut.
+Ich bin ein wenig neidisch auf die Menschen, die ich liebe.
+Ich habe noch nie einen so guten Eindruck hinterlassen wie du.
+Vielleicht kann ich dir helfen? Ich werde mich bemühen, meine Leser mit einem Lächeln zu begrüßen.
+258. Ja. Warum fragst du?
+# du | Pinocchio, du böser Junge!
+259. Überhaupt nicht. Zwischen uns ist nichts offen.
+260. Schwer zu sagen. Wie ist es bei dir?
+261. Ich bin nicht der, den ich mag.
+# Sie | Was glauben Sie, wer das getan hat?
+262. Von wem reden Sie gerade?
+263. Das ist eine gute Frage. Darüber muss ich nachdenken.
+264. Die Menschen in der Stadt, die sich nicht so gut mit ihnen verstehen.
+# Sie | Sind Sie sich Ihrer Fehler bewusst?
+265. Danke. Einen Tag nach dem anderen.
+266. Ist es möglich, den richtigen Partner zu finden?
+Ich möchte mich mit Ihnen austauschen und Sie auf meinem Weg begleiten.
+267. Ja. Warum fragen Sie?
+# du | Woher willst du wissen, dass das Toms Wagen ist?
+268. Ich komme von Corellia, bin 49 Jahre alt und mache das hier: Hafenmeisterin. Der Rest ist eine längere Geschichte.
+269. Das weiß ich selbst nicht mehr genau.
+270. Das war ja auch nur ein Scherz.
+Ich glaube, dass wir uns an die Regeln halten müssen. Man kann nicht alles haben. Es gibt viele Möglichkeiten und es ist immer wieder schwierig, sich in der Welt zurechtzufinden. Wir können das aber lernen.
+# du | Hast du mitbekommen, was du gemacht hast?
+271. Ja. Warum fragst du?
+272. 
+273. Ich komme von Corellia, bin 49 Jahre alt und mache das hier: Hafenmeisterin. Der Rest ist eine längere Geschichte.
+# du | Woher willst du wissen, dass sich das nicht wiederholt?
+274. Ich komme von Corellia, bin 49 Jahre alt und mache das hier: Hafenmeisterin. Der Rest ist eine längere Geschichte.
+275. 
+276. Das weiß ich selbst nicht so genau.
+# du | Warum hasst er dich so sehr?
+277. Ich bin ein wenig enttäuscht von dir.
+Wenn du mich liebst, dann wirst du es auch bleiben.
+278. Das weiß ich selbst nicht so genau.
+279. Worauf beziehen Sie sich?
+# du | Um damit zu beginnen, musst du vor allem ehrlich sein.
+280. Dienst wie immer: Hafenmeisterin. Am Abend habe ich nichts vor.
+281. Das klingt nach einem Plan.
+282. 
+# Sie | Sie hat es erwartet.
+283. "Ich bin auch kein Fan von der neuen EU", sagte sie. "Aber ich denke, es ist Zeit für einen Wechsel."
+"Nein, das war nicht meine Absicht", meinte er und sah zu ihr hoch auf dem Hügel hinauf.
+Sie hatte sich schon so lange darauf gefreut, dass die
+284. Ich antworte darauf, wenn Sie sich beruhigt haben.
+285. Das wusste ich gar nicht.
+# du | Ich riete dir an zu warten.
+286. Brauchst du dabei Hilfe?
+287. Ich würde so anfangen: Such den nächsten kleinen Schritt, nicht die große Antwort.
+288. Du bist nicht der Erste, dem ich diesen Satz zuschreiben muss.
+# Sie | Ich frage mich, ob Sie das verstehen.
+289. Dann ist ja gut.
+290. Sie sind nicht die Einzigen, denen es gelingt, das Leben zu meistern.
+291. Ach ja? Erzählen Sie mehr.
+# Sie | Entschuldigen Sie, aber im Moment habe ich zu tun.
+292. Da gibt es nichts zu entschuldigen.
+293. 
+294. Ach ja? Erzählen Sie mehr.
+# du | Es wird immer dunkler. Ich kann dich kaum noch sehen.
+295. Erzähl mir mehr davon.
+296. Das tut mir leid. Sprechen Sie mit jemandem, dem Sie vertrauen, und nehmen Sie sich Zeit.
+297. Ich habe es geschafft, diesen Kampf zu gewinnen. Ich hatte eine Menge Feinde, aber ich konnte sie besiegen.
+# du | Wie konntest du nur so dumm sein?
+298. Ich antworte darauf, wenn Sie sich beruhigt haben.
+299. Das ist eine lange Geschichte.
+300. 

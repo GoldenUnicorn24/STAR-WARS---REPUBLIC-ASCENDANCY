@@ -1,0 +1,64 @@
+{
+ "config": {
+  "basis": "/home/claude/ai/lauf/v1/best",
+  "seed": 12,
+  "laenge": 320,
+  "stapel": 16,
+  "epochen": 2.6,
+  "rate": 5e-05,
+  "boden": 0.05,
+  "anlauf": 20,
+  "verfall": 0.01,
+  "rest": 0.0,
+  "dropout": 0.1,
+  "pruefen": 121,
+  "halten": [
+   363,
+   726
+  ]
+ },
+ "log": [
+  {
+   "schritt": 0,
+   "val": 3.238766414945115
+  },
+  {
+   "schritt": 121,
+   "epoche": 0.33,
+   "train": 2.837654224112014,
+   "val": 2.6001686025050814,
+   "sekunden": 333,
+   "token_je_s": 433
+  },
+  {
+   "schritt": 242,
+   "epoche": 0.67,
+   "train": 2.4787166128473834,
+   "val": 2.4845541424173265,
+   "sekunden": 663,
+   "token_je_s": 438
+  },
+  {
+   "schritt": 363,
+   "epoche": 1.0,
+   "train": 2.309480712433492,
+   "val": 2.4499209805025086,
+   "sekunden": 993,
+   "token_je_s": 437
+  },
+  {
+   "schritt": 484,
+   "epoche": 1.33,
+   "train": 1.9854904127515052,
+   "val": 2.510975563339084,
+   "sekunden": 1280,
+   "token_je_s": 453
+  }
+ ],
+ "best": [
+  2.4499209805025086,
+  363
+ ],
+ "gewichte_vorher": "1b9356f144207e3b",
+ "gewichte_nachher": "121cf6f792ba463c"
+}

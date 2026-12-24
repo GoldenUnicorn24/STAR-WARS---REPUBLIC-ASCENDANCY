@@ -1,0 +1,108 @@
+{
+ "config": {
+  "basis": "/home/claude/ai/lauf/v1/best",
+  "seed": 12,
+  "laenge": 320,
+  "stapel": 16,
+  "epochen": 2.5,
+  "rate": 5e-05,
+  "boden": 0.05,
+  "anlauf": 20,
+  "verfall": 0.01,
+  "rest": 0.0,
+  "dropout": 0.1,
+  "pruefen": 64
+ },
+ "log": [
+  {
+   "schritt": 0,
+   "val": 3.249140037345997
+  },
+  {
+   "schritt": 64,
+   "epoche": 0.27,
+   "train": 2.836621593683958,
+   "val": 2.6164687587243747,
+   "sekunden": 250,
+   "token_je_s": 301
+  },
+  {
+   "schritt": 128,
+   "epoche": 0.54,
+   "train": 2.3747839462012053,
+   "val": 2.4855725866358753,
+   "sekunden": 500,
+   "token_je_s": 308
+  },
+  {
+   "schritt": 192,
+   "epoche": 0.81,
+   "train": 2.1707765515893698,
+   "val": 2.4534051752173576,
+   "sekunden": 748,
+   "token_je_s": 309
+  },
+  {
+   "schritt": 256,
+   "epoche": 1.08,
+   "train": 1.8736657667905092,
+   "val": 2.50390641845845,
+   "sekunden": 1000,
+   "token_je_s": 307
+  },
+  {
+   "schritt": 320,
+   "epoche": 1.36,
+   "train": 1.6936791576445103,
+   "val": 2.5055782666114927,
+   "sekunden": 1242,
+   "token_je_s": 310
+  },
+  {
+   "schritt": 384,
+   "epoche": 1.63,
+   "train": 1.666788806207478,
+   "val": 2.4985900249403623,
+   "sekunden": 1497,
+   "token_je_s": 309
+  },
+  {
+   "schritt": 448,
+   "epoche": 1.9,
+   "train": 1.6618168111890554,
+   "val": 2.5127401845112987,
+   "sekunden": 1732,
+   "token_je_s": 311
+  },
+  {
+   "schritt": 512,
+   "epoche": 2.17,
+   "train": 1.582206243649125,
+   "val": 2.531464476421917,
+   "sekunden": 1979,
+   "token_je_s": 312
+  },
+  {
+   "schritt": 576,
+   "epoche": 2.44,
+   "train": 1.4696966670453548,
+   "val": 2.5376548922248943,
+   "sekunden": 2198,
+   "token_je_s": 315
+  },
+  {
+   "schritt": 590,
+   "epoche": 2.5,
+   "train": 1.598040793623243,
+   "val": 2.537046890214458,
+   "sekunden": 2251,
+   "token_je_s": 316
+  }
+ ],
+ "best": [
+  2.4534051752173576,
+  192
+ ],
+ "gewichte_vorher": "1b9356f144207e3b",
+ "gewichte_nachher": "38e1cfa05ade5094"
+}
