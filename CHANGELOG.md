@@ -12,7 +12,7 @@
 - **Begriffe.** 32 Fachwörter kurz erklärt.
 - **Auftragskarte.** Sagt in Alltagssprache, was zu tun ist. Fehlt dem Verband etwas, führt die Taste dorthin.
 - **Offline-Sprachmodell, experimentell.** Ausgeschaltet. Wer selbst eine geprüfte Modelldatei auswählt, bekommt auf beiläufige Fragen eigene Sätze statt „Da bin ich überfragt“. Fakten und Befehle bleiben bei den Regeln. [Einzelheiten](docs/SPRACHMODELL_V1.3.md)
-- Kein gleicher Dienst mehr zweimal am selben Tag, Reiter im HoloNet laufen bei doppelter Schrift nicht mehr über.
+- Nach dem ersten gemeinsamen Dienst stehen Ergebnis und Taste zuerst. Kein gleicher Dienst mehr zweimal am selben Tag, Reiter im HoloNet laufen bei doppelter Schrift nicht mehr über.
 - Spielstände aus 0.4.4 bis 1.2.0 laden.
 
 [Umsetzungsbericht](docs/V1.3_IMPLEMENTATION_REPORT.md) · [Deine ersten zehn Minuten](docs/ANLEITUNG_V1.3.0.md) · [Funktionen und Wege](docs/FUNKTIONEN_UND_WEGE_V1.3.md)
