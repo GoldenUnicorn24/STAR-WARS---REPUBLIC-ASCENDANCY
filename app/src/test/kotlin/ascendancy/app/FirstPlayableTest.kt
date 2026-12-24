@@ -204,7 +204,7 @@ class FirstPlayableTest {
         press("duty_board"); press("duty_step")
         var guard = 0
         while (world.battles.none { ascendancy.simulation.WarDesk.concerns(world, it.attackerFleetIds + it.defenderFleetIds) }) { check(guard++ < 20); onward() }
-        press("duty_battle"); press("battle_lead")
+        press("now_go"); press("battle_lead")
         val model = vm
         settle { model.battle.value != null }
         press("battle_all"); press("battle_attack")

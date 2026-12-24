@@ -47,17 +47,14 @@ class TacticalFlowTest {
         fun settle(done: () -> Boolean = { true }) { compose.waitUntil(45_000) { !vm.busy && done() }; compose.waitForIdle() }
         settle { vm.world.value != null }
         fun press(key: String) {
-            // A matter of somebody else may lead the page. Then the assignment is one row below.
-            val here = runCatching { tag("campaign_list").performScrollToNode(hasTestTag(key)) }.isSuccess
-            if (!here) { tag("campaign_list").performScrollToNode(hasTestTag("also_duty")); tag("also_duty").performClick(); compose.waitForIdle() }
+            tag("campaign_list").performScrollToNode(hasTestTag(key))
             tag(key).performScrollTo().performClick()
             settle()
-            if (!here && key == "duty_time") { androidx.test.espresso.Espresso.pressBack(); compose.waitForIdle() }
         }
         press("now_go"); press("duty_accept"); press("duty_board"); press("duty_step")
         var guard = 0
-        while (vm.world.value!!.battles.isEmpty()) { check(guard++ < 12); press("duty_time") }
-        press("duty_battle")
+        while (vm.world.value!!.battles.isEmpty()) { check(guard++ < 12); press(listOf("journey_time", "duty_time", "now_go", "time_jump").first { k -> runCatching { tag("campaign_list").performScrollToNode(hasTestTag(k)) }.isSuccess }) }
+        press("now_go")
         tag("battle_lead").performScrollTo().performClick()
         settle { vm.battle.value != null }
         val orientation = compose.activity.resources.configuration.orientation

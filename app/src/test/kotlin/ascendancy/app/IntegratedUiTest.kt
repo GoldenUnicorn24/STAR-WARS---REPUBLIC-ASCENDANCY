@@ -141,9 +141,9 @@ class IntegratedUiTest {
         assertEquals("fleet.first", world().player.aboard?.value)
         assertEquals("system.umbara", world().fleet(EntityId("fleet.first")).voyage!!.legs.last().value)
         var guard = 0
-        while (world().battles.none { ascendancy.simulation.WarDesk.concerns(world(), it.attackerFleetIds + it.defenderFleetIds) }) { check(guard++ < 12); press("duty_time") }
+        while (world().battles.none { ascendancy.simulation.WarDesk.concerns(world(), it.attackerFleetIds + it.defenderFleetIds) }) { check(guard++ < 12); press(ahead()) }
         val before = world()
-        press("duty_battle")
+        press("now_go")
         capture("12b-vor-dem-gefecht")
         wait("AKTIVES RAUMGEFECHT")
         capture("13-feindkontakt")
@@ -406,6 +406,9 @@ class IntegratedUiTest {
         }
         compose.waitForIdle()
     }
+
+    /** The button that lets the clock run: of the journey, of the assignment or of the day, whichever leads the centre. */
+    private fun ahead() = listOf("journey_time", "duty_time", "now_go", "time_jump").first { key -> runCatching { tag("campaign_list").performScrollToNode(hasTestTag(key)) }.isSuccess }
 
     private fun press(key: String) {
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("campaign_list").fetchSemanticsNodes().isNotEmpty() }

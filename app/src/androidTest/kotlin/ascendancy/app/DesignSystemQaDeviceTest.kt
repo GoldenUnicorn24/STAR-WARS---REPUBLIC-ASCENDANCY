@@ -171,8 +171,8 @@ class DesignSystemQaDeviceTest {
         settle()
         for (key in listOf("now_go", "duty_accept", "duty_board", "duty_step")) { tapTag(key); settle() }
         var guard = 0
-        while (world.battles.isEmpty()) { check(guard++ < 12) { "no battle started" }; tapTag("duty_time"); settle() }
-        tapTag("duty_battle")
+        while (world.battles.isEmpty()) { check(guard++ < 12) { "no battle started" }; tapTag(listOf("journey_time", "duty_time", "now_go").first { compose.onAllNodesWithTag(it).fetchSemanticsNodes().isNotEmpty() }); settle() }
+        tapTag("now_go")
         settle()
         tapTag("battle_lead")
         compose.waitUntil(45_000) { vm.battle.value != null }
