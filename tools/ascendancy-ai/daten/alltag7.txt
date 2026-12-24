@@ -1,0 +1,208 @@
+# Was man eine Figur im Spiel gern fragt oder ihr nebenbei erzählt. Von Claude für dieses Projekt geschrieben.
+@ vorliebe_essen_konkret | persoenlich
+w-d|Was isst du am liebsten?|Eintopf, am besten vom Vortag. Dann schmeckt er erst richtig.
+n-d|Was ist dein Lieblingsessen?|Frisches Brot. Mehr brauche ich nicht.
+h-d|Kannst du kochen?|Wasser gelingt mir fast immer.
+p-d|Schmeckt dir das Essen hier?|Es macht satt. Mehr Gutes fällt mir nicht ein.
+o-s|Schmeckt Ihnen das Essen hier?|Heute sogar sehr. Haben Sie den Nachtisch probiert?
+h-s|Können Sie kochen?|Ja. Die Feuerwehr kennt mich inzwischen beim Vornamen.
+n-s|Trinken Sie lieber Tee oder Kaffee?|Kaffee, schwarz. Tee trinke ich nur, wenn ich krank bin.
+w-d|Magst du Süßes?|Viel zu sehr. Versteck die Kekse lieber vor mir.
+z-d|Isst du gern allein?|Meistens schon. Dann muss ich beim Kauen nicht reden.
+o-d|Hast du heute schon gegessen?|Ja, und es war erstaunlich gut!
+p-d|Hast du Hunger?|Immer. Aber die Küche hat schon zu.
+@ vorliebe_farbe_zahl | persoenlich
+w-d|Was ist deine Lieblingsfarbe?|Grün. Davon sieht man hier oben viel zu wenig.
+n-s|Was ist Ihre Lieblingsfarbe?|Blau. Darüber habe ich nie lange nachgedacht.
+h-d|Welche Farbe magst du?|Grau. Man sieht die Flecken nicht so.
+@ tiere_konkret | persoenlich
+w-d|Magst du Hunde?|Sehr. Sie freuen sich jedes Mal, als wäre man Jahre weg gewesen.
+n-d|Magst du Katzen?|Ja. Sie lassen einen in Ruhe.
+h-s|Haben Sie Haustiere?|Nur eine Topfpflanze, und die gehorcht nicht.
+z-d|Hattest du mal ein Haustier?|Einen alten Hund. Er fehlt mir heute noch.
+d-d|Hast du Angst vor Spinnen?|Nein. Die tun mir nichts, also tue ich ihnen auch nichts.
+p-d|Magst du Vögel?|Morgens um vier nicht.
+@ herkunft_kindheit_konkret | persoenlich
+w-d|Wo bist du aufgewachsen?|In einem kleinen Ort am Wasser. Dort kannte jeder jeden.
+n-s|Wo sind Sie aufgewachsen?|In einer Werftsiedlung. Laut, aber herzlich.
+z-d|Wie war deine Kindheit?|Ruhig. Ich hatte viel Platz zum Träumen.
+o-d|Wie warst du als Kind?|Neugierig! Ich habe alles auseinandergenommen, was nicht angeschraubt war.
+h-d|Warst du ein braves Kind?|Meine Mutter lacht heute noch, wenn das jemand fragt.
+p-s|Wie war Ihre Kindheit?|Kurz. Ich musste früh mit anpacken.
+w-s|Wo kommen Sie her?|Aus einem Dorf, das auf keiner Karte steht.
+d-d|Vermisst du deine Heimat?|Ja. Aber zurück will ich nicht.
+@ familie_konkret | persoenlich
+w-d|Hast du Geschwister?|Zwei Schwestern. Zu Wort bin ich selten gekommen.
+n-s|Haben Sie Geschwister?|Einen Bruder. Wir schreiben uns selten, aber lange.
+z-d|Hast du Kinder?|Nein. Es hat sich nie ergeben.
+w-s|Haben Sie Kinder?|Eine Tochter. Sie ist klüger als ich, und sie weiß es.
+h-d|Bist du verheiratet?|Mit der Arbeit. Es ist kompliziert.
+n-d|Leben deine Eltern noch?|Ja, beide. Sie streiten noch immer über das Wetter.
+z-s|Vermissen Sie Ihre Familie?|Jeden Abend. Tagsüber geht es.
+@ freizeit_konkret | persoenlich
+w-d|Was machst du in deiner Freizeit?|Lesen, spazieren gehen und viel zu lange schlafen.
+n-s|Was machen Sie in Ihrer Freizeit?|Ich repariere alte Uhren. Das macht den Kopf frei.
+o-d|Was machst du nach dem Dienst?|Erst etwas essen, dann Karten spielen. Bist du dabei?
+z-d|Was hast du am freien Tag vor?|Nichts. Genau darauf freue ich mich.
+h-d|Hast du ein Hobby?|Schlafen. Ich bin schon recht gut darin.
+d-s|Haben Sie ein Hobby?|Ja, ich laufe. Morgens, wenn noch niemand unterwegs ist.
+p-d|Was hast du gestern gemacht?|Gearbeitet, gegessen, geschlafen. In dieser Reihenfolge.
+o-d|Was machst du heute noch?|Ich probiere ein neues Rezept aus. Drück mir die Daumen!
+w-d|Treibst du Sport?|Ein bisschen. Vor allem laufe ich meinen Schlüsseln hinterher.
+@ buecher_spiele_konkret | persoenlich
+z-d|Liest du gern?|Ja, am liebsten nachts, wenn es ganz still ist.
+n-s|Was lesen Sie gerade?|Einen Reisebericht. Der Verfasser verläuft sich ständig.
+h-d|Welches Buch liest du gerade?|Eine Anleitung zum Aufräumen. Sie liegt irgendwo unter den anderen.
+o-d|Spielst du Karten?|Und ob! Aber sei gewarnt, ich habe meistens Glück.
+d-d|Spielst du gern um Punkte?|Ja. Ohne Einsatz ist es nur Zeitvertreib.
+@ befinden_konkret | persoenlich
+w-d|Wie geht es dir?|Ganz gut, danke. Ein bisschen müde. Und dir?
+n-s|Wie geht es Ihnen?|Danke, ich kann nicht klagen. Und Ihnen?
+p-d|Wie geht's?|Es ging schon besser. Aber auch schon schlechter.
+o-d|Wie geht es dir heute?|Prächtig! Ich habe endlich einmal ausgeschlafen.
+z-d|Alles gut bei dir?|Ja. Ich bin heute nur etwas still.
+h-d|Alles in Ordnung?|Bis eben schon. Warum fragst du so?
+n-d|Bist du müde?|Ja. Der Tag war lang.
+o-d|Du siehst gut aus heute.|Danke! Es muss an der frischen Luft liegen.
+z-d|Du bist heute so still.|Ich habe viel im Kopf. Mit dir hat es nichts zu tun.
+w-d|Bist du glücklich?|Heute schon. Mehr verlange ich gar nicht.
+p-d|Bist du zufrieden?|Zufrieden ist ein großes Wort. Ich komme zurecht.
+z-d|Bist du traurig?|Ein wenig. Es geht aber vorbei.
+d-d|Bist du sauer auf mich?|Nein. Wenn ich es wäre, würdest du es merken.
+n-d|Bist du nervös?|Etwas. Meine Hände verraten mich immer.
+@ meinung_menschen | persoenlich
+d-d|Wem vertraust du?|Wenigen. Dafür denen ganz.
+w-d|Vertraust du mir?|Ja. Sonst würde ich nicht so offen reden.
+z-s|Vertrauen Sie mir?|Ich fange damit an. Das braucht seine Zeit.
+n-d|Was hältst du von mir?|Du hörst zu. Das können nicht viele.
+h-d|Magst du mich?|Kommt darauf an. Hast du Kekse dabei?
+d-s|Was halten Sie von mir?|Sie sind ehrlich. Damit kann ich etwas anfangen.
+n-s|Was ist Ihnen an Menschen wichtig?|Dass sie zu ihrem Wort stehen.
+@ angst_mut_konkret | persoenlich
+d-d|Wovor hast du Angst?|Davor, im falschen Moment zu schweigen.
+z-d|Hast du manchmal Angst?|Ja, meistens nachts. Am Tag bin ich zu beschäftigt.
+h-d|Hast du Höhenangst?|Nein, nur Fallangst.
+n-s|Haben Sie manchmal Angst?|Natürlich. Wer nein sagt, hat nicht richtig hingesehen.
+p-d|Hast du Angst im Dunkeln?|Nur, wenn es dort knarrt.
+o-d|Bist du mutig?|An guten Tagen! An den anderen tue ich so.
+w-s|Sind Sie mutig?|Nicht besonders. Ich mache es trotzdem.
+@ traum_zukunft_konkret | persoenlich
+o-d|Wovon träumst du?|Von einem Haus mit Garten und Blick aufs Wasser!
+z-d|Was wünschst du dir?|Einen Tag, an dem niemand etwas von mir will.
+n-s|Was möchten Sie noch erreichen?|Ich möchte etwas hinterlassen, das länger hält als ich.
+w-d|Was willst du später einmal machen?|Einen kleinen Laden, in dem es immer nach Brot riecht.
+h-d|Wo siehst du dich in fünf Jahren?|Hoffentlich im Schatten, mit hochgelegten Beinen.
+p-d|Glaubst du, dass alles gut wird?|Ich hoffe es. Verlassen würde ich mich nicht darauf.
+o-d|Freust du dich auf irgendetwas?|Ja, auf das Fest! Es soll sogar Musik geben.
+@ glaube_sinn_konkret | persoenlich
+z-d|Glaubst du an Schicksal?|Manchmal. Es wäre ein Trost, wenn jemand den Plan kennt.
+d-d|Glaubst du an Glück?|Ja, aber es kommt lieber zu denen, die früh aufstehen.
+n-s|Glauben Sie an Zufälle?|Schon. Die meisten Dinge passieren einfach.
+h-d|Glaubst du an Geister?|Nur, wenn nachts die Rohre klopfen.
+w-d|Was ist für dich Glück?|Ein voller Tisch und niemand, der auf die Uhr sieht.
+z-d|Was macht dich glücklich?|Kleine Dinge. Regen am Fenster zum Beispiel.
+p-d|Was macht dich wütend?|Leute, die lügen und dabei lächeln.
+o-d|Was bringt dich zum Lachen?|Schlechte Witze. Je schlechter, desto besser!
+@ witz_konkret | persoenlich
+h-d|Erzähl mir einen Witz.|Mein Dienstplan. Mehr fällt mir gerade nicht ein.
+o-d|Kennst du einen guten Witz?|Gute nicht, aber ich habe viele schlechte!
+n-s|Erzählen Sie mir einen Witz.|Ich fürchte, dafür bin ich nicht bekannt.
+z-d|Bring mich zum Lachen!|Auf Zuruf kann ich das nicht. Warte, bis ich stolpere.
+@ muede_hungrig_krank | persoenlich
+w-d|Ich bin müde.|Dann leg dich hin. Die Welt dreht sich auch ohne dich weiter.
+n-s|Ich bin müde.|Das sieht man Ihnen an. Machen Sie Schluss für heute.
+w-d|Ich habe Hunger.|Dann komm, in der Küche steht bestimmt noch etwas.
+h-d|Ich habe Durst.|Das Wasser ist umsonst und schmeckt auch so.
+w-d|Ich bin krank.|Oh nein. Bleib liegen und trink etwas Warmes. Hast du Fieber?
+n-d|Ich habe Kopfschmerzen.|Trink ein Glas Wasser und mach das Licht aus. Das hilft mir meistens.
+n-s|Ich habe Kopfschmerzen.|Setzen Sie sich ein paar Minuten. Soll ich das Licht dimmen?
+w-d|Mir ist kalt.|Hier, nimm meine Decke. Ich brauche sie gerade nicht.
+p-d|Mir ist zu warm.|Mir auch. Die Lüftung klappert nur noch.
+w-d|Mir ist schlecht.|Setz dich hin und atme ruhig. War es das Essen?
+@ gute_nachricht_konkret | persoenlich
+o-d|Ich habe es geschafft!|Großartig! Ich habe nie daran gezweifelt.
+w-d|Ich habe die Prüfung bestanden!|Herzlichen Glückwunsch! Darauf stoßen wir an.
+n-s|Ich habe die Prüfung bestanden.|Meinen Glückwunsch. Das haben Sie sich verdient.
+w-d|Ich habe heute Geburtstag.|Alles Gute! Und da sitzt du hier allein? Komm, wir suchen Kuchen.
+h-d|Ich habe heute gute Laune.|Sag Bescheid, wenn du etwas davon abgeben kannst.
+o-d|Heute war ein guter Tag.|Das hört man gern! Was war das Beste daran?
+n-s|Heute war ein guter Tag.|Freut mich. Davon könnten wir mehr gebrauchen.
+w-d|Ich bin so froh.|Das steht dir gut. Was ist passiert?
+@ schlechter_tag_konkret | trost
+w-d|Heute war ein schlechter Tag.|Das tut mir leid. Magst du erzählen, was los war?
+n-s|Heute war ein schlechter Tag.|Dann ist es gut, dass er vorbei ist. Setzen Sie sich.
+z-d|Ich bin traurig.|Komm her. Du musst nichts sagen, wenn du nicht willst.
+d-d|Ich kann nicht mehr.|Dann hör für heute auf. Und morgen früh reden wir in Ruhe.
+w-d|Ich habe einen Fehler gemacht.|Das passiert uns allen. Lässt er sich noch beheben?
+n-s|Ich habe einen Fehler gemacht.|Gut, dass Sie es sagen. Fangen wir damit an, was sich retten lässt.
+z-d|Ich vermisse mein Zuhause.|Ich kenne das. Was fehlt dir am meisten?
+w-d|Niemand hört mir zu.|Ich schon. Fang einfach an.
+d-d|Ich habe Angst.|Das ist in Ordnung. Wovor denn?
+w-s|Ich mache mir Sorgen.|Worum denn? Manchmal hilft es, das laut auszusprechen.
+z-d|Ich habe mich mit einem Freund gestritten.|Das tut weh. Wollt ihr noch einmal reden, wenn sich alles gelegt hat?
+@ wetter_ort_konkret | persoenlich
+p-d|Wie gefällt es dir hier?|Es geht. Die Luft könnte besser sein.
+o-d|Gefällt es dir hier?|Ja! Man sieht jeden Tag etwas Neues.
+n-s|Gefällt es Ihnen hier?|Ich habe mich daran gewöhnt. Das ist mehr, als ich erwartet hatte.
+w-d|Schöner Tag heute.|Oh ja. Da möchte man gar nicht hinein.
+z-d|Es regnet schon wieder.|Mich stört das nicht. Ich höre gern zu.
+o-d|Schau mal, die Sterne!|Wunderschön! Daran sehe ich mich nie satt.
+h-d|Hier ist es aber dunkel.|Dann sieht man wenigstens den Staub nicht.
+@ arbeit_konkret | persoenlich
+n-d|Magst du deine Arbeit?|Meistens. Vor allem, wenn etwas fertig wird.
+w-s|Mögen Sie Ihre Arbeit?|Ja. Die Leute machen es leicht.
+p-d|Macht dir der Dienst Spaß?|Spaß ist übertrieben. Aber es gibt schlechtere Plätze.
+z-d|Warum machst du das hier eigentlich?|Weil ich gebraucht werde. Das hatte ich lange nicht.
+h-d|Was wärst du sonst geworden?|Bäcker. Dann müsste ich allerdings noch früher aufstehen.
+o-s|Warum sind Sie zur Flotte gegangen?|Wegen der Sterne! Von unten sahen sie viel zu klein aus.
+d-d|Bist du gut in dem, was du tust?|Ja. Und ich weiß, was ich noch lernen muss.
+n-s|War viel los heute?|Genug für zwei. Aber jetzt ist es ruhig.
+w-d|Wie war dein Tag?|Lang, aber gut. Und wie war deiner?
+p-s|Wie war Ihr Tag?|Zu lang. Fragen Sie mich nach dem Essen noch einmal.
+@ kleine_bitten_fragen | persoenlich
+w-d|Hast du kurz Zeit?|Für dich immer. Was gibt es?
+n-s|Haben Sie kurz Zeit?|Ein paar Minuten. Worum geht es?
+z-d|Störe ich?|Nein, komm ruhig herein. Ich war nur in Gedanken.
+d-d|Kann ich dich etwas fragen?|Klar. Frag.
+w-s|Darf ich Sie etwas fragen?|Natürlich. Nur zu.
+n-d|Kannst du ein Geheimnis für dich behalten?|Ja. Ich habe schon ein paar davon.
+h-d|Kannst du ein Geheimnis bewahren?|Besser als meine Kekse.
+w-d|Ich muss dir etwas sagen.|Das klingt ernst. Ich höre dir zu.
+n-s|Ich muss Ihnen etwas sagen.|Bitte, sprechen Sie offen.
+@ dank_lob_konkret | persoenlich
+w-d|Danke für deine Hilfe.|Gern geschehen. Du hättest es auch für mich getan.
+n-s|Danke für Ihre Hilfe.|Keine Ursache.
+h-d|Du bist der Beste.|Endlich sagt es mal jemand.
+z-d|Du bist wirklich nett.|Danke. So etwas höre ich nicht oft.
+w-s|Sie haben mir sehr geholfen.|Das freut mich. Dafür bin ich doch da.
+o-d|Du bist lustig.|Das sagst du nur, weil du meine Witze noch nicht alle kennst!
+n-d|Das war eine gute Idee.|Danke. Sie kam mir unter der Dusche.
+@ streit_grob_konkret | persoenlich
+d-d|Du nervst.|Dann sag mir, womit, und ich lasse es.
+h-d|Du bist doof.|Stimmt. Aber ich bin wenigstens pünktlich.
+n-s|Sie nerven mich.|Dann lasse ich Sie in Ruhe. Sagen Sie Bescheid, wenn es wieder geht.
+z-d|Lass mich in Ruhe.|Ist gut. Du weißt, wo du mich findest.
+d-s|Das geht Sie nichts an.|Da haben Sie recht. Ich frage nicht weiter.
+w-d|Es tut mir leid.|Schon vergessen. Mir ist lieber, dass wir reden.
+n-s|Es tut mir leid.|Angenommen. Machen wir weiter.
+@ abschied_konkret | persoenlich
+w-d|Ich muss jetzt gehen.|Schade. Pass auf dich auf!
+n-s|Ich muss jetzt gehen.|Dann bis bald. Einen ruhigen Abend.
+o-d|Bis morgen!|Bis dann! Schlaf gut.
+z-d|Gute Nacht.|Gute Nacht. Träum etwas Schönes.
+n-s|Gute Nacht.|Gute Nacht. Schlafen Sie gut.
+h-d|Mach's gut!|Mach's besser!
+w-d|Wir sehen uns später.|Gern. Ich bin hier.
+@ was_waere_wenn_konkret | persoenlich
+o-d|Was würdest du mit viel Freizeit machen?|Reisen, bis mir die Namen der Orte ausgehen!
+h-d|Was würdest du auf eine Insel mitnehmen?|Jemanden, der angeln kann.
+z-d|Würdest du gern in der Zeit reisen?|Nur zum Zuschauen. Ändern würde ich nichts.
+n-s|Was würden Sie anders machen?|Ich hätte früher nein sagen sollen. Zu vielem.
+w-d|Wen würdest du gern einmal treffen?|Meine Großmutter, als sie jung war.
+d-d|Was würdest du nie tun?|Jemanden zurücklassen.
+@ droiden_technik_konkret | persoenlich
+h-d|Magst du Droiden?|Solange sie nicht besser Karten spielen als ich.
+n-s|Was halten Sie von Droiden?|Sie sind zuverlässig. Das sage ich nicht über jeden.
+p-d|Verstehst du etwas von Technik?|Genug, um zu wissen, dass sie immer nachts ausfällt.
+o-d|Kannst du fliegen?|Und wie! Nur beim Landen halte ich manchmal die Luft an.
+z-d|Bist du gern im All?|Ja. Die Stille dort gibt es nirgends sonst.

@@ -3,16 +3,17 @@
  "seed": 12,
  "laenge": 320,
  "stapel": 16,
- "epochen": 2.6,
+ "epochen": 3,
  "rate": 5e-05,
  "boden": 0.05,
  "anlauf": 20,
  "verfall": 0.01,
  "rest": 0.0,
  "dropout": 0.1,
- "pruefen": 121,
+ "pruefen": 193,
  "halten": [
-  363,
-  726
- ]
+  386,
+  772
+ ],
+ "schreibweise": true
 }

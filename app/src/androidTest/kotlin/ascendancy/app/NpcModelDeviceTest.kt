@@ -16,6 +16,8 @@ import java.io.File
 
 /**
  * A real language model inside the real app on a running Android system: import with its checksum, loading in the process without rights, sentences, the conversation in the game, removal.
+ * With npctwin the file is the untrained twin of our own model (same shape, same number of bytes, see the workflow). It must be refused at the import, because its checksum is another,
+ * and is then laid into place by hand. That shows loading, speed, memory and the way back to the rules, and nothing about what our model says.
  * Runs only where somebody has laid a model beside it (argument npcmodel), see .github/workflows/npc-model.yml. The file itself is part of nothing that is published.
  */
 class NpcModelDeviceTest : UiFlow(LifePath.CITIZEN) {
@@ -28,7 +30,11 @@ class NpcModelDeviceTest : UiFlow(LifePath.CITIZEN) {
         NpcModelClient.patience = 120_000; enter(); val context = instrumentation.targetContext; val copy = File(context.cacheDir, "auswahl.gguf")
         instrumentation.uiAutomation.executeShellCommand("cat $path").use { from -> ParcelFileDescriptor.AutoCloseInputStream(from).use { i -> copy.outputStream().use { i.copyTo(it, 1 shl 20) } } }
         val start = System.currentTimeMillis(); compose.runOnIdle { vm.npc.import(Uri.fromFile(copy)) }; compose.waitUntil(600_000) { vm.npc.progress == null && vm.npc.note != null }
-        val model = checkNotNull(vm.npc.model) { "${vm.npc.note}" }; log("import=${model.name} bytes=${model.bytes} millis=${System.currentTimeMillis() - start}"); copy.delete(); assertFalse("ein neues Modell ist aus", vm.npc.on)
+        val twin = InstrumentationRegistry.getArguments().getString("npctwin") != null
+        if (twin) { assertNull("ein fremdes Modell wurde genommen", vm.npc.model); log("refused=${vm.npc.note}"); assertTrue("${vm.npc.note}", "Prüfsumme" in vm.npc.note!!)
+            val own = KnownModel.entries.single { it.own }; assertEquals("gleiche Bauart, gleiche Größe", own.bytes, copy.length()); val folder = File(context.filesDir, "npcmodel").apply { mkdirs() }; copy.copyTo(File(folder, "model.gguf"), true); File(folder, "model.txt").writeText(own.name)
+            runBlocking(Dispatchers.Main) { vm.npc.restore { null } } }
+        val model = checkNotNull(vm.npc.model) { "${vm.npc.note}" }; log("import=${model.name} twin=$twin bytes=${model.bytes} millis=${System.currentTimeMillis() - start}"); copy.delete(); assertFalse("ein neues Modell ist aus", vm.npc.on)
 
         // The sentences, without the game around them.
         val client = NpcModelClient(context); val store = NpcModelStore(context); val questions = questions(); var shown = 0
@@ -38,7 +44,7 @@ class NpcModelDeviceTest : UiFlow(LifePath.CITIZEN) {
                 log("read=${r?.read} written=${r?.written} first_ms=${r?.first} total_ms=${r?.total} pss_mb=${(r?.memory ?: 0) / 1024} | ${q.asked} | ${if (ok != null) "gezeigt: $ok" else "abgelehnt: ${r?.text?.trim()?.replace('\n', '/')?.take(120)}"}") }
             // Stopping in the middle gives nothing and breaks nothing.
             val running = async { client.write(LocalModelRenderer.prompt(questions.first(), model)) }; delay(1_500); client.stop(); assertNull(running.await()?.text); assertNotNull(client.write(LocalModelRenderer.prompt(questions.first(), model))?.text); client.close() }
-        log("shown=$shown of=${questions.size}"); assertTrue("$shown", shown >= 5)
+        log("shown=$shown of=${questions.size}"); if (!twin) assertTrue("$shown", shown >= 5)
 
         // In the game, by touch: switch it on, talk, and look at what the campaign keeps.
         tab("nav_MORE"); tap("to_settings"); tag("npc_toggle").performScrollTo(); shot("modell-1-einstellung"); tag("npc_toggle").performClick(); compose.waitUntil(300_000) { !vm.npc.testing }; assertTrue("${vm.npc.note}", vm.npc.on); tag("npc_note").performScrollTo(); shot("modell-2-eingeschaltet"); swipeBack()
@@ -47,7 +53,7 @@ class NpcModelDeviceTest : UiFlow(LifePath.CITIZEN) {
             tag("chat_input").performTextInput(asked); androidx.test.espresso.Espresso.closeSoftKeyboard(); compose.waitForIdle(); tap("chat_send"); compose.waitUntil(60_000) { (world.chats.find { it.id == Chats.direct(friend) }?.messages?.size ?: 0) >= before + 2 }
             val answer = world.chats.first { it.id == Chats.direct(friend) }.messages.last(); compose.waitForIdle(); if (vm.npc.writing != null) shot("modell-3-wird-formuliert"); compose.waitUntil(180_000) { vm.npc.writing == null }
             free = compose.onAllNodesWithTag("npc_free", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(); log("chat=$asked rule=${answer.text} shown=${vm.npc.said.values.lastOrNull()}"); assertEquals("die Kampagne behält die Antwort der Regeln", answer, world.chats.first { it.id == Chats.direct(friend) }.messages.last()) }
-        assertTrue("keine freie Antwort", free); shot("modell-4-gespraech"); swipeBack(); swipeBack()
+        if (!twin) assertTrue("keine freie Antwort", free); shot("modell-4-gespraech"); swipeBack(); swipeBack()
         val saved = saveLeaveAndLoad("Mit Modell"); assertEquals(saved.chats, world.chats)
         tab("nav_MORE"); tap("to_settings"); tap("npc_remove"); compose.waitUntil(30_000) { vm.npc.model == null }; assertFalse(store.file.exists()); assertFalse(vm.npc.on); shot("modell-5-geloescht")
     }

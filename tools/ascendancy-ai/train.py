@@ -1,7 +1,7 @@
 """Überwachtes Feintuning eines kleinen Sprachmodells auf dem eigenen Datensatz. Nur die Antworten der Figur tragen zum Fehler bei.
   python train.py --config konfig/gerpt2.json --aus /pfad/ausserhalb/des/repos
 Fortsetzen: derselbe Aufruf, der letzte Zwischenstand liegt in <aus>/stand.pt. Die Gewichte gehören nie ins Repository."""
-import argparse,json,math,os,random,time,hashlib,warnings; warnings.filterwarnings("ignore")
+import argparse,json,math,os,random,re,time,hashlib,warnings; warnings.filterwarnings("ignore")
 import torch
 from transformers import AutoModelForCausalLM,AutoTokenizer
 import transformers; transformers.logging.set_verbosity_error()
@@ -32,6 +32,17 @@ def kodiere(tok,messages,lang,rest,beide=False):
     for s,lernen in text(messages,beide=beide):
         x=tok(s,add_special_tokens=False).input_ids; ids+=x; w+=[1. if lernen else rest]*len(x)
     return ids[:lang],w[:lang]
+def schreibweise(messages,r):
+    """Dieselbe Frage, wie man sie auf dem Telefon tippt: klein, ohne Satzzeichen, mit Füllwort oder Vertipper. Der Kontext und die Antwort bleiben."""
+    m=[dict(x) for x in messages]; i=max(j for j,x in enumerate(m) if x["role"]=="user"); t=m[i]["content"]; w=r.random()
+    if w<.18: t=t.rstrip(".!?")
+    elif w<.36: t=t.lower().rstrip(".!?")
+    elif w<.46: t=r.choice(["Sag mal, ","Du, ","Mal was anderes: ","Übrigens, "] if "Sie" not in t[1:] and t.endswith("?") else ["Übrigens, ","Ach, ","Sagen Sie, "] if t.endswith("?") else ["Übrigens: ","Ach, "])+(t[0].lower() if not re.match(r"(Sie|Ihr|Ihnen)\\b",t) else t[0])+t[1:]
+    elif w<.52 and len(t)>8:
+        j=r.randrange(1,len(t)-2)
+        if t[j].isalpha() and t[j+1].isalpha(): t=t[:j]+t[j+1]+t[j]+t[j+2:]
+    elif w<.58: t=t.replace("ä","ae").replace("ö","oe").replace("ü","ue").replace("ß","ss")
+    m[i]["content"]=t; return m
 def modell(k,pfad=None):
     tok=AutoTokenizer.from_pretrained(pfad or k["basis"]); m=AutoModelForCausalLM.from_pretrained(pfad or k["basis"],dtype=torch.float32)
     neu=[t for t in (AN,ZU) if t not in tok.get_vocab()]
@@ -62,7 +73,7 @@ def pruefe(m,tok,paare,k):
 def main():
     p=argparse.ArgumentParser(); p.add_argument("--config",required=True); p.add_argument("--aus",required=True); p.add_argument("--schritte",type=int); p.add_argument("--minuten",type=float,default=9e9); z=p.parse_args()
     k=json.load(open(z.config)); os.makedirs(z.aus,exist_ok=True); torch.set_num_threads(k.get("kerne",os.cpu_count())); torch.manual_seed(k["seed"]); r=random.Random(k["seed"])
-    tok,m=modell(k); tr=[kodiere(tok,d["messages"],k["laenge"],k["rest"],k.get("beide",False)) for d in lade(k.get("daten","train"))]; va=[kodiere(tok,d["messages"],k["laenge"],k["rest"]) for d in lade("val")]
+    tok,m=modell(k); roh=lade(k.get("daten","train")); tr=[kodiere(tok,d["messages"],k["laenge"],k["rest"],k.get("beide",False)) for d in roh]; va=[kodiere(tok,d["messages"],k["laenge"],k["rest"]) for d in lade("val")]
     if k.get("lora"):
         from peft import LoraConfig,get_peft_model
         m=get_peft_model(m,LoraConfig(task_type="CAUSAL_LM",**k["lora"]))
@@ -81,7 +92,9 @@ def main():
     else: log.append(dict(schritt=0,val=pruefe(m,tok,va,k))); print(f"Lernbar {sum(q.numel() for q in lern)/1e6:.1f} Mio, {len(tr)} Beispiele, {ende} Schritte, Fehler vor dem Training {log[0]['val']:.3f}",flush=True)
     m.train(); t0=time.time(); w=0; summe=[]
     while s<ende:
-        rr=random.Random(k["seed"]*1000+ep); alle=list(stapel(tok,tr,k["stapel"],rr)); ab=s-ep*je
+        rr=random.Random(k["seed"]*1000+ep)
+        if k.get("schreibweise"): tr=[kodiere(tok,schreibweise(d["messages"],rr),k["laenge"],k["rest"]) for d in roh]   # jede Runde eine andere
+        alle=list(stapel(tok,tr,k["stapel"],rr)); ab=s-ep*je
         for x,g,a in alle[ab:]:
             for gr in opt.param_groups: gr["lr"]=k["rate"]*plan(s)
             with torch.autocast("cpu",torch.bfloat16): u,v=fehler(m,x,g,a)

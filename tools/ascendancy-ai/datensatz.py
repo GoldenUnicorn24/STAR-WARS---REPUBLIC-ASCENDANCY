@@ -8,8 +8,8 @@ DIENSTE="Hafenmeisterin,Händler,Pilotin,Wachoffizier,Sanitäterin,Technikerin,A
 GERADE="hat Dienst;ist an der Arbeit;hat dienstfrei;macht Pause;liest Berichte;spricht mit den eigenen Leuten;ist zu Fuß unterwegs, ohne Ziel;sitzt über Karten".split(";")
 INTERESSEN="Kochen;Musik;Sternkarten;Brettspiele;Basteln und Schrauben;Sport;Lesen;Pflanzen;Spaziergänge;Gesellschaft".split(";")
 # Themen, bei denen eine zufällige Vorliebe oder Tätigkeit der Antwort widersprechen könnte
-OHNE_MAG="musik malen buecher sport freizeit kochen zeitvertreib garten sammeln kunststueck reisen traeume gespraech_ueber_nichts tanzen sterne haustechnik".split()
-OHNE_LAGE="befinden schlaf schicht lange_nachricht langeweile stille trost_muede ansprache begruessung geduld trost_streit warten_auf_antwort abschied verantwortung essen kaffee".split()
+OHNE_MAG="musik malen buecher sport freizeit kochen zeitvertreib garten sammeln kunststueck reisen traeume gespraech_ueber_nichts tanzen sterne haustechnik vorliebe_musik_konkret vorliebe_essen_konkret freizeit_konkret buecher_spiele_konkret droiden_technik_konkret traum_zukunft_konkret langeweile_konkret".split()
+OHNE_LAGE="befinden schlaf schicht lange_nachricht langeweile stille trost_muede ansprache begruessung geduld trost_streit warten_auf_antwort abschied verantwortung essen kaffee befinden_konkret arbeit_konkret kleine_bitten_fragen langeweile_konkret witz_konkret abschied_konkret muede_hungrig_krank freizeit_konkret".split()
 FRAGEN={"G":(["Was machst du gerade?","Störe ich?","Was treibst du so?","Womit bist du beschäftigt?","Hast du gerade Zeit?","Wobei erwische ich dich?","Und, was gibt es bei dir?"],["Was machen Sie gerade?","Störe ich?","Womit sind Sie beschäftigt?","Haben Sie gerade Zeit?","Komme ich ungelegen?"]),
 "S":(["Wie geht es dir?","Alles in Ordnung bei dir?","Wie fühlst du dich?","Wie läuft es bei dir?","Du wirkst heute anders.","Was ist los?"],["Wie geht es Ihnen?","Alles in Ordnung?","Wie fühlen Sie sich?","Ist etwas mit Ihnen?"]),
 "E":(["Woran denkst du, wenn du an uns denkst?","Weißt du noch, was wir zuletzt gemacht haben?","Denkst du manchmal an unsere gemeinsame Zeit?","Erinnerst du dich an neulich?","Was ist dir von uns im Kopf geblieben?"],["Erinnern Sie sich an unser letztes Treffen?","Denken Sie manchmal an neulich?","Was ist Ihnen von unserer gemeinsamen Zeit geblieben?"]),
@@ -48,7 +48,7 @@ def ablenkung(r,k,fam,stark=False):
         if r.random()<.3 and not k.get("stimmung"): k["stimmung"]="ausgeglichen, nichts Besonderes"
     if fam not in OHNE_MAG and r.random()<.35 and not k.get("mag"): k["mag"]=", ".join(r.sample(INTERESSEN,2))
 def handgeschrieben(r,varianten):
-    for datei in ("alltag1.txt","alltag2.txt","alltag3.txt","alltag4.txt","alltag5.txt","alltag6.txt","dienst.txt"):
+    for datei in ("alltag1.txt","alltag2.txt","alltag3.txt","alltag4.txt","alltag5.txt","alltag6.txt","alltag7.txt","dienst.txt"):
         for fam,l,quelle in lies(datei):
             m=re.match(r"^\[(.*?)\] ",l); extra={}
             if m: extra={NAMEN[x.split("=",1)[0]]:x.split("=",1)[1] for x in m[1].split(";")}; l=l[m.end():]
@@ -104,7 +104,7 @@ def zeile(b,split,n):
 def baue():
     r=random.Random(SEED)
     familien=collections.OrderedDict()
-    for d in ("alltag1.txt","alltag2.txt","alltag3.txt","alltag4.txt","alltag5.txt","alltag6.txt","dienst.txt","lage.txt","lage_spiel.txt"):
+    for d in ("alltag1.txt","alltag2.txt","alltag3.txt","alltag4.txt","alltag5.txt","alltag6.txt","alltag7.txt","dienst.txt","lage.txt","lage_spiel.txt"):
         for f,_,_ in lies(d): familien[f[0]]=f[1]
     # Die Aufteilung wurde einmal ausgelost (Startwert oben, je Kategorie etwa ein Zehntel) und liegt seitdem fest. Neue Themen kommen ins Training, damit der Test nie wandert.
     fest=json.load(open(os.path.join(HIER,"daten","aufteilung.json"),encoding="utf-8")); split={f:fest.get(f,"train") for f in familien}
