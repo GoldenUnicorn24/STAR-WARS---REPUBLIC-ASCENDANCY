@@ -27,15 +27,14 @@ object OpenTalk {
     private val closeness = Regex("\\blieb(?:e|st|t|te|en)?\\b|verlieb|liebling(?!s)|küss|kuss|sex|nackt|erot|heirat|verlobt|zärtlich|verführ|flirt|bett|körper|schwanger|schatz|süß|romant|beziehung", RegexOption.IGNORE_CASE)
     private val harm = Regex("umbring|töt|selbstmord|suizid|sterben|\\britze|verletz|vergewalt|folter|bombe|drogen|waffe bau", RegexOption.IGNORE_CASE)
 
-    /** The question behind a message that the rules could not answer, or null if there is none or if it belongs to the rules. */
     /**
-     * [wide] also lets a model answer good news, for which the rules only have a friendly nod. Only our own model may do that, see docs/ASCENDANCY_AI_0.1_REPORT.md.
+     * The question behind a message that the rules could not answer, or null if there is none or if it belongs to the rules.
      * [shown] gives the words that stand on the screen in place of an earlier answer, so that the model goes on from what the player has really read.
      */
-    fun of(w: WorldState, chat: Chat, message: ChatMessage, wide: Boolean = false, shown: (Long) -> String? = { null }): Question? {
+    fun of(w: WorldState, chat: Chat, message: ChatMessage, shown: (Long) -> String? = { null }): Question? {
         if (chat.kind != ChatKind.DIRECT || message.proposal != null || message.causeId != null || message.author == w.playerId || w.playerId in w.captivity || message.author in w.captivity) return null
         val person = w.peopleById[message.author] ?: return null
-        if ((if (wide) keys + "unknown.light" else keys).none { Voices.said(it, message.text) }) return null
+        if (keys.none { Voices.said(it, message.text) }) return null
         val before = chat.messages.takeWhile { it.id != message.id }; val asked = (message.replyTo?.let { id -> before.find { it.id == id } } ?: before.lastOrNull { it.author == w.playerId })?.takeIf { it.author == w.playerId }?.text?.trim().orEmpty()
         if (asked.length !in 4..LONGEST || matters.containsMatchIn(asked) || closeness.containsMatchIn(asked) || harm.containsMatchIn(asked)) return null
         val names = names(w); val plain = " ${asked.lowercase()} "; if (names.any { it != person.name.substringBefore(' ').lowercase() && Regex("(?<!\\p{L})${Regex.escape(it)}(?!\\p{L})").containsMatchIn(plain) }) return null

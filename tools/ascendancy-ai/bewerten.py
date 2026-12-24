@@ -18,7 +18,10 @@ if a.was=="mischen":
         for t,k in b: loesung.append(dict(satz=satz,id=i,kat=z["kat"],systeme=k)); blatt.append(f"{len(loesung)}. {t}")
     open(a.aus,"w",encoding="utf-8").write("\n".join(blatt)+"\n"); json.dump(loesung,open(a.aus+".loesung","w"),ensure_ascii=False); print(len(zeilen),"Fragen,",len(loesung),"Antworten")
 else:
-    L=json.load(open(a.blatt+".loesung")); N=[int(c) for l in open(a.noten) if not l.startswith("#") for c in l.split()]; L=L[:len(N)] if len(N)<len(L) else L; assert len(L)==len(N),(len(L),len(N)); g=collections.defaultdict(list)
+    L=json.load(open(a.blatt+".loesung")); N=[c for l in open(a.noten) if not l.startswith("#") for c in l.split()]; L=L[:len(N)]   # x: nicht bewertet
+    assert len(L)==len(N),(len(L),len(N)); g=collections.defaultdict(list)
     for l,x in zip(L,N):
+        if x=="x": continue
+        x=int(x)
         for k in l["systeme"]: g[k,l["satz"],"alle"].append(x); g[k,l["satz"],l["kat"]].append(x); g[k,"zusammen","alle"].append(x)
     for k,v in sorted(g.items()): print(f"{k[0]:12} {k[1]:9} {k[2]:12} n={len(v):3}  Mittel {sum(v)/len(v):.2f}  passt (4–5) {100*sum(x>=4 for x in v)/len(v):3.0f} %  Unsinn (1) {100*sum(x==1 for x in v)/len(v):3.0f} %")

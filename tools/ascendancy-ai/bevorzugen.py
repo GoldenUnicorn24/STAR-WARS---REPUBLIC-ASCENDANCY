@@ -5,11 +5,14 @@ Kein fremdes Modell ist beteiligt: Die schwächere Seite jedes Paars schreibt da
 import argparse,json,math,os,random,re,time
 import eval as pruef
 def worte(s): return set(re.findall(r"\w+",s.lower()))
+def worteschl(t): return " ".join(re.findall(r"\w+",t.lower()))
 def entwuerfe(a):
-    import gguf_lauf; qs=pruef.fragen("train"); roh=[json.loads(l) for l in open(os.path.join(pruef.HIER,"daten","fertig","train.jsonl"),encoding="utf-8")]; r=random.Random(11)
-    hand=[i for i,d in enumerate(roh) if d["origin"]!="erzeugt"]; erz=[i for i,d in enumerate(roh) if d["origin"]=="erzeugt"]; r.shuffle(erz); wahl=hand+erz[:a.erzeugt]; aus=[]; doppelt=0
+    import gguf_lauf,schlicht; qs=pruef.fragen("train"); roh=[json.loads(l) for l in open(os.path.join(pruef.HIER,"daten","fertig","train.jsonl"),encoding="utf-8")]; r=random.Random(11)
+    hand=[i for i,d in enumerate(roh) if d["origin"]!="erzeugt"]; schl=[i for i,d in enumerate(roh) if d["category"]=="schlicht"]; erz=[i for i,d in enumerate(roh) if d["origin"]=="erzeugt" and d["category"]!="schlicht"]; [r.shuffle(x) for x in(hand,schl,erz)]
+    wahl=hand[:a.hand]+schl[:a.schlicht]+erz[:a.erzeugt]; aus=[]; doppelt=0
     for i,z in zip(wahl,gguf_lauf.entwuerfe(a.gguf,[pruef.teile(qs[i]) for i in wahl],None,a.temp,2,a.je)):
         gut=roh[i]["messages"][-1]["content"]; w=worte(gut); anders=[t for _,_,t in z if t and len(w&worte(t))/len(w|worte(t))<.6]
+        if roh[i]["category"]=="schlicht": passt={worteschl(x) for x in schlicht.antworten(roh[i]["messages"][-2]["content"]) for x in x}; anders=[t for t in anders if worteschl(t) not in passt]   # auch eine andere Antwort derselben Satzart ist richtig
         if not anders: doppelt+=1
         aus+=[dict(id=roh[i]["id"],messages=roh[i]["messages"],schwach=t) for t in anders]
     open(a.aus,"w",encoding="utf-8").write("".join(json.dumps(x,ensure_ascii=False)+"\n" for x in aus)); print(f"{len(aus)} Paare aus {len(wahl)} Fragen, bei {doppelt} war der Entwurf schon die richtige Antwort"); [print(x["messages"][-2]["content"],"=>",x["messages"][-1]["content"],"| statt:",x["schwach"]) for x in r.sample(aus,8)]
@@ -74,7 +77,7 @@ def lernen(a):
             if s in (ende//2,ende): z=os.path.join(a.aus,"halb" if s<ende else "letzter"); m.save_pretrained(z); tok.save_pretrained(z)
             if s>=ende: break
 if __name__=="__main__":
-    p=argparse.ArgumentParser(); s=p.add_subparsers(dest="was",required=True); e=s.add_parser("entwuerfe"); e.add_argument("--gguf",required=True); e.add_argument("--aus",required=True); e.add_argument("--temp",type=float,default=.8); e.add_argument("--je",type=int,default=1); e.add_argument("--erzeugt",type=int,default=500)
+    p=argparse.ArgumentParser(); s=p.add_subparsers(dest="was",required=True); e=s.add_parser("entwuerfe"); e.add_argument("--gguf",required=True); e.add_argument("--aus",required=True); e.add_argument("--temp",type=float,default=.8); e.add_argument("--je",type=int,default=1); e.add_argument("--erzeugt",type=int,default=500); e.add_argument("--hand",type=int,default=99999); e.add_argument("--schlicht",type=int,default=0)
     l=s.add_parser("lernen"); l.add_argument("--basis",required=True); l.add_argument("--paare",required=True); l.add_argument("--aus",required=True); l.add_argument("--rate",type=float,default=1e-5); l.add_argument("--beta",type=float,default=.1); l.add_argument("--sft",type=float,default=.3); l.add_argument("--stapel",type=int,default=8); l.add_argument("--epochen",type=float,default=1.); l.add_argument("--pruefen",type=int,default=50)
     x=s.add_parser("richten"); [x.add_argument("--"+n,required=True) for n in("gguf","richter","fragen","aus")]; x.add_argument("--temp",type=float,default=.7); x.add_argument("--je",type=int,default=5); x.add_argument("--eigene",type=int,default=500); x.add_argument("--seed",type=int,default=3)
     y=s.add_parser("paare"); [y.add_argument("--"+n,required=True) for n in("urteile","aus")]; y.add_argument("--dazu"); y.add_argument("--dazu-zahl",type=int,default=1500); y.add_argument("--abstand",type=float,default=.6); y.add_argument("--mindest",type=float,default=-9.)
