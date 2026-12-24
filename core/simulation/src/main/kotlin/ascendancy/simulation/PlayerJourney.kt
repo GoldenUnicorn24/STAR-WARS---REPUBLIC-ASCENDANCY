@@ -27,7 +27,9 @@ object PlayerJourney {
         val rest = all.drop(1).filter { it.level != Level.REST && (it.level != Level.DATE || it.matter == Agenda.Matter.DUTY) && (now.offer == null || it.offer?.key != now.offer.key) }
         // On a journey there is time for everything else. In a fight and in custody there is not.
         val quiet = now.level == Level.CRISIS && now.key != "journey" || now.level == Level.ARRIVAL
-        val shown = if (quiet) emptyList() else { val urgent = rest.filter { it.level != Level.IDEA }.take(2); urgent + rest.filter { it.level == Level.IDEA }.take(ALSO - urgent.size) }
+        val shown = if (quiet) emptyList() else { val waiting = rest.filter { it.level != Level.IDEA }
+            // The assignment never drops out of sight, however many others want something.
+            val urgent = (waiting.filter { it.matter == Agenda.Matter.DUTY || it.matter == Agenda.Matter.OFFER }.take(1) + waiting).distinct().take(2).sortedBy(waiting::indexOf); urgent + rest.filter { it.level == Level.IDEA }.take(ALSO - urgent.size) }
         return Journey(now, shown, if (quiet) 0 else rest.count { it.level != Level.IDEA } - shown.count { it.level != Level.IDEA })
     }
 

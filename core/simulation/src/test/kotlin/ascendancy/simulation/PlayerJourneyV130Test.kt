@@ -33,6 +33,8 @@ class PlayerJourneyV130Test {
                 else -> {}
             }
         }
+        val job = DutyDesk.current(w); if (job != null && j.now.level != PlayerJourney.Level.ARRIVAL && (j.now.level != PlayerJourney.Level.CRISIS || j.now.key == "journey") && !(j.now.level == PlayerJourney.Level.DATE && j.now.matter == null && job.phase != DutyPhase.OFFER))
+            assertTrue((listOf(j.now) + j.also).any { it.matter == Agenda.Matter.DUTY || it.matter == Agenda.Matter.OFFER || it.level == PlayerJourney.Level.DATE }, "$where: der Auftrag ist nicht zu sehen: ${j.now.key} ${j.also.map { it.key }}")
         assertTrue(j.also.size <= PlayerJourney.ALSO && j.also.none { it.key == j.now.key }, where)
         assertEquals((listOf(j.now) + j.also).size, (listOf(j.now) + j.also).distinctBy { it.title + it.person }.size, "$where: zweimal dasselbe: ${j.also.map { it.title }}")
     }
