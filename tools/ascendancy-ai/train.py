@@ -37,7 +37,7 @@ def schreibweise(messages,r):
     m=[dict(x) for x in messages]; i=max(j for j,x in enumerate(m) if x["role"]=="user"); t=m[i]["content"]; w=r.random()
     if w<.18: t=t.rstrip(".!?")
     elif w<.36: t=t.lower().rstrip(".!?")
-    elif w<.46: t=r.choice(["Sag mal, ","Du, ","Mal was anderes: ","Übrigens, "] if "Sie" not in t[1:] and t.endswith("?") else ["Übrigens, ","Ach, ","Sagen Sie, "] if t.endswith("?") else ["Übrigens: ","Ach, "])+(t[0].lower() if not re.match(r"(Sie|Ihr|Ihnen)\b",t) else t[0])+t[1:]
+    elif w<.46: t=r.choice(["Sag mal, ","Du, ","Mal was anderes: ","Übrigens, "] if not re.search(r"\b(Sie|Ihnen|Ihr\w*)\b",t) and t.endswith("?") else ["Übrigens, ","Ach, ","Sagen Sie, "] if t.endswith("?") else ["Übrigens: ","Ach, "])+(t[0].lower() if not re.match(r"(Sie|Ihr|Ihnen)\b",t) else t[0])+t[1:]
     elif w<.52 and len(t)>8:
         j=r.randrange(1,len(t)-2)
         if t[j].isalpha() and t[j+1].isalpha(): t=t[:j]+t[j+1]+t[j]+t[j+2:]
