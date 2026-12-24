@@ -18,7 +18,6 @@ import ascendancy.simulation.*
 /** Everything that is not needed every day, in three groups. Nothing here exists twice: each line opens the one page of its theme. */
 @Composable
 internal fun More(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit, go: (Destination) -> Unit, search: () -> Unit, saves: () -> Unit, settings: () -> Unit, menu: () -> Unit) = CampaignList {
-    item(key = "hint") { PageHint(world, model, "MORE") }
     item(key = "help") { Column {
         OsSection("Hilfe")
         FileLink("Spielweise und Tagesziele", if (FirstSteps.guided(world)) "Geführtes Spiel" else "Freies Spiel", Glyphs.Star, Modifier.testTag("more_guide")) { open(Detail(DetailKind.GUIDE)) }

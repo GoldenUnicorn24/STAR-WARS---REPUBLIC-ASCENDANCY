@@ -304,8 +304,9 @@ fun RepublicApp(model: CampaignViewModel) {
                                     }
                                 },
                             ) {
-                                stateHolder.SaveableStateProvider(tab) {
-                                    when (tab) {
+                                stateHolder.SaveableStateProvider(tab) { Column {
+                                    if (tab != Destination.TODAY && !fullMap) Box(Modifier.padding(horizontal = Republic.Inset)) { PageHint(snapshot, model, tab.name) }
+                                    Box(Modifier.weight(1f)) { when (tab) {
                                         Destination.TODAY -> Today(snapshot, wide, model, { detailStack = emptyList(); tab = it }, ::open)
                                         Destination.GALAXY -> Galaxy(
                                             snapshot, model, wide, detail?.id, ::open, fullMap,
@@ -321,8 +322,8 @@ fun RepublicApp(model: CampaignViewModel) {
                                             open = ::open,
                                         )
                                         Destination.MORE -> More(snapshot, model, ::open, { detailStack = emptyList(); tab = it }, { overlay = Overlay.SEARCH }, ::saves, { overlay = Overlay.SETTINGS }, ::returnToMenu)
-                                    }
-                                }
+                                    } }
+                                } }
                             }
                         } else {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

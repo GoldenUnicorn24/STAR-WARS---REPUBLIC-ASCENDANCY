@@ -28,6 +28,20 @@ import ascendancy.designsystem.*
 import ascendancy.model.*
 import ascendancy.simulation.*
 
+/** What somebody is to the player, in one sentence and without figures. */
+private fun bondLine(world: WorldState, person: Person): String { val name = person.name.substringBefore(' '); val mine = world.relationshipsByPerson[world.playerId].orEmpty().find { it.to == person.id }
+    val given = world.officialAssignments.lastOrNull { it.companionId == person.id }
+    return when {
+        world.partnerOf(world.playerId)?.id == person.id -> "Ihr seid ein Paar."
+        given?.mentorshipId != null -> if (given.superiorId == world.playerId) "$name lernt bei dir." else "$name ist dir zur Seite gestellt."
+        given != null -> if (given.superiorId == world.playerId) "$name ist dir offiziell unterstellt." else "$name ist dir offiziell zugeteilt."
+        ChatDesk.supervisors(world).any { it.id == person.id } -> "$name steht in der Befehlskette über dir."
+        ChatDesk.staff(world).any { it.id == person.id } -> "$name arbeitet in deinem Stab."
+        ChatDesk.familiar(world, person.id) -> "Ihr kennt euch gut."
+        mine != null -> "Ihr kennt euch, aber noch nicht gut."
+        else -> "Ihr seid euch noch nicht begegnet."
+    } }
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun CharacterFile(world: WorldState, person: Person, model: CampaignViewModel, open: (Detail) -> Unit, part: EntityId? = null) {
@@ -67,12 +81,17 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
         Custody.of(world, person.id)?.takeIf { !isPlayer }?.let { case ->
             FileLink(if (case.known(world.hour)) "In Gewahrsam auf ${world.system(case.systemId).name}" else "Vermisst", "Im Moment nicht erreichbar. Zur Übersicht der Fälle.", Glyphs.WarningAmber, Modifier.testTag("person_custody"), Republic.Amber) { open(Detail(DetailKind.CUSTODY)) }
         }
+        if (!isPlayer) {
+            Text(bondLine(world, person), Modifier.testTag("person_bond"), style = MaterialTheme.typography.bodyLarge, color = Os.text)
+            PrimaryAction("Kontakt aufnehmen", { open(Detail(DetailKind.CHAT, Chats.direct(person.id))) }, Modifier.fillMaxWidth().testTag("person_write"), Glyphs.Article, reachable,
+                disabledReason = if (reachable) null else if (person.id in world.captivity) "Nicht zu erreichen. Der Fall steht oben." else "Diese Person kannst du von deiner Stelle aus nicht direkt anschreiben. Lerne sie im Dienst kennen oder frag jemanden aus deinem Stab.")
+        }
         // What can be done with this person, side by side. The file below only explains.
         Deeds(if (isPlayer) listOf(Deed("Training", Glyphs.TrendingUp, "own_training") { tab = "Fähigkeiten" }, Deed("Posten", Glyphs.AccountTree, "own_posts") { open(Detail(DetailKind.ORGANIZATIONS)) }, Deed("Privatleben", Glyphs.Home, "own_home") { open(Detail(DetailKind.QUARTERS)) })
         else listOf(
-            Deed("Schreiben", Glyphs.Article, "person_write", reachable) { open(Detail(DetailKind.CHAT, Chats.direct(person.id))) },
+            Deed("Gemeinsam", Glyphs.Calendar, "person_plan", reachable) { open(Detail(DetailKind.PLAN, person.id)) },
             Deed("Interagieren", Glyphs.Handshake, "interact_button", person.id !in world.captivity) { showInteractionSheet = true },
-            Deed("Einladen", Glyphs.Calendar, "person_invite", outgoingToPerson != null && person.id !in world.captivity) { inviting = !inviting },
+            Deed("Einladen", Glyphs.Home, "person_invite", outgoingToPerson != null && person.id !in world.captivity) { inviting = !inviting },
             Deed(if (compareWithPlayer) "Vergleich an" else "Vergleich", Glyphs.Compare, "person_compare") { compareWithPlayer = !compareWithPlayer; tab = "Fähigkeiten" }))
         if (inviting) InvitePanel(world, model, person.id) { inviting = false }
         if (!isPlayer) Between(world, person, feeling)
@@ -255,6 +274,49 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
         }
 
         "Fähigkeiten" -> {
+            // The own page is opened to train. That stands first, the figures explain it.
+            if (isPlayer) {
+                val cooldownLeft = person.lastTrainingHour?.let { (it + 24 - world.hour).coerceAtLeast(0L) } ?: 0L
+                val willRest = person.condition.stress > 60 || person.skills[selectedSkill] == 100
+                val tooInjured = person.condition.health < 40
+                RepublicSectionHeader("Dienstentwicklung", "AUSBILDUNG & ERHOLUNG")
+                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+                    Caption(
+                        when {
+                            tooInjured -> "Gesundheit unter 40 % – Weiterbildung ist derzeit gesperrt."
+                            willRest -> "Bei Stress über 60 % oder Maximalwert bewirkt die Einheit automatisch Erholungszeit (-16 Stress)."
+                            else -> "Steigert ${selectedSkill.label}, Erfahrung und dienstliche Leistung (+${if (person.skills[Skill.DISCIPLINE] >= 60) 2 else 1}). Abklingzeit: 24 Std."
+                        },
+                    )
+                    Box {
+                        SecondaryAction(
+                            label = "Schwerpunkt · ${selectedSkill.label} (${person.skills[selectedSkill]})",
+                            onClick = { showSkillMenu = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            icon = Glyphs.TrendingUp,
+                        )
+                        DropdownMenu(showSkillMenu, { showSkillMenu = false }, containerColor = Republic.Raised) {
+                            Skill.entries.forEach { skill ->
+                                DropdownMenuItem(
+                                    text = { Text("${skill.label} (${person.skills[skill]}/100)", color = Republic.Paper) },
+                                    onClick = { selectedSkill = skill; showSkillMenu = false },
+                                )
+                            }
+                        }
+                    }
+                    PrimaryAction(
+                        label = when {
+                            cooldownLeft > 0L -> "Wartezeit: ${duration(cooldownLeft)}"
+                            willRest -> "Erholungszeit nehmen"
+                            else -> "${selectedSkill.label} trainieren"
+                        },
+                        onClick = { model.submit { id, actor -> SocietyOrder.Train(id, actor, selectedSkill) } },
+                        modifier = Modifier.fillMaxWidth().testTag("train_skill"),
+                        icon = Glyphs.Check,
+                        enabled = !model.busy && cooldownLeft == 0L && !tooInjured,
+                    )
+                }
+            }
             if (!isPlayer) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -320,49 +382,6 @@ internal fun CharacterFile(world: WorldState, person: Person, model: CampaignVie
                 }
             }
 
-            // Player Training / Development
-            if (isPlayer) {
-                val cooldownLeft = person.lastTrainingHour?.let { (it + 24 - world.hour).coerceAtLeast(0L) } ?: 0L
-                val willRest = person.condition.stress > 60 || person.skills[selectedSkill] == 100
-                val tooInjured = person.condition.health < 40
-                RepublicSectionHeader("Dienstentwicklung", "AUSBILDUNG & ERHOLUNG")
-                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                    Caption(
-                        when {
-                            tooInjured -> "Gesundheit unter 40 % – Weiterbildung ist derzeit gesperrt."
-                            willRest -> "Bei Stress über 60 % oder Maximalwert bewirkt die Einheit automatisch Erholungszeit (-16 Stress)."
-                            else -> "Steigert ${selectedSkill.label}, Erfahrung und dienstliche Leistung (+${if (person.skills[Skill.DISCIPLINE] >= 60) 2 else 1}). Abklingzeit: 24 Std."
-                        },
-                    )
-                    Box {
-                        SecondaryAction(
-                            label = "Schwerpunkt · ${selectedSkill.label} (${person.skills[selectedSkill]})",
-                            onClick = { showSkillMenu = true },
-                            modifier = Modifier.fillMaxWidth(),
-                            icon = Glyphs.TrendingUp,
-                        )
-                        DropdownMenu(showSkillMenu, { showSkillMenu = false }, containerColor = Republic.Raised) {
-                            Skill.entries.forEach { skill ->
-                                DropdownMenuItem(
-                                    text = { Text("${skill.label} (${person.skills[skill]}/100)", color = Republic.Paper) },
-                                    onClick = { selectedSkill = skill; showSkillMenu = false },
-                                )
-                            }
-                        }
-                    }
-                    PrimaryAction(
-                        label = when {
-                            cooldownLeft > 0L -> "Wartezeit: ${duration(cooldownLeft)}"
-                            willRest -> "Erholungszeit nehmen"
-                            else -> "${selectedSkill.label} trainieren"
-                        },
-                        onClick = { model.submit { id, actor -> SocietyOrder.Train(id, actor, selectedSkill) } },
-                        modifier = Modifier.fillMaxWidth().testTag("train_skill"),
-                        icon = Glyphs.Check,
-                        enabled = !model.busy && cooldownLeft == 0L && !tooInjured,
-                    )
-                }
-            }
         }
 
         "Beziehungen" -> {

@@ -60,10 +60,11 @@ internal fun Manage(world: WorldState, model: CampaignViewModel, open: (Detail) 
     var office by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = Republic.Inset)) {
+        // Registers of fleets and troops are of use to those who lead something. Everybody else opens them on demand.
+        if (military || manageTab != "Lage") { Box(Modifier.fillMaxWidth().padding(horizontal = Republic.Inset)) {
             SubNavigation(commandTabs, manageTab, { manageTab = it })
         }
-        RepublicHairline()
+        RepublicHairline() }
         places.SaveableStateProvider(manageTab) { CampaignList(Modifier.weight(1f)) {
             when (manageTab) {
                 "Stab" -> staffRegister(world, open)
@@ -96,7 +97,7 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
                 Text(seat?.name ?: world.player.duty, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Os.text) } },
             media = { CommandBackdrop(world) }) {
             if (first != null) { Text(first.note, style = MaterialTheme.typography.bodyLarge, color = Os.text); PrimaryAction(first.word, { open(first.file) }, Modifier.fillMaxWidth().testTag("command_first"), first.icon) }
-            else if (!military) Text("Du hast keine Befehlsgewalt. Flotten, Truppen und Werften kannst du in den Registern einsehen.", style = MaterialTheme.typography.bodyLarge, color = Os.text)
+            else if (!military) Text(PlayerJourney.area(world) + " Mit guten Beurteilungen kannst du dich auf ein Amt bewerben, auch auf eines mit Kommando.", style = MaterialTheme.typography.bodyLarge, color = Os.text)
             if (ships.isNotEmpty()) Text(world.strength(ships, troops), Modifier.testTag("command_figures"), style = if (first == null) MaterialTheme.typography.bodyLarge else Os.body, color = if (first == null) Os.text else Os.quiet)
             if (posts.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 PremiumFilterChip("Alle Ämter", office == null, { choose(null) }, Modifier.testTag("office_all"))
@@ -109,6 +110,12 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
         Deed("Operation planen", Glyphs.Crosshair, "command_operation", led.isNotEmpty()) { open(Detail(DetailKind.OPERATION_PLAN)) },
         Deed("Bauen", Glyphs.Construction, "command_build", yards.isNotEmpty()) { yards.singleOrNull()?.let { open(Detail(DetailKind.YARD, it.id)) } ?: show("Produktion", null) },
         Deed("Karte der Front", Glyphs.Public, "command_front", true) { open(Detail(DetailKind.FRONT)) })) }
+    else { item(key = "deeds") { Deeds(listOf(
+        Deed("Auftrag", Glyphs.Flag, "service_task", DutyDesk.current(world) != null) { open(Detail(DetailKind.MATTER, EntityId("DUTY"))) },
+        Deed("Laufbahn", Glyphs.Award, "service_career", true) { open(Detail(DetailKind.PERSON, world.playerId, EntityId("tab.career"))) },
+        Deed("Training", Glyphs.TrendingUp, "service_training", true) { open(Detail(DetailKind.PERSON, world.playerId, EntityId("tab.skills"))) },
+        Deed("Stellen", Glyphs.AccountTree, "service_posts", true) { open(Detail(DetailKind.ORGANIZATIONS)) })) }
+        item(key = "registers") { OsRow("Register einsehen", "Einsätze, Flotten, Truppen und Werften der Republik", Modifier.testTag("open_registers"), lead = { SignThumb(Glyphs.Layers) }) { show("Einsätze", null) } } }
     if (alerts.size > 1) item(key = "alerts") {
         Column { OsSection("Wartet auf dich"); alerts.drop(1).forEach { alert -> OsRow(alert.title, alert.note, state = alert.word, tint = alert.tint, lead = { Icon(alert.icon, null, Modifier.size(20.dp), tint = alert.tint) }) { open(alert.file) } } }
     }

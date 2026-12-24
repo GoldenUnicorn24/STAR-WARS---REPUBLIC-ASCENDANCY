@@ -54,6 +54,7 @@ import ascendancy.simulation.ChatDesk
 import ascendancy.simulation.HoloArea
 import ascendancy.simulation.HoloCategory
 import ascendancy.simulation.HoloDesk
+import ascendancy.simulation.PlayerJourney
 import ascendancy.simulation.HoloItem
 import ascendancy.simulation.SocietyOrder
 
@@ -84,11 +85,13 @@ internal fun Contacts(world: WorldState, model: CampaignViewModel, open: (Detail
     val fresh = mapOf("Chats" to state.chats, "Meldungen" to state.reports, "Nachrichten" to state.headlines)
     Column(Modifier.fillMaxSize()) {
         // Words are enough for four places. What is new stands as a figure beside the word.
-        BarType { Row(Modifier.fillMaxWidth().padding(horizontal = Os.s)) {
+        val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
+        // Large letters need their room. Then the words stand one behind the other and the row can be moved.
+        BarType { Row(if (large) Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Os.s) else Modifier.fillMaxWidth().padding(horizontal = Os.s)) {
             contactPages.forEach { name ->
                 val active = page == name
                 val count = fresh[name] ?: 0
-                Row(Modifier.weight(if (name == "Nachrichten") 1.25f else 1f).heightIn(min = 48.dp).drawBehind { if (active) drawRect(Republic.Blue, Offset(size.width * 0.14f, size.height - 2.dp.toPx()), Size(size.width * 0.72f, 2.dp.toPx())) }
+                Row((if (large) Modifier.padding(horizontal = Os.m) else Modifier.weight(if (name == "Nachrichten") 1.25f else 1f)).heightIn(min = 48.dp).drawBehind { if (active) drawRect(Republic.Blue, Offset(size.width * 0.14f, size.height - 2.dp.toPx()), Size(size.width * 0.72f, 2.dp.toPx())) }
                     .selectable(active, role = Role.Tab) { page = name }.testTag("contacts_$name").semantics { if (count > 0) stateDescription = "$count neu" }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)) {
                     Text(name, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp), color = if (active) Republic.Paper else Republic.Muted, maxLines = 1, softWrap = false)
                     if (count > 0) Text(if (count > 99) "99+" else "$count", style = MaterialTheme.typography.labelMedium, color = Republic.Blue, maxLines = 1)
@@ -157,9 +160,14 @@ internal fun HoloFeed(world: WorldState, area: HoloArea, items: List<HoloItem>, 
         // The news page opens with its most important report of the last days, with a picture of the place and what it means there today.
         val cover = if (area == HoloArea.NEWS && !archive && filter == "Alle" && query.isBlank()) shown.filter { world.hour - it.hour <= 5 * 24 && it.systemId != null }.maxWithOrNull(compareBy<HoloItem> { it.urgent }.thenBy { it.hour }) else null
         if (cover != null) item(key = "cover") { Cover(world, cover, model, open) }
+        // What has not been read comes first and under its own heading, urgent matters before everything else.
+        val open0 = if (archive) emptyList() else shown.filter { it != cover && HoloDesk.unread(world, it) }; val urgent = open0.filter { it.urgent }; val news = open0 - urgent.toSet()
+        for ((label, list) in listOf("Braucht eine Handlung" to urgent, "Neu" to news)) if (list.isNotEmpty()) { item(key = "group_$label") { OsSection(label, Modifier.testTag("holo_${if (list === urgent) "act" else "new"}"), note = "${list.size}") }
+            for (item in list) item(key = item.id) { if (area == HoloArea.NEWS && item.systemId != null) Story(world, item, model, open) else HoloRow(world, item, false, model, open) } }
+        if (open0.isNotEmpty() && shown.size > open0.size + (if (cover != null) 1 else 0)) item(key = "group_read") { OsSection("Schon gelesen") }
         var day = -1L
         for (item in shown) {
-            if (item == cover) continue
+            if (item == cover || item in open0) continue
             if (item.hour / 24 != day) { day = item.hour / 24; val label = dayLabel(world, item.hour); item(key = "day_${item.hour / 24}") { Text(label, Modifier.padding(top = 6.dp), style = Os.note, color = Os.faint) } }
             item(key = item.id) { if (area == HoloArea.NEWS && item.systemId != null && !archive) Story(world, item, model, open) else HoloRow(world, item, archive, model, open) }
         }
@@ -336,6 +344,8 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
                 if (settings) { Caption("Nachrichten an dich: ${world.holonet.pace.label.lowercase()} · ${quietLabel(world.holonet)}"); ChatSettings(world, model) }
             }
         }
+        val asked = if (text.isEmpty() && !archive) PlayerJourney.of(world).let { listOf(it.now) + it.also }.filter { it.way?.place == PlayerJourney.Place.CHAT && it.level == PlayerJourney.Level.DECISION } else emptyList()
+        if (asked.isNotEmpty()) item(key = "asked") { Column(Modifier.testTag("chat_asked")) { OsSection("Antwort nötig"); asked.forEach { s -> OsRow(s.title, s.why, state = "Ansehen", tint = Os.warning, lead = { s.person?.let { PersonPortrait(world, it, 44) } }) { s.way?.let { open(it.detail()) } } } } }
         if (text.isEmpty() && !archive) item(key = "near") { NearPeople(world, open) }
         if (world.rendezvous.isNotEmpty() && text.isEmpty() && !archive) item(key = "dates") { PlanPreview(world, model, open, 3, "Verabredet", setOf(DayPlanner.Source.PRIVATE)) }
         if (!archive && contacts.isNotEmpty()) item(key = "directory_filter") {
