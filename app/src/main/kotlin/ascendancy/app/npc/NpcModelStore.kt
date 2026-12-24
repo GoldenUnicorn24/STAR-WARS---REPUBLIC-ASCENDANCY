@@ -10,7 +10,6 @@ import java.security.MessageDigest
 enum class KnownModel(val title: String, val file: String, val bytes: Long, val sha256: String, val licence: String, val source: String, val muted: Boolean) {
     EURO("EuroLLM 1.7B Instruct, Q4_K_M", "EuroLLM-1.7B-Instruct.Q4_K_M.gguf", 1_045_157_088, "1cade17f491ea46a686dbee51fbd52442e0f001f102380c3b9d66b4a77f84093", "Apache-2.0", "huggingface.co/mradermacher/EuroLLM-1.7B-Instruct-GGUF", false),
     QWEN35("Qwen3.5 0.8B, Q4_K_M", "Qwen3.5-0.8B-Q4_K_M.gguf", 532_517_120, "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517", "Apache-2.0", "huggingface.co/unsloth/Qwen3.5-0.8B-GGUF", true),
-    QWEN25("Qwen2.5 0.5B Instruct, Q4_K_M", "qwen2.5-0.5b-instruct-q4_k_m.gguf", 491_400_032, "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db", "Apache-2.0", "huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF", false),
 }
 
 /** The one imported model, as a private copy inside the app. */

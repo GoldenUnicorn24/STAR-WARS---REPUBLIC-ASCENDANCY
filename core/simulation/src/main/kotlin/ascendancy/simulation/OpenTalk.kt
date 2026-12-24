@@ -39,7 +39,7 @@ object OpenTalk {
 
     // ---- what a model may say ------------------------------------------------------------------------------------------
 
-    private val broken = Regex("\\bKI\\b|künstlich|sprachmodell|assistent|spieler|rollenspiel|spielfigur|chatbot|programm|computer|internet|deutsch\\b|englisch|anweisung|prompt|system:|user:|benutzer|https?:|www\\.|@", RegexOption.IGNORE_CASE)
+    private val broken = Regex("\\bKI\\b|künstlich|sprachmodell|assistent|spieler|rollenspiel|spielfigur|chatbot|programm|computer|internet|deutsch\\b|englisch|anweisung|prompt|weltraumgeschichte|kein mensch|keine person|nicht eine person|nicht verstanden|system:|user:|benutzer|https?:|www\\.|@", RegexOption.IGNORE_CASE)
     /** Nobody commits themselves, reports a success or gives an order in a sentence the campaign knows nothing of. */
     private val promise = Regex("\\bich (?:werde|schicke|sende|gebe|zahle|bezahle|verlege|befehle|bestätige|verspreche|komme|bringe|habe .{0,40}(?:befohlen|geschickt|gegeben|bestätigt|erledigt))\\b|\\bwir (?:werden|haben gewonnen|greifen|treffen uns)\\b", RegexOption.IGNORE_CASE)
     private val german = setOf("ich", "du", "sie", "ist", "nicht", "das", "der", "die", "und", "ein", "eine", "es", "mir", "mich", "so", "aber", "mal", "wenn", "nur", "auch", "ja", "nein", "schon", "noch", "man", "was", "war", "hab", "habe", "den", "dem", "im", "in", "zu", "bei", "mit")
@@ -61,6 +61,7 @@ object OpenTalk {
         if (q.formal && familiar || !q.formal && formal) return null
         val plain = " ${s.lowercase()} "; val own = setOf(q.name.lowercase(), q.name.substringBefore(' ').lowercase())
         if (q.names.any { it !in own && it in plain && Regex("(?<!\\p{L})${Regex.escape(it)}(?!\\p{L})").containsMatchIn(plain) }) return null
+        if (s.count { it == '„' } != s.count { it == '“' }) return null
         if (s.equals(q.asked, true) || q.said.any { it.second.equals(s, true) }) return null
         return s.replaceFirstChar(Char::uppercase)
     }

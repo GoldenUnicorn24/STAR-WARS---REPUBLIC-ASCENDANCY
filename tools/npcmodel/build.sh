@@ -9,10 +9,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; OUT="$HERE/../../app/src/main/jniLibs"; W
 one() { # name abi flags
   cmake -S "$HERE" -B "$WORK/$1-$2" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" -DANDROID_ABI="$2" -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static \
     -DCMAKE_BUILD_TYPE=Release -DLLAMA_SOURCE="$LLAMA" -DNPC_NAME="$1" -DGGML_NATIVE=OFF "${@:3}"
-  cmake --build "$WORK/$1-$2" --target "$1"; mkdir -p "$OUT/$2"; cp "$WORK/$1-$2/lib$1.so" "$OUT/$2/"; }
+  cmake --build "$WORK/$1-$2" --target "$1"; local to="$OUT"; [ "$2" = x86_64 ] && to="$OUT/../../debug/jniLibs"; mkdir -p "$to/$2"; cp "$WORK/$1-$2/lib$1.so" "$to/$2/"; sha256sum "$to/$2/lib$1.so"; }
 one npcmodel arm64-v8a -DGGML_CPU_ARM_ARCH=armv8-a
 # The same with the dot product of newer processors. Which one is loaded is decided on the phone.
 one npcmodel_dot arm64-v8a -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16
-# For the emulator only. SSE4.2 is what every image of Android for x86_64 guarantees.
+# For the emulator only, and only in debug builds. SSE4.2 is what every image of Android for x86_64 guarantees.
 one npcmodel x86_64 -DGGML_SSE42=ON -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_BMI2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF
-(cd "$OUT" && sha256sum */*.so)
