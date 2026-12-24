@@ -43,3 +43,5 @@
 - **Das Sprachmodell bekommt nur, was die Regeln nicht beantworten (1.3.0).** Beim Umformulieren richtiger Antworten haben alle vier geprüften Modelle Inhalte verdreht. Als Lückenfüller für beiläufige Fragen kann es nichts kaputt machen.
 - **Das Sprachmodell läuft in einem Prozess ohne Rechte (1.3.0).** Ein Absturz oder Speichermangel trifft nur ihn, nicht den Spielstand.
 
+- **Raten ist kein Verstehen (1.3.1).** Die Regeln finden immer ein nächstliegendes Thema. Ist der Treffer schwach oder steht ein nie gehörtes Wort im Satz, darf ASCENDANCY AI antworten. Bei allem, was Folgen hat oder wehtun kann, bleibt die Regel, auch wenn sie unsicher ist.
+- **Schlicht und passend vor einfallsreich und daneben (1.3.1).** Ein Modell dieser Größe kann nicht beides. Die Hälfte der Trainingsdaten sind darum schlichte Antworten nach Satzart.

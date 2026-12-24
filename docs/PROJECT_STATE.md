@@ -1,4 +1,20 @@
-# Projektstand ASCENDANCY 1.3.0
+# Projektstand ASCENDANCY 1.3.1
+
+| Merkmal | Stand |
+| --- | --- |
+| Entwicklungsbranch | `claude/ascendancy-ai-0.1` |
+| Ausgangscommit | `b49d288` (`claude/v1.3.0-player-experience`) |
+| App-ID, Gradle-Version | `com.goldenunicorn24.republicascendancy`, `1.3.1`, Build `31` |
+| Spielstand | Unverändert: Datenbankschema 1, Spielstandformat 16, Transportarchiv 1 |
+| Grafik | 311 geprüfte Laufzeitdateien, unverändert |
+| Sprachmodell | ASCENDANCY AI 0.1, freiwillig, privat übergeben. [Bericht](ASCENDANCY_AI_0.1_REPORT.md) · [Werkstatt](../tools/ascendancy-ai/README.md) |
+| Signatur | Nicht Teil von 1.3.1. Konfiguration unverändert |
+
+Wo der neue Code liegt: `tools/ascendancy-ai` (Daten, Training, Prüfung), `OpenTalk.kt` (wer antwortet, was darf ein Modell sagen), das Paket `npc` und `NpcModelSection.kt` in der App, `tools/npcmodel/npcmodel.cpp` (mehrere Entwürfe).
+
+---
+
+## Vorheriger Stand 1.3.0
 
 | Merkmal | Stand |
 | --- | --- |

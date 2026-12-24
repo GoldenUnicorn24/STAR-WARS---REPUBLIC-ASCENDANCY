@@ -1,6 +1,6 @@
 # QA-Matrix
 
-Prüfungen und Stand für 1.3.0 stehen in [V1.3_IMPLEMENTATION_REPORT.md](V1.3_IMPLEMENTATION_REPORT.md#prüfungen).
+Prüfungen und Stand für 1.3.1 stehen in [ASCENDANCY_AI_0.1_REPORT.md](ASCENDANCY_AI_0.1_REPORT.md#tests). Für 1.3.0 stehen sie in [V1.3_IMPLEMENTATION_REPORT.md](V1.3_IMPLEMENTATION_REPORT.md#prüfungen).
 
 Prüfungen und Stand für 1.2.0 stehen in [V1.2_IMPLEMENTATION_REPORT.md](V1.2_IMPLEMENTATION_REPORT.md#prüfungen).
 

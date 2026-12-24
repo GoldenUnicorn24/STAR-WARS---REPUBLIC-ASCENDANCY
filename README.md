@@ -1,4 +1,6 @@
-# Republic Ascendancy · 1.3.0 in Erprobung
+# Republic Ascendancy · 1.3.1 in Erprobung
+
+**1.3.1, Build 31:** ASCENDANCY AI 0.1, ein eigenes kleines Sprachmodell für Alltagsgespräche. Freiwillig, ohne Netz, getrennt übergeben. [Bericht](docs/ASCENDANCY_AI_0.1_REPORT.md) · [Einrichten](docs/ANLEITUNG_ASCENDANCY_AI.md)
 
 **1.3.0, Build 30:** Eine Zentrale, die sagt, was jetzt dran ist, fünf feste Bereiche, geführter Einstieg. Testfassung, noch nicht auf einem Telefon gemessen. [Deine ersten zehn Minuten](docs/ANLEITUNG_V1.3.0.md) · [Bericht und Restliste](docs/V1.3_IMPLEMENTATION_REPORT.md)
 

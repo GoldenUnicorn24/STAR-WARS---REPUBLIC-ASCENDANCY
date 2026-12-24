@@ -58,7 +58,7 @@ Das Vokabular habe ich von 50.257 auf 28.001 Wortteile gekürzt. Das spart ein F
 
 | Stufe | Daten | Schritte | Dauer | Fehler im Training | Fehler auf dem Auswahlsatz |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 1 Vorstufe | 9.362 Wechselreden aus 514 gemeinfreien Büchern | 390 genutzt | rund 60 min | – | 4,80 → 3,24 |
+| 1 Vorstufe | 9.362 Wechselreden aus 514 gemeinfreien Büchern | 390 von 520 genutzt | 32 min | 3,33 | 4,80 → 3,24 |
 | 2 Eigene Gespräche | 6.167 Zeilen, 3 Runden | 1.158 | 62 min | 2,78 → 1,72 | 3,24 → 2,48 → 2,59 |
 | 3 Schlichte Antworten | 9.114 Zeilen, 1 Runde | 570 | 31 min | 1,56 | 2,69 |
 | 4 Mehr davon | 13.689 Zeilen, 1 Runde | 856 | 45 min | 1,28 | 2,87 |

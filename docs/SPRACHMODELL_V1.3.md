@@ -1,5 +1,7 @@
 # Offline-Sprachmodell in 1.3.0 (experimentell)
 
+> Seit 1.3.1 gibt es ein eigenes Modell. Einstellungen, Grenze zwischen Regeln und Modell und Messwerte dazu stehen im [Bericht zu ASCENDANCY AI 0.1](ASCENDANCY_AI_0.1_REPORT.md). Für EuroLLM und Qwen gilt diese Seite weiter, der Hinweis im Chat heißt jetzt „KI-Dialog“.
+
 Ausgeschaltet, bis jemand selbst eine Modelldatei auswählt. Ohne Modell ist das Spiel vollständig, die Gespräche laufen dann genau wie bisher über Regeln.
 
 ## Was es darf

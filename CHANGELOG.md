@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.1] · ASCENDANCY AI 0.1 (Build 31, Speicherformat 16)
+
+- **Eigenes Sprachmodell.** ASCENDANCY AI 0.1 beantwortet beiläufige Sätze in Einzelgesprächen. 99 MB, ohne Netz, wird getrennt übergeben und selbst ausgewählt. Es ist ein Feintuning von GerPT2, keine eigene Erfindung von Grund auf.
+- **Weniger Antworten am Thema vorbei.** Mit dem Modell gibt das Spiel auch die Sätze ab, bei denen seine Regeln nur geraten haben. Befehle, Dienst, Termine, Nähe und Kummer bleiben bei den Regeln.
+- **Keine Wiederholung.** Was unter den letzten zwölf Sätzen des Modells war, zeigt es nicht noch einmal.
+- **Einstellungen.** Der Abschnitt heißt ASCENDANCY AI und zeigt Status, Selbsttest mit Probesatz und Löschen. Im Chat steht „KI-Dialog“.
+- EuroLLM und Qwen bleiben wählbar. Ohne Modell ist alles wie in 1.3.0.
+
+[Bericht mit allen Messungen](docs/ASCENDANCY_AI_0.1_REPORT.md) · [Einrichten](docs/ANLEITUNG_ASCENDANCY_AI.md)
+
 ## [1.3.0] · Klarheit (Build 30, Speicherformat 16)
 
 - **Zentrale.** Oben steht eine Sache: das Wichtigste, das du gerade tun kannst, mit einem Satz und einer großen Taste. Darunter vier Wege, höchstens drei andere Möglichkeiten und dein Tag. Alles Übrige liegt im Lagebild.

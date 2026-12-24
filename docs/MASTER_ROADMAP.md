@@ -2,7 +2,7 @@
 
 Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termine. V1.0 ist ein Ausgangspunkt, kein Ende.
 
-## Im Spiel (1.3.0, Testfassung)
+## Im Spiel (1.3.1, Testfassung)
 
 - Zentrale mit einer führenden Handlung, fünf feste Bereiche, Lagebild und Mehr
 - Geführtes und freies Spiel, Ankunft, Tagesziele, Tagesabschluss
