@@ -58,6 +58,14 @@ def handgeschrieben(r,varianten):
                 k=person(r,", ".join(WESEN[c] for c in code),anrede=="s"); k.update(extra)
                 if v or r.random()<.6: ablenkung(r,k,fam[0])
                 yield dict(familie=fam[0],kategorie=fam[1],quelle=quelle,variante=v,k=k,zuege=zuege,art="handgeschrieben")
+def tatoeba(r,varianten):
+    """Fragen anderer Menschen (CC BY 2.0), eigene Antworten. Jeder siebzehnte Satz geht in die Validation, in den Test keiner."""
+    for i,l in enumerate(x.rstrip("\n") for x in open(os.path.join(HIER,"daten","tatoeba.txt"),encoding="utf-8") if not x.startswith("#")):
+        nr,code,q,a=l.split("|"); code,anrede=code.split("-")
+        for v in range(varianten if i%17 else 1):
+            k=person(r,", ".join(WESEN[c] for c in code),anrede=="s")
+            if v or r.random()<.5: ablenkung(r,k,"musik" if r.random()<.5 else "befinden")
+            yield dict(familie=f"tatoeba_{'val' if i%17==0 else 'train'}",kategorie="persoenlich",quelle=f"tatoeba.org/{nr}",variante=v,k=k,zuege=[q,a],art="handgeschrieben")
 def lagen(r,varianten):
     for datei in ("lage.txt","lage_spiel.txt"):
         for fam,l,quelle in lies(datei):
@@ -101,8 +109,8 @@ def baue():
     # Die Aufteilung wurde einmal ausgelost (Startwert oben, je Kategorie etwa ein Zehntel) und liegt seitdem fest. Neue Themen kommen ins Training, damit der Test nie wandert.
     fest=json.load(open(os.path.join(HIER,"daten","aufteilung.json"),encoding="utf-8")); split={f:fest.get(f,"train") for f in familien}
     aus=dict(train=[],val=[],test=[])
-    for b in list(handgeschrieben(random.Random(SEED+1),2))+list(lagen(random.Random(SEED+2),2)):
-        s=split[b["familie"]]
+    for b in list(handgeschrieben(random.Random(SEED+1),2))+list(lagen(random.Random(SEED+2),2))+list(tatoeba(random.Random(SEED+7),2)):
+        s=split.get(b["familie"]) or b["familie"].split("_")[1]
         if s!="train" and b["variante"]: continue
         aus[s].append(b)
     # Die zweite Fassung mancher Trainingsgespräche beginnt mit einem früheren Wortwechsel derselben Person. So lernt das Modell, auf das Letzte zu antworten.

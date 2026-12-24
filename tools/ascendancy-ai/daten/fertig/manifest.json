@@ -3,8 +3,8 @@
  "seed": 20261224,
  "splits": {
   "train": {
-   "zeilen": 3755,
-   "sha256": "e55357025dd079dcbe1ba67702d90d2df7ac45fb25e692c193dc3dee2becf42c",
+   "zeilen": 5089,
+   "sha256": "7bd82dd3ee35fa13f58ad5b735439109c0ec2ead6aafafec3a24e091a983dfab",
    "familien": [
     "abschied",
     "alltagsfrage_wissen",
@@ -208,6 +208,7 @@
     "streit_mit_npc",
     "suessigkeiten",
     "tanzen",
+    "tatoeba_train",
     "themenwechsel_1",
     "tiere",
     "tippfehler",
@@ -263,32 +264,32 @@
     "zweifel"
    ],
    "kategorien": {
-    "fakten_fehlen": 216,
-    "lage_erinnerung": 84,
     "fakten": 1080,
-    "robust": 62,
-    "persoenlich": 1036,
-    "trost": 162,
-    "muster": 325,
-    "negation": 46,
-    "lage_stimmung": 90,
-    "keine_handlung": 42,
-    "lage_taetigkeit": 252,
-    "dienst": 48,
-    "grenzen": 64,
-    "mehrere_zuege": 56,
-    "lage_vorhaben": 30,
     "unwissen": 58,
-    "lage_vorliebe": 30,
+    "persoenlich": 2370,
+    "fakten_fehlen": 216,
+    "muster": 325,
+    "lage_taetigkeit": 252,
+    "lage_stimmung": 90,
+    "mehrere_zuege": 56,
+    "trost": 162,
+    "keine_handlung": 42,
     "widerspruch": 38,
-    "karriere": 36
+    "negation": 46,
+    "robust": 62,
+    "karriere": 36,
+    "grenzen": 64,
+    "lage_erinnerung": 84,
+    "dienst": 48,
+    "lage_vorliebe": 30,
+    "lage_vorhaben": 30
    },
-   "handgeschriebene_quellen": 1523,
+   "handgeschriebene_quellen": 2460,
    "erzeugt": 1621
   },
   "val": {
-   "zeilen": 283,
-   "sha256": "022bac90cac85c157ff255bb0d2231e85a11ad28ff8d443b8169b6ef66b73823",
+   "zeilen": 325,
+   "sha256": "58ede8cfe39287a0a01de358e48faddfbe35e2ce44dcf3fdac68480b7e9ce8b7",
    "familien": [
     "aberglaube",
     "alltag_im_all",
@@ -338,6 +339,7 @@
     "sprache",
     "stimmung_spiel_2",
     "superkraft",
+    "tatoeba_val",
     "trost_verlust",
     "ueber_ihn",
     "unwissen_andere",
@@ -348,7 +350,7 @@
     "wuerdest_du"
    ],
    "kategorien": {
-    "persoenlich": 61,
+    "persoenlich": 103,
     "trost": 12,
     "keine_handlung": 4,
     "unwissen": 13,
@@ -367,7 +369,7 @@
     "fakten_fehlen": 6,
     "muster": 24
    },
-   "handgeschriebene_quellen": 158,
+   "handgeschriebene_quellen": 200,
    "erzeugt": 125
   },
   "test": {

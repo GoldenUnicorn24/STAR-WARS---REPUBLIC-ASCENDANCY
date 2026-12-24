@@ -91,6 +91,7 @@ def main():
                 if v<best[0]:
                     best=(v,s); ziel=os.path.join(z.aus,"best"); (m.merge_and_unload() if False else m).save_pretrained(ziel); tok.save_pretrained(ziel)
                 json.dump(dict(config=k,log=log,best=best,gewichte_vorher=vor,gewichte_nachher=hashlib.sha256(b"".join(q.detach().numpy().tobytes()[:4096] for q in lern)).hexdigest()[:16]),open(os.path.join(z.aus,"lauf.json"),"w"),indent=1)
+            if s in k.get("halten",[]): ziel=os.path.join(z.aus,f"schritt{s}"); m.save_pretrained(ziel); tok.save_pretrained(ziel)   # ein Zwischenstand je Runde, zum Vergleich der Antworten
             if s>=ende or (time.time()-t0)/60>z.minuten: break
         else: ep+=1; continue
         break
