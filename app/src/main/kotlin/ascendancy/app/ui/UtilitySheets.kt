@@ -185,7 +185,7 @@ internal fun SettingsSheet(model: CampaignViewModel, replayIntro: () -> Unit = {
         PremiumSwitchRow("Kamera folgt dem Gefecht", if (model.animationsEnabled) "Sie zeigt deine Auswahl und ihr Ziel. Sobald du die Ansicht verschiebst, gehört sie dir." else "Braucht eingeschaltete Animationen.", model.followBattle, model::follow, Modifier.testTag("follow_switch"))
         PremiumSwitchRow("Bei Rucklern vereinfachen", "Nimmt Effekte aus einem Gefecht, das dein Gerät nicht flüssig zeichnet. Regeln und Tempo bleiben gleich.", model.autoQuality, model::toggleAutoQuality, Modifier.testTag("settings_auto_quality"))
 
-        OsSection("Offline-Sprachmodell", note = "experimentell")
+        OsSection("ASCENDANCY AI", note = "experimentell")
         NpcModelSection(model.npc)
 
         OsSection("Updates")

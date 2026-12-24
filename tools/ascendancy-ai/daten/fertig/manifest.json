@@ -3,8 +3,8 @@
  "seed": 20261224,
  "splits": {
   "train": {
-   "zeilen": 5089,
-   "sha256": "7bd82dd3ee35fa13f58ad5b735439109c0ec2ead6aafafec3a24e091a983dfab",
+   "zeilen": 5801,
+   "sha256": "4e5a8041f9d7b6d9ee0b72bdc754867a699584f027939ce529a09943289390ec",
    "familien": [
     "abschied",
     "alltagsfrage_wissen",
@@ -264,32 +264,32 @@
     "zweifel"
    ],
    "kategorien": {
-    "fakten": 1080,
-    "unwissen": 58,
-    "persoenlich": 2370,
-    "fakten_fehlen": 216,
-    "muster": 325,
-    "lage_taetigkeit": 252,
-    "lage_stimmung": 90,
+    "persoenlich": 3082,
     "mehrere_zuege": 56,
-    "trost": 162,
-    "keine_handlung": 42,
-    "widerspruch": 38,
-    "negation": 46,
-    "robust": 62,
-    "karriere": 36,
-    "grenzen": 64,
-    "lage_erinnerung": 84,
-    "dienst": 48,
+    "fakten": 1080,
+    "fakten_fehlen": 216,
+    "lage_taetigkeit": 252,
+    "muster": 325,
+    "unwissen": 58,
+    "lage_stimmung": 90,
     "lage_vorliebe": 30,
-    "lage_vorhaben": 30
+    "lage_vorhaben": 30,
+    "widerspruch": 38,
+    "karriere": 36,
+    "robust": 62,
+    "trost": 162,
+    "lage_erinnerung": 84,
+    "grenzen": 64,
+    "keine_handlung": 42,
+    "negation": 46,
+    "dienst": 48
    },
-   "handgeschriebene_quellen": 2460,
+   "handgeschriebene_quellen": 2954,
    "erzeugt": 1621
   },
   "val": {
-   "zeilen": 325,
-   "sha256": "58ede8cfe39287a0a01de358e48faddfbe35e2ce44dcf3fdac68480b7e9ce8b7",
+   "zeilen": 347,
+   "sha256": "b127a79e3ea7933adb64a82823741666789de18df0db08b80149f2c4994c97e8",
    "familien": [
     "aberglaube",
     "alltag_im_all",
@@ -350,7 +350,7 @@
     "wuerdest_du"
    ],
    "kategorien": {
-    "persoenlich": 103,
+    "persoenlich": 125,
     "trost": 12,
     "keine_handlung": 4,
     "unwissen": 13,
@@ -369,7 +369,7 @@
     "fakten_fehlen": 6,
     "muster": 24
    },
-   "handgeschriebene_quellen": 200,
+   "handgeschriebene_quellen": 222,
    "erzeugt": 125
   },
   "test": {
