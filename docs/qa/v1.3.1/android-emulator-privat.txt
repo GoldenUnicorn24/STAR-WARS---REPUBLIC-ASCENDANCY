@@ -1,0 +1,14 @@
+12-24 16:54:23.330  1907  2019 I RepublicOS: OWN_MODEL import=ASCENDANCY AI 0.1, Q5_K_M bytes=98788224 millis=17251
+12-24 16:54:37.725  1907  2019 I RepublicOS: OWN_MODEL load_ms=1601 threads=2 process=u0_i9000     com.goldenunicorn24.republicascendancy:npc:ascendancy.app.npc.NpcModelService
+12-24 16:57:27.331  1907  2019 I RepublicOS: OWN_MODEL read=51 written=44 first_ms=77071 total_ms=168113 pss_mb=186 | Magst du enge Räume? | Ja. Sie sind gemütlich und trotzdem eng.
+12-24 17:00:08.257  1907  2019 I RepublicOS: OWN_MODEL read=50 written=31 first_ms=83601 total_ms=160695 pss_mb=186 | Hast du Höhenangst? | Ja. Warum fragst du?
+12-24 17:03:49.425  1907  2019 I RepublicOS: OWN_MODEL read=52 written=51 first_ms=94055 total_ms=220892 pss_mb=186 | Mein Hut ist weggeflogen. | Ach ja? Erzähl mehr.
+12-24 17:06:23.061  1907  2019 I RepublicOS: OWN_MODEL read=50 written=35 first_ms=74653 total_ms=153374 pss_mb=186 | Was machst du gern? | Ich mache Fenster putzen. Das macht den Kopf frei.
+12-24 17:08:42.913  1907  2019 I RepublicOS: OWN_MODEL read=49 written=28 first_ms=71412 total_ms=139624 pss_mb=186 | Kannst du schwimmen? | Ja, schwimmen kann ich ganz gut.
+12-24 17:11:09.759  1907  2019 I RepublicOS: OWN_MODEL read=50 written=29 first_ms=77645 total_ms=146657 pss_mb=186 | Warum lachst du? | Das weiß ich selbst nicht so genau.
+12-24 17:13:05.759  1907  2019 I RepublicOS: OWN_MODEL read=52 written=25 first_ms=67513 total_ms=115853 pss_mb=186 | Ich habe heute einen Regenbogen gesehen. | Wirklich? Das hätte ich nicht gedacht.
+12-24 17:15:26.016  1907  2019 I RepublicOS: OWN_MODEL read=51 written=24 first_ms=86349 total_ms=140103 pss_mb=186 | Darf ich dich etwas fragen? | Natürlich. Nur zu.
+12-24 17:17:19.729  1907  2019 I RepublicOS: OWN_MODEL read=50 written=22 first_ms=68109 total_ms=113508 pss_mb=186 | Hast du gut geschlafen? | Ja. Warum fragst du?
+12-24 17:20:13.827  1907  2019 I RepublicOS: OWN_MODEL read=50 written=34 first_ms=88306 total_ms=173860 pss_mb=186 | Magst du Käse? | Ja, sehr. Und du?
+12-24 17:20:13.837  1907  2019 I RepublicOS: OWN_MODEL shown=10 of=10
+12-24 17:21:42.874  1907  2019 I RepublicOS: OWN_MODEL ende=gut

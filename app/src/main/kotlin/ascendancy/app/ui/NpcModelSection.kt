@@ -18,7 +18,7 @@ import ascendancy.designsystem.*
 internal fun NpcModelSection(voice: NpcVoice) = Column(Modifier.fillMaxWidth().testTag("npc_section"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) voice.import(uri) }
     val model = voice.model
-    Text("Ein kleines Sprachmodell auf deinem Gerät. Es darf in Einzelgesprächen einen eigenen Satz versuchen, wo das Spiel sonst keine Antwort hätte. Fakten, Befehle und Termine kommen weiter vom Spiel. Der Text kann holprig sein.", style = Os.body, color = Os.quiet)
+    Text("Ein kleines Sprachmodell auf deinem Gerät. Es darf in Einzelgesprächen einen eigenen Satz versuchen, wo sich das Spiel nicht sicher ist. Fakten, Befehle und Termine kommen weiter vom Spiel. Der Text kann holprig sein.", style = Os.body, color = Os.quiet)
     FactLine("Status", when { voice.testing -> "Wird geprüft"; model == null -> "Kein Modell eingerichtet"; voice.on -> "Eingerichtet und aktiv"; else -> "Eingerichtet, nicht aktiv" })
     if (model != null) { PremiumSwitchRow("KI-Dialog in Gesprächen", if (voice.on) "Solche Sätze tragen im Chat den Hinweis „KI-Dialog“." else "Beim Einschalten wird geprüft, ob das Modell hier läuft.", voice.on, voice::turn, Modifier.testTag("npc_toggle"))
         FactLine("Modell", model.title); FactLine("Speicherplatz", "${model.bytes / 1_000_000} MB"); FactLine("Lizenz", model.licence)

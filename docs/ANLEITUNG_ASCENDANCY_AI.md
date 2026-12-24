@@ -10,7 +10,7 @@ Du brauchst zwei Dateien, beide bekommst du privat: die Test-App (`.apk`) und da
 
 ## Was du erwarten kannst
 
-- Das Modell springt nur ein, wo das Spiel sonst „Da bin ich überfragt“ sagen würde. Treibstoff, Befehle, Termine, Trost und Gefühle beantwortet weiter das Spiel.
+- Das Modell springt nur ein, wo das Spiel keine Antwort hat oder nur raten würde. Treibstoff, Befehle, Termine, Trost und Gefühle beantwortet weiter das Spiel.
 - Die Sätze sind kurz und meistens schlicht. Manche passen nicht. Das ist bei einem so kleinen Modell normal.
 - Beim ersten Satz dauert es etwas länger, weil das Modell geladen wird.
 

@@ -1,0 +1,16 @@
+12-24 16:16:29.270  7378  7399 I RepublicOS: NPC_MODEL refused=Die Prüfsumme stimmt nicht. Die Datei ist unvollständig oder eine andere.
+12-24 16:16:29.441  7378  7399 I RepublicOS: NPC_MODEL import=ASCENDANCY twin=true bytes=98788224 millis=515
+12-24 16:16:30.368  7378  7399 I RepublicOS: NPC_MODEL load_ms=61 threads=4 cpu=x86_64
+12-24 16:16:30.421  7378  7399 I RepublicOS: NPC_MODEL process=u0_i9004     com.goldenunicorn24.republicascendancy:npc:ascendancy.app.npc.NpcModelService
+12-24 16:16:31.748  7378  7399 I RepublicOS: NPC_MODEL drafts=4 read=71 written=49 first_ms=516 total_ms=1315 pss_mb=185 | Magst du eigentlich Regen? | abgelehnt: Magst du eigentlich Regen? (Bitte)
+12-24 16:16:32.471  7378  7399 I RepublicOS: NPC_MODEL drafts=4 read=72 written=8 first_ms=511 total_ms=713 pss_mb=186 | Hast du als Kind gern gemalt? | abgelehnt: Hast du als Kind gerne gemalt?
+12-24 16:16:33.231  7378  7399 I RepublicOS: NPC_MODEL drafts=4 read=74 written=10 first_ms=547 total_ms=749 pss_mb=186 | Was hältst du von Droiden als Kollegen? | abgelehnt: Was hältst du von Droiden als Kollegen?
+12-24 16:16:34.362  7378  7399 I RepublicOS: NPC_MODEL drafts=4 read=71 written=35 first_ms=510 total_ms=1120 pss_mb=185 | Welche Musik hörst du gern? | abgelehnt: Welche Musik hörst du gerne?/Wie ist es möglich, dass du so ein großer Mensch bist?
+12-24 16:16:35.899  7378  7399 I RepublicOS: NPC_MODEL drafts=4 read=71 written=60 first_ms=563 total_ms=1527 pss_mb=185 | Findest du Stille angenehm? | abgelehnt: Findest du es nicht so angenehm?/Wie fühlst du dich in der Nähe von dir?/Ich bin auf dem Weg zum nächsten Punkt./Er ist 
+12-24 16:16:36.981  7378  7399 I RepublicOS: NPC_MODEL drafts=4 read=71 written=31 first_ms=511 total_ms=1069 pss_mb=185 | Was bringt dich zum Lachen? | gezeigt: Was ist das Ziel?
+12-24 16:16:37.560  7378  7399 I RepublicOS: NPC_MODEL drafts=4 read=73 written=0 first_ms=533 total_ms=570 pss_mb=185 | Der Kaffee hier schmeckt nach Maschinenöl. | abgelehnt: 
+12-24 16:16:39.303  7378  7399 I RepublicOS: NPC_MODEL drafts=4 read=74 written=80 first_ms=527 total_ms=1732 pss_mb=185 | Was würdest du auf eine einsame Insel mitnehmen? | abgelehnt: Was würdest du auf eine einsame Insel mitnehmen?
+12-24 16:16:40.154  7378  7399 I RepublicOS: NPC_MODEL drafts=4 read=70 written=18 first_ms=512 total_ms=839 pss_mb=185 | Hast du Höhenangst? | gezeigt: Ich habe Höhenangst, bin ich.
+12-24 16:16:40.820  7378  7399 I RepublicOS: NPC_MODEL drafts=4 read=71 written=8 first_ms=503 total_ms=656 pss_mb=185 | Mein Nachbar singt jede Nacht. | abgelehnt: Ich habe das Gefühl, dass ich
+12-24 16:16:41.775  7378  7399 I RepublicOS: NPC_MODEL shown=2 of=10
+12-24 16:16:45.067  7378  7399 I RepublicOS: NPC_MODEL selftest=Das Modell hat keinen Satz geschrieben. Es bleibt ausgeschaltet. sample=null

@@ -223,6 +223,7 @@ internal fun NewsList() = Column(Modifier.testTag("news_list"), verticalArrangem
 }
 
 private val news = listOf(
+    "ASCENDANCY AI" to "Ein kleines Sprachmodell für beiläufige Sätze, freiwillig und noch experimentell. Einrichten kannst du es unter Mehr, Einstellungen.",
     "Zentrale" to "Oben steht immer eine Sache: das Wichtigste, das du gerade tun kannst, mit einem Satz dazu und einer großen Taste.",
     "Fünf feste Bereiche" to "Zentrale, Galaxis, Kommando, Karriere und Mehr. Das HoloNet öffnest du oben rechts. „Zurück“ führt immer erst zur Zentrale.",
     "Geführt oder frei" to "Auf Wunsch mit Tageszielen für die ersten drei Tage, kurzen Hinweisen und einer Zusammenfassung am Morgen. Umschalten kannst du unter Mehr.",
