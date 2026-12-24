@@ -400,7 +400,7 @@ class CommandCenterTest {
         nav("TODAY")
         tap("duty_accept")
         settle(model) { model.world.value!!.service.active != null }
-        tap("fleet_card_fleet.first")
+        tap("way_unit")
         tap(hasText("RS Vigilanz")); tab("Bewaffnung")
         assertTrue(texts(), compose.onAllNodesWithTag("battery_heavy.1.port").fetchSemanticsNodes().isNotEmpty())
         val battery = compose.onNodeWithTag("battery_heavy.1.port")

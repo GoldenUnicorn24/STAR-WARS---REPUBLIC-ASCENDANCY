@@ -204,6 +204,9 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { try { repository.desk(change) } catch (error: Exception) { showError(error, "Die Einstellung konnte nicht gespeichert werden.") } }
     }
 
+    /** The same for something the player waits for: the next page comes as soon as it is stored. */
+    fun mark(change: (WorldState) -> WorldState) = perform("Das konnte nicht gespeichert werden.") { repository.desk(change) }
+
     fun note(system: ascendancy.model.EntityId, text: String) = perform("Notiz konnte nicht gespeichert werden.") { repository.note(system, text) }
 
     fun guide(mode: ascendancy.model.GuideMode) = perform("Starthilfe konnte nicht geändert werden.") { repository.guide(mode) }

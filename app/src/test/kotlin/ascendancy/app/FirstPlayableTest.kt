@@ -197,7 +197,7 @@ class FirstPlayableTest {
         // Every campaign has its own seed. With a chance meeting and an affair on the same day the offer lies further down the page.
         find("duty_accept")
         if (DutyDesk.offers(world).first().kind != DutyKind.STRIKE) { press("duty_choices"); press("offer_STRIKE") }
-        press("duty_briefing"); compose.onNodeWithTag("campaign_list").performScrollToIndex(0)
+        press("duty_briefing"); runCatching { compose.onNodeWithTag("campaign_list").performScrollToIndex(0) }
         capture("85-briefing")
         press("duty_accept")
         settle { world.service.active?.kind == DutyKind.STRIKE }

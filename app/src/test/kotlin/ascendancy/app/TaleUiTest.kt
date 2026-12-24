@@ -27,7 +27,7 @@ class TaleUiTest : UiFlow(LifePath.CITIZEN, { it.rebuilding() }) {
         shot("geschichte-04-unterwegs"); wait("tale_skip") { tale().let { !it.open || it.asks } }
         if (tale().open) { assertEquals("stoerung", tale().chapter); shot("geschichte-05-stockt"); tap("tale_mitreden"); settle { !tale().open } }
         tag("tale_result").performScrollTo().assert(hasText(tale().result, substring = true)); shot("geschichte-06-ende")
-        back(); tap("tales_closed"); compose.onAllNodesWithTag("tale_row").onFirst().assertExists()
+        back(); overview(); tap("tales_closed"); compose.onAllNodesWithTag("tale_row").onFirst().assertExists()
         // What happened stands in the chronicle as well, under the same words.
         assertTrue(world.chronicle.searchable().any { tale().result == it.effect })
     }

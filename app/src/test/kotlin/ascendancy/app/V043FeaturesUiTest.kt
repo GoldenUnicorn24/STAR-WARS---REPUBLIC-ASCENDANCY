@@ -157,6 +157,7 @@ class V043FeaturesUiTest {
     fun anhangAReturnStepShowsBlockedEmergencyPanelUnderReturnAction() {
         launchJediGeneral()
         val model = vm
+        tag("now_go").performScrollTo().performClick(); settle { !model.busy && "arrival" in model.world.value!!.service.guide.seen }
         val w0 = checkNotNull(model.world.value)
         val cato = EntityId("system.cato-neimoidia")
         val kuat = EntityId("system.kuat")

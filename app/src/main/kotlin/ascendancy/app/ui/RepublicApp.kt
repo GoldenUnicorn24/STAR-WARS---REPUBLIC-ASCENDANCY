@@ -305,7 +305,7 @@ fun RepublicApp(model: CampaignViewModel) {
                                 },
                             ) {
                                 stateHolder.SaveableStateProvider(tab) { Column {
-                                    if (tab != Destination.TODAY && !fullMap) Box(Modifier.padding(horizontal = Republic.Inset)) { PageHint(snapshot, model, tab.name) }
+                                    if (tab != Destination.TODAY && !fullMap) Box(Modifier.padding(start = Republic.Inset, end = Republic.Inset, bottom = Os.xs)) { PageHint(snapshot, model, tab.name) }
                                     Box(Modifier.weight(1f)) { when (tab) {
                                         Destination.TODAY -> Today(snapshot, wide, model, { detailStack = emptyList(); tab = it }, ::open)
                                         Destination.GALAXY -> Galaxy(

@@ -89,7 +89,7 @@ class GroundFlowTest {
         // Leaving leads back to the file of the operation, and from there to the page before.
         while (compose.onAllNodes(hasTestTag("campaign_list")).fetchSemanticsNodes().isEmpty() || compose.onAllNodes(hasContentDescription("Zurück")).fetchSemanticsNodes().isNotEmpty()) { compose.onNodeWithContentDescription("Zurück").performClick(); compose.waitForIdle() }
         compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("ground_matter")); capture("06-heute-mit-gefecht")
-        compose.onNodeWithText("Zum Gefecht auf Umbara").performClick(); tap("ground_resume", scroll = true); wait("ground_screen")
+        compose.onNodeWithText("Einsatz fortsetzen").performClick(); tap("ground_resume", scroll = true); wait("ground_screen")
         tap("ground_orders"); tap("ground_delegate", scroll = true); tap("ground_confirm")
         settle { vm.ground.value!!.finished }
         wait("ground_conclude"); capture("07-bodengefecht-ergebnis")

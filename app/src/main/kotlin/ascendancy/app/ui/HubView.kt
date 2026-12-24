@@ -84,7 +84,7 @@ private fun NowCard(world: WorldState, step: PlayerJourney.Step, model: Campaign
             val still = model.world.value?.let { PlayerJourney.holds(it, step) }
             when {
                 still == null -> model.say("Die Lage hat sich geändert. Hier steht, was jetzt dran ist.")
-                step.key == PlayerJourney.ARRIVED -> model.desk { FirstSteps.seen(it, PlayerJourney.ARRIVED) }
+                step.key == PlayerJourney.ARRIVED -> model.mark { FirstSteps.seen(it, PlayerJourney.ARRIVED) }
                 still.skip != null -> model.skipTo(still.skip!!)
                 still.offer != null -> model.submit(still.offer!!::order)
                 still.way != null -> open(still.way!!.detail())
