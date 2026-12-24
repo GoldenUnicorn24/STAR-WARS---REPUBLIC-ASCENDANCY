@@ -62,6 +62,11 @@ class PlayerJourneyV130Test {
         var w = begin(LifePath.JEDI_GENERAL, CompanionRole.COMMANDER); repeat(12) { w = day(w, 7)
             PlayerJourney.of(w).also.mapNotNull { it.offer }.forEach { o -> assertTrue(ChatDesk.reachable(w, o.person), "${o.key} mit jemandem, der nicht zu erreichen ist") } } }
 
+    /** What was done or entered today is not offered a second time, not even with somebody else. */
+    @Test fun nothingIsOfferedTwiceOnOneDay() = LifePath.entries.forEach { path -> var w = FirstSteps.seen(begin(path), PlayerJourney.ARRIVED); repeat(6) { round ->
+        DayBoard.of(w).duties.firstOrNull()?.let { o -> (Simulation.dispatch(w, o.order(EntityId("cmd.offer-$round"), w.playerId)) as? OrderResult.Applied)?.let { w = it.world } }
+        repeat(3) { w = day(w, 5); val today = w.servicePlan.dates.filter { it.state !in setOf(ServiceDateState.CANCELLED, ServiceDateState.MISSED) && it.end / 24 == w.hour / 24 }.map { it.kind }; DayBoard.of(w).duties.forEach { o -> assertFalse(o.kind in today, "${path.name} Stunde ${w.hour}: ${o.kind}") } } } }
+
     @Test fun goalsFollowTheCampaignAndEndForGood() {
         var w = begin(LifePath.CITIZEN); assertEquals(listOf(FirstSteps.Aim.ACCEPT, FirstSteps.Aim.TALK), FirstSteps.today(w).map { it.aim })
         assertTrue(FirstSteps.today(begin(LifePath.CITIZEN, guided = false)).isEmpty()); assertTrue(FirstSteps.Aim.TOGETHER in FirstSteps.today(begin(LifePath.JEDI_GENERAL, CompanionRole.PADAWAN)).map { it.aim })

@@ -519,7 +519,7 @@ internal fun ChatRoom(world: WorldState, chat: Chat, model: CampaignViewModel, o
                     if (newDay) DayMark(dayLabel(world, message.hour))
                     Message(world, chat, message, newDay || older?.author != message.author, model, open) {
                         voiceNotice = null
-                        model.readMessage(message.text) { voiceNotice = it }
+                        model.readMessage(model.npc.said["${world.seed}.${chat.id.value}.${message.id}"] ?: message.text) { voiceNotice = it }
                     }
                 }
             }

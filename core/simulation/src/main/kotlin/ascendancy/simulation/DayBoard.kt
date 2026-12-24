@@ -29,8 +29,8 @@ object DayBoard {
         val answer = w.chats.filter { it.kind == ChatKind.DIRECT }.firstOrNull { c -> c.messages.lastOrNull { it.proposal != null }?.let { m -> m.author != w.playerId && m.proposal!!.state == ProposalState.OPEN && m.proposal!!.kind == ProposalKind.MEETING && w.hour - m.hour < 24 && (m.proposal!!.hour ?: 0) > w.hour } == true }?.members?.firstOrNull { it != w.playerId }
         return when {
             away != null && duties.none { it.person == away.id } -> Board(duties, leisure, "${away.name} ist ${if (w.travelling(away.id)) "unterwegs" else "auf ${w.system(away.locationId).name}"}. Gemeinsamer Dienst geht wieder, sobald ihr am selben Ort seid.", away.id)
-            duties.isEmpty() && full && w.servicePlan.open.isEmpty() -> Board(duties, leisure, "Für heute ist genug getan. Morgen steht hier Neues.")
-            duties.isEmpty() && !full && leisure == null -> Board(duties, leisure, "Heute hat hier niemand Zeit für dich. Über den Dienstplan kannst du selbst etwas ansetzen.")
+            duties.isEmpty() && counted(w) > 0 && w.servicePlan.open.isEmpty() -> Board(duties, leisure, "Für heute ist genug getan. Morgen steht hier Neues.")
+            duties.isEmpty() && counted(w) == 0 && leisure == null -> Board(duties, leisure, "Heute hat hier niemand Zeit für dich. Über den Dienstplan kannst du selbst etwas ansetzen.")
             else -> Board(duties, leisure, null)
         }.copy(answer = answer)
     }
@@ -64,11 +64,12 @@ object DayBoard {
     }
 
     private fun duties(w: WorldState): List<Offer> {
-        val found = mutableListOf<Offer>()
+        val found = mutableListOf<Offer>(); val held = w.servicePlan.dates.filter { it.state !in setOf(ServiceDateState.CANCELLED, ServiceDateState.MISSED) && (it.state.open || day(it.end) == day(w.hour)) }.map { it.kind }.toSet()
         // Two different kinds with two different people, if the day has them.
         for (idea in ideas(w).sortedWith(compareByDescending<Idea> { it.weight }.thenBy { it.person.id.value }.thenBy { it.kind.ordinal })) {
             if (found.size == DUTIES) break
-            if (found.any { it.kind == idea.kind }) continue
+            // The same thing twice on one day is no variety, also with somebody else.
+            if (idea.kind in held || found.any { it.kind == idea.kind }) continue
             val from = maxOf(w.hour + 1, found.maxOfOrNull { it.hour + it.hours + 1 } ?: 0)
             val hour = (from..w.hour + 36).firstOrNull { h -> h % 24 in 8..18 && ServiceDesk.check(w, idea.person.id, idea.kind, h) == null } ?: continue
             val focus = if (idea.kind != ServiceDateKind.LESSON) null else w.mentorRelationships.firstOrNull { it.mentorId == w.playerId && it.studentId == idea.person.id && it.status == MentorStatus.ACTIVE }?.plan?.firstOrNull { !it.completed }?.focus ?: MentoringFocus.DISCIPLINE
