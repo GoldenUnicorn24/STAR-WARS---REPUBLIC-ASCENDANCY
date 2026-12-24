@@ -7,7 +7,7 @@ import java.io.File
 import java.util.zip.GZIPOutputStream
 
 /**
- * Runs inside a checkout of 0.4.4, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 1.0.0 or 1.1.0 and writes a save exactly as that version did: seven weeks of a general with a partner,
+ * Runs inside a checkout of 0.4.4, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 1.0.0, 1.1.0 or 1.2.0 and writes a save exactly as that version did: seven weeks of a general with a partner,
  * a ship from an own yard, a battle, conversations with a date, and a fleet that is on its way at the moment of saving. Only synthetic names.
  */
 class WriteReleaseSaves {

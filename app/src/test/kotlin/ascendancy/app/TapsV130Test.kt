@@ -67,7 +67,7 @@ class TapsFleetV130Test : TapsV130(LifePath.JEDI_GENERAL, { w -> val near = w.re
         go(Way("4b Private Zeit vorschlagen", listOf(t("nav_PROFILE"), t("open_quarters"), t("home_invite"), t("invite_send")), listOf(t("way_private"), t("home_invite"), t("invite_send")))); home()
         go(Way("6 Karte öffnen und Zielsystem finden", listOf(t("nav_GALAXY"), t("map_search_toggle"), t("system_query")), listOf(t("nav_GALAXY"), t("map_search_toggle"), t("system_query")))); home()
         go(Way("9a Politik öffnen", listOf(t("nav_PROFILE"), t("profile_council")), listOf(t("nav_MORE"), t("more_council")))); home()
-        go(Way("9b Kanon-Archiv öffnen", listOf(hasContentDescription("Suche und Befehle"), hasText("Kanon", substring = true) and hasClickAction()), listOf(t("nav_MORE"), t("more_canon")))); home()
+        go(Way("9b Kanon-Archiv öffnen", listOf(t("nav_HOLONET"), t("contacts_Menschen"), hasText("Kanon-Archiv", substring = true) and hasClickAction()), listOf(t("nav_MORE"), t("more_canon")))); home()
         go(Way("9c Speicherstände öffnen", listOf(t("nav_PROFILE"), t("to_saves")), listOf(t("nav_MORE"), t("to_saves")))); swipeBack(); home()
         go(Way("5 Auftrag annehmen und ersten Schritt ausführen", listOf(t("duty_accept"), t("duty_step") or t("duty_time") or t("duty_board")), listOf(t("duty_accept"), t("duty_step") or t("duty_time") or t("duty_board")), act = true))
         go(Way("7a Bis zum nächsten Ereignis weiter", listOf(t("journey_time") or t("duty_time") or t("time_jump")), listOf(t("journey_time") or t("duty_time") or t("now_go") or t("time_jump")), act = true)); settle { true }

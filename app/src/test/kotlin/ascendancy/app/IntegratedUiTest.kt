@@ -213,8 +213,8 @@ class IntegratedUiTest {
         tag("battle_resume").assertExists()
         compose.onNodeWithContentDescription("Zurück").performClick()
         nav("TODAY")
-        tag("campaign_list").performScrollToNode(hasText("Angehalten", substring = true))
-        click("Gefecht über Umbara")
+        tag("campaign_list").performScrollToNode(hasText("ANGEHALTEN", substring = true))
+        click("Einsatz fortsetzen")
         tag("battle_resume").performScrollTo().performClick()
         // Turning the device is allowed and changes nothing but the view.
         turn("w915dp-h412dp-land-xxhdpi")
