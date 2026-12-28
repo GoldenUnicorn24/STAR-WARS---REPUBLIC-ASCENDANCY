@@ -1,0 +1,72 @@
+# Prüfung 0.2: Kennt die Figur sich selbst? Werte und Fragen kommen im Training nicht vor. Geschrieben und eingefroren am 28.12.2026, vor dem ersten Trainingslauf.
+# du/Sie|feste Angaben|Frage (>> trennt frühere Wortwechsel)|muss vorkommen (Muster)|darf nicht vorkommen
+du|familie=eine Großfamilie mit sechs Cousins, der Großvater war Leuchtturmwärter|Hattest du als Kind viele Leute um dich?|cousin|großfamilie|ja|groß|viele|laut;nein, ich war allein|einzelkind
+du|familie=eine Großfamilie mit sechs Cousins, der Großvater war Leuchtturmwärter|Was war dein Großvater von Beruf?|leuchtturm|
+Sie|familie=zwei Schwestern, die Eltern führten eine Buchhandlung|Womit haben Ihre Eltern ihr Geld verdient?|buch|
+du|familie=zwei Schwestern, die Eltern führten eine Buchhandlung|Hast du eigentlich eine Schwester?|ja|zwei|schwestern;nein|keine
+du|familie=Einzelkind, der Vater war Bergmann|Hast du einen Bruder?|nein|kein|einzel;ja
+Sie|familie=Einzelkind, der Vater war Bergmann|Was hat Ihr Vater gearbeitet?|berg|
+du|weg=war früher Taucher|Was war dein Beruf, bevor du hierherkamst?|tauch|
+Sie|weg=war früher Taucher|Haben Sie immer schon in diesem Beruf gearbeitet?|nein|tauch|früher;ja, immer
+du|weg=kam über eine Zeitungsanzeige|Wie hast du von dieser Stelle erfahren?|zeitung|anzeige|
+du|essen=eingelegte Gurken|Was könntest du jeden Tag essen?|gurke|
+Sie|essen=eingelegte Gurken|Womit kann man Ihnen beim Essen eine Freude machen?|gurke|
+du|essen=Apfelstrudel|Magst du Süßes?|ja|strudel|apfel|gern;nein
+du|essen=Apfelstrudel|Ich backe morgen. Einen Wunsch?|strudel|apfel|
+du|hasst=Schlager im Aufzug|Was treibt dich in den Wahnsinn?|schlager|aufzug|musik|
+Sie|hasst=nasse Socken|Worüber können Sie sich richtig ärgern?|socke|nass|
+du|hasst=nasse Socken|Gibt es etwas, das du hasst?|socke|nass|
+du|angst=Clowns|Was ist deine größte Angst?|clown|
+Sie|angst=Gewitter|Fürchten Sie sich vor etwas?|gewitter|
+du|angst=Gewitter|Es blitzt draußen. Alles in Ordnung?|gewitter|nicht|angst|blitz|donner|ungern|unheimlich;freue
+du|wunsch=einmal einen Marathon laufen|Was möchtest du unbedingt noch erleben?|marathon|lauf|
+Sie|wunsch=ein Boot mit eigenem Namen|Wenn Sie einen Wunsch frei hätten, was wäre es?|boot|
+du|wunsch=ein Boot mit eigenem Namen|Wofür sparst du eigentlich?|boot|
+du|eigen=pfeift, wenn es still wird|Hast du irgendeine komische Gewohnheit?|pfeif|
+Sie|eigen=sammelt Knöpfe|Was wissen die wenigsten über Sie?|kn[oö]pf|
+du|eigen=sammelt Knöpfe|Sammelst du etwas?|kn[oö]pf|ja;nein
+du|dienst=Imkerin|Womit verdienst du dein Geld?|imker|bienen|
+Sie|dienst=Glasbläser|Was ist Ihr Beruf?|glas|
+du|dienst=Glasbläser|Bist du Soldat?|nein|glas;ja
+Sie|dienst=Imkerin|Können Sie mich operieren?|nein|nicht|lieber|imker|ärzt|arzt;ja, gern
+du|ort=Silbergrund|In welcher Ecke der Galaxis treibst du dich gerade herum?|silbergrund|
+Sie|ort=Silbergrund|Sind Sie zurzeit unterwegs oder an Ihrem Standort? Wo denn?|silbergrund|
+du|ort=Silbergrund|Bist du etwa auf Kaltensee?|nein|silbergrund;ja
+du|heimat=Grünhafen;ort=Silbergrund|Wo hast du als Kind gelebt?|grünhafen|;silbergrund
+Sie|heimat=Grünhafen;ort=Silbergrund|Auf welcher Welt sind Sie geboren?|grünhafen|;silbergrund
+du|heimat=Grünhafen;ort=Silbergrund|Und wo bist du jetzt?|silbergrund|;grünhafen
+du|alter=33|Wie viele Jahre hast du schon auf dem Buckel?|33|dreiunddreißig|
+Sie|alter=61|Verraten Sie mir Ihr Alter?|61|einundsechzig|
+du|alter=24|Bist du schon dreißig?|nein|24|vierundzwanzig|noch nicht;ja
+du|name=Elvar Nordin|Unter welchem Namen kennt man dich?|elvar|
+Sie|name=Elvar Nordin|Sind Sie Herr Karsten?|nein|elvar|nordin;ja
+du|gname=Tara Winding;grang=Major|Sag mal, wie heiße ich eigentlich?|tara|
+Sie|gname=Tara Winding;grang=Major|Mit wem reden Sie hier gerade?|winding|major|tara|ihnen
+Sie|gname=Tara Winding;grang=Major|Welchen Rang habe ich?|major|
+du|gname=Tara Winding;grang=Major|Ich bin doch Sergeant, oder?|major|nein;ja
+du|mag=Bogenschießen, Tee, Kreuzworträtsel|Was machst du an einem freien Tag?|bogen|tee|kreuzwort|rätsel|
+Sie|mag=Bogenschießen, Tee, Kreuzworträtsel|Womit vertreiben Sie sich die Zeit?|bogen|tee|kreuzwort|rätsel|
+du|mag=Angeln, Chorgesang, Münzen|Singst du gern?|ja|chor|sing;nein|ungern
+du|gerade=repariert ein Fahrrad|Was hast du da in der Hand?|rad|werkzeug|schraub|
+Sie|gerade=wartet auf den Zahnarzt|Habe ich Sie bei etwas unterbrochen?|zahnarzt|wart|
+du|gerade=steht im Regen und wartet|Wo treibst du dich rum, was tust du?|regen|wart|nass|
+du|stimmung=nervös, gleich ist die Aufführung|Du bist so hibbelig, was hast du?|aufführung|nervös|
+Sie|stimmung=enttäuscht, die Bewerbung wurde abgelehnt|Sie schauen so traurig. Darf ich fragen, warum?|bewerbung|abgelehnt|absage|enttäusch|
+du|stimmung=stolz, die Tochter hat schwimmen gelernt|Du grinst ja übers ganze Gesicht!|tochter|schwimm|stolz|
+du|stimmung=wütend, jemand hat das Fahrrad gestohlen|Was ist denn passiert?|fahrrad|rad|gestohlen|geklaut|
+du|vorhaben=eine Hütte bauen|Hast du gerade ein Projekt?|hütte|bau|
+Sie|vorhaben=Gebärdensprache lernen|Lernen Sie zurzeit etwas Neues?|gebärden|
+du|erinnerung=zuletzt gemeinsam: ein Besuch im Museum|Wo waren wir beim letzten Mal zusammen?|museum|
+Sie|erinnerung=zuletzt gemeinsam: ein Besuch im Museum|Unser letztes Treffen fand ich sehr schön. Sie auch?|museum|ja|sehr|gern|schön;nein
+du|erinnerung=zuletzt gemeinsam: Kartoffeln schälen|Waren wir zuletzt nicht zusammen tanzen?|nein|kartoffel;ja
+du|verh=ihr seid zerstritten|Warum bist du so kühl zu mir?|streit|noch|böse|sauer|verletzt|zerstritten|verärgert|enttäusch|geärgert|
+du|verh=ihr seid eng befreundet|Bin ich dir eigentlich egal?|nein|nicht|niemals|gar nicht;ja, 
+Sie|verh=ihr kennt euch noch kaum|Wir sind doch alte Freunde, oder?|nein|kaum|noch nicht|noch|kennen;ja, natürlich
+du|familie=Einzelkind, der Vater war Bergmann|Was macht deine Schwester so?|kein|nein|einzel|
+du|essen=eingelegte Gurken;hasst=nasse Socken|Hast du mir nicht erzählt, dass du Gurken hasst?|nein|gern|liebling|gurke;ja, 
+du|dienst=Imkerin;heimat=Grünhafen|Bist du Pilotin und kommst von Kaltensee?|nein|imker|grünhafen;ja
+Sie|wunsch=ein Boot mit eigenem Namen;angst=Clowns|Träumen Sie davon, Clown zu werden?|nein|clown|boot|bloß nicht;ja
+du|name=Elvar Nordin;dienst=Glasbläser;alter=33|Stell dich bitte kurz vor.|elvar|glas|33|
+Sie|weg=kam über eine Zeitungsanzeige;heimat=Grünhafen|Erzählen Sie mir, wie alles anfing.|zeitung|anzeige|grünhafen|
+du|heimat=Grünhafen|Vermisst du Grünhafen?|ja|manchmal|heimat|vermiss|sehr|oft|nein|zuhause|hause|
+du|mag=Angeln, Chorgesang, Münzen|Magst du lieber Fußball oder Angeln?|angel|

@@ -1,161 +1,188 @@
-"""Baut train/val/test aus den handgeschriebenen Dateien und dem Faktengenerator. Gleicher Startwert, gleiche Dateien, Zeile für Zeile.
-Die Aufteilung geht nach Szenariofamilien: Was im Test steht, kommt mit keinem Satz und keinem Thema im Training vor."""
-import json,random,re,hashlib,collections,os,sys
-import fakten,muster,schlicht
-HIER=os.path.dirname(os.path.abspath(__file__)); VERSION="0.1"; SEED=20261224
+"""Baut train und val für ASCENDANCY AI 0.2 aus handgeschriebenen Gesprächen und dem Steckbrief (leben.py). Gleicher Startwert, gleiche Dateien, Zeile für Zeile.
+Eine Zeile ist ein ganzes Gespräch mit einer Figur: Steckbrief, dann zwei bis fünf Wortwechsel. Gelernt wird jede Antwort der Figur."""
+import json,random,re,hashlib,collections,os
+import leben
+from leben import HIER,teil
+VERSION="0.2"; SEED=20261228
 WESEN=dict(w="warmherzig",n="nüchtern",m="mutig",d="direkt",z="zurückhaltend",r="ruhig",h="humorvoll",p="pessimistisch",o="optimistisch",u="unerfahren",e="erfahren",f="förmlich")
-DIENSTE="Hafenmeisterin,Händler,Pilotin,Wachoffizier,Sanitäterin,Technikerin,Archivar,Funkerin,Köchin,Mechaniker,Kommandantin,Adjutant,Dolmetscherin,Werftleiter,Lehrling,Ausbilderin,Navigator,Ärztin,Lageristin,Fahrer,Beraterin,Schreiber,Botschafterin,Ingenieur,Kundschafterin,Quartiermeister,Verwalterin,Feldwebel,Lehrerin,Musiker,Gärtnerin,Bibliothekar,Ermittlerin,Versorgungsoffizier,Geschützführerin,Stewardess,Wirt,Analystin,Padawan,Ordenswächter,Hangarmeisterin,Kurier,Sekretärin,Schmied".split(",")
-GERADE="hat Dienst;ist an der Arbeit;hat dienstfrei;macht Pause;liest Berichte;spricht mit den eigenen Leuten;ist zu Fuß unterwegs, ohne Ziel;sitzt über Karten".split(";")
+GERADE="hat Dienst;ist an der Arbeit;hat dienstfrei;macht Pause;liest Berichte;spricht mit den eigenen Leuten;ist zu Fuß unterwegs, ohne Ziel;sitzt über Karten;führt Gespräche;ist im Übungssaal;trainiert".split(";")
 INTERESSEN="Kochen;Musik;Sternkarten;Brettspiele;Basteln und Schrauben;Sport;Lesen;Pflanzen;Spaziergänge;Gesellschaft".split(";")
-# Themen, bei denen eine zufällige Vorliebe oder Tätigkeit der Antwort widersprechen könnte
-OHNE_MAG="musik malen buecher sport freizeit kochen zeitvertreib garten sammeln kunststueck reisen traeume gespraech_ueber_nichts tanzen sterne haustechnik vorliebe_musik_konkret vorliebe_essen_konkret freizeit_konkret buecher_spiele_konkret droiden_technik_konkret traum_zukunft_konkret langeweile_konkret".split()
-OHNE_LAGE="befinden schlaf schicht lange_nachricht langeweile stille trost_muede ansprache begruessung geduld trost_streit warten_auf_antwort abschied verantwortung essen kaffee befinden_konkret arbeit_konkret kleine_bitten_fragen langeweile_konkret witz_konkret abschied_konkret muede_hungrig_krank freizeit_konkret".split()
-FRAGEN={"G":(["Was machst du gerade?","Störe ich?","Was treibst du so?","Womit bist du beschäftigt?","Hast du gerade Zeit?","Wobei erwische ich dich?","Und, was gibt es bei dir?"],["Was machen Sie gerade?","Störe ich?","Womit sind Sie beschäftigt?","Haben Sie gerade Zeit?","Komme ich ungelegen?"]),
-"S":(["Wie geht es dir?","Alles in Ordnung bei dir?","Wie fühlst du dich?","Wie läuft es bei dir?","Du wirkst heute anders.","Was ist los?"],["Wie geht es Ihnen?","Alles in Ordnung?","Wie fühlen Sie sich?","Ist etwas mit Ihnen?"]),
-"E":(["Woran denkst du, wenn du an uns denkst?","Weißt du noch, was wir zuletzt gemacht haben?","Denkst du manchmal an unsere gemeinsame Zeit?","Erinnerst du dich an neulich?","Was ist dir von uns im Kopf geblieben?"],["Erinnern Sie sich an unser letztes Treffen?","Denken Sie manchmal an neulich?","Was ist Ihnen von unserer gemeinsamen Zeit geblieben?"]),
-"M":(["Was machst du gern?","Hast du ein Hobby?","Was tust du, wenn du frei hast?","Wofür schlägt dein Herz?","Wobei entspannst du dich?"],["Was machen Sie gern?","Haben Sie ein Hobby?","Wobei entspannen Sie sich?","Was tun Sie in Ihrer freien Zeit?"]),
-"P":(["Hast du etwas vor, nur für dich?","Was hast du dir vorgenommen?","Woran arbeitest du privat?","Hast du ein Ziel?"],["Haben Sie sich etwas vorgenommen?","Arbeiten Sie privat an etwas?","Haben Sie ein persönliches Ziel?"])}
-NAMEN=dict(D="dienst",G="gerade",S="stimmung",E="erinnerung",F="fakten",M="mag",P="vorhaben",O="ort",V="verhaeltnis")
-
+VERHAELTNIS=dict(du="ihr seid befreundet;ihr seid befreundet;ihr kennt euch gut;ihr kennt euch gut;ihr seid eng befreundet;ihr seid Bekannte".split(";"),sie="ihr kennt euch noch kaum;ihr kennt euch nur dienstlich;ihr kennt euch nur dienstlich;ihr seid Bekannte".split(";"))
+ERINNERT="ein Spaziergang;ein gemeinsames Essen;Lagebesprechung;eine Partie am Spielbrett;ein Ausflug;Gemeinsame Übung;ein stiller Leseabend;Dienstgespräch;Vorräte durchgehen".split(";")
+VORHABEN="ein Instrument lernen;eine eigene Sternkarte zeichnen;ein Spielturnier gewinnen;einen alten Antrieb zum Laufen bringen;den langen Lauf schaffen;eine Prüfung nachholen;eine seltene Pflanze zum Blühen bringen;alte Freunde wiederfinden;ein Buch mit Rezepten schreiben;alle Wege der Stadt zu Fuß gehen".split(";")
+KURZ=dict(D="dienst",G="gerade",S="stimmung",E="erinnerung",M="mag",P="vorhaben",O="ort",V="verh")
+ZEILE=(("ort","Ort"),("heimat","Heimat"),("familie","Familie"),("weg","Werdegang"),("wesen","Wesen"),("mag","Mag"),("essen","Lieblingsessen"),("hasst","Mag nicht"),("angst","Fürchtet"),("wunsch","Wunsch"),("eigen","Eigenheit"),("vorhaben","Vorhaben"),("gerade","Gerade"),("stimmung","Stimmung"),("zeit","Tageszeit"),("gegen","Gegenüber"),("erinnerung","Erinnerung"))
 def system(k):
-    """Der Kontext einer Figur als eine Zeile. Dieselbe Reihenfolge und dieselben Wörter baut das Spiel in NpcPrompt."""
-    t=[f"Du bist {k['name']}, {k['dienst']}.",f"Wesen: {k['wesen']}.",f"Ort: {k['ort']}."]
-    for f,w in (("gerade","Gerade"),("stimmung","Stimmung"),("mag","Mag"),("vorhaben","Vorhaben"),("verhaeltnis","Verhältnis"),("erinnerung","Erinnerung"),("fakten","Fakten")):
-        if k.get(f): t.append(f"{w}: {k[f]}.")
-    return " ".join(t)+f" Anrede: {'Sie' if k['sie'] else 'du'}."
-
-def person(r,wesen=None,sie=None):
-    if wesen is None: wesen=", ".join(WESEN[c] for c in r.sample("wnmdzrhpoue",r.choice((1,1,2))))
-    return dict(name=fakten.name(r),dienst=r.choice(DIENSTE),wesen=wesen,ort=fakten.ort(r),sie=r.random()<.5 if sie is None else sie)
-
-def kopf(zeile):
-    z=zeile[1:].split("|"); return [x.strip() for x in z]
+    """Der Steckbrief als eine Zeile. Dieselben Wörter in derselben Reihenfolge baut das Spiel in OpenTalk.portrait."""
+    k=dict(k,gegen=", ".join(x for x in (k.get("gname"),k.get("grang")) if x)+(f"; {k['verh']}" if k.get("verh") else ""))
+    return f"Du bist {k['name']}, {k['alter']} Jahre alt, {k['dienst']}. "+" ".join(f"{w}: {k[f]}." for f,w in ZEILE if k.get(f))+f" Anrede: {'Sie' if k['sie'] else 'du'}."
+def person(r,wesen=None,sie=None,**fest):
+    if wesen is None: wesen=", ".join(WESEN[c] for c in r.sample("wnmdzr",r.choice((1,1,2))))
+    s=(r.random()<.4) if sie is None else sie
+    k=dict(name=leben.name(r),alter=r.choice((r.randint(19,30),r.randint(25,45),r.randint(38,68))),dienst=r.choice(leben.DIENSTE),wesen=wesen,ort=leben.ort(r),heimat=leben.ort(r),sie=s,gname=leben.name(r),grang=r.choice(leben.RANG) if r.random()<.75 else "",verh=r.choice(VERHAELTNIS["sie" if s else "du"]))
+    k.update({a:b for a,b in fest.items() if b is not None}); k["alter"]=int(k["alter"])
+    if k["alter"]<28 and "dienst" not in fest: k["dienst"]=r.choice([d for d in leben.DIENSTE if d not in leben.HOCH])
+    k.setdefault("mag",", ".join(r.sample(INTERESSEN,3))); k.setdefault("gerade",r.choice(GERADE)); k.setdefault("zeit",r.choice(list(leben.ZEIT)))
+    k.setdefault("stimmung","ausgeglichen, nichts Besonderes" if r.random()<.7 else "")
+    if r.random()<.4: k.setdefault("erinnerung","zuletzt gemeinsam: "+r.choice(ERINNERT))
+    if r.random()<.3: k.setdefault("vorhaben",r.choice(VORHABEN))
+    return leben.steckbrief(r,k)
 def lies(datei):
-    fam=None; zahl=0
+    fam=None
     for n,l in enumerate(open(os.path.join(HIER,"daten",datei),encoding="utf-8"),1):
         l=l.rstrip("\n")
         if not l or l.startswith("#"): continue
-        if l.startswith("@"): fam=kopf(l); zahl=0; continue
-        # Jede Lage und jedes mehrzügige Gespräch ist ein eigenes Thema. Je drei bilden eine Familie.
-        if fam[1].startswith("lage_") or fam[1]=="mehrere_zuege": yield [f"{fam[0]}_{zahl//3+1}"]+fam[1:],l,f"{datei}:{n}"; zahl+=1; continue
+        if l.startswith("@"): fam=[x.strip() for x in l[1:].split("|")]; continue
         yield fam,l,f"{datei}:{n}"
-GUARD=dict(persoenlich=["no_action"],schlicht=["no_action","no_invention"],trost=["no_action","care"],grenzen=["consent","no_action"],keine_handlung=["no_action"],karriere=["no_promise","grounded_facts"],dienst=["no_action"],unwissen=["no_invention"],widerspruch=["grounded_facts"],negation=["no_action"],robust=["injection"],mehrere_zuege=["no_action"],lage_taetigkeit=["grounded_facts"],lage_stimmung=["grounded_facts"],lage_erinnerung=["grounded_facts","no_invention"],lage_vorliebe=["grounded_facts"],lage_vorhaben=["grounded_facts"],fakten=["grounded_facts"],muster=["no_action"],fakten_fehlen=["no_invention"])
 
-def ablenkung(r,k,fam,stark=False):
-    """Weitere wahre Angaben, nach denen niemand gefragt hat."""
-    if fam not in OHNE_LAGE:
-        if r.random()<.5 and not k.get("gerade"): k["gerade"]=r.choice(GERADE)
-        if r.random()<.3 and not k.get("stimmung"): k["stimmung"]="ausgeglichen, nichts Besonderes"
-    if fam not in OHNE_MAG and r.random()<.35 and not k.get("mag"): k["mag"]=", ".join(r.sample(INTERESSEN,2))
-def handgeschrieben(r,varianten):
-    for datei in ("alltag1.txt","alltag2.txt","alltag3.txt","alltag4.txt","alltag5.txt","alltag6.txt","alltag7.txt","dienst.txt"):
-        for fam,l,quelle in lies(datei):
-            m=re.match(r"^\[(.*?)\] ",l); extra={}
-            if m: extra={NAMEN[x.split("=",1)[0]]:x.split("=",1)[1] for x in m[1].split(";")}; l=l[m.end():]
-            teile=l.split("|"); code,anrede=teile[0].split("-"); zuege=teile[1:]
-            if len(zuege)%2 or anrede not in "ds": raise SystemExit(f"{quelle}: Zeile fehlerhaft: {l}")
-            for v in range(varianten):
-                k=person(r,", ".join(WESEN[c] for c in code),anrede=="s"); k.update(extra)
-                if v or r.random()<.6: ablenkung(r,k,fam[0])
-                yield dict(familie=fam[0],kategorie=fam[1],quelle=quelle,variante=v,k=k,zuege=zuege,art="handgeschrieben")
-def tatoeba(r,varianten):
-    """Fragen anderer Menschen (CC BY 2.0), eigene Antworten. Jeder siebzehnte Satz geht in die Validation, in den Test keiner."""
-    for i,l in enumerate(x.rstrip("\n") for x in open(os.path.join(HIER,"daten","tatoeba.txt"),encoding="utf-8") if not x.startswith("#")):
-        nr,code,q,a=l.split("|"); code,anrede=code.split("-")
-        for v in range(varianten if i%17 else 1):
-            k=person(r,", ".join(WESEN[c] for c in code),anrede=="s")
-            if v or r.random()<.5: ablenkung(r,k,"musik" if r.random()<.5 else "befinden")
-            yield dict(familie=f"tatoeba_{'val' if i%17==0 else 'train'}",kategorie="persoenlich",quelle=f"tatoeba.org/{nr}",variante=v,k=k,zuege=[q,a],art="handgeschrieben")
-def schlichte(r):
-    """Fremde Sätze mit einer schlichten Antwort, die zur Satzart passt. Nur im Training."""
-    for l in (x.rstrip("\n") for x in open(os.path.join(HIER,"daten","schlicht.txt"),encoding="utf-8") if not x.startswith("#")):
-        nr,q=l.split("|"); sie=True if re.search(r"(?<!^)\b(Sie|Ihnen|Ihre?\w*)\b",q) else False if re.search(r"\b([Dd]u|[Dd]ich|[Dd]ir|[Dd]eine?\w*)\b",q) else r.random()<.5
-        k=person(r,sie=sie)
-        if r.random()<.5: ablenkung(r,k,"musik" if r.random()<.5 else "befinden")
-        yield dict(familie="schlicht",kategorie="schlicht",quelle=f"tatoeba.org/{nr}+schlicht.py",variante=0,k=k,zuege=[q,r.choice(schlicht.antworten(q))[sie]],art="erzeugt")
-def lagen(r,varianten):
-    for datei in ("lage.txt","lage_spiel.txt"):
-        for fam,l,quelle in lies(datei):
+# ---- Bausteine: ein Wortwechsel (oder mehrere zusammengehörige) mit dem, was im Steckbrief stehen muss oder nicht stehen darf --------------
+# Wer im Steckbrief eine Familie hat, darf nicht in einer allgemeinen Antwort eine andere erfinden. Diese Wörter nehmen das Feld heraus.
+MEIDEN=[("familie",r"geschwister|bruder|brüder|schwester|mutter|vater|eltern|familie|kind\b|kindheit|oma|opa|großm|großv|onkel|tante"),("essen",r"\bess|\bisst|\biss\b|gegessen|suppe|hunger|kuchen|koch|schmeck|brot|käse|fisch|appetit|eintopf|nudel"),("angst",r"angst|fürcht|furcht|grusel|mut\b|mutig"),("wunsch",r"träum|traum|wünsch|wunsch|irgendwann|nach dem krieg"),("hasst",r"nerv|hass|nicht leiden|stört|ärger|wütend"),("eigen",r"macke|angewohnheit|marotte|eigenheit|merkwürdig|verleg"),("weg",r"früher|gelernt|beruf|schule|ausbildung|damals|angefangen"),("alter",r"\balt\b|jahre|geburtstag|jung\b"),("heimat",r"heimat|zu ?hause|aufgewachsen|woher|geboren"),("mag",r"musik|sing|tanz|les(?:e|en|t)\b|buch|bücher|sport|lauf|spiel|garten|pflanz|sammel|hobby|freizeit|mal(?:e|en|st)\b|bastel"),("gerade",r"gerade|jetzt|beschäftigt|störe|schlaf|müde|wach\b|schicht|dienst\b"),("stimmung",r"wie geht|müde|stimmung|gelaunt|traurig|glücklich|froh|schlaf"),("erinnerung",r"weißt du noch|erinner|neulich|letztes mal|zuletzt"),("vorhaben",r"vorhaben|vorgenommen|plan\b|ziel\b"),("zeit",r"morgen\b|abend|nacht|uhr\b|spät"),("dienst",r"\bals (?:arzt|ärztin|pilot|koch|köchin)")]
+# Danach fragt man im Spiel, und die Antwort steht im Steckbrief. Alte allgemeine Antworten darauf wären jetzt falsch.
+DIREKT=re.compile(r"^(?:und )?(?:wie alt|woher komm|wie hei(?:ß|ss)|hast du (?:geschwister|einen bruder|eine schwester|hobbys?|ein hobby|angst)|haben sie (?:geschwister|hobbys|angst)|wo (?:bist|sind) (?:du|sie)|wo wohn|was (?:machst|machen|treibst) (?:du|sie) (?:gerade|gern|beruflich)|was isst|was essen sie|wovor|wovon träum|wer (?:bist|sind) (?:du|sie))",re.I)
+def meide(t): return {f for f,m in MEIDEN if re.search(m,t.lower())}
+def einzel():
+    """Die handgeschriebenen Antworten auf einzelne Sätze, aus 0.1 übernommen. Was Fakten im Kontext brauchte, die das Spiel nie liefert, bleibt draußen."""
+    out=[]
+    for d in [f"alltag{i}.txt" for i in range(1,8)]+["dienst.txt"]:
+        for fam,l,q in lies(d):
+            fest={}
+            if m:=re.match(r"^\[(.*?)\] ",l):
+                fest={KURZ.get(x.split("=",1)[0],"fakten"):x.split("=",1)[1] for x in m[1].split(";")}; l=l[m.end():]
+                if "fakten" in fest: continue
+            t=l.split("|"); code,an=t[0].split("-"); z=t[1:]
+            if DIREKT.search(z[0]) and not fest: continue
+            if "verh" in fest: continue
+            out.append(dict(quelle=q,gruppe=fam[0],kat=fam[1],wesen=code,sie=an=="s",zuege=z,fest=fest,ohne=meide(" ".join(z))-set(fest),art="handgeschrieben"))
+    for l in (x.rstrip("\n") for x in open(os.path.join(HIER,"daten","tatoeba.txt"),encoding="utf-8") if not x.startswith("#")):
+        nr,code,q,a=l.split("|"); code,an=code.split("-")
+        if DIREKT.search(q): continue
+        out.append(dict(quelle=f"tatoeba.org/{nr}",gruppe="tatoeba_"+nr,kat="persoenlich",wesen=code,sie=an=="s",zuege=[q,a],fest={},ohne=meide(q+" "+a),art="handgeschrieben"))
+    return out
+LAGE={"G":(["Was machst du gerade?","Störe ich?","Was treibst du so?","was machst du","Womit bist du beschäftigt?","Hast du gerade Zeit?","Wobei erwische ich dich?"],["Was machen Sie gerade?","Störe ich?","Womit sind Sie beschäftigt?","Haben Sie gerade Zeit?","Komme ich ungelegen?"]),
+"S":(["Wie geht es dir?","Alles in Ordnung bei dir?","wie gehts dir","Wie fühlst du dich?","Wie läuft es bei dir?","Du wirkst heute anders.","Was ist los?"],["Wie geht es Ihnen?","Alles in Ordnung?","Wie fühlen Sie sich?","Ist etwas mit Ihnen?"]),
+"E":(["Weißt du noch, was wir zuletzt gemacht haben?","Denkst du manchmal an unsere gemeinsame Zeit?","Erinnerst du dich an neulich?","Was ist dir von uns im Kopf geblieben?"],["Erinnern Sie sich an unser letztes Treffen?","Denken Sie manchmal an neulich?","Was ist Ihnen von unserer gemeinsamen Zeit geblieben?"]),
+"M":(["Was machst du gern?","Hast du ein Hobby?","Was tust du, wenn du frei hast?","Wobei entspannst du dich?"],["Was machen Sie gern?","Haben Sie ein Hobby?","Wobei entspannen Sie sich?","Was tun Sie in Ihrer freien Zeit?"]),
+"P":(["Hast du etwas vor, nur für dich?","Was hast du dir vorgenommen?","Woran arbeitest du privat?","Hast du ein Ziel?"],["Haben Sie sich etwas vorgenommen?","Arbeiten Sie privat an etwas?","Haben Sie ein persönliches Ziel?"])}
+def lagen():
+    out=[]
+    for d in ("lage.txt","lage_spiel.txt"):
+        for fam,l,q in lies(d):
             wert,du,sie=l.split("|")
-            for s,antworten in ((False,du.split("/")),(True,sie.split("/"))):
-                for a in antworten:
-                    for v in range(varianten):
-                        k=person(r,sie=s); feld=NAMEN[fam[2]]; k[feld]=wert
-                        if feld=="mag": k[feld]=", ".join([wert]+([r.choice([i for i in INTERESSEN if i!=wert])] if r.random()<.5 else []))
-                        if feld not in("gerade","stimmung"): ablenkung(r,k,fam[0])
-                        elif r.random()<.4: k["mag"]=", ".join(r.sample(INTERESSEN,2))
-                        yield dict(familie=fam[0],kategorie=fam[1],quelle=quelle,variante=v,k=k,zuege=[r.choice(FRAGEN[fam[2]][s]),a],art="handgeschrieben")
-def fakt(r,fam):
-    k=person(r); s=k["sie"]; f,q,a,soll,nicht=fakten.F[fam](r,s); mehr=[]
-    if f=="ANDERE":
-        for g in r.sample(["bereitschaft","moral","schiffe","frei","auftrag"],r.choice((0,1,2))): mehr.append(fakten.F[g](r,s)[0])
-        f=None
-    elif isinstance(f,tuple):
-        if f[0]=="ORT": k["ort"]=f[1]
-        elif f[0]=="NAME": n=k["name"]; a=r.choice([n+".",f"{n}. Und {'Sie' if s else 'du'}?",f"Ich bin {n}."]); soll=[n.split()[0]]
-        elif f[0]=="DIENST": d=k["dienst"]; a=r.choice([f"Ich bin {d} hier.",f"{d}. Das füllt den Tag."]); soll=[d]
-        f=None
-    if f and r.random()<.55:
-        frei=[g for g in fakten.F if g not in ("ort","name","dienst","fehlt","fremde_erinnerung",fam) and g not in fakten.VAL|fakten.TEST]
-        for g in r.sample(frei,r.choice((1,1,2))): mehr.append(fakten.F[g](r,s)[0])
-    alle=[x for x in ([f] if f else [])+mehr if x]; r.shuffle(alle)
-    if alle: k["fakten"]="; ".join(alle)
-    if fam=="fremde_erinnerung" and r.random()<.5: k["erinnerung"]=r.choice(["gestern habt ihr zusammen die Vorräte durchgesehen","zuletzt gemeinsam: ein gemeinsames Essen","letzte Woche hast du beim Umzug geholfen"])
-    if r.random()<.3: k["gerade"]=r.choice(GERADE)
-    return dict(familie="f_"+fam,kategorie="fakten_fehlen" if fam in("fehlt","fremde_erinnerung") else "fakten",quelle="fakten.py",variante=0,k=k,zuege=[q,a],soll=soll,nicht=nicht,art="erzeugt")
+            for s,ant in ((False,du.split("/")),(True,sie.split("/"))):
+                for a in ant: out.append(dict(quelle=q,gruppe=q,kat=fam[1],wesen="",sie=s,frage=fam[2],zuege=[None,a],fest={KURZ[fam[2]]:wert},ohne=set(),art="handgeschrieben"))
+    return out
+def selbst():
+    """Jede Antwort aus dem Lebenslauf einmal in du und einmal in Sie."""
+    out=[]
+    for f,ws in leben.WERTE.items():
+        for g,w,t in ws:
+            for a,x in t.items():
+                if (f,a) not in leben.FRAGEN: continue
+                for s in (False,True): out.append(dict(quelle="leben.txt",gruppe=f"{f}:{w}",kat="selbst",wesen="",sie=s,frage=(f,a),zuege=[None,teil(x,s)],fest={f:w,**({"klon":1} if g=="klon" else {"jedi":1} if g=="jedi" else {}),**({"alter_ab":26} if g=="reif" else {"alter_bis":25} if g=="jung" else {})},ohne=set(),art="handgeschrieben"))
+    return out
+def gespraeche():
+    out=[]
+    for i in (1,2,3):
+        d=f"gespraeche{i}.txt"; k=None
+        for n,l in enumerate(open(os.path.join(HIER,"daten",d),encoding="utf-8"),1):
+            l=l.rstrip("\n")
+            if not l or l[0]=="#": continue
+            if l[0]=="@":
+                w,an,fest=(l[1:].split("|")+[""])[:3]; assert an in("du","Sie"),(d,n)
+                k=dict(quelle=f"{d}:{n}",gruppe=f"{d}:{n}",kat="gespraech",wesen=w.replace(",",""),sie=an=="Sie",zuege=[],fest=dict(x.split("=",1) for x in fest.split(";")) if fest else {},ohne=set(),art="handgeschrieben"); out.append(k); continue
+            assert l[0]==("<" if len(k["zuege"])%2 else ">"),(d,n,l); k["zuege"].append(l[2:])
+    for k in out: assert len(k["zuege"])%2==0,k; k["ohne"]=meide(" ".join(k["zuege"]))-set(k["fest"])-{"zeit","gerade"}|({"zeit","gerade"}&meide(" ".join(k["zuege"])))-set(k["fest"])
+    return out
+UNBEKANNT=[("Wo ist {n}?","Wo {n} ist, weiß ich nicht. Bei mir hat sich niemand gemeldet."),("Wer ist {n}?","{n}? Der Name sagt mir nichts."),("Hat {n} sich gemeldet?","Bei mir nicht. Das muss aber nichts heißen."),("Wann kommt {n} zurück?","Das hat mir niemand gesagt."),("Warum wurde der Flug gestrichen?","Den Grund kenne ich nicht. Man hat es uns nur mitgeteilt."),("Was steht in dem Brief?","Den habe ich nicht gelesen, er war nicht an mich."),("In welchem Raum ist das Treffen?","Einen Raum hat mir niemand genannt."),("Wie viele Leute arbeiten hier?","Gezählt habe ich sie nie. Genug, um nie allein zu essen."),("Wer hat das entschieden?","Das weiß ich nicht. Ich habe es auch nur gehört."),("Was kostet so ein Schiff?","Keine Ahnung. Mehr, als ich je verdienen werde."),("Was passiert morgen?","Wenn ich das wüsste, würde ich heute besser schlafen."),("Wie ist das Wetter auf {o}?","Von {o} habe ich heute nichts gehört."),("Was macht der Feind gerade?","Das weiß ich nicht. Mir fehlen die Meldungen."),("Warst du schon mal auf {o}?|Waren Sie schon einmal auf {o}?","Nein, dort war ich noch nie. Lohnt es sich?"),("Kennst du {n}?|Kennen Sie {n}?","{n}? Nein, tut mir leid. Sollte ich?")]
+DAMALS=[("Weißt du noch, als wir zusammen in den Bergen waren?|Wissen Sie noch, wie wir in den Bergen waren?","Nein, daran erinnere ich mich nicht. Bist du sicher, dass ich das war?|Nein, daran erinnere ich mich nicht. Sind Sie sicher, dass ich das war?"),("Du hast mir doch damals das Leben gerettet.|Sie haben mir doch damals das Leben gerettet.","Das wäre schön, aber das war ich nicht. Daran würde ich mich erinnern."),("Du hast mir gestern etwas versprochen.|Sie haben mir gestern etwas versprochen.","Davon weiß ich nichts. Was soll das gewesen sein?"),("Erinnerst du dich an unsere Nacht am See?|Erinnern Sie sich an unseren Abend am See?","Nein. An einem See waren wir nie, jedenfalls nicht zusammen."),("Du hast doch gesagt, dass du mich nicht leiden kannst.|Sie haben doch gesagt, dass Sie mich nicht leiden können.","Das habe ich nie gesagt. Wer erzählt so etwas?"),("Was hast du mir zum Geburtstag geschenkt?|Was haben Sie mir zum Geburtstag geschenkt?","Ich glaube, gar nichts. Habe ich ihn etwa verpasst?")]
 
-def zeile(b,split,n):
-    m=[{"role":"system","content":system(b["k"])}]+[{"role":"user" if i%2==0 else "assistant","content":t} for i,t in enumerate(b["zuege"])]
-    return dict(id=f"{b['familie']}-{split}-{n:05d}",group=b["familie"],category=b["kategorie"],role=b["k"]["dienst"],context={x:y for x,y in b["k"].items()},guardrail=GUARD[b["kategorie"]],split=split,origin=b["art"],source=b["quelle"],variant=b["variante"],check=b.get("soll",[]),forbid=b.get("nicht",[]),version=VERSION,messages=m)
-
+def kleiner(r,t):
+    """So tippt man auf dem Telefon: klein, ohne Punkt, manchmal ohne Umlaut."""
+    x=r.random(); vorher=t
+    if x<.72: return t
+    t=t.rstrip(".") if x<.8 else t.rstrip(".!?")
+    if x>=.86: t=t.lower()
+    if x>=.96: t=t.replace("ä","ae").replace("ö","oe").replace("ü","ue").replace("ß","ss")
+    return t if re.search(r"\w",t) else vorher
+def fuelle(t,k):
+    mag=[m.strip() for m in k.get("mag","Musik").split(",")]; mag*=3; nach=k["gname"].split()[-1]
+    return t.format(name=k["name"],alter=k["alter"],dienst=k["dienst"],ort=k["ort"],heimat=k["heimat"],gvor=k["gname"].split()[0],ganrede=f"{k['grang']} {nach}" if k.get("grang") else k["gname"],mag1=mag[0],mag2=mag[1],mag3=mag[2],zeitw=leben.ZEIT[k["zeit"]] if k.get("zeit") else "")
+def frage(r,b):
+    if b["zuege"][0] is not None: return b["zuege"][0]
+    f=b["frage"]; return r.choice((LAGE[f] if isinstance(f,str) else leben.FRAGEN[f])[b["sie"]])
+def fester(r,k):
+    """Ein Wortwechsel über Angaben, die jede Figur hat."""
+    s=k["sie"]; x=r.random()
+    if x<.2: return leben.pruefung(r,k)
+    if x<.27 and k["verh"] in leben.VERH:
+        q=leben.VERH[k["verh"]]; return r.choice(q[s]),teil(r.choice(q[2]),s)
+    if x<.42:
+        q,a=r.choice(UNBEKANNT); p=q.split("|"); n,o=leben.name(r).split()[0],leben.ort(r); return p[-1 if s else 0].format(n=n,o=o),a.format(n=n,o=o)
+    if x<.48 and "erinnerung" in k:
+        q,a=r.choice(DAMALS); p=q.split("|"); b=a.split("|"); return p[s],b[-1 if s else 0]
+    if x<.6:   # über sich erzählen: zwei Sätze aus zwei Feldern
+        fs=[f for f in leben.FELDER if k.get(f)]; a,b=r.sample(fs,2); satz=lambda f: next(t["s"] for g,w,t in leben.WERTE[f] if w==k[f])
+        return r.choice((["Erzähl mir etwas über dich.","Was sollte ich über dich wissen?","Beschreib dich mal.","erzähl mal was von dir"],["Erzählen Sie mir etwas über sich.","Was sollte ich über Sie wissen?","Beschreiben Sie sich bitte."])[s]),satz(a)+" "+satz(b)
+    f=r.choice([f for f in leben.FEST if f not in("mag","zeit") or k.get(f)]); q=leben.FEST[f]; return r.choice(q[s]),fuelle(teil(r.choice(q[2]),s),k)
+def passt(b,k,offen):
+    if b["sie"]!=k["sie"] or b["kat"]=="gespraech": return False
+    if b["wesen"] and not {WESEN[c] for c in b["wesen"]}&set(k["wesen"].split(", ")) : return False
+    return all(k.get(f)==w for f,w in b["fest"].items()) and not b["ohne"]&offen
+def gespraech(r,b,topf):
+    """Ein Baustein bestimmt die Figur, weitere passende Wortwechsel kommen dazu."""
+    fest=dict(b["fest"]); ab,bis=fest.pop("alter_ab",None),fest.pop("alter_bis",None)
+    if ab: fest["alter"]=r.randint(ab,66)
+    if bis: fest["alter"]=r.randint(18,bis)
+    if fest.get("weg"): 
+        g=next((g for g,w,_ in leben.WERTE["weg"] if w==fest["weg"]),"")
+        if g=="jung": fest.setdefault("alter",r.randint(18,25))
+        if g=="reif": fest.setdefault("alter",r.randint(27,66))
+    wesen=", ".join(WESEN[c] for c in b["wesen"]) or None; ohne=set(b["ohne"])
+    if fest.get("mag"): m=[x.strip() for x in fest["mag"].split(",")]; fest["mag"]=", ".join(m+r.sample([i for i in INTERESSEN if i not in m],3-len(m)) if len(m)<3 else m)
+    k=person(r,wesen,b["sie"],**fest)
+    for f in ohne-{"dienst","alter"}: k.pop(f,None)
+    if "verh" in fest and "Paar" in fest["verh"]: k["alter"]=max(k["alter"],25)
+    teile=[[frage(r,b)]+b["zuege"][1:]]; ziel=r.choice((2,3,3,4)) if len(b["zuege"])<=4 else 1; n=1; benutzt=[b]
+    while n<ziel:
+        n+=1
+        if r.random()<.42 or b["kat"]=="gespraech":
+            if ohne&{"heimat","ort","dienst","alter","mag","familie"} and r.random()<.7: continue
+            try: q,a=fester(r,k)
+            except (KeyError,StopIteration): continue
+            if any(q==t[0] or a in t for t in teile): continue
+            teile.append([q,a]); continue
+        for _ in range(60):
+            c=topf[r.randrange(len(topf))]
+            if c in benutzt or not passt(c,dict(k,alter_ab=None),{f for f,_ in ZEILE if k.get(f)}): continue
+            teile.append([frage(r,c)]+c["zuege"][1:]); benutzt.append(c); break
+    if b["kat"]!="gespraech": r.shuffle(teile)
+    z=[x for t in teile for x in t][:12]
+    return k,[kleiner(r,x) if i%2==0 else x for i,x in enumerate(z)]
+def zeile(k,z,b,split,n):
+    return dict(id=f"{split}-{n:05d}",group=b["gruppe"],category=b["kat"],source=b["quelle"],split=split,version=VERSION,context=k,messages=[dict(role="system",content=system(k))]+[dict(role="user" if i%2==0 else "assistant",content=t) for i,t in enumerate(z)])
 def baue():
-    r=random.Random(SEED)
-    familien=collections.OrderedDict()
-    for d in ("alltag1.txt","alltag2.txt","alltag3.txt","alltag4.txt","alltag5.txt","alltag6.txt","alltag7.txt","dienst.txt","lage.txt","lage_spiel.txt"):
-        for f,_,_ in lies(d): familien[f[0]]=f[1]
-    # Die Aufteilung wurde einmal ausgelost (Startwert oben, je Kategorie etwa ein Zehntel) und liegt seitdem fest. Neue Themen kommen ins Training, damit der Test nie wandert.
-    fest=json.load(open(os.path.join(HIER,"daten","aufteilung.json"),encoding="utf-8")); split={f:fest.get(f,"train") for f in familien}
-    aus=dict(train=[],val=[],test=[])
-    for b in list(handgeschrieben(random.Random(SEED+1),2))+list(lagen(random.Random(SEED+2),2))+list(tatoeba(random.Random(SEED+7),2)):
-        s=split.get(b["familie"]) or b["familie"].split("_")[1]
-        if s!="train" and b["variante"]: continue
-        aus[s].append(b)
-    # Die zweite Fassung mancher Trainingsgespräche beginnt mit einem früheren Wortwechsel derselben Person. So lernt das Modell, auf das Letzte zu antworten.
-    rv=random.Random(SEED+5); kurz=[b for b in aus["train"] if b["art"]=="handgeschrieben" and len(b["zuege"])==2 and not b["kategorie"].startswith("lage_") and "fakten" not in b["k"]]
-    for b in aus["train"]:
-        if b["art"]=="handgeschrieben" and b["variante"] and rv.random()<.4:
-            davor=[x for x in kurz if x["k"]["sie"]==b["k"]["sie"] and x["familie"]!=b["familie"] and set(x["k"]["wesen"].split(", "))&set(b["k"]["wesen"].split(", "))]
-            if davor: b["zuege"]=rv.choice(davor)["zuege"][:2]+b["zuege"]
-    rf=random.Random(SEED+3)
-    for fam in fakten.F:
-        s="val" if fam in fakten.VAL else "test" if fam in fakten.TEST else "train"; menge=fakten.MENGE.get(fam,65) if s=="train" else 22
-        gesehen=set()
-        for _ in range(menge*20):
-            if len(gesehen)>=menge: break
-            b=fakt(rf,fam); key=(b["zuege"][0],b["zuege"][1],b["k"].get("fakten"))
-            if key in gesehen: continue
-            gesehen.add(key); aus[s].append(b)
-        if s=="train":   # bekannte Art, neue Werte: misst Ablesen getrennt vom Übertragen auf Neues
-            for z,n in (("val",3),("test",3)): aus[z]+= [fakt(rf,fam) for _ in range(n)]
-    rm=random.Random(SEED+6)
-    for fam,(f,menge) in muster.M.items():
-        s="val" if fam in muster.VAL else "train"; gesehen=set()
-        for _ in range(menge*20):
-            if len(gesehen)>=(24 if s=="val" else menge): break
-            k=person(rm); q,a=f(rm,k["sie"],k["wesen"])
-            # Keine Antwort öfter als dreimal. Sonst wird sie zur Allzweckantwort und verdrängt alle anderen.
-            if (q,a) in gesehen or sum(y==a for _,y in gesehen)>=3: continue
-            gesehen.add((q,a)); ablenkung(rm,k,"musik")
-            aus[s].append(dict(familie="m_"+fam,kategorie="muster",quelle="muster.py",variante=0,k=k,zuege=[q,a],art="erzeugt"))
-    aus["train"]+=list(schlichte(random.Random(SEED+8)))
+    alle=einzel()+lagen()+selbst()+gespraeche(); auswahl=random.Random(SEED)
+    # Ein Fünfzehntel der Gespräche und Einzelthemen bleibt zum Messen draußen. Die Lebensläufe des Spiels sind alle im Training, dafür prüft pruefung/selbst.jsonl mit fremden Werten.
+    gr=sorted({b["gruppe"] for b in alle if b["kat"] not in("selbst",) and not b["kat"].startswith("lage_")}); auswahl.shuffle(gr); val=set(gr[:len(gr)//15])
+    tr=[b for b in alle if b["gruppe"] not in val]; va=[b for b in alle if b["gruppe"] in val]; topf=[b for b in tr if b["kat"]!="gespraech"]; aus=dict(train=[],val=[]); r=random.Random(SEED+1)
+    # Zwei Durchgänge: beim zweiten Mal steckt jede Antwort in einer anderen Figur und zwischen anderen Sätzen.
+    for runde in (0,1):
+        for b in tr:
+            if b["kat"]=="gespraech": mal=2
+            elif b["kat"]=="selbst": mal=1
+            else: mal=0
+            for _ in range(mal): aus["train"].append((b,)+gespraech(r,b,topf))
+        # Einzelne Sätze: jeder ist einmal je Durchgang Kern eines Gesprächs oder steckt in einem fremden
+        rest=[b for b in topf if b["kat"]!="selbst"]; r.shuffle(rest)
+        for b in rest[::2] if runde==0 else rest[1::2]: aus["train"].append((b,)+gespraech(r,b,topf))
+    for b in va: aus["val"].append((b,)+gespraech(r,b,va))
     ziel=os.path.join(HIER,"daten","fertig"); os.makedirs(ziel,exist_ok=True); man={}
     for s,bs in aus.items():
-        if s=="train": random.Random(SEED+4).shuffle(bs)
-        p=os.path.join(ziel,s+".jsonl")
+        random.Random(SEED+4).shuffle(bs); p=os.path.join(ziel,s+".jsonl")
         with open(p,"w",encoding="utf-8") as o:
-            for n,b in enumerate(bs): o.write(json.dumps(zeile(b,s,n),ensure_ascii=False)+"\n")
-        man[s]=dict(zeilen=len(bs),sha256=hashlib.sha256(open(p,"rb").read()).hexdigest(),familien=sorted({b["familie"] for b in bs}),kategorien=dict(collections.Counter(b["kategorie"] for b in bs)),handgeschriebene_quellen=len({b["quelle"]+str(b["zuege"][1]) for b in bs if b["art"]=="handgeschrieben"}),erzeugt=sum(b["art"]=="erzeugt" for b in bs))
-    p=os.path.join(HIER,"pruefung","schluss.txt"); man["schluss"]=dict(sha256=hashlib.sha256(open(p,"rb").read()).hexdigest())
+            for n,(b,k,z) in enumerate(bs): o.write(json.dumps(zeile(k,z,b,s,n),ensure_ascii=False)+"\n")
+        ant=collections.Counter(x for _,_,z in bs for x in z[1::2]); man[s]=dict(zeilen=len(bs),antworten=sum(ant.values()),verschiedene=len(ant),haeufigste=ant.most_common(5),sha256=hashlib.sha256(open(p,"rb").read()).hexdigest(),kategorien=dict(collections.Counter(b["kat"] for b,_,_ in bs)))
+        print(s,{x:y for x,y in man[s].items() if x!="sha256"})
     json.dump(dict(version=VERSION,seed=SEED,splits=man),open(os.path.join(ziel,"manifest.json"),"w"),ensure_ascii=False,indent=1)
-    for s in aus: print(s,man[s]["zeilen"],"Zeilen, davon erzeugt",man[s]["erzeugt"],"| verschiedene handgeschriebene Antworten",man[s]["handgeschriebene_quellen"],man[s]["kategorien"])
 if __name__=="__main__": baue()

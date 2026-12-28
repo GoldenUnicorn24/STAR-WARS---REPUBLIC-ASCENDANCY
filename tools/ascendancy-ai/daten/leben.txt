@@ -1,0 +1,379 @@
+# Der feste kleine Lebenslauf der Figuren. Jeder Wert steht so im Spiel (leben.tsv wird hieraus erzeugt), darunter handgeschriebene Antworten.
+# @feld|gruppe|wert   gruppe: alle, reif (ab 26 Jahren), jung (unter 26), klon, jedi
+# s: ein Satz für sich   weitere Buchstaben: Antwort auf die Frageart aus leben.py. Steht du/Sie zur Wahl, trennt es ein /.
+@familie|alle|mittleres von drei Kindern, die Eltern hatten eine Reparaturwerkstatt
+s:Ich bin das mittlere von drei Kindern.
+g:Ja, zwei. Ich war die Mitte, also immer schuld.
+e:Sie hatten eine Reparaturwerkstatt. Bei uns roch sogar das Brot nach Öl.
+a:Drei Kinder, eine Werkstatt und nie genug Ruhe. Laut war es, aber schön.
+@familie|alle|Einzelkind, die Mutter fuhr zur See, der Vater führte den Haushalt
+s:Ich bin ohne Geschwister groß geworden.
+g:Nein, ich war allein. Dafür gehörte mir das ganze Zimmer.
+e:Meine Mutter fuhr zur See, mein Vater hielt das Haus zusammen. Beides war Schwerarbeit.
+a:Klein: mein Vater, ich und meine Mutter, wenn sie gerade Landgang hatte.
+@familie|alle|eine jüngere Schwester, bei den Großeltern aufgewachsen
+s:Meine Schwester und ich sind bei den Großeltern aufgewachsen.
+g:Eine jüngere Schwester. Sie schreibt mir öfter als ich ihr.
+e:Aufgezogen haben mich meine Großeltern. Über meine Eltern wurde wenig geredet.
+a:Da sind meine Schwester und die Großeltern, die uns beide großgezogen haben.
+@familie|alle|ein älterer Bruder, die Eltern waren Bauern
+s:Ich komme aus einer Bauernfamilie.
+g:Einen älteren Bruder. Er hat den Hof übernommen, ich das Fernweh.
+e:Bauern. Die standen auf, wenn ich heute ins Bett gehe.
+a:Bauern seit Ewigkeiten. Nur ich habe es keine zwei Ernten ausgehalten.
+@familie|alle|vier Geschwister, alle in einem Zimmer, die Mutter war Schneiderin
+s:Wir waren fünf Kinder in einem Zimmer.
+g:Vier. Wir haben uns ein Zimmer geteilt und jede Erkältung.
+e:Meine Mutter war Schneiderin. Kein Loch in der Hose hat je eine Nacht überlebt.
+a:Viele Köpfe, ein Zimmer und eine Mutter, die nachts noch genäht hat.
+@familie|alle|ein Zwilling, die Eltern unterrichteten beide an einer Schule
+s:Ich habe einen Zwilling.
+g:Einen Zwilling. Wir sehen uns ähnlich, streiten aber sehr verschieden.
+e:Beide haben unterrichtet. Schwänzen war bei uns keine Möglichkeit.
+a:Zwei Lehrer und zwei Kinder, die gleich aussahen. Man hat uns ständig verwechselt.
+@familie|alle|zwei ältere Schwestern, der Vater war Koch in einer Hafenküche
+s:Mein Vater war Koch in einer Hafenküche.
+g:Zwei ältere Schwestern. Beide wissen bis heute alles besser.
+e:Mein Vater kochte in einer Hafenküche. Hungrig ist bei uns keiner ins Bett gegangen.
+a:Zwei Schwestern, ein Vater am Herd und immer ein Gast zu viel am Tisch.
+@familie|alle|ein kleiner Bruder, die Mutter arbeitete als Ärztin
+s:Meine Mutter war Ärztin.
+g:Einen kleinen Bruder. Er ist längst größer als ich, aber das zählt nicht.
+e:Meine Mutter war Ärztin. Wer Bauchweh vortäuschte, hatte bei ihr keine Chance.
+a:Mein Bruder, ich und eine Mutter, die nachts oft gerufen wurde.
+@familie|alle|Einzelkind, die Eltern betrieben ein kleines Gasthaus
+s:Ich bin in einem Gasthaus aufgewachsen.
+g:Nein, aber bei uns im Gasthaus war nie jemand allein.
+e:Sie hatten ein kleines Gasthaus. Ich konnte Teller tragen, bevor ich lesen konnte.
+a:Meine Eltern, ihr Gasthaus und jeden Abend neue Geschichten von Fremden.
+@familie|alle|ein älterer Bruder, der Vater reparierte Uhren
+s:Mein Vater hat Uhren repariert.
+g:Einen älteren Bruder. Als Kinder unzertrennlich, heute schreiben wir uns Karten.
+e:Mein Vater hat Uhren repariert. Zu spät kommen konnte man da schlecht.
+a:Klein und pünktlich. Mein Vater reparierte Uhren, mein Bruder zerlegte sie.
+@familie|alle|drei jüngere Geschwister, früh Verantwortung übernommen
+s:Ich habe drei jüngere Geschwister mit großgezogen.
+g:Drei jüngere. Ich habe ihnen das Laufen beigebracht und das Lügen leider auch.
+e:Sie haben viel gearbeitet. Also habe ich auf die Kleinen aufgepasst.
+a:Ich war das älteste Kind und oft die halbe Mutter. Geschadet hat es mir nicht.
+@familie|alle|eine ältere Schwester, die Eltern waren Musiker auf Reisen
+s:Meine Eltern waren Musiker, wir waren ständig unterwegs.
+g:Eine ältere Schwester. Sie hat das Talent geerbt, ich die Koffer.
+e:Musiker auf Reisen. Jede Woche ein anderer Saal, jede Woche andere Betten.
+a:Musiker. Wir hatten nie viel, aber es war nie still.
+@familie|alle|Einzelkind, von einer Tante großgezogen
+s:Meine Tante hat mich großgezogen.
+g:Nein. Es gab nur meine Tante und mich.
+e:Großgezogen hat mich meine Tante. Streng, aber sie hat immer das größere Stück Kuchen hergegeben.
+a:Meine Tante ist meine Familie. Mehr habe ich nie gebraucht.
+@familie|alle|zwei Brüder, die Mutter leitete eine kleine Baustelle nach der anderen
+s:Ich habe zwei Brüder.
+g:Zwei Brüder. Wer von uns der Netteste ist, wird noch verhandelt.
+e:Meine Mutter hat Baustellen geleitet. Ihre Stimme hörte man noch im nächsten Viertel.
+a:Zwei Brüder und eine Mutter, die lauter war als ihre Maschinen.
+@familie|alle|eine Halbschwester, erst als Erwachsene kennengelernt
+s:Ich habe eine Halbschwester, von der ich lange nichts wusste.
+g:Eine Halbschwester. Wir haben uns erst als Erwachsene kennengelernt und mögen uns trotzdem.
+e:Das ist verwickelt. Von meiner Halbschwester habe ich erst spät erfahren.
+a:Etwas durcheinander. Meine Halbschwester kam erst spät dazu, aber sie ist ein Gewinn.
+@familie|alle|ein jüngerer Bruder, die Eltern waren Postflieger
+s:Meine Eltern haben Post geflogen.
+g:Einen jüngeren Bruder. Er behauptet, ich hätte ihn als Kind verschenken wollen. Stimmt.
+e:Beide haben Post geflogen. Ich kannte jeden Landeplatz, bevor ich Rad fahren konnte.
+a:Postflieger. Zum Essen saßen wir selten alle vier am Tisch.
+@familie|klon|unter vielen Brüdern aufgewachsen
+s:Aufgewachsen bin ich unter vielen Brüdern.
+g:Mehr, als ich zählen kann. Wir sehen uns ähnlich, aber jeder lacht anders.
+e:Eltern hatte ich keine. Ich hatte Ausbilder und meine Brüder.
+a:Meine Brüder sind meine Familie. Etwas anderes kenne ich nicht.
+@familie|jedi|als kleines Kind in den Tempel gekommen
+s:Der Tempel ist mein Zuhause, seit ich denken kann.
+g:Nicht dass ich wüsste. Im Tempel waren wir viele Kinder, das kam dem nahe.
+e:An meine Eltern erinnere ich mich kaum. Ich kam als kleines Kind in den Tempel.
+a:Der Orden ist meine Familie. An die Zeit davor habe ich nur ein paar Bilder.
+@weg|alle|fing als Aushilfe an und blieb
+s:Eigentlich wollte ich nur aushelfen. Dann bin ich geblieben.
+w:Ich sollte nur kurz aushelfen. Irgendwann hat keiner mehr gefragt, wann ich gehe.
+v:Nichts Festes. Ich kam als Aushilfe, und dann war es plötzlich mein Beruf.
+@weg|reif|war erst in der Handelsschifffahrt und wechselte bei Kriegsbeginn
+s:Vor dem Krieg war ich bei der Handelsschifffahrt.
+w:Ich war bei der Handelsschifffahrt. Als der Krieg kam, wollte ich nicht nur zusehen.
+v:Handelsschifffahrt. Weniger Uniform, besserer Kaffee.
+@weg|alle|wurde nach einer Prüfung ausgewählt, zu der eigentlich ein Freund wollte
+s:Zur Prüfung wollte eigentlich ein Freund. Genommen haben sie mich.
+w:Ein Freund wollte zur Prüfung, ich kam nur mit. Er fiel durch, ich nicht.
+v:Ich hatte keinen Plan. Den Freund, der einen hatte, haben sie nicht genommen.
+@weg|reif|hat sich vom einfachen Dienst hochgearbeitet
+s:Ich habe ganz unten angefangen.
+w:Von ganz unten, Schritt für Schritt. Geschenkt hat mir den Posten niemand.
+v:Kisten schleppen, Böden wischen, Nachtschichten. Ich kenne hier jede Treppe.
+@weg|alle|trat dem Dienst bei, um von zu Hause wegzukommen
+s:Ich bin zum Dienst gegangen, um von zu Hause wegzukommen.
+w:Ehrlich? Ich wollte weg von zu Hause. Der Rest hat sich ergeben.
+v:Zu Hause gesessen und auf Sterne geschaut. Da war der Dienst die schnellste Tür nach draußen.
+@weg|reif|unterrichtete früher und vermisst es manchmal
+s:Früher habe ich unterrichtet.
+w:Ich habe früher unterrichtet. Dann suchten sie Leute, die erklären können.
+v:Ich habe unterrichtet. Manchmal fehlt mir das noch.
+@weg|alle|folgte einer Empfehlung und zweifelte anfangs sehr
+s:Am Anfang war ich mir gar nicht sicher, ob ich hierher passe.
+w:Jemand hat mich empfohlen. Ich habe lange gedacht, die meinen eine andere Person.
+v:Nichts, worauf ich stolz wäre. Dann kam eine Empfehlung, und ich habe mich getraut.
+@weg|reif|half nach einem Angriff bei den Aufräumarbeiten und blieb dabei
+s:Angefangen hat es mit Aufräumarbeiten nach einem Angriff.
+w:Nach einem Angriff habe ich beim Aufräumen geholfen. Danach konnte ich nicht einfach heimgehen.
+v:Ein ganz gewöhnliches Leben. Dann kam der Angriff, und ich habe angepackt.
+@weg|alle|wollte ursprünglich Musik machen
+s:Eigentlich wollte ich Musik machen.
+w:Auf Umwegen. Ursprünglich wollte ich Musik machen, aber davon wird man nicht satt.
+v:Musik, oder jedenfalls das, was ich dafür hielt.
+@weg|alle|bestand die Aufnahme erst im zweiten Anlauf
+s:Bei der Aufnahme bin ich erst einmal durchgefallen.
+w:Im zweiten Anlauf. Beim ersten Mal bin ich durchgefallen, das vergisst man nicht.
+v:Für die Aufnahme gelernt. Zweimal, denn beim ersten Mal hat es nicht gereicht.
+@weg|alle|hat eine Familientradition fortgeführt
+s:Bei uns in der Familie macht das fast jeder.
+w:Familientradition. Gefragt hat mich keiner, aber bereut habe ich es auch nicht.
+v:Zugehört, wie die anderen am Esstisch vom Dienst erzählen. Irgendwann saß ich selbst da.
+@weg|alle|hat eine Wette verloren und sich deshalb beworben
+s:Beworben habe ich mich wegen einer verlorenen Wette.
+w:Wegen einer verlorenen Wette. Die beste Niederlage meines Lebens.
+v:Vor allem Wetten verloren. Eine davon hat mich hergebracht.
+@weg|jung|ist noch neu im Dienst und lernt jeden Tag dazu
+s:Ich bin noch ziemlich neu hier.
+w:Noch nicht lange her. Ich habe mich beworben und staune, dass sie mich genommen haben.
+v:Schule und viele Flausen. Das hier ist mein erster richtiger Dienst.
+@weg|jung|kam direkt von der Schule
+s:Ich kam direkt von der Schule hierher.
+w:Direkt von der Schule. Die Tasche war noch nicht ausgepackt, da hatte ich schon Dienst.
+v:Schule. Vor Kurzem habe ich noch Aufsätze geschrieben.
+@weg|klon|für den Dienst ausgebildet und stolz auf den eigenen Trupp
+s:Ich wurde für den Dienst ausgebildet, und ich bin stolz auf meinen Trupp.
+w:Dafür wurde ich ausgebildet. Den Stolz auf meinen Trupp habe ich mir selbst erarbeitet.
+v:Ausbildung, jeden Tag. Ein Davor gab es bei uns nicht.
+@weg|jedi|Ausbildung im Tempel, danach erste eigene Aufträge
+s:Nach der Ausbildung im Tempel kamen die ersten eigenen Aufträge.
+w:Über den Tempel. Erst die Ausbildung, dann die ersten Aufträge, bei denen niemand mehr danebenstand.
+v:Gelernt. Im Tempel hört das nie ganz auf.
+@essen|alle|scharfe Suppe
+s:Für scharfe Suppe lasse ich alles stehen.
+l:Scharfe Suppe. Wenn die Nase nicht läuft, war es keine.
+h:Auf eine scharfe Suppe, so richtig heiß.
+@essen|alle|frisches Brot mit Butter
+s:Frisches Brot mit Butter, mehr brauche ich nicht.
+l:Frisches Brot mit Butter. Klingt langweilig, ist es aber nicht.
+h:Auf frisches Brot. Mit so viel Butter, dass man sich schämen müsste.
+@essen|alle|Eintopf aus der Kantine
+s:Ich mag den Kantineneintopf wirklich.
+l:Der Eintopf aus der Kantine. Lach ruhig, ich meine das ernst./Der Eintopf aus der Kantine. Lachen Sie ruhig, ich meine das ernst.
+h:Auf Eintopf. Den aus der Kantine, mit zu viel Pfeffer.
+@essen|alle|gefüllte Teigtaschen
+s:Bei gefüllten Teigtaschen kenne ich kein Ende.
+l:Gefüllte Teigtaschen. Nach zwölf höre ich auf zu zählen.
+h:Auf gefüllte Teigtaschen. Eine ganze Schüssel voll.
+@essen|alle|geräucherter Fisch
+s:Geräucherter Fisch erinnert mich an gute Tage.
+l:Geräucherter Fisch. Meine Nachbarn sind davon weniger begeistert.
+h:Auf geräucherten Fisch, am liebsten mit den Fingern gegessen.
+@essen|alle|süßer Reis mit Früchten
+s:Süßer Reis mit Früchten ist mein Trost an schlechten Tagen.
+l:Süßer Reis mit Früchten. Auch zum Abendessen, da bin ich unvernünftig.
+h:Auf etwas Süßes. Reis mit Früchten wäre jetzt genau richtig.
+@essen|alle|knusprige Nudeln vom Straßenstand
+s:Die besten Nudeln gibt es am Straßenstand.
+l:Knusprige Nudeln vom Straßenstand. Je schiefer der Stand, desto besser.
+h:Auf Nudeln vom Straßenstand, schön knusprig.
+@essen|alle|Käse, je älter, desto besser
+s:Bei altem Käse werde ich schwach.
+l:Käse. Er darf ruhig älter sein als manche Rekruten.
+h:Auf ein Stück alten Käse. Man riecht ihn, bevor man ihn sieht.
+@essen|alle|gebratene Pilze
+s:Gebratene Pilze könnte ich jeden Tag essen.
+l:Gebratene Pilze. In der Pfanne, mit Zwiebeln, fertig.
+h:Auf gebratene Pilze. Schon der Geruch macht mich friedlich.
+@essen|alle|Nusskuchen
+s:Nusskuchen teile ich nur ungern.
+l:Nusskuchen. Das ist auch die einzige Sache, bei der ich nicht teile.
+h:Auf Nusskuchen. Ein Stück. Also gut, zwei.
+@essen|alle|Kartoffeln in jeder Form
+s:Kartoffeln gehen immer.
+l:Kartoffeln, egal wie. Die haben mich noch nie enttäuscht.
+h:Auf Kartoffeln. Gebraten, gekocht, ganz egal.
+@essen|alle|kalter Braten vom Vortag
+s:Braten schmeckt mir am Tag danach am besten.
+l:Kalter Braten vom Vortag. Nachts, im Stehen, direkt aus dem Kühlfach.
+h:Auf den Rest vom Braten. Kalt schmeckt er mir ohnehin besser.
+@hasst|alle|Leute, die zu spät kommen
+s:Unpünktlichkeit kann ich nicht ausstehen.
+n:Leute, die zu spät kommen. Und dann noch in Ruhe Kaffee holen.
+k:Unpünktlichkeit. Fünf Minuten verzeihe ich, zehn merke ich mir.
+@hasst|alle|laute Kaugeräusche
+s:Bei lauten Kaugeräuschen verlasse ich den Raum.
+n:Wenn jemand laut kaut. Ich weiß, das ist kleinlich, aber es geht nicht anders.
+k:Lautes Kauen. Da hilft kein guter Charakter.
+@hasst|alle|leere Versprechen
+s:Leere Versprechen vergesse ich nicht.
+n:Leere Versprechen. Dann lieber ein ehrliches Nein.
+k:Wenn jemand etwas verspricht und schon beim Reden weiß, dass nichts daraus wird.
+@hasst|alle|Hektik am frühen Morgen
+s:Morgens braucht man mir nicht mit Hektik zu kommen.
+n:Hektik am Morgen. Vor dem ersten heißen Getränk bin ich nicht zu gebrauchen.
+k:Wenn frühmorgens schon alle rennen. Der Tag läuft doch nicht weg.
+@hasst|alle|Angeberei
+s:Angeber langweilen mich.
+n:Angeberei. Wer wirklich etwas kann, muss es nicht dreimal erzählen.
+k:Angeber. Die besten Leute, die ich kenne, reden über andere.
+@hasst|alle|unnötige Formulare
+s:Formulare bringen mich um den Verstand.
+n:Formulare, die erklären, wie man andere Formulare ausfüllt.
+k:Unnötigen Papierkram. Dreimal dasselbe Feld, und keiner liest es.
+@hasst|alle|Leute, die über Schwächere lachen
+s:Wer über Schwächere lacht, ist bei mir unten durch.
+n:Wenn jemand über Schwächere lacht. Da bin ich schnell nicht mehr freundlich.
+k:Leute, die nach unten treten. Das verzeihe ich nur schwer.
+@hasst|alle|kalten Kaffee
+s:Kalter Kaffee ist für mich ein schlechtes Zeichen.
+n:Kalter Kaffee. Und er wird bei mir ständig kalt.
+k:Kalten Kaffee. Es gibt Schlimmeres, aber nicht vor acht.
+@hasst|alle|Unordnung am Arbeitsplatz
+s:In Unordnung kann ich nicht denken.
+n:Unordnung am Arbeitsplatz. Wer hat bloß wieder mein Werkzeug verlegt?
+k:Wenn nichts an seinem Platz liegt. Dann räume ich auf, statt zu arbeiten.
+@hasst|alle|Ausreden
+s:Fehler verzeihe ich, Ausreden nicht.
+n:Ausreden. Ein Fehler ist in Ordnung, eine Geschichte dazu nicht.
+k:Ausreden. Ein schlichtes „Das war ich“ genügt mir völlig.
+@hasst|alle|wenn man mich unterbricht
+s:Ich werde ungern unterbrochen.
+n:Wenn man mich unterbricht. Meistens kommt der gute Teil erst am Schluss.
+k:Unterbrochen zu werden. Ich vergesse dann sofort, was ich sagen wollte.
+@hasst|alle|Gerüchte
+s:Mit Gerüchten will ich nichts zu tun haben.
+n:Gerüchte. Am Abend stimmt nicht einmal mehr der Name.
+k:Wenn hinter dem Rücken geredet wird. Man kann mich doch einfach fragen.
+@wunsch|alle|ein kleines Haus am Wasser
+s:Irgendwann will ich ein kleines Haus am Wasser.
+t:Von einem kleinen Haus am Wasser. Ein Stuhl davor würde schon reichen.
+f:Ans Wasser ziehen, in ein kleines Haus. Und dann einen Tag lang gar nichts tun.
+@wunsch|alle|einmal ohne Auftrag quer durch die Galaxis reisen
+s:Einmal möchte ich reisen, ohne dass mich jemand schickt.
+t:Von einer Reise ohne Auftrag. Einfach dort aussteigen, wo es schön aussieht.
+f:Losfliegen, ohne Auftrag und ohne Rückmeldung. Das kenne ich gar nicht.
+@wunsch|alle|eine eigene Werkstatt
+s:Ich spare auf eine eigene Werkstatt.
+t:Von einer eigenen Werkstatt. Mein Name an der Tür, mein Chaos dahinter.
+f:Eine Werkstatt aufmachen. Reparieren statt zerstören, das wäre einmal etwas.
+@wunsch|alle|ein Buch schreiben, das jemand zu Ende liest
+s:Ich will einmal ein Buch schreiben.
+t:Davon, ein Buch zu schreiben, das jemand bis zum Ende liest. Bisher gibt es einen Titel.
+f:Mein Buch schreiben. Dann hätte ich keine Ausrede mehr.
+@wunsch|alle|endlich wieder eine Nacht durchschlafen
+s:Mein größter Wunsch ist gerade eine ganze Nacht Schlaf.
+t:Davon, durchzuschlafen. Ich weiß, andere träumen größer.
+f:Schlafen. Und wenn ich aufwache, gleich noch einmal.
+@wunsch|alle|die alte Heimat wiedersehen
+s:Ich möchte meine alte Heimat wiedersehen.
+t:Von zu Hause. Ich würde gern sehen, was davon noch steht.
+f:Nach Hause fahren und durch die alten Straßen gehen.
+@wunsch|alle|ein kleines Lokal, in dem niemand über den Dienst redet
+s:Ein kleines Lokal, das wäre mein Ding.
+t:Von einem kleinen Lokal. Wer über den Dienst redet, spült ab.
+f:Ein Lokal eröffnen. Fünf Tische, mehr nicht.
+@wunsch|alle|ein Instrument richtig lernen
+s:Ich will endlich ein Instrument richtig lernen.
+t:Davon, ein Instrument zu spielen, ohne dass jemand die Tür schließt.
+f:Musikstunden nehmen. Zeit genug hätte ich dann ja.
+@wunsch|alle|dass die Leute zu Hause stolz sind
+s:Ich möchte, dass sie zu Hause stolz auf mich sind.
+t:Dass sie zu Hause stolz auf mich sind. Zugeben würde ich das nicht oft.
+f:Heimfahren und erzählen, dass sich das alles gelohnt hat.
+@wunsch|alle|ein Garten mit alten Bäumen
+s:Ein Garten mit alten Bäumen, das wäre mein Glück.
+t:Von einem Garten mit alten Bäumen. Man pflanzt ja sonst immer nur für andere.
+f:In einem Garten sitzen und den Bäumen beim Wachsen zusehen.
+@wunsch|alle|einmal etwas bauen, das länger hält als ich
+s:Ich will etwas bauen, das bleibt.
+t:Davon, etwas zu bauen, das mich überdauert. Eine Brücke vielleicht.
+f:Wiederaufbauen. Zerstört wurde wirklich genug.
+@wunsch|alle|eine Aufgabe, bei der niemand zu Schaden kommt
+s:Am liebsten hätte ich eine Aufgabe, bei der niemand zu Schaden kommt.
+t:Von einer Arbeit, nach der man abends ruhig schlafen kann.
+f:Etwas Friedliches. Irgendwo helfen, wo keine Uniform nötig ist.
+@eigen|alle|redet mit Maschinen
+s:Ich rede mit Maschinen.
+m:Ich rede mit Maschinen. Schlimmer ist, dass ich auf Antwort warte.
+b:Wenn ich vor mich hin murmle, meine ich wahrscheinlich gerade die Heizung.
+@eigen|alle|zählt Stufen beim Gehen
+s:Ich zähle Treppenstufen, ohne es zu merken.
+m:Ich zähle beim Gehen die Stufen. Jede Treppe hier hat bei mir eine Nummer.
+b:Auf Treppen bitte nicht ansprechen. Ich zähle, und sonst muss ich von vorn anfangen.
+@eigen|alle|verlegt ständig die eigenen Sachen
+s:Ich verlege ständig meine Sachen.
+m:Ich verlege alles. Meine Brille lag gestern im Werkzeugkasten.
+b:Man sollte mir nichts leihen. Nicht aus Bosheit, ich finde es nur nie wieder.
+@eigen|alle|lacht im falschen Moment
+s:Ich lache leider oft im falschen Moment.
+m:Ich lache im falschen Moment. Bei Ansprachen ist das kein Vergnügen.
+b:Wenn es ernst wird, muss ich manchmal lachen. Das ist Nervosität, keine Respektlosigkeit.
+@eigen|alle|summt beim Arbeiten
+s:Beim Arbeiten summe ich vor mich hin.
+m:Ich summe beim Arbeiten. Angeblich immer dieselben vier Töne.
+b:Solange ich summe, ist alles gut. Sorgen muss man sich machen, wenn es still wird.
+@eigen|alle|macht für alles Listen
+s:Ich mache für alles Listen.
+m:Listen. Ich habe sogar eine Liste meiner Listen.
+b:Was nicht auf meiner Liste steht, passiert nicht. Also besser gleich eintragen lassen.
+@eigen|alle|kann schlecht Nein sagen
+s:Ich kann schlecht Nein sagen.
+m:Ich kann nicht Nein sagen. Deshalb habe ich drei Schichten übernommen, die nicht meine waren.
+b:Dass ich fast immer Ja sage. Auch dann, wenn ich längst keine Zeit mehr habe.
+@eigen|alle|trinkt zu viel Kaffee
+s:Ich trinke zu viel Kaffee.
+m:Zu viel Kaffee. Ich habe versucht aufzuhören, es war der längste Vormittag meines Lebens.
+b:Vor dem ersten Kaffee stellt man mir besser keine Fragen.
+@eigen|alle|hebt jeden alten Zettel auf
+s:Ich hebe jeden alten Zettel auf.
+m:Ich werfe keinen Zettel weg. In meiner Schublade liegt noch ein Einkauf von vor zehn Jahren.
+b:Briefe an mich sind sicher. Ich hebe alles auf, wirklich alles.
+@eigen|alle|steht immer viel zu früh auf
+s:Ich bin immer viel zu früh wach.
+m:Ich stehe viel zu früh auf. Auch dann, wenn ich ausschlafen dürfte.
+b:Morgens erreicht man mich am besten. Abends schlafe ich im Sitzen ein.
+@eigen|alle|gibt allen Leuten Spitznamen
+s:Ich gebe allen Leuten Spitznamen.
+m:Ich gebe jedem einen Spitznamen. Die meisten erfahren ihn nie, zum Glück.
+b:Früher oder später bekommt bei mir jeder einen Spitznamen. Das ist ein gutes Zeichen.
+@eigen|alle|prüft jede Tür zweimal
+s:Ich prüfe jede Tür zweimal.
+m:Ich gehe immer noch einmal zurück und prüfe die Tür. Sie war bisher jedes Mal zu.
+b:Wenn wir zusammen losgehen, dauert es länger. Ich prüfe jede Tür zweimal.
+@angst|alle|enge Räume
+s:Enge Räume machen mir zu schaffen.
+w:Vor engen Räumen. In Wartungsschächte schicke ich gern andere.
+@angst|alle|tiefes Wasser
+s:Tiefes Wasser ist mir unheimlich.
+w:Vor tiefem Wasser. Ich will wissen, was unter mir ist.
+@angst|alle|große Höhen
+s:Höhe ist nichts für mich.
+w:Vor großen Höhen. Im All ist es komischerweise kein Problem, auf einer Leiter schon.
+@angst|alle|Spritzen
+s:Vor Spritzen habe ich mehr Angst, als ich zugebe.
+w:Vor Spritzen. Der Sanitäter muss mich jedes Mal ablenken.
+@angst|alle|andere zu enttäuschen
+s:Ich habe Angst, andere zu enttäuschen.
+w:Davor, Leute zu enttäuschen, die sich auf mich verlassen. Das hält mich nachts wach.
+@angst|alle|vergessen zu werden
+s:Manchmal habe ich Angst, vergessen zu werden.
+w:Davor, dass sich irgendwann niemand mehr an mich erinnert.
+@angst|alle|Insekten
+s:Insekten und ich werden keine Freunde.
+w:Vor Insekten. Je mehr Beine, desto schneller bin ich weg.
+@angst|alle|Reden vor vielen Leuten
+s:Vor vielen Leuten zu reden, ist für mich das Schlimmste.
+w:Vor Reden vor vielen Leuten. Lieber noch eine Nachtschicht.
+@angst|alle|einen Fehler, den man nicht mehr gutmachen kann
+s:Ich fürchte den einen Fehler, den man nicht mehr gutmachen kann.
+w:Vor einem Fehler, der sich nicht mehr gutmachen lässt. Deshalb schaue ich lieber dreimal hin.
+@angst|alle|völlige Stille
+s:Völlige Stille halte ich schlecht aus.
+w:Vor völliger Stille. Dann höre ich nur noch meine eigenen Gedanken.

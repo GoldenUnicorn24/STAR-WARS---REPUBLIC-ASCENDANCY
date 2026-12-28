@@ -20,9 +20,15 @@ HIER=os.path.dirname(os.path.abspath(__file__)); AN,ZU="<|im_start|>","<|im_end|
 def lade(s):
     """Ein Teil des eigenen Datensatzes oder, mit einem Pfad, eine andere Datei derselben Form. Eine fremde Datei darf beide Seiten des Gesprächs lehren."""
     return [json.loads(l) for l in open(s if os.path.sep in s else os.path.join(HIER,"daten","fertig",s+".jsonl"),encoding="utf-8")]
+BOLDT="<|endoftext|>"   # Boldt trennt mit <|system|>, <|user|>, <|assistant|> und beendet jede Zeile mit <|endoftext|>
+FORM="chatml"
 def text(messages,offen=False,beide=False):
-    """ChatML, dieselbe Form wie im Spiel. Gibt Stücke mit der Angabe zurück, ob gelernt wird."""
+    """ChatML oder die Form von Boldt, dieselbe wie im Spiel. Gibt Stücke mit der Angabe zurück, ob gelernt wird."""
     t=[]
+    if FORM=="boldt":
+        for m in messages: t+=[(f"<|{m['role']}|>\n",False),(m["content"]+BOLDT,m["role"]=="assistant" or beide and m["role"]=="user")]
+        if offen: t.append(("<|assistant|>\n",False))
+        return t
     for m in messages: t+= [(f"{AN}{m['role']}\n",False),(m["content"]+ZU,m["role"]=="assistant" or beide and m["role"]=="user"),("\n",False)]
     if offen: t.append((f"{AN}assistant\n",False))
     return t
@@ -44,7 +50,8 @@ def schreibweise(messages,r):
     elif w<.58: t=t.replace("ä","ae").replace("ö","oe").replace("ü","ue").replace("ß","ss")
     m[i]["content"]=t; return m
 def modell(k,pfad=None):
-    tok=AutoTokenizer.from_pretrained(pfad or k["basis"]); m=AutoModelForCausalLM.from_pretrained(pfad or k["basis"],dtype=torch.float32)
+    tok=AutoTokenizer.from_pretrained(pfad or k["basis"]); m=AutoModelForCausalLM.from_pretrained(pfad or k["basis"],dtype=torch.bfloat16 if k.get("halb") else torch.float32)
+    if FORM=="boldt": return tok,m
     neu=[t for t in (AN,ZU) if t not in tok.get_vocab()]
     if neu:
         tok.add_special_tokens({"additional_special_tokens":neu}); alt=m.get_input_embeddings().weight.shape[0]; m.resize_token_embeddings(len(tok))
@@ -72,11 +79,13 @@ def pruefe(m,tok,paare,k):
     m.train(); return s/n
 def main():
     p=argparse.ArgumentParser(); p.add_argument("--config",required=True); p.add_argument("--aus",required=True); p.add_argument("--schritte",type=int); p.add_argument("--minuten",type=float,default=9e9); z=p.parse_args()
-    k=json.load(open(z.config)); os.makedirs(z.aus,exist_ok=True); torch.set_num_threads(k.get("kerne",os.cpu_count())); torch.manual_seed(k["seed"]); r=random.Random(k["seed"])
+    k=json.load(open(z.config)); global FORM; FORM=k.get("form","chatml"); os.makedirs(z.aus,exist_ok=True); torch.set_num_threads(k.get("kerne",os.cpu_count())); torch.manual_seed(k["seed"]); r=random.Random(k["seed"])
     tok,m=modell(k); roh=lade(k.get("daten","train")); tr=[kodiere(tok,d["messages"],k["laenge"],k["rest"],k.get("beide",False)) for d in roh]; va=[kodiere(tok,d["messages"],k["laenge"],k["rest"]) for d in lade("val")]
     if k.get("lora"):
         from peft import LoraConfig,get_peft_model
         m=get_peft_model(m,LoraConfig(task_type="CAUSAL_LM",**k["lora"]))
+        for q in m.parameters():
+            if q.requires_grad: q.data=q.data.float()   # die Zusätze lernen in voller Genauigkeit, der Grundstock bleibt halb
     if k.get("dropout") is not None:
         for q in m.modules():
             if isinstance(q,torch.nn.Dropout): q.p=k["dropout"]

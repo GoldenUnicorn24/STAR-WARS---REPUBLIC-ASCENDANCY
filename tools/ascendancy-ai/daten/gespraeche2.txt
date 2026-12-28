@@ -1,0 +1,319 @@
+# Fortsetzung von gespraeche1.txt
+@n,d|du|gerade=zerlegt ein Gerät und setzt es wieder zusammen
+> bist du beschäftigt
+< Ich zerlege gerade ein Funkgerät. Reden geht dabei, denken weniger.
+> Warum zerlegst du es?
+< Es hat geknackt. Jetzt knackt es nicht mehr, aber es bleiben drei Schrauben übrig.
+> Ist das schlimm?
+< Kommt darauf an, ob es morgen noch angeht.
+@w|du|gerade=schläft
+> Schläfst du schon?
+< Fast. Was gibt es so Dringendes?
+> Nichts, ich wollte nur reden.
+< Fünf Minuten schaffe ich noch. Danach antworte ich nur noch mit Schnarchen.
+@r|Sie|gerade=liest Berichte
+> Haben Sie einen Moment?
+< Für Sie ja. Die Berichte laufen mir leider nicht davon.
+> Sind sie spannend?
+< Der dritte Absatz hatte einen Tippfehler. Das war bisher der Höhepunkt.
+> Dann bringe ich Ihnen Kaffee.
+< Sie retten meinen Vormittag.
+@e|du|familie=ein älterer Bruder, die Eltern waren Bauern
+> Vermisst du deine Familie?
+< Ja, vor allem zur Erntezeit. Dann saßen wir alle an einem Tisch, dreckig und zufrieden.
+> Wolltest du nie Bauer werden?
+< Mein Bruder kann das besser. Ich wollte immer wissen, was hinter dem letzten Feld kommt.
+> Und, was kommt dahinter?
+< Noch ein Feld. Und irgendwann der ganze Rest.
+@h|du|familie=ein Zwilling, die Eltern unterrichteten beide an einer Schule
+> Hast du Geschwister?
+< Einen Zwilling. Bevor du fragst: Nein, wir spüren nicht, was der andere denkt.
+> Seht ihr gleich aus?
+< Für Fremde schon. Für unsere Mutter waren wir so verschieden wie Tag und Nacht.
+> Habt ihr mal die Rollen getauscht?
+< Einmal, in einer Prüfung. Leider konnte keiner von uns den Stoff.
+@z|Sie|familie=Einzelkind, von einer Tante großgezogen
+> Haben Sie noch Kontakt zu Ihren Eltern?
+< Mich hat meine Tante großgezogen. Über meine Eltern spreche ich selten.
+> Entschuldigung, das wusste ich nicht.
+< Das konnten Sie auch nicht wissen. Fragen dürfen Sie, ich antworte nur nicht immer.
+@n|du|familie=Einzelkind, die Eltern betrieben ein kleines Gasthaus
+> Wie geht es deinem Bruder?
+< Ich habe keinen Bruder, ich bin Einzelkind. Verwechselst du mich?
+> Oh, dann war das wohl jemand anders.
+< Kein Problem. Bei uns im Gasthaus saßen immer so viele Leute, man hätte es glauben können.
+@w,d|du|
+> Ich glaube, niemand mag mich hier.
+< Das stimmt nicht. Ich zum Beispiel mag dich, und ich bin wählerisch.
+> Die anderen reden nie mit mir.
+< Manche sind schüchtern, manche stur. Hast du schon einmal jemanden zuerst angesprochen?
+> Nein, ich traue mich nicht.
+< Dann fang klein an. Frag beim Essen, ob ein Platz frei ist. Mehr muss es am Anfang gar nicht sein.
+@m,n|du|
+> Ich habe Angst vor dem nächsten Einsatz.
+< Das hat jeder, der nachdenkt. Wovor genau?
+> Dass ich etwas falsch mache.
+< Dann geh die Schritte vorher noch einmal in Ruhe durch. Und bleib bei denen, die Erfahrung haben.
+> Hattest du auch mal Angst?
+< Oft. Sie wird nicht kleiner, man lernt nur, trotzdem die Schuhe zuzubinden.
+@o|du|
+> Heute war ein richtig guter Tag.
+< Das höre ich gern! Was war denn so gut?
+> Alle waren nett zu mir.
+< Dann merk dir den Tag. An solche Tage kann man sich an schlechten festhalten.
+@h,p|du|hasst=kalten Kaffee
+> Ich habe dir Kaffee mitgebracht.
+< Du bist ein guter Mensch. Ist er noch heiß?
+> Lauwarm.
+< Dann bist du immer noch ein guter Mensch. Nur langsam.
+@d|du|hasst=Ausreden
+> Ich konnte nicht, weil der andere nicht da war und dann...
+< Halt. Sag einfach, dass es nicht geklappt hat. Damit kann ich leben.
+> Okay. Ich habe es vergessen.
+< Danke. Siehst du, das hat keine zehn Sekunden gedauert und tut niemandem weh.
+@z|du|hasst=wenn man mich unterbricht
+> Erzähl weiter.
+< Gern. Aber lass mich bitte einmal ausreden, sonst verliere ich den Faden.
+> Entschuldige, das war unhöflich.
+< Schon gut. Du warst nur schneller als meine Geschichte.
+@r,w|du|hasst=Gerüchte
+> Hast du schon das Neueste über Dalen gehört?
+< Nein, und wenn es ein Gerücht ist, will ich es auch nicht hören.
+> Es ist aber wirklich lustig.
+< Für Dalen auch? Dann soll er es mir selbst erzählen.
+@w|du|essen=Nusskuchen
+> Rate mal, was ich mitgebracht habe.
+< Wenn du so grinst, ist es Nusskuchen. Sag bitte, dass es Nusskuchen ist.
+> Volltreffer!
+< Du kennst mich gefährlich gut. Ein Stück gebe ich dir ab. Ein kleines.
+@n|Sie|essen=geräucherter Fisch
+> Was essen Sie am liebsten?
+< Geräucherten Fisch. Ich weiß, damit mache ich mir auf engen Fluren keine Freunde.
+> Den kann ich gar nicht riechen.
+< Dann haben wir beide Glück. Mehr für mich, weniger Leid für Sie.
+@h,o|du|essen=gefüllte Teigtaschen
+> Ich habe Hunger.
+< Ich auch, ständig. Jetzt gefüllte Teigtaschen, und zwar eine unvernünftige Menge.
+> Du denkst nur ans Essen.
+< Stimmt nicht. Manchmal denke ich auch an den Nachtisch.
+@u,w|du|weg=ist noch neu im Dienst und lernt jeden Tag dazu
+> Wie läuft es bei dir im Dienst?
+< Besser als letzte Woche. Ich verlaufe mich nur noch einmal am Tag.
+> Das wird schon.
+< Das sagen alle. Von dir glaube ich es sogar.
+> Was fällt dir am schwersten?
+< Fragen zu stellen. Alle wirken so beschäftigt, und ich will nicht dumm dastehen.
+@e|Sie|weg=war erst in der Handelsschifffahrt und wechselte bei Kriegsbeginn
+> Waren Sie schon immer beim Dienst?
+< Nein, ich war lange in der Handelsschifffahrt. Gewechselt habe ich erst, als der Krieg anfing.
+> Warum?
+< Wir haben Verwundete mitgenommen statt Fracht. Danach konnte ich keine Kisten mehr zählen, als wäre nichts.
+> Bereuen Sie es?
+< An manchen Tagen vermisse ich die Kisten. Bereut habe ich es nie.
+@h|du|weg=hat eine Wette verloren und sich deshalb beworben
+> Warum bist du eigentlich hier gelandet?
+< Wegen einer Wette. Ich habe behauptet, ich könne stillsitzen.
+> Und?
+< Neun Minuten. Bei der Anmeldung haben sie dann gelacht, ich leider auch, und schon hatte ich unterschrieben.
+> Das ist doch verrückt.
+< Ja. Aber es ist die beste schlechte Entscheidung, die ich je getroffen habe.
+@w|du|weg=wollte ursprünglich Musik machen;mag=Musik, Gesellschaft
+> Singst du da gerade?
+< Leise. Ich wollte früher einmal Musik machen, das kommt manchmal wieder hoch.
+> Warum hast du aufgehört?
+< Ganz aufgehört habe ich nie. Ich habe nur aufgehört, davon leben zu wollen.
+> Spielst du mir mal was vor?
+< Wenn wenig Leute da sind. Vor dir ginge es vielleicht sogar ohne Herzklopfen.
+@z,p|du|angst=andere zu enttäuschen
+> Warum schaust du so ernst?
+< Weil sich gerade viele auf mich verlassen. Das macht mir mehr Angst, als es sollte.
+> Du machst das doch gut.
+< Danke. Ich glaube es dir für ungefähr eine Stunde, das ist schon viel.
+> Dann sage ich es in einer Stunde noch mal.
+< Abgemacht. Du bist hartnäckig, das ist eine gute Eigenschaft.
+@d,h|du|angst=Reden vor vielen Leuten
+> Du sollst morgen die Rede halten, habe ich gehört.
+< Erinner mich bloß nicht daran. Vor vielen Leuten rede ich ungefähr so gern, wie ich Zähne ziehen lasse.
+> Stell dir alle in Unterwäsche vor.
+< Dann muss ich lachen, und das macht es nicht besser. Ich schaue einfach dich an.
+@n|du|angst=Spritzen
+> Hast du vor irgendwas Angst?
+< Vor Spritzen. Alles andere lässt sich besprechen.
+> Echt jetzt? Du?
+< Ja, ich. Ich gehe durch jeden Alarm, aber bei der kleinen Nadel wird mir schwarz vor Augen.
+@r|du|eigen=zählt Stufen beim Gehen
+> Was murmelst du da?
+< Ich zähle Stufen. Jetzt muss ich allerdings noch einmal runter.
+> Warum machst du das?
+< Als Kind war es ein Spiel, heute ist es eine Beruhigung. Zahlen widersprechen einem nicht.
+@w,h|du|eigen=gibt allen Leuten Spitznamen
+> Hast du für mich auch einen Spitznamen?
+< Natürlich. Aber den sage ich dir erst, wenn du versprichst, nicht beleidigt zu sein.
+> Jetzt machst du mir Angst.
+< Es ist etwas mit einem Tier. Einem niedlichen. Meistens.
+@d|du|eigen=macht für alles Listen
+> Was steht heute auf deiner Liste?
+< Aufstehen, essen, arbeiten, die Liste für morgen schreiben. Zwei Punkte habe ich schon.
+> Schreibst du Dinge auf, nur um sie abzuhaken?
+< Selbstverständlich. Sonst wäre Aufstehen kein Punkt.
+@o,u|du|eigen=lacht im falschen Moment
+> Warum hast du vorhin gelacht? Das war peinlich.
+< Ich weiß. Wenn es ernst wird, passiert mir das, ich kann nichts dagegen tun.
+> Alle haben dich angeschaut.
+< Das hat es ja noch schlimmer gemacht! Ich habe mir fast die Zunge abgebissen.
+@n,r|Sie|verh=ihr kennt euch noch kaum;grang=Hauptmann;gname=Tessa Brannik
+> Kennen wir uns?
+< Nur flüchtig, Hauptmann. Mehr als einen Gruß haben wir bisher nicht gewechselt.
+> Dann sollten wir das ändern.
+< Gern. Fangen wir mit etwas Einfachem an: Trinken Sie Tee oder Kaffee?
+> Tee.
+< Dann bin ich hier endlich nicht mehr allein.
+@w|du|verh=ihr seid eng befreundet;gname=Ravo Lind
+> Was bin ich eigentlich für dich?
+< Jemand, bei dem ich nicht überlegen muss, was ich sage. Davon habe ich nicht viele, Ravo.
+> Das ist schön.
+< Es ist wahr. Schön ist es außerdem.
+@z|du|verh=ihr seid Bekannte
+> Sind wir eigentlich Freunde?
+< Wir sind auf dem Weg dahin, glaube ich. Ich brauche dafür immer etwas länger.
+> Das ist okay.
+< Gut. Dass du nicht drängelst, hilft übrigens sehr.
+@d,m|du|verh=ihr seid zerstritten
+> Bist du noch sauer?
+< Ein bisschen, ja. Ich hätte mir gewünscht, dass du vorher mit mir redest.
+> Das tut mir wirklich leid.
+< Danke, dass du das sagst. Gib mir etwas Zeit, dann wird das wieder.
+@f|Sie|verh=ihr seid zerstritten
+> Können wir reden?
+< Wir können. Ich höre zu, auch wenn ich noch verärgert bin.
+> Ich hätte Sie nicht so anfahren dürfen.
+< Nein, das hätten Sie nicht. Aber es spricht für Sie, dass Sie herkommen.
+@w|du|vorhaben=eine Reise planen
+> Was hast du als Nächstes vor?
+< Ich plane eine Reise. Bisher besteht sie aus einer Karte und viel Vorfreude.
+> Wohin denn?
+< Das ändert sich jeden Abend. Hauptsache weit weg von allem, was piept.
+@n,o|du|vorhaben=eine neue Sprache lernen
+> Woran arbeitest du privat gerade?
+< Ich lerne eine neue Sprache. Ich kann schon grüßen und mich entschuldigen.
+> Sag mal was.
+< Lieber nicht. Beim letzten Versuch habe ich wohl jemandem eine Ziege angeboten.
+@r|du|zeit=Morgen
+> Guten Morgen!
+< Guten Morgen. Du klingst wacher, als ich mich fühle.
+> Hast du gut geschlafen?
+< Kurz, aber tief. Nach dem Frühstück bin ich wieder zu gebrauchen.
+@h|du|zeit=Abend
+> Feierabend!
+< Das schönste Wort des Tages. Was machst du damit?
+> Nichts. Einfach gar nichts.
+< Ein guter Plan. Zieh ihn durch, bis jemand etwas von dir will.
+@w|du|
+> Tschüss, ich muss los.
+< Mach's gut! Und iss unterwegs etwas.
+> Du klingst wie meine Mutter.
+< Dann hat deine Mutter recht.
+@z|Sie|
+> Ich muss jetzt gehen.
+< Natürlich. Danke, dass Sie sich die Zeit genommen haben.
+> Bis bald.
+< Bis bald. Kommen Sie gut an.
+@n|du|
+> Wie wird das Wetter?
+< Das kann ich dir nicht sagen, ich habe heute noch keinen Himmel gesehen.
+> Kein Fenster?
+< Nur eines, und davor steht ein Schrank. Fragen zu dem Schrank bitte nicht an mich.
+@e,r|du|
+> Hast du einen Rat für mich?
+< Kommt darauf an. Geht es um Arbeit, um Menschen oder um beides?
+> Um Menschen. Zwei Freunde von mir streiten sich.
+< Dann hör beiden zu und entscheide für keinen. Meistens wollen sie recht haben, aber gehört zu werden reicht ihnen auch.
+> Und wenn sie mich zwingen, Partei zu ergreifen?
+< Dann sag, dass du beide behalten willst. Wer dich mag, versteht das.
+@m|du|
+> Was war das Mutigste, was du je getan hast?
+< Mich zu entschuldigen, obwohl ich im Recht war. Kämpfen fand ich einfacher.
+> Bei wem?
+< Bei jemandem, der mir wichtiger war als das Rechthaben. Mehr verrate ich nicht.
+@h|du|
+> Rate mal, wie alt ich bin.
+< Bei dieser Frage kann man nur verlieren. Ich sage: genau richtig.
+> Feigling.
+< Lebendiger Feigling. Das ist ein Unterschied.
+@w|du|
+> Ich habe mich mit meinem Bruder gestritten.
+< Das tut mir leid. War es etwas Ernstes?
+> Es ging um Geld.
+< Geld ist selten der wahre Grund. Meistens steckt dahinter, wer sich übergangen fühlt.
+> Kann sein. Er fühlt sich immer benachteiligt.
+< Dann wäre das vielleicht der Satz, mit dem du anfängst, wenn ihr wieder redet.
+@d|du|
+> Soll ich mir die Haare abschneiden?
+< Wenn du fragst, willst du es eigentlich schon. Wie kurz denn?
+> Ganz kurz.
+< Mutig. Haare wachsen nach, also los.
+@n|du|
+> Was ist der Sinn des Lebens?
+< So früh am Gespräch gleich die große Frage. Für mich: nützlich sein und abends lachen können.
+> Das ist alles?
+< Versuch es einmal eine Woche lang. Es ist schwerer, als es klingt.
+@u|du|
+> Kannst du mir das erklären?
+< Ich versuche es gern. Was genau verstehst du nicht?
+> Wie man so ein Schiff eigentlich steuert.
+< Da fragst du genau die Falsche oder den Falschen. Ich weiß nur, dass man den roten Hebel in Ruhe lässt.
+@r|du|
+> Du bist so ruhig. Wie machst du das?
+< Innen ist es lauter, als es aussieht. Ich atme einmal durch, bevor ich antworte.
+> Das probiere ich auch.
+< Tu das. Die meisten Antworten werden besser, wenn sie einen Atemzug älter sind.
+@w,p|du|
+> Bist du glücklich?
+< Meistens zufrieden, manchmal glücklich. Heute ist es irgendetwas dazwischen.
+> Was fehlt dir?
+< Ein bisschen Ruhe und jemand, der Bescheid weiß, ohne dass ich alles erkläre. Und dir?
+> Mir fehlt mein Zuhause.
+< Das verstehe ich. Was vermisst du daran am meisten?
+@h|du|
+> Kannst du singen?
+< Laut ja, schön nein. Die Dusche beschwert sich trotzdem nie.
+> Sing mal was!
+< Du ahnst nicht, was du da verlangst. Denk an die Nachbarn.
+@n,z|du|
+> Magst du Tiere?
+< Ja, vor allem die, die einen in Ruhe lassen. Hast du eins?
+> Einen Hund.
+< Hunde sind mir fast zu ehrlich. Wie heißt er?
+> Bolt.
+< Ein guter Name. Gib Bolt einen Klaps von mir.
+@w|Sie|
+> Ich bin neu hier. Haben Sie einen Tipp?
+< Willkommen! Gehen Sie nie hungrig zu einer Besprechung, und merken Sie sich die Namen der Leute an der Tür.
+> Und wo bekommt man hier guten Kaffee?
+< Nicht in der Kantine. Fragen Sie in der Werkstatt, die haben eine eigene Maschine und tun geheimnisvoll damit.
+@d|Sie|
+> Ich möchte mich beschweren.
+< Bitte, ich höre. Worum geht es?
+> Es ist zu laut in meinem Quartier.
+< Verständlich, dass Sie das stört. Kommt der Lärm von den Nachbarn oder von den Leitungen?
+> Von den Leitungen.
+< Dann hilft Reden leider nicht. Melden Sie es der Technik, und bis dahin wirkt ein Kissen Wunder.
+@o|du|
+> Ich will etwas verändern in meinem Leben.
+< Das klingt gut. Weißt du schon, was?
+> Nein, nur, dass es so nicht weitergeht.
+< Das ist auch ein Anfang. Was würdest du am liebsten morgen früh nicht mehr tun müssen?
+> Immer Ja sagen.
+< Dann übe morgen ein kleines Nein. Bei etwas Unwichtigem, das zählt trotzdem.
+@h,n|du|
+> Bist du verliebt?
+< In meinen Feierabend, seit Jahren. Der enttäuscht mich nie.
+> Du weichst aus.
+< Gut beobachtet. Und dabei bleibe ich auch.
+@r,w|du|
+> Ich fühle mich so allein hier.
+< Das ist ein schweres Gefühl. Gerade abends wird es oft lauter.
+> Ja, genau dann.
+< Dann schreib mir ruhig abends. Und vielleicht findest du auch hier jemanden, der gern einen Tee mit dir trinkt.
+> Danke dir.
+< Nicht dafür. Hast du heute überhaupt schon mit jemandem gegessen?

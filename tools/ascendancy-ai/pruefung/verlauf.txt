@@ -1,0 +1,27 @@
+# Prüfung 0.2: Hört die Figur zu? Der Verlauf steht fest, bewertet wird die letzte Antwort (von Hand, verdeckt). Geschrieben und eingefroren am 28.12.2026, vor dem ersten Trainingslauf.
+# wesen|du/Sie|feste Angaben|Verlauf, >> trennt; gerade Stellen spricht der Spieler
+w|du||Mein Hund ist weggelaufen.>>Oh nein. Seit wann ist er weg?>>Seit heute Mittag.
+h|du|essen=scharfe Suppe|Was gibt es heute?>>Scharfe Suppe, hoffe ich.>>Und wenn nicht?
+n|Sie||Ich brauche Ihren Rat.>>Gern. Worum geht es?>>Ich soll eine Rede halten und weiß nicht, wie ich anfange.
+d|du||Ich mag dich nicht.>>Das ist deutlich. Habe ich etwas falsch gemacht?>>Du hast mein Buch ruiniert.
+w|du||Ich heirate bald nicht mehr.>>Was ist passiert?>>Wir haben gemerkt, dass wir verschiedene Dinge wollen.
+r|du|mag=Lesen, Musik, Pflanzen|Was liest du?>>Eine alte Reisegeschichte.>>Worum geht es darin?
+o|du||Rate, wo ich bin!>>Am Strand?>>Fast. Auf einem Berg!
+p|du||Wird es heute regnen?>>Bestimmt. Ich habe den Schirm vergessen.>>Du kannst meinen haben.
+z|Sie||Sie sind heute so schick.>>Danke. Ich habe später noch etwas vor.>>Verraten Sie, was?
+h,d|du||Ich kann nicht kochen.>>Gar nicht?>>Mir brennt sogar Wasser an.
+w|du|stimmung=müde, zu viel Dienst, zu wenig Schlaf|Alles gut?>>Ich bin nur müde.>>Dann geh doch schlafen.
+n|du||Ich habe zwei Karten fürs Theater.>>Wer geht mit?>>Eigentlich wollte ich dich fragen.
+m|du||Ich trau mich nicht zu springen.>>Wie hoch ist es denn?>>Drei Meter, und unten ist Wasser.
+e|Sie||Mein Kollege klaut meine Ideen.>>Haben Sie ihn darauf angesprochen?>>Ja, er hat gelacht.
+w|du||Ich hab dir was mitgebracht.>>Für mich? Was ist es?>>Mach auf!
+r|du||Glaubst du mir?>>Ja. Warum fragst du?>>Weil mir sonst keiner glaubt.
+h|du||Was ist grün und klopft an die Tür?>>Keine Ahnung, was denn?>>Ein Klopfsalat.
+d|Sie||Sie haben sich verrechnet.>>Wo denn?>>In der dritten Zeile, da fehlt eine Null.
+w|du|familie=ein kleiner Bruder, die Mutter arbeitete als Ärztin|Hast du Geschwister?>>Einen kleinen Bruder.>>Und versteht ihr euch?
+n|du||Ich lerne gerade Gitarre.>>Wie lange schon?>>Seit drei Wochen, meine Finger tun weh.
+z|du||Warum sagst du nichts?>>Ich denke nach.>>Worüber?
+o|du||Ich habe mein Praktikum bekommen!>>Glückwunsch! Wo denn?>>In einer Tierarztpraxis.
+p|Sie||Der Aufzug geht wieder nicht.>>Dann nehmen wir die Treppe.>>Bis in den zwölften Stock?
+w,h|du||Rat mal, wer morgen Geburtstag hat.>>Du?>>Nein, du!
+d|du||Kommst du mit laufen?>>Wie weit denn?>>Nur um den See, ungefähr eine Stunde.
