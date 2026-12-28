@@ -7,7 +7,7 @@ import org.junit.Test
 import java.util.zip.GZIPInputStream
 
 /**
- * Saves of 0.4.4 (the last signed build), 0.5.0, 0.6.0, 0.7.0, 0.8.0 and 1.0.0, each written by the code of that version itself. Every one of them is opened, loses nothing,
+ * Saves of 0.4.4 (the last signed build), 0.5.0, 0.6.0, 0.7.0, 0.8.0, 1.0.0, 1.1.0, 1.2.0, and 1.3.1 (1.4.0 writes the same bytes), each written by the code of that version itself. Every one of them is opened, loses nothing,
  * goes on for three months and knows what is new in 1.0.0. The files come from tools/legacy/WriteReleaseSaves.kt.
  */
 class ReleaseSavesV100Test {
@@ -17,7 +17,7 @@ class ReleaseSavesV100Test {
     private fun bytes(name: String) = GZIPInputStream(checkNotNull(javaClass.classLoader!!.getResourceAsStream("legacy/$name-campaign.json.gz")) { name }).use { it.readBytes() }
 
     @Test fun everyReleasedVersionGoesOn() {
-        for (name in listOf("v044", "v050", "v060", "v070", "v080", "v100", "v110", "v120")) {
+        for (name in listOf("v044", "v050", "v060", "v070", "v080", "v100", "v110", "v120", "v131")) {
             val raw = bytes(name); val text = raw.decodeToString().replace("\\\"", "\""); val opened = SaveCodec.decode(raw); var w = opened.world; SaveCodec.validate(w); val mira = Encounters.companion; val fleet = EntityId("fleet.first"); val chat = Chats.direct(mira)
             // What the old file says about the own life is what the new version shows.
             assertEquals(name, "Ari Sol", w.player.name); assertEquals("Mira Vale", w.peopleById.getValue(mira).name); assertTrue("$name: die Beziehung bleibt", w.relationshipsByPerson[w.playerId].orEmpty().any { it.to == mira })

@@ -139,7 +139,7 @@ internal object RegionBook {
                     Way("ausbauen", "Schutzräume ausbauen", "Das bleibt, auch wenn niemand kommt.", 50, end("Neue Türen, neue Filter, neue Zuversicht.", SUCCESS, infrastructure = 3, security = 5, trust = 2), cost = 1_200),
                     Way("offen", "Offen darüber reden", "Keine Panik, keine Beschönigung.", 10, end("Die Leute danken es dir mit Geduld.", PARTIAL, security = 3, trust = 4)))))) { w, s -> exposed(w, s) },
 
-        ChainPlot(ChainKind.EVACUATION, "Der Berg über {ort}", "Der Hang über der Siedlung von {ort} bewegt sich. {person} rechnet mit einer Woche, die Geräte sagen fünf Tage.",
+        ChainPlot(ChainKind.EVACUATION, "Hangrutsch auf {ort}", "Der Hang über der Siedlung von {ort} bewegt sich. {person} rechnet mit einer Woche, die Geräte sagen fünf Tage.",
             end("Der Hang ist gekommen. Die Leute waren rechtzeitig gegangen, ihre Häuser nicht.", FAILED, infrastructure = -5, trust = -3),
             listOf(
                 Stage("raeumen", "Gehen oder abwarten?", "Viertausend Menschen, zwei Straßen, ein Landeplatz.", 3, listOf(

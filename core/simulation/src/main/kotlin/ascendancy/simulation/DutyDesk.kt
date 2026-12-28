@@ -7,14 +7,15 @@ enum class DutyAction { ACCEPT, DECLINE, DIRECT, CAREFUL, TEACH, ABORT, FILE, ST
 object DutyDesk {
     private data class Brief(val skill: Skill, val drill: String, val dispute: String, val review: String)
 
-    private fun brief(org: EntityId) = when (org.value) {
+    /** The office decides, not only the organization: a clerk of the committee stands no bridge watch, and neither does an admiral. */
+    private fun brief(post: Position, org: EntityId) = if (post.id.value == "position.council-clerk") Brief(Skill.ADMINISTRATION, "Vorlage für den Ausschuss", "Zwischen zwei Ressorts vermitteln", "Versorgungszahlen prüfen") else when (org.value) {
         "org.gar" -> Brief(Skill.TACTICS, "Kamino · Zugsimulation", "Plätze im Transporter verteilen", "Landemanifest prüfen")
         "org.militia" -> Brief(Skill.LEADERSHIP, "Evakuierungsübung", "Gemeinden am Sammelpunkt vermitteln", "Schutzräume abgleichen")
         "org.jedi" -> Brief(Skill.DISCIPLINE, "Tempel · Konzentrationsprüfung", "Asylgesuch vermitteln", "Zeugenaussagen vergleichen")
         "org.cis-fleet" -> Brief(Skill.STRATEGY, "Droidenstaffeln koordinieren", "Gilden über Geleitschutz einigen", "Fertigungslose kontrollieren")
         "org.kdy" -> Brief(Skill.ADMINISTRATION, "Abnahme am Orbitalring", "Liegezeiten verhandeln", "Werftkapazität prüfen")
         "org.trade" -> Brief(Skill.ECONOMICS, "Transitplanung", "Zivile Durchfahrt vermitteln", "Frachtlisten prüfen")
-        else -> Brief(Skill.STRATEGY, "Brückenwache · Navigation", "Geleitfenster aushandeln", "Korridorlage auswerten")
+        else -> Brief(Skill.STRATEGY, if (post.kind == PositionKind.LEAD) "Lagevortrag · Führungsstab" else "Brückenwache · Navigation", "Geleitfenster aushandeln", "Korridorlage auswerten")
     }
 
     fun current(w: WorldState): Duty? {
@@ -40,7 +41,7 @@ object DutyDesk {
         if (post.id.value in SIMPLE) return DutyChains.shift(w, org, issuer)
         if (record.qualified && post in commands && (record.serial % 4 != 2L || posts.size > 1)) DutyChains.military(w, org, issuer)?.let { return it }
         if (record.qualified && org == JointCommand.jediOrder && (record.serial % 2 == 1L || posts.size > 1)) DutyChains.inquiry(w, org, issuer)?.let { return it }
-        val b = brief(org)
+        val b = brief(post, org)
         val systems = w.systems.filter { it.controllerId == w.player.factionId }
         val remote = systems.getOrNull((record.serial % systems.size.coerceAtLeast(1)).toInt())
         val local = w.system(w.player.locationId)
