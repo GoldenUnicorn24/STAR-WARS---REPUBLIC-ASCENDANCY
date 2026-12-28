@@ -956,6 +956,13 @@ private fun SoundSettings(model: CampaignViewModel) {
             LaunchedEffect(Unit) { while (true) { state = model.audio.status(); kotlinx.coroutines.delay(1_000) } }
             Text("Testanzeige: $state", Modifier.testTag("sound_status"), style = Os.note, color = Os.quiet)
         }
+        Disclosure("Rauschen eingrenzen", "Für den Fall, dass du ein Rauschen hörst", "noise_check") {
+            Text("Hör dir beide Schritte in einem ruhigen Raum an. Rauscht es schon hier, kommt es vom Ausgang des Telefons oder vom Kopfhörer. Rauscht es erst mit Musik oder im Gefecht, liegt es am Spiel.", style = Os.body, color = Os.quiet)
+            Row(horizontalArrangement = Arrangement.spacedBy(Os.s)) { ascendancy.app.audio.NoiseCheck.Step.entries.forEach { step -> PremiumSecondaryButton(step.label, { model.checkNoise(step); told = step.text }, Modifier.weight(1f).testTag("noise_${step.name}")) } }
+            var report by remember { mutableStateOf<String?>(null) }; val clip = androidx.compose.ui.platform.LocalClipboardManager.current
+            PremiumTertiaryButton(if (report == null) "Angaben zum Ton anzeigen" else "Angaben kopieren", { val now = model.noiseReport(); if (report != null) clip.setText(androidx.compose.ui.text.AnnotatedString(now)); report = now }, Modifier.testTag("noise_report"))
+            report?.let { Text(it, Modifier.testTag("noise_text"), style = Os.note, color = Os.quiet) }
+        }
         PremiumTertiaryButton("Ton zurücksetzen", { model.resetSound(); told = "Alle Regler stehen wieder auf den empfohlenen Werten." }, Modifier.testTag("sound_reset"))
     }
 }

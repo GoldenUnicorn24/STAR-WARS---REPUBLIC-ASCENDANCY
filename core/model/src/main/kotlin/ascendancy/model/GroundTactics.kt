@@ -22,8 +22,9 @@ enum class Terrain(val code: Char, val label: String, val foot: Int, val wheels:
     WATER('o', "Wasser", 0, 0, 0);
 
     companion object {
-        private val byCode = entries.associateBy { it.code }
-        fun of(code: Char) = byCode.getValue(code)
+        // Read for every field on every line of sight, so it is a plain table.
+        private val byCode = arrayOfNulls<Terrain>(128).also { table -> entries.forEach { table[it.code.code] = it } }
+        fun of(code: Char): Terrain = checkNotNull(byCode[code.code])
     }
 }
 

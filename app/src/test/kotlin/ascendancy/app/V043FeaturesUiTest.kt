@@ -57,17 +57,20 @@ class V043FeaturesUiTest {
 
         compose.filePage("Verwaltung")
         scrollToTag("military_command_section")
+        compose.fleetOffice("CADRE")
         compose.onNodeWithTag("init_core_clones").performScrollTo().performClick()
         settle()
         assertTrue(model.world.value!!.clones.size >= MilitaryCommandCatalog.MIN_CORE_CLONES)
 
+        compose.fleetOffice("LEAD")
         compose.onNodeWithTag("toggle_fleet_hierarchy").performScrollTo().performClick()
         settle()
         compose.onNodeWithTag("fleet_hierarchy_editor").assertExists()
         compose.onNodeWithTag("toggle_fleet_hierarchy").performScrollTo().performClick()
         settle()
 
-        runCatching { compose.onNodeWithTag("toggle_grant_award").performScrollTo() }
+        compose.fleetOffice("HONOURS"); compose.onNodeWithTag("toggle_grant_award").assertExists()
+        compose.fleetOffice("QUARTERS")
         compose.onNodeWithTag("toggle_assign_quarters").performScrollTo().performClick()
         settle()
         scrollToTag("quarters_editor")

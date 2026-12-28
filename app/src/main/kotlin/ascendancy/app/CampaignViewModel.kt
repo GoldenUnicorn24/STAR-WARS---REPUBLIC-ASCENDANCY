@@ -220,6 +220,7 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun onCleared() {
+        noiseEnd?.cancel(); noise.end()
         audio.release()
         discardPortraitCrop()
         // The ViewModel scope is already cancelled. Finish the serialized checkpoint and close
@@ -648,6 +649,15 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun choose(preset: ascendancy.app.audio.SoundPreset) = preset.levels.let { volumes(it.music, it.effects, it.ui, it.atmosphere, masterVolume, it.voice) }
 
     fun tryOut(channel: ascendancy.app.audio.SoundChannel, report: (String) -> Unit) = audio.tryOut(channel, report)
+
+    private val noise by lazy { ascendancy.app.audio.NoiseCheck(getApplication()) }
+    private var noiseEnd: Job? = null
+    /** The game itself is silent while the way out of the phone is listened to. It comes back by itself. */
+    fun checkNoise(step: ascendancy.app.audio.NoiseCheck.Step) {
+        noiseEnd?.cancel(); audio.foreground(false); noise.play(step)
+        noiseEnd = viewModelScope.launch { delay(4_400); noise.end(); audio.foreground(foreground) }
+    }
+    fun noiseReport() = noise.report(audio)
 
     fun readMessage(text: String, report: (String) -> Unit) = audio.speak(text, report)
 

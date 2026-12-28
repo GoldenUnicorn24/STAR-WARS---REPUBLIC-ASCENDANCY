@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -21,14 +22,49 @@ private sealed interface PendingCommandAction {
     data class Quarters(val person: Person, val ship: Ship?, val tier: QuartersTier) : PendingCommandAction
 }
 
+/** The offices of a fleet. Each of them is one question, and only one lies open at a time. */
+internal enum class FleetOffice(val label: String) {
+    LEAD("Führung und Gliederung"), FORCE("Einsatzverband"), CADRE("Kernpersonal"), STATIONS("Stationen und Schilde"), SUPPORT("Orbitale Unterstützung"), QUARTERS("Quartiere"), HONOURS("Auszeichnungen"), DEPUTY("Stellvertretung")
+}
+
+/** What stands in the row before the office is opened: its state, not its description. */
+private fun WorldState.officeLine(fleet: Fleet, office: FleetOffice): String {
+    val ships = shipsByFleet[fleet.id].orEmpty()
+    return when (office) {
+        FleetOffice.LEAD -> listOfNotNull(ships.find { it.id == fleet.flagshipId }?.let { "Flaggschiff ${it.name}" } ?: "Kein Flaggschiff bestimmt", fleet.tier.label, fleet.parentFleetId?.let { fleetsById[it] }?.let { "untersteht ${it.name}" }).joinToString(" · ")
+        FleetOffice.FORCE -> taskForces.filter { it.factionId == fleet.factionId && it.status != TaskForceStatus.DISSOLVED }.let { all -> all.find { fleet.id in it.fleetIds }?.let { "Gehört zu ${it.name}" } ?: if (all.isEmpty()) "Noch keiner aufgestellt" else "${all.size} aufgestellt, dieser Verband gehört zu keinem" }
+        FleetOffice.CADRE -> clones.count { it.factionId == fleet.factionId && it.status != CloneStatus.KIA }.let { if (it == 0) "Noch nicht zugeteilt" else "$it von ${MilitaryCommandCatalog.MAX_CORE_CLONES}" }
+        FleetOffice.STATIONS -> stations.filter { it.systemId == fleet.systemId }.let { all -> if (all.isEmpty()) "Keine über ${system(fleet.systemId).name}" else "${all.size} über ${system(fleet.systemId).name}" + if (all.any { it.underConstruction }) ", im Bau" else if (all.any { it.hull + it.shieldGenerator < 200 }) ", beschädigt" else "" }
+        FleetOffice.SUPPORT -> if (fleet.voyage != null) "Erst nach der Ankunft" else "Beschuss, Nachschub und Bergung für Bodentruppen"
+        FleetOffice.QUARTERS -> quarters.count { q -> q.personId == playerId || ships.any { it.id == q.shipId } }.let { if (it == 0) "Noch keines vergeben" else "$it vergeben" }
+        FleetOffice.HONOURS -> awards.lastOrNull()?.let { "Zuletzt ${it.recipientName}" } ?: "Noch keine verliehen"
+        FleetOffice.DEPUTY -> standingOrders.filter { it.fleetId == fleet.id && it.status == RoutineStatus.ACTIVE }.let { l -> if (l.isEmpty()) "Keine Routine übertragen" else l.joinToString { "${peopleById[it.deputyId]?.name}: ${it.kind.label}" } }
+    }
+}
+
 /**
- * RepublicOS 7 Military Command section in the Fleet File:
- * Exposes all 10 MilitaryCommandOrder actions with previews, costs, disabled reasons, and confirmation dialogs:
- * DesignateFlagship, SetFleetHierarchy, InitializeCoreClones, RecruitCoreClone, AssignClone,
- * BuildStation, RepairStationShields, RequestOrbitalSupport, AssignQuarters, GrantAward.
+ * Who runs the fleet. Until 1.3 all of this stood on one page of more than ten screens. Now the page is a list of offices with their state. One touch opens an
+ * office, and the way back is the line above it.
  */
 @Composable
-internal fun MilitaryCommandSection(world: WorldState, fleet: Fleet, model: CampaignViewModel) {
+internal fun FleetAdministration(world: WorldState, fleet: Fleet, model: CampaignViewModel) {
+    var name by rememberSaveable(fleet.id.value) { mutableStateOf<String?>(null) }
+    val office = FleetOffice.entries.find { it.name == name }; val mine = world.canCommand(world.playerId, fleet)
+    Column(Modifier.fillMaxWidth().testTag("military_command_section"), verticalArrangement = Arrangement.spacedBy(Os.s)) {
+        if (office == null) {
+            if (mine) BoardAction(world, fleet, model) else Caption("Dieser Verband untersteht dir nicht. Du kannst alles einsehen, aber nichts ändern.")
+            Column { FleetOffice.entries.filter { mine || it != FleetOffice.SUPPORT && it != FleetOffice.DEPUTY }.forEach { o -> OsRow(o.label, world.officeLine(fleet, o), Modifier.testTag("office_${o.name}")) { name = o.name } } }
+        } else {
+            OsRow("Alle Bereiche", "Zurück zur Übersicht der Verwaltung", Modifier.testTag("office_back"), lead = { SignThumb(Glyphs.ArrowBack) }) { name = null }
+            Column { OsSection(office.label); Caption(world.officeLine(fleet, office)) }
+            if (office == FleetOffice.DEPUTY) FleetStaffSection(world, fleet, model) else FleetOfficePage(world, fleet, office, model)
+        }
+    }
+}
+
+/** One office with its orders. Everything that costs something shows its price and asks once more. */
+@Composable
+private fun FleetOfficePage(world: WorldState, fleet: Fleet, office: FleetOffice, model: CampaignViewModel) {
     val ships = world.shipsByFleet[fleet.id].orEmpty()
     val flagship = fleet.flagshipId?.let { id -> ships.singleOrNull { it.id == id } }
     val system = world.system(fleet.systemId)
@@ -46,13 +82,11 @@ internal fun MilitaryCommandSection(world: WorldState, fleet: Fleet, model: Camp
     var showQuarters by remember(fleet.id) { mutableStateOf(false) }
     var showAwards by remember(fleet.id) { mutableStateOf(false) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().testTag("military_command_section")) {
-        RepublicSectionHeader("Militärisches Kommando", "${fleet.tier.label.uppercase()} · FÜHRUNG")
-
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         // 1. Flagship & 2. Fleet Hierarchy
         val parentFleet = fleet.parentFleetId?.let { world.fleetsById[it] }
         val childFleets = world.fleets.filter { it.parentFleetId == fleet.id }
-        RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
+        if (office == FleetOffice.LEAD) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 KeyValueRow("Flaggschiff", flagship?.name ?: "Noch nicht bestimmt")
                 KeyValueRow("Verbandsebene", fleet.tier.label)
@@ -74,7 +108,7 @@ internal fun MilitaryCommandSection(world: WorldState, fleet: Fleet, model: Camp
                         disabledReason = if (candidate == null) "Kein weiteres Kampfschiff in diesem Verband." else null,
                     )
                     PremiumSecondaryButton(
-                        label = if (showHierarchy) "Flottenhierarchie schließen" else "Flottenhierarchie & Task Force anpassen",
+                        label = if (showHierarchy) "Flottenhierarchie schließen" else "Flottenhierarchie anpassen",
                         onClick = { showHierarchy = !showHierarchy },
                         modifier = Modifier.fillMaxWidth().testTag("toggle_fleet_hierarchy"),
                     )
@@ -86,8 +120,7 @@ internal fun MilitaryCommandSection(world: WorldState, fleet: Fleet, model: Camp
         }
 
         // 3. Orbital Support (all 4 kinds)
-        if (canCmd) {
-            RepublicHairline()
+        if (canCmd && office == FleetOffice.SUPPORT) {
             PremiumSecondaryButton(
                 label = if (showOrbital) "Orbitale Unterstützung schließen" else "Orbitale Unterstützung anfordern",
                 onClick = { showOrbital = !showOrbital },
@@ -101,14 +134,11 @@ internal fun MilitaryCommandSection(world: WorldState, fleet: Fleet, model: Camp
         }
 
         // 3b. Persistent Task Forces (Einsatzverbände) with own file, see TaskForcePanel.kt
-        TaskForceBlock(world, fleet, model)
+        if (office == FleetOffice.FORCE) TaskForceBlock(world, fleet, model)
 
         // 4. Orbital Stations & Planetary Shields (BuildStation + RepairStationShields)
-        RepublicHairline()
-        Eyebrow("RAUMSTATIONEN & SCHILDE · ${system.name.uppercase()} (${systemStations.size}/3)", Republic.Blue)
-        if (systemStations.isEmpty()) {
-            Caption("Keine Raumstation im System ${system.name}.")
-        } else {
+        if (office == FleetOffice.STATIONS) {
+        run {
             for (st in systemStations) {
                 val missing = (100 - st.hull) + (100 - st.shieldGenerator)
                 val repairCredits = if (free) 0L else missing * 30L
@@ -157,14 +187,15 @@ internal fun MilitaryCommandSection(world: WorldState, fleet: Fleet, model: Camp
             }
         }
 
+        }
+
         // 5. Core Clones (InitializeCoreClones, RecruitCoreClone, AssignClone)
         val myClones = world.clones.filter { it.factionId == fleet.factionId }
         val activeClones = myClones.filter { it.status != CloneStatus.KIA }
-        RepublicHairline()
-        Eyebrow("KERNKLONE (${activeClones.size}/${MilitaryCommandCatalog.MAX_CORE_CLONES})", Republic.Blue)
+        if (office == FleetOffice.CADRE) {
         if (myClones.isEmpty() && canCmd) {
             PremiumSecondaryButton(
-                label = "Kernkader (8 Klone mit CT-Nummern) zuteilen",
+                label = "Kernkader (${MilitaryCommandCatalog.defaultCoreClones(fleet.factionId, null, null).size} Klone mit CT-Nummern) zuteilen",
                 onClick = {
                     model.submit { id, actor ->
                         MilitaryCommandOrder.InitializeCoreClones(id, actor, null, flagship?.id ?: ships.firstOrNull { it.combatant }?.id)
@@ -217,11 +248,12 @@ internal fun MilitaryCommandSection(world: WorldState, fleet: Fleet, model: Camp
             }
         }
 
+        }
+
         // 6. Quarters (visible display + AssignQuarters)
         val factionPeople = world.people.filter { it.factionId == fleet.factionId }
         val relevantQuarters = world.quarters.filter { q -> q.personId == world.playerId || q.shipId in ships.map { it.id } || q.systemId == fleet.systemId }
-        RepublicHairline()
-        Eyebrow("QUARTIERE (${relevantQuarters.size})", Republic.Blue)
+        if (office == FleetOffice.QUARTERS) {
         if (relevantQuarters.isEmpty()) {
             Caption("Noch keine Quartiere im Verband oder System zugewiesen.")
         } else {
@@ -248,12 +280,11 @@ internal fun MilitaryCommandSection(world: WorldState, fleet: Fleet, model: Camp
             }
         }
 
+        }
+
         // 7. Military Awards (visible display + GrantAward)
-        RepublicHairline()
-        Eyebrow("AUSZEICHNUNGEN (${world.awards.size})", Republic.Blue)
-        if (world.awards.isEmpty()) {
-            Caption("Noch keine Auszeichnungen verliehen.")
-        } else {
+        if (office == FleetOffice.HONOURS) {
+        run {
             for (award in world.awards.takeLast(6).asReversed()) {
                 Text(
                     text = "${award.recipientName} — ${award.kind.label} („${award.citation}“)",
@@ -271,6 +302,7 @@ internal fun MilitaryCommandSection(world: WorldState, fleet: Fleet, model: Camp
             if (showAwards) {
                 GrantAwardEditor(myClones, factionPeople, model) { showAwards = false }
             }
+        }
         }
     }
 

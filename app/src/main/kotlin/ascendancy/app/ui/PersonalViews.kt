@@ -281,8 +281,7 @@ internal fun travelText(reason: Rejection) = when (reason) {
 
 /** Boarding and routine work on the fleet page. */
 @Composable
-internal fun FleetStaffSection(world: WorldState, fleet: Fleet, model: CampaignViewModel) {
-    if (!world.canCommand(world.playerId, fleet)) return
+internal fun BoardAction(world: WorldState, fleet: Fleet, model: CampaignViewModel) {
     val aboard = world.player.aboard == fleet.id
     val obstacle = TravelRules.board(world, world.playerId, if (aboard) null else fleet.id)
     SecondaryAction(if (aboard) "Von Bord gehen" else "An Bord gehen",
@@ -290,9 +289,12 @@ internal fun FleetStaffSection(world: WorldState, fleet: Fleet, model: CampaignV
         Modifier.fillMaxWidth().testTag("board"), Glyphs.Ship, obstacle == null && !model.busy, obstacle?.let(::travelText))
     Caption(if (aboard) "Du reist mit diesem Verband und kannst seine Gefechte selbst führen."
         else "Nur an Bord oder im selben System kannst du ein Gefecht selbst führen.")
+}
 
+@Composable
+internal fun FleetStaffSection(world: WorldState, fleet: Fleet, model: CampaignViewModel) {
+    if (!world.canCommand(world.playerId, fleet)) return
     var sheet by rememberSaveable(fleet.id.value) { mutableStateOf(false) }
-    RepublicSectionHeader("Stellvertretung", "ROUTINE")
     world.standingOrders.filter { it.fleetId == fleet.id }.asReversed().take(3).forEach { job ->
         RepublicRow("${job.kind.label} · ${world.peopleById[job.deputyId]?.name.orEmpty()}",
             "${job.status.label} · ${job.spent.label().ifBlank { "noch keine Kosten" }} von ${job.limit.label()}\n${job.report}",

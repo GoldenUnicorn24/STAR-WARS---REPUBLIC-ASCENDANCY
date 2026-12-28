@@ -58,6 +58,7 @@ class TaskForceDeviceTest {
         settle()
         compose.filePage("Verwaltung")
         scrollToTag("military_command_section")
+        compose.fleetOffice("FORCE")
 
         tap("create_taskforce")
         scrollToTag("taskforce_create_form")

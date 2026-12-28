@@ -74,6 +74,7 @@ class DesignSystemQaDeviceTest {
         compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("fleet_card_${fleet.id.value}")); compose.onAllNodesWithTag("fleet_card_${fleet.id.value}").onFirst().performClick()
         settle()
         compose.filePage("Verwaltung")
+        compose.fleetOffice("LEAD")
         scrollUntilShown(hasTestTag("designate_flagship"))
         capture("05-fleet-command")
 
@@ -118,6 +119,7 @@ class DesignSystemQaDeviceTest {
         compose.onNodeWithTag("campaign_list").performScrollToNode(hasTestTag("fleet_card_${fleet.id.value}")); compose.onAllNodesWithTag("fleet_card_${fleet.id.value}").onFirst().performClick()
         settle()
         compose.filePage("Verwaltung")
+        compose.fleetOffice("STATIONS")
         scrollUntilShown(hasTestTag("toggle_build_station"))
         // Show an actual station row, not only the empty station section.
         if (world.stations.isEmpty()) {
@@ -130,6 +132,7 @@ class DesignSystemQaDeviceTest {
         scrollUntilShown(hasText("IM BAU", substring = true) or hasText("Schild aktiv") or hasText("Schild inaktiv"))
         capture("09-stations")
 
+        compose.fleetOffice("FORCE")
         if (activeTaskForces().isEmpty()) {
             scrollUntilShown(hasTestTag("create_taskforce"))
             tapTag("create_taskforce")

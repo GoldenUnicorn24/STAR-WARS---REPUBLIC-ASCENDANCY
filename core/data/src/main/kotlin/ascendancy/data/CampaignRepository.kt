@@ -178,10 +178,13 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
                 start.people.size != result.world.people.size
             if (checkpoint || majorChange || SystemClock.elapsedRealtime() - checkpointAt >= CHECKPOINT_MS) {
                 commit(result.world)
-            } else current.value = result.world
+            } else { prepared(result.world); current.value = result.world }
         }
         result.crisis
     }
+
+    /** What the first page asks for is worked out here, before anybody draws it. */
+    private fun prepared(world: WorldState) { ascendancy.simulation.PlayerJourney.of(world) }
 
     /** One step to a known hour. Always saved. True when something stopped it before. */
     suspend fun advanceTo(hour: Long): Boolean = serial {
@@ -360,6 +363,7 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
     }
 
     private fun publishSaved(world: WorldState) {
+        prepared(world)
         persisted = world
         checkpointAt = SystemClock.elapsedRealtime()
         current.value = world

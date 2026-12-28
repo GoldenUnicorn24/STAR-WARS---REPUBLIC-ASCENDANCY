@@ -44,8 +44,10 @@ class V0431TaskForceUiTest {
         openFleetFile(fleetA.name)
         compose.filePage("Verwaltung")
         scrollToTag("military_command_section")
+        compose.fleetOffice("CADRE")
         tap("init_core_clones")
         settle { world.clones.isNotEmpty() }
+        compose.fleetOffice("FORCE")
         val clones = world.clones.filter { it.factionId == world.player.factionId }
 
         // Create with a wish name, designation, motto, chosen emblem, specialization and one real clone.
@@ -135,8 +137,10 @@ class V0431TaskForceUiTest {
         openFleetFile(fleet.name)
         compose.filePage("Verwaltung")
         scrollToTag("military_command_section")
+        compose.fleetOffice("CADRE")
         tap("init_core_clones")
         settle { world.clones.isNotEmpty() }
+        compose.fleetOffice("FORCE")
         tap("create_taskforce")
         type("tf_create_name", "Doppelname")
         tap("tf_create_submit")

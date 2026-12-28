@@ -85,6 +85,14 @@ object CareerRules {
         ) null else Rejection.QUALIFICATIONS
     }
 
+    /** Free posts the player could apply for today and that would be a step, not a step down: nothing below an office already held, and nobody applies in the staff they lead. */
+    fun openings(world: WorldState, organization: EntityId? = null): List<Position> {
+        val held = world.appointmentsByPerson[world.playerId].orEmpty().filter { it.active(world.hour) }.mapNotNull { world.positionsById[it.positionId] }
+        fun level(p: Position) = world.ranksById[p.requiredRankId]?.level ?: 0
+        return world.positions.filter { p -> (organization == null || p.organizationId == organization) && p.id !in world.appointmentsByPosition && world.organizationsById[p.organizationId]?.factionId == world.player.factionId &&
+            held.none { h -> h.organizationId == p.organizationId && h.kind == PositionKind.LEAD || world.ranksById[h.requiredRankId]?.track == world.ranksById[p.requiredRankId]?.track && level(h) > level(p) } && qualifications(world, world.player, p) == null }
+    }
+
     fun canFound(world: WorldState, actor: EntityId) = world.organizations.any {
         world.hasMandate(actor, it.id, Permission.ESTABLISH_ORGANIZATION)
     }

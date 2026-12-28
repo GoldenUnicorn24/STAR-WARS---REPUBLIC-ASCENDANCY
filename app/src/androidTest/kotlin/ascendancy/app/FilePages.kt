@@ -7,3 +7,8 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 internal fun ComposeTestRule.filePage(name: String) { val page = hasText(name) and isSelectable()
     waitUntil(20_000) { onAllNodes(page).fetchSemanticsNodes().isNotEmpty() }
     onNode(page).performScrollTo().performClick(); waitForIdle() }
+
+/** Opens one office of the administration page, whichever lies open. */
+internal fun ComposeTestRule.fleetOffice(name: String) {
+    if (onAllNodesWithTag("office_back").fetchSemanticsNodes().isNotEmpty()) { onNodeWithTag("office_back").performScrollTo().performClick(); waitForIdle() }
+    onNodeWithTag("office_$name").performScrollTo().performClick(); waitForIdle() }

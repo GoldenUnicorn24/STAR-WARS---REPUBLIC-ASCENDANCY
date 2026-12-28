@@ -139,8 +139,6 @@ internal fun TaskForceBlock(world: WorldState, fleet: Fleet, model: CampaignView
         seenNotice = n
     }
 
-    RepublicHairline()
-    Eyebrow("EINSATZVERBÄNDE · TASKFORCES (${factionTaskForces.size})", Republic.Blue)
     if (!hasMandate) Caption("Ohne militärisches Mandat sind Änderungen an Einsatzverbänden gesperrt.")
 
     refusal?.let {
@@ -150,9 +148,6 @@ internal fun TaskForceBlock(world: WorldState, fleet: Fleet, model: CampaignView
         Text(it, style = MaterialTheme.typography.bodyMedium, color = Republic.Mint, modifier = Modifier.testTag("taskforce_outcome"))
     }
 
-    if (factionTaskForces.isEmpty()) {
-        Caption("Noch kein persistenter Einsatzverband aufgestellt.")
-    }
     for (tf in factionTaskForces) {
         TaskForceFile(world, tf, factionTaskForces, hasMandate, busy, ::issue)
     }

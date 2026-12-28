@@ -12,7 +12,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import ascendancy.app.ui.EmergencyFlightPanel
 import ascendancy.app.ui.LivingCompanionSection
-import ascendancy.app.ui.MilitaryCommandSection
+import ascendancy.app.ui.FleetAdministration
 import ascendancy.designsystem.Republic
 import ascendancy.designsystem.RepublicTheme
 import ascendancy.model.*
@@ -137,7 +137,7 @@ class V0431UiPolishScreenshotTest {
                 when (screen.intValue) {
                     0 -> EmergencyFlightPanel(emWorld, emWorld.fleetsById.getValue(fleet.id), EntityId("system.kuat"), diagnosis, model)
                     1 -> LivingCompanionSection(jediWorld, padawan, model)
-                    else -> MilitaryCommandSection(cmdWorld, cmdFleet, model)
+                    else -> FleetAdministration(cmdWorld, cmdFleet, model)
                 }
             }
         }

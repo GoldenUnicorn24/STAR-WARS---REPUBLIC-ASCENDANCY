@@ -338,10 +338,7 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
             if (world.attended(fleet) && canMove) SecondaryAction("Auftrag an den Stab geben", { open(Detail(DetailKind.STAFF_PLAN, fleet.id)) }, Modifier.fillMaxWidth().testTag("fleet_staff_plan"), Glyphs.Flag, world.staffTaskOf(fleet.id) == null, if (world.staffTaskOf(fleet.id) == null) null else "Dieser Verband führt gerade einen Auftrag aus.")
             if (!canMove) Caption("Für diesen Verband fehlt dir die Befehlsvollmacht. Die Akte ist zur Einsicht offen.")
         }
-        "Verwaltung" -> Column(verticalArrangement = Arrangement.spacedBy(Os.s)) {
-            FleetStaffSection(world, fleet, model)
-            MilitaryCommandSection(world, fleet, model)
-        }
+        "Verwaltung" -> FleetAdministration(world, fleet, model)
         else -> {
             if (tab == "Übersicht") Column {
                 // The whole list with search and collective orders is one tab further.

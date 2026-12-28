@@ -13,7 +13,7 @@ class PlayerJourneyV130Test {
 
     private fun sound(w: WorldState, where: String) {
         val j = PlayerJourney.of(w)
-        assertEquals(j, PlayerJourney.of(w), "$where: gleiche Lage, gleiche Antwort")
+        assertEquals(j, PlayerJourney.of(w.copy()), "$where: gleiche Lage, gleiche Antwort")
         (listOf(j.now) + j.also).forEach { s ->
             assertTrue(s.title.isNotBlank() && s.why.isNotBlank() && s.button.isNotBlank() && s.kicker.isNotBlank(), "$where: ${s.key} spricht nicht")
             assertFalse(".." in s.why || "  " in s.why || "null" in s.why || ".." in s.title, "$where: ${s.why}")

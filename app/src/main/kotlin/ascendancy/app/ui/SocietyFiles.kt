@@ -766,13 +766,12 @@ private fun ago(hours: Long) = when { hours < 1 -> "Gerade eben"; hours < 24 -> 
 @Composable
 internal fun OrganizationDirectory(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    var viewMode by rememberSaveable { mutableStateOf("Hierarchie") }
+    var viewMode by rememberSaveable { mutableStateOf("Für dich") }
     var showFoundForm by rememberSaveable { mutableStateOf(false) }
     var newName by rememberSaveable { mutableStateOf("") }
-    // Default expanded: show full command hierarchy down to fleet formations (each branch remains collapsible)
-    val defaultExpanded = remember(world.organizations) {
-        world.organizations.map { it.id.value }.toSet()
-    }
+    val own = remember(world) { world.membershipsByPerson[world.playerId].orEmpty().map { it.organizationId } }
+    // Open is the way down to the own places. Everything else unfolds by touch.
+    val defaultExpanded = remember(world.organizations) { own.flatMap { id -> generateSequence(world.organizationsById[id]) { o -> o.parentId?.let { world.organizationsById[it] } }.map { it.id.value }.toList() }.toSet() }
     var expandedIds by rememberSaveable { mutableStateOf(defaultExpanded.toList()) }
     val expandedSet = expandedIds.toSet()
 
@@ -787,14 +786,14 @@ internal fun OrganizationDirectory(world: WorldState, model: CampaignViewModel, 
 
     CompactMetricStrip(
         listOf(
-            Triple("ORGS", world.organizations.size.toString(), Republic.Blue),
-            Triple("OFFEN", openVacanciesTotal.toString(), if (openVacanciesTotal > 0) Republic.Amber else Republic.Mint),
-            Triple("PERSONAL", world.people.size.toString(), Republic.Paper),
+            Triple("Organisationen", world.organizations.size.toString(), Republic.Paper),
+            Triple("Offene Stellen", openVacanciesTotal.toString(), Republic.Paper),
+            Triple("Personen", world.people.size.toString(), Republic.Paper),
         ),
     )
 
     ScrollableTabs(
-        options = listOf("Hierarchie", "Alle Organisationen"),
+        options = listOf("Für dich", "Hierarchie", "Alle Organisationen"),
         selected = viewMode,
         onSelect = { viewMode = it },
     )
@@ -823,6 +822,14 @@ internal fun OrganizationDirectory(world: WorldState, model: CampaignViewModel, 
                 OrganizationListRow(world, org, depth = 0, hasChildren = false, expanded = false, onToggle = {}, open = open)
             }
         }
+    } else if (viewMode == "Für dich") {
+        val fitting = remember(world) { CareerRules.openings(world) }
+        Column { OsSection("Hier gehörst du dazu")
+            if (own.isEmpty()) Caption("Du gehörst noch keiner Organisation an. Unter „Alle Organisationen“ findest du, wer auf deiner Seite Leute aufnimmt.")
+            own.mapNotNull { world.organizationsById[it] }.forEach { org -> OrganizationListRow(world, org, depth = 0, hasChildren = false, expanded = false, onToggle = {}, open = open) } }
+        Column(Modifier.testTag("fitting_posts")) { OsSection("Offene Stellen für dich", note = if (fitting.isEmpty()) null else "${fitting.size}")
+            if (fitting.isEmpty()) Caption("Im Moment wäre keine freie Stelle ein Schritt nach vorn, für den du alles mitbringst. Was dir zur nächsten Beförderung fehlt, steht unter Karriere.")
+            fitting.take(8).forEach { post -> OsRow(post.name, world.organizationsById.getValue(post.organizationId).name, state = "Bewerben", tint = Os.good, lead = { SignThumb(Glyphs.Badge) }) { open(Detail(DetailKind.POSITION, post.id)) } } }
     } else {
         // Interactive expandable hierarchical organization tree
         val roots = childrenByParent[null].orEmpty()
@@ -1031,6 +1038,27 @@ private fun OrganizationListRow(
     }
 }
 
+/** How many rows of one kind stand on a page before the rest waits behind a line. */
+private const val SHORT = 4
+
+/** The first thing on the page: what the player is here, or what they could become. */
+@Composable
+private fun OrganizationPlace(world: WorldState, organization: Organization, positions: List<Position>, open: (Detail) -> Unit, show: (String) -> Unit) {
+    val member = world.membershipsByPerson[world.playerId].orEmpty().find { it.organizationId == organization.id }
+    val posts = positions.filter { world.appointmentsByPosition[it.id]?.personId == world.playerId }
+    val free = remember(world, organization.id) { CareerRules.openings(world, organization.id) }
+    Column(Modifier.testTag("organization_place")) {
+        OsSection("Du und diese Organisation")
+        when {
+            posts.isNotEmpty() -> posts.forEach { OsRow(it.name, listOfNotNull(world.ranksById[member?.rankId]?.name, member?.let { m -> "Beurteilung ${m.assessment}" }).joinToString(" · "), state = "Dein Posten", tint = Os.good, lead = { SignThumb(Glyphs.Badge) }) { open(Detail(DetailKind.POSITION, it.id)) } }
+            member != null -> Text("Du gehörst dazu" + (world.ranksById[member.rankId]?.name?.let { " als $it" } ?: "") + ", hast hier aber keinen Posten.", style = Os.body, color = Os.text)
+            organization.factionId != world.player.factionId -> Text("Diese Organisation gehört zu einer anderen Seite.", style = Os.body, color = Os.quiet)
+            else -> Text("Du gehörst nicht dazu. Aufgenommen wirst du von ihrer Leitung.", style = Os.body, color = Os.quiet)
+        }
+        if (free.isNotEmpty()) OsRow(if (free.size == 1) free[0].name else "${free.size} offene Stellen passen zu dir", "Du erfüllst die Voraussetzungen", Modifier.testTag("organization_free"), state = "Ansehen", tint = Os.action, lead = { SignThumb(Glyphs.TrendingUp) }) { if (free.size == 1) open(Detail(DetailKind.POSITION, free[0].id)) else show("Dienstposten") }
+    }
+}
+
 @Composable
 internal fun OrganizationFile(world: WorldState, organization: Organization, model: CampaignViewModel, open: (Detail) -> Unit) {
     var tab by rememberSaveable(organization.id.value) { mutableStateOf("Übersicht") }
@@ -1058,10 +1086,10 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
 
     CompactMetricStrip(
         listOf(
-            Triple("MITGLIEDER", members.size.toString(), Republic.Paper),
-            Triple("POSTEN", "${positions.size - openVacancies}/${positions.size}", if (openVacancies > 0) Republic.Amber else Republic.Mint),
+            Triple("Mitglieder", members.size.toString(), Republic.Paper),
+            Triple("Besetzte Posten", "${positions.size - openVacancies}/${positions.size}", if (openVacancies > 0) Republic.Amber else Republic.Mint),
             Triple(
-                if (orgAccount != null && known) "MITTEL" else "EINHEITEN",
+                if (orgAccount != null && known) "Mittel" else "Einheiten",
                 if (orgAccount != null && known) "${number(orgAccount.balance.credits)} Cr" else children.size.toString(),
                 accent,
             ),
@@ -1077,87 +1105,32 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
 
     when (tab) {
         "Übersicht" -> {
-            Caption(organization.description)
-
+            OrganizationPlace(world, organization, positions, open) { tab = it }
+            Text(organization.description, style = Os.body, color = Os.quiet)
             // Leadership & Deputies (supports multiple co-leaders!)
-            val leadershipPosts = positions.filter { it.kind == PositionKind.LEAD || it.kind == PositionKind.DEPUTY }
-            RepublicSectionHeader("Führung & Stellvertretung", "KOMMANDOSPITZE")
-            if (leadershipPosts.isEmpty()) {
-                EmptyStatePanel(Glyphs.Badge, "Keine Führungsstellen definiert", "In dieser Organisation sind aktuell keine Leitungsstellen eingetragen.")
-            } else {
-                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                    leadershipPosts.forEachIndexed { idx, post ->
-                        if (idx > 0) RepublicHairline()
-                        val holder = world.appointmentsByPosition[post.id]?.let { world.peopleById[it.personId] }
-                        if (holder != null) {
-                            RepublicRow(
-                                title = holder.name,
-                                subtitle = "${post.name} · ${positionKindLabel(post.kind)}",
-                                leading = {
-                                    PersonPortrait(world, holder.id, 44)
-                                },
-                                onClick = { open(Detail(DetailKind.PERSON, holder.id)) },
-                                trailing = { RowArrow() },
-                            )
-                        } else {
-                            FileLink(post.name, "${positionKindLabel(post.kind)} · Vakant", Glyphs.WarningAmber, Republic.Amber) {
-                                open(Detail(DetailKind.POSITION, post.id))
-                            }
-                        }
-                    }
-                }
+            Column {
+                OsSection("Führung & Stellvertretung")
+                val posts = positions.filter { it.kind == PositionKind.LEAD || it.kind == PositionKind.DEPUTY }.sortedBy { it.id !in world.appointmentsByPosition }
+                if (posts.isEmpty()) Caption("Hier ist keine Leitungsstelle eingetragen.")
+                posts.take(SHORT).forEach { post -> val holder = world.appointmentsByPosition[post.id]?.let { world.peopleById[it.personId] }
+                    if (holder != null) OsRow(holder.name, "${post.name} · ${positionKindLabel(post.kind)}", lead = { PersonPortrait(world, holder.id, 44) }) { open(Detail(DetailKind.PERSON, holder.id)) }
+                    else OsRow(post.name, positionKindLabel(post.kind), state = "Frei", tint = Os.warning, lead = { SignThumb(Glyphs.Badge) }) { open(Detail(DetailKind.POSITION, post.id)) } }
+                if (posts.size > SHORT) QuietAction("Alle ${posts.size} Leitungsstellen", true) { tab = "Dienstposten" }
             }
-
-            // Ownership vs Leadership + Headquarters + Parent
-            RepublicSectionHeader("Struktur & Standort", "EINORDNUNG")
-            RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                if (organization.ownerPersonId != null) {
-                    val owner = world.peopleById[organization.ownerPersonId]
-                    if (owner != null) {
-                        RepublicRow(
-                            title = owner.name,
-                            subtitle = "Eigentümer (getrennt von operativen Führungsrechten)",
-                            leading = { PersonPortrait(world, owner.id, 38) },
-                            onClick = { open(Detail(DetailKind.PERSON, owner.id)) },
-                            trailing = { RowArrow() },
-                        )
-                        RepublicHairline()
-                    }
-                }
-                if (parent != null) {
-                    RepublicRow(
-                        title = parent.name,
-                        subtitle = "Übergeordnete Organisation",
-                        leading = { OrganizationEmblem(parent, world, size = 36) },
-                        onClick = { open(Detail(DetailKind.ORGANIZATION, parent.id)) },
-                        trailing = { RowArrow() },
-                    )
-                }
-                val hq = organization.systemId?.let { world.systemsById[it] }
-                if (hq != null) {
-                    if (parent != null) RepublicHairline()
-                    FileLink(hq.name, "Hauptsitz · ${hq.region}", Glyphs.Public, Republic.Blue) {
-                        open(Detail(DetailKind.SYSTEM, hq.id))
-                    }
-                }
+            Column {
+                OsSection("Einordnung")
+                parent?.let { OsRow(it.name, "Übergeordnete Organisation", lead = { OrganizationEmblem(it, world, size = 40) }) { open(Detail(DetailKind.ORGANIZATION, it.id)) } }
+                if (children.isNotEmpty()) OsRow(if (children.size == 1) children[0].name else "${children.size} unterstellte Organisationen", "Gliederung ansehen", lead = { SignThumb(Glyphs.AccountTree) }) { if (children.size == 1) open(Detail(DetailKind.ORGANIZATION, children[0].id)) else tab = "Hierarchie" }
+                organization.systemId?.let { world.systemsById[it] }?.let { hq -> OsRow(hq.name, "Hauptsitz · ${hq.region}", lead = { SignThumb(Glyphs.Public) }) { open(Detail(DetailKind.SYSTEM, hq.id)) } }
+                organization.ownerPersonId?.let { world.peopleById[it] }?.let { owner -> OsRow(owner.name, "Eigentümer, getrennt von der Führung", lead = { PersonPortrait(world, owner.id, 40) }) { open(Detail(DetailKind.PERSON, owner.id)) } }
             }
-
-            if (orgFleets.isNotEmpty() || orgFacilities.isNotEmpty()) {
-                RepublicSectionHeader("Verbände & Einrichtungen", "UNTERSTELLTE KRÄFTE")
-                RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                    orgFleets.forEach { fleet ->
-                        val count = world.shipsByFleet[fleet.id].orEmpty().size
-                        FileLink(fleet.name, "$count Schiffe · ${world.location(fleet)}", Glyphs.Hub, Republic.Blue) {
-                            open(Detail(DetailKind.FLEET, fleet.id))
-                        }
-                    }
-                    orgFacilities.forEach { facility ->
-                        val sys = world.system(facility.systemId)
-                        FileLink(facility.name, "${facility.kind.label} · ${sys.name}", Glyphs.Construction, Republic.Mint) {
-                            open(Detail(DetailKind.SYSTEM, sys.id))
-                        }
-                    }
-                }
+            if (orgFleets.isNotEmpty() || orgFacilities.isNotEmpty()) Column {
+                OsSection("Verbände & Einrichtungen", note = "${orgFleets.size + orgFacilities.size}")
+                var all by rememberSaveable(organization.id.value) { mutableStateOf(false) }
+                val rows = orgFleets.sortedByDescending { world.shipsByFleet[it.id].orEmpty().size }.map { f -> Triple(f.name, world.shipsByFleet[f.id].orEmpty().size.let { n -> "$n ${if (n == 1) "Schiff" else "Schiffe"} · ${world.location(f)}" }, Detail(DetailKind.FLEET, f.id)) } +
+                    orgFacilities.map { f -> Triple(f.name, "${f.kind.label} · ${world.system(f.systemId).name}", Detail(DetailKind.SYSTEM, f.systemId)) }
+                rows.take(if (all) rows.size else SHORT).forEach { (title, note, file) -> OsRow(title, note, lead = { SignThumb(if (file.kind == DetailKind.FLEET) Glyphs.Hub else Glyphs.Construction) }) { open(file) } }
+                if (rows.size > SHORT && !all) QuietAction("Weitere ${rows.size - SHORT} anzeigen", true) { all = true }
             }
 
             if (world.rules.mode == GameMode.CREATIVE) {
@@ -1212,41 +1185,17 @@ internal fun OrganizationFile(world: WorldState, organization: Organization, mod
             if (positions.isEmpty()) {
                 EmptyStatePanel(Glyphs.Badge, "Keine Dienstposten", "Für diese Organisation sind keine Posten angelegt.")
             } else {
-                positions.forEach { post ->
+                val suited = remember(world, organization.id) { CareerRules.openings(world, organization.id).map { it.id }.toSet() }
+                var only by rememberSaveable(organization.id.value) { mutableStateOf(openVacancies in 1 until positions.size) }
+                if (openVacancies in 1 until positions.size) FilterLine(listOf("Offene Stellen ($openVacancies)", "Alle (${positions.size})"), if (only) "Offene Stellen ($openVacancies)" else "Alle (${positions.size})") { only = it.startsWith("Offene") }
+                Column { positions.filter { !only || it.id !in world.appointmentsByPosition || world.appointmentsByPosition[it.id]?.personId == world.playerId }.forEach { post ->
                     val holder = world.appointmentsByPosition[post.id]?.let { world.peopleById[it.personId] }
-                    val reqRank = world.ranksById[post.requiredRankId]
-                    val appCount = world.applications.count { it.positionId == post.id }
-                    RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Eyebrow(positionKindLabel(post.kind).uppercase(), if (holder == null) Republic.Amber else accent)
-                            if (reqRank != null) {
-                                RankPlaque(reqRank.level, trackAccent(reqRank.track), reqRank.name, compact = true)
-                            }
-                        }
-                        RepublicRow(
-                            title = post.name,
-                            subtitle = when {
-                                holder != null -> "Besetzt: ${holder.name}"
-                                appCount > 0 -> "Vakant · $appCount Bewerbung(en)"
-                                else -> "Vakant · offen für Bewerbungen"
-                            },
-                            leading = {
-                                if (holder != null) {
-                                    PersonPortrait(world, holder.id, 42)
-                                } else {
-                                    Box(
-                                        Modifier.size(42.dp).clip(CircleShape).background(Republic.AmberDim),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(Glyphs.Badge, null, Modifier.size(20.dp), tint = Republic.Amber)
-                                    }
-                                }
-                            },
-                            onClick = { open(Detail(DetailKind.POSITION, post.id)) },
-                            trailing = { RowArrow() },
-                        )
-                    }
-                }
+                    val asked = world.applications.count { it.positionId == post.id }
+                    OsRow(post.name, listOfNotNull(positionKindLabel(post.kind), world.ranksById[post.requiredRankId]?.name?.let { "ab $it" }).joinToString(" · ") + "\n" + when {
+                        holder != null -> "Besetzt: ${holder.name}"; asked == 1 -> "Eine Bewerbung liegt vor"; asked > 1 -> "$asked Bewerbungen liegen vor"; else -> "Offen für Bewerbungen" },
+                        state = if (holder != null) null else if (post.id in suited) "Für dich möglich" else "Frei", tint = if (post.id in suited) Os.good else Os.quiet, lines = 3,
+                        lead = { if (holder != null) PersonPortrait(world, holder.id, 42) else SignThumb(Glyphs.Badge) }) { open(Detail(DetailKind.POSITION, post.id)) }
+                } }
             }
             if (canAppoint) {
                 RepublicPanel(Modifier.fillMaxWidth(), color = Republic.Base) {

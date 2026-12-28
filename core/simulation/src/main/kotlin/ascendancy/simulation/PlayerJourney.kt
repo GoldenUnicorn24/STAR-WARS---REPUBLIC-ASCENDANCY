@@ -21,7 +21,13 @@ object PlayerJourney {
     const val ALSO = 3
     const val ARRIVED = "arrival"
 
-    fun of(w: WorldState): Journey {
+    /** The last answer. The clock asks for it beside the interface, so the page that shows the same world has it at once. */
+    @Volatile private var last: Pair<java.lang.ref.WeakReference<WorldState>, Journey>? = null
+
+    fun of(w: WorldState): Journey { last?.let { (world, answer) -> if (world.get() === w) return answer }
+        return read(w).also { last = java.lang.ref.WeakReference(w) to it } }
+
+    private fun read(w: WorldState): Journey {
         val all = steps(w); val now = all.first()
         // A step that says the same as the first one in other words is left out.
         val rest = all.drop(1).filter { it.level != Level.REST && (it.level != Level.DATE || it.matter == Agenda.Matter.DUTY) && (now.offer == null || it.offer?.key != now.offer.key) }

@@ -395,32 +395,34 @@ data class WorldState(
     val home: HomeLife = HomeLife(),
     /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
     @kotlinx.serialization.Transient val payer: EntityId? = null,
+    /** Lookup tables that every copy of this world hands on, see [SharedIndexes]. No content of its own and never part of a save. */
+    @kotlinx.serialization.Transient val shared: SharedIndexes = SharedIndexes(),
 ) {
-    val commandsByOrganization by lazy { commands.associateBy { it.organizationId } }
+    val commandsByOrganization by lazy { shared.of(SharedIndexes.Slot.COMMANDS_BY_ORGANIZATION, commands) { list -> list.associateBy { it.organizationId } } }
     /** For every faction: which command answers for which system. */
-    val areas by lazy { areas(this) }
+    val areas by lazy { shared.areas(this) }
     /** Everybody who is held at the moment, by person. */
-    val captivity by lazy { custody.filter { it.open && it.personId != null }.associateBy { it.personId!! } }
-    val peopleById by lazy { people.associateBy { it.id } }
-    val organizationsById by lazy { organizations.associateBy { it.id } }
-    val positionsById by lazy { positions.associateBy { it.id } }
-    val rolesById by lazy { roles.associateBy { it.id } }
-    val ranksById by lazy { ranks.associateBy { it.id } }
-    val systemsById by lazy { systems.associateBy { it.id } }
-    val fleetsById by lazy { fleets.associateBy { it.id } }
-    val yardsById by lazy { shipyards.associateBy { it.id } }
-    val hullsById by lazy { hulls.associateBy { it.id } }
-    val shipsByFleet by lazy { ships.groupBy { it.fleetId } }
-    val membershipsByPerson by lazy { memberships.groupBy { it.personId } }
-    val appointmentsByPerson by lazy { appointments.groupBy { it.personId } }
+    val captivity by lazy { shared.of(SharedIndexes.Slot.CAPTIVITY, custody) { list -> list.filter { it.open && it.personId != null }.associateBy { it.personId!! } } }
+    val peopleById by lazy { shared.of(SharedIndexes.Slot.PEOPLE_BY_ID, people) { list -> list.associateBy { it.id } } }
+    val organizationsById by lazy { shared.of(SharedIndexes.Slot.ORGANIZATIONS_BY_ID, organizations) { list -> list.associateBy { it.id } } }
+    val positionsById by lazy { shared.of(SharedIndexes.Slot.POSITIONS_BY_ID, positions) { list -> list.associateBy { it.id } } }
+    val rolesById by lazy { shared.of(SharedIndexes.Slot.ROLES_BY_ID, roles) { list -> list.associateBy { it.id } } }
+    val ranksById by lazy { shared.of(SharedIndexes.Slot.RANKS_BY_ID, ranks) { list -> list.associateBy { it.id } } }
+    val systemsById by lazy { shared.of(SharedIndexes.Slot.SYSTEMS_BY_ID, systems) { list -> list.associateBy { it.id } } }
+    val fleetsById by lazy { shared.of(SharedIndexes.Slot.FLEETS_BY_ID, fleets) { list -> list.associateBy { it.id } } }
+    val yardsById by lazy { shared.of(SharedIndexes.Slot.YARDS_BY_ID, shipyards) { list -> list.associateBy { it.id } } }
+    val hullsById by lazy { shared.of(SharedIndexes.Slot.HULLS_BY_ID, hulls) { list -> list.associateBy { it.id } } }
+    val shipsByFleet by lazy { shared.of(SharedIndexes.Slot.SHIPS_BY_FLEET, ships) { list -> list.groupBy { it.fleetId } } }
+    val membershipsByPerson by lazy { shared.of(SharedIndexes.Slot.MEMBERSHIPS_BY_PERSON, memberships) { list -> list.groupBy { it.personId } } }
+    val appointmentsByPerson by lazy { shared.of(SharedIndexes.Slot.APPOINTMENTS_BY_PERSON, appointments) { list -> list.groupBy { it.personId } } }
     val appointmentsByPosition by lazy { appointments.filter { it.active(hour) }.associateBy { it.positionId } }
-    val relationshipsByPerson by lazy { relationships.groupBy { it.from } }
+    val relationshipsByPerson by lazy { shared.of(SharedIndexes.Slot.RELATIONSHIPS_BY_PERSON, relationships) { list -> list.groupBy { it.from } } }
     val ordersByYard by lazy { orders.filter { it.status == OrderStatus.ACTIVE }.associateBy { it.shipyardId } }
-    val ordersListByYard by lazy { orders.groupBy { it.shipyardId } }
-    val routesBySystem by lazy { routes.flatMap { listOf(it.from to it, it.to to it) }.groupBy({ it.first }, { it.second }) }
-    val formationsById by lazy { groundFormations.associateBy { it.id } }
-    val facilitiesById by lazy { facilities.associateBy { it.id } }
-    val squadronsById by lazy { squadrons.associateBy { it.id } }
+    val ordersListByYard by lazy { shared.of(SharedIndexes.Slot.ORDERS_LIST_BY_YARD, orders) { list -> list.groupBy { it.shipyardId } } }
+    val routesBySystem by lazy { shared.of(SharedIndexes.Slot.ROUTES_BY_SYSTEM, routes) { list -> list.flatMap { listOf(it.from to it, it.to to it) }.groupBy({ it.first }, { it.second }) } }
+    val formationsById by lazy { shared.of(SharedIndexes.Slot.FORMATIONS_BY_ID, groundFormations) { list -> list.associateBy { it.id } } }
+    val facilitiesById by lazy { shared.of(SharedIndexes.Slot.FACILITIES_BY_ID, facilities) { list -> list.associateBy { it.id } } }
+    val squadronsById by lazy { shared.of(SharedIndexes.Slot.SQUADRONS_BY_ID, squadrons) { list -> list.associateBy { it.id } } }
 
     fun activeOrdersAt(yardId: EntityId): List<BuildOrder> =
         ordersListByYard[yardId].orEmpty().filter { it.status == OrderStatus.ACTIVE }
