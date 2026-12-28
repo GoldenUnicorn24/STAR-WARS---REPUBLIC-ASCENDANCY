@@ -91,7 +91,7 @@ object ChatDesk {
     enum class Circle(val label: String) { PRIVATE("Privat"), COMMAND("Kommando"), FRIENDS("Freunde"), COLLEAGUES("Kollegen") }
     fun circle(w: WorldState, person: EntityId): Circle = when {
         bond(w, person)?.types.orEmpty().any { it == RelationshipType.PARTNER || it == RelationshipType.SPOUSE || it == RelationshipType.FAMILY } -> Circle.PRIVATE
-        supervisors(w).any { it.id == person } || staff(w).any { it.id == person } || w.legacy.office.any { it.personId == person } -> Circle.COMMAND
+        supervisors(w).any { it.id == person } || staff(w).any { it.id == person } || w.legacy.office.any { it.personId == person } || StaffDesk.staff(w).any { it.id == person } -> Circle.COMMAND
         familiar(w, person) -> Circle.FRIENDS
         else -> Circle.COLLEAGUES
     }

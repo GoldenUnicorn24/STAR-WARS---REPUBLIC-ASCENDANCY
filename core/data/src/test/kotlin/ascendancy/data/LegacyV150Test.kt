@@ -120,4 +120,11 @@ class LegacyV150Test {
         w = w.does(BulkOrder.Maintenance(id(), w.playerId, w.shipsByFleet.getValue(f.id).map { it.id }.toSet(), Care.SUPPLY)).on(20 * 24); val p = Finance.period(w)
         assertEquals(30, p.days); assertEquals(w.account.balance, p.lines.fold(p.opening) { a, b -> a + b.second }); assertEquals(w.account.balance, p.closing); assertTrue("${p.lines}", p.lines.any { it.first == LedgerReason.RESUPPLY && it.second.fuel < 0 })
         val folded = w.copy(archivedLedger = Resources(5, 0, 0), ledger = w.ledger.takeLast(3)); assertTrue(Finance.period(folded).from > folded.ledger.first().hour) }
+
+    @Test fun everyContactHasOneGroup() { fun with(kind: MeetingKind) = OpeningScenario.create(LifePath.JEDI_GENERAL.draft().copy(name = "Ari Sol", circle = CircleMode.PARTNER, companion = CompanionDraft(name = "Mira Vale", pronouns = "sie/ihr", gender = "weiblich", age = 29, meeting = kind)).commander())
+        val w = with(MeetingKind.EXISTING); assertEquals("eine Freundschaft ist noch keine Partnerschaft", ChatDesk.Circle.FRIENDS, ChatDesk.circle(with(MeetingKind.FRIENDS), Encounters.companion))
+        fun of(p: EntityId) = ChatDesk.circle(w, p)
+        assertEquals(ChatDesk.Circle.PRIVATE, of(Encounters.companion)); StaffDesk.staff(w).filter { it.id != Encounters.companion }.also { assertTrue(it.isNotEmpty()) }.forEach { assertEquals(it.name, ChatDesk.Circle.COMMAND, of(it.id)) }
+        val officer = OfficeDesk.candidates(w, OfficePost.RECON).first { of(it.id) != ChatDesk.Circle.PRIVATE }; assertEquals(ChatDesk.Circle.COMMAND, ChatDesk.circle(w.does(LegacyOrder.Appoint(id(), w.playerId, OfficePost.RECON, officer.id)), officer.id))
+        assertTrue("Fremde sind Kollegen", w.people.any { it.id != w.playerId && of(it.id) == ChatDesk.Circle.COLLEAGUES }) }
 }
