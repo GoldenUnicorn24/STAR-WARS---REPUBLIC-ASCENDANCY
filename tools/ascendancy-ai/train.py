@@ -59,11 +59,20 @@ def modell(k,pfad=None):
             e=m.get_input_embeddings().weight; mittel=e[:alt].mean(0)
             for i in range(alt,len(tok)): e[i]=mittel+torch.randn_like(mittel)*e[:alt].std(0)*.1
     return tok,m
+def flott(m):
+    """Dieselbe Rechnung wie LoRA in peft, aber ohne die Eingaben für jede Schicht erst in das genaue Zahlenformat und dann wieder zurück zu wandeln. Spart auf dem Prozessor rund ein Drittel der Zeit."""
+    from peft.tuners.lora import Linear
+    def vor(q):
+        f=torch.nn.functional.linear
+        return lambda x,*_,**__: q.base_layer(x)+f(f(x,q.lora_A["default"].weight),q.lora_B["default"].weight*q.scaling["default"])
+    for q in m.modules():
+        if isinstance(q,Linear): assert isinstance(q.lora_dropout["default"],torch.nn.Identity); q.forward=vor(q)
+    return m
 def stapel(tok,paare,groesse,r=None):
     o=sorted(range(len(paare)),key=lambda i:(len(paare[i][0])//12,r.random() if r else 0)); s=[o[i:i+groesse] for i in range(0,len(o),groesse)]
     if r: r.shuffle(s)
     for b in s:
-        n=(max(len(paare[i][0]) for i in b)+15)//16*16; x=torch.full((len(b),n),tok.pad_token_id or 0); g=torch.zeros(len(b),n); a=torch.zeros(len(b),n,dtype=torch.long)
+        n=(max(len(paare[i][0]) for i in b)+31)//32*32; x=torch.full((len(b),n),tok.pad_token_id or 0); g=torch.zeros(len(b),n); a=torch.zeros(len(b),n,dtype=torch.long)
         for j,i in enumerate(b): d,w=paare[i]; x[j,:len(d)]=torch.tensor(d); g[j,:len(w)]=torch.tensor(w); a[j,:len(d)]=1
         yield x,g,a
 def fehler(m,x,g,a):
@@ -86,6 +95,7 @@ def main():
         m=get_peft_model(m,LoraConfig(task_type="CAUSAL_LM",**k["lora"]))
         for q in m.parameters():
             if q.requires_grad: q.data=q.data.float()   # die Zusätze lernen in voller Genauigkeit, der Grundstock bleibt halb
+        if k.get("halb"): flott(m)
     if k.get("dropout") is not None:
         for q in m.modules():
             if isinstance(q,torch.nn.Dropout): q.p=k["dropout"]
@@ -97,8 +107,11 @@ def main():
     s=0; ep=0; best=(9e9,-1); log=[]; stand=os.path.join(z.aus,"stand.pt")
     if os.path.exists(os.path.join(z.aus,"letzter")): return print("schon fertig")
     if os.path.exists(stand):
-        q=torch.load(stand,weights_only=False); m.load_state_dict(q["m"]); opt.load_state_dict(q["o"]); s,ep,best,log=q["s"],q["ep"],q["best"],q["log"]; print("weiter bei Schritt",s,flush=True)
+        q=torch.load(stand,weights_only=False); [p.data.copy_(y) for p,y in zip(lern,q["m"],strict=True)]; opt.load_state_dict(q["o"]); s,ep,best,log=q["s"],q["ep"],q["best"],q["log"]; print("weiter bei Schritt",s,flush=True)
     else: log.append(dict(schritt=0,val=pruefe(m,tok,va,k))); print(f"Lernbar {sum(q.numel() for q in lern)/1e6:.1f} Mio, {len(tr)} Beispiele, {ende} Schritte, Fehler vor dem Training {log[0]['val']:.3f}",flush=True)
+    def sichern():
+        """Nur was gelernt wird und der Zustand des Lernens. Bricht der Lauf ab, geht er mit demselben Aufruf hier weiter."""
+        torch.save(dict(m=[q.detach() for q in lern],o=opt.state_dict(),s=s,ep=s//je,best=best,log=log),stand+".neu"); os.replace(stand+".neu",stand)
     m.train(); t0=time.time(); w=0; summe=[]
     while s<ende:
         rr=random.Random(k["seed"]*1000+ep)
@@ -106,17 +119,22 @@ def main():
         alle=list(stapel(tok,tr,k["stapel"],rr)); ab=s-ep*je
         for x,g,a in alle[ab:]:
             for gr in opt.param_groups: gr["lr"]=k["rate"]*plan(s)
-            with torch.autocast("cpu",torch.bfloat16): u,v=fehler(m,x,g,a)
-            (u/v).backward(); torch.nn.utils.clip_grad_norm_(lern,1.,foreach=False); opt.step(); opt.zero_grad(set_to_none=True); s+=1; w+=int(a.sum()); summe.append((u/v).item())
+            n=k.get("portion",len(x)); ges=g[:,1:].gt(0).sum().item(); u=0.; v=1.
+            for i in range(0,len(x),n):   # kleine Portionen, gemeinsamer Schritt: dasselbe Ergebnis mit weniger Speicher
+                b=(int(a[i:i+n].sum(1).max())+31)//32*32   # wenige verschiedene Längen, sonst baut der Prozessor seine Rechenwege ständig neu
+                with torch.autocast("cpu",torch.bfloat16): e,_=fehler(m,x[i:i+n,:b],g[i:i+n,:b],a[i:i+n,:b])
+                (e/ges).backward(); u+=e.detach()/ges
+            torch.nn.utils.clip_grad_norm_(lern,1.,foreach=False); opt.step(); opt.zero_grad(set_to_none=True); s+=1; w+=int(a.sum()); summe.append(float(u/v))
             if s%k["pruefen"]==0 or s==ende:
                 v=pruefe(m,tok,va,k); log.append(dict(schritt=s,epoche=round(s/je,2),train=sum(summe)/len(summe),val=v,sekunden=round(time.time()-t0),token_je_s=round(w/(time.time()-t0)))); summe=[]; print(json.dumps(log[-1]),flush=True)
                 if v<best[0]:
                     best=(v,s); ziel=os.path.join(z.aus,"best"); (m.merge_and_unload() if False else m).save_pretrained(ziel); tok.save_pretrained(ziel)
                 json.dump(dict(config=k,log=log,best=best,gewichte_vorher=vor,gewichte_nachher=hashlib.sha256(b"".join(q.detach().numpy().tobytes()[:4096] for q in lern)).hexdigest()[:16]),open(os.path.join(z.aus,"lauf.json"),"w"),indent=1)
+            if s%k.get("sichern",10**9)==0: sichern()
             if s in k.get("halten",[]): ziel=os.path.join(z.aus,f"schritt{s}"); m.save_pretrained(ziel); tok.save_pretrained(ziel)   # ein Zwischenstand je Runde, zum Vergleich der Antworten
             if s>=ende or (time.time()-t0)/60>z.minuten: break
         else: ep+=1; continue
         break
-    torch.save(dict(m=m.state_dict(),o=opt.state_dict(),s=s,ep=s//je,best=best,log=log),stand); print("Ende bei Schritt",s,"bester",best,flush=True)
+    sichern(); print("Ende bei Schritt",s,"bester",best,flush=True)
     if s>=ende: ziel=os.path.join(z.aus,"letzter"); m.save_pretrained(ziel); tok.save_pretrained(ziel); os.remove(stand)
 if __name__=="__main__": main()

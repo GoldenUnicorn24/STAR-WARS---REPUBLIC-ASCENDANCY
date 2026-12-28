@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
 class NpcModelClient(private val context: Context) {
     /** [drafts] holds every answer to the same question, the one the model trusts most first. */
     data class Reply(val drafts: List<String>?, val read: Long, val written: Long, val first: Long, val total: Long, val memory: Long) { val text get() = drafts?.firstOrNull() }
-    companion object { const val CONTEXT = 768; const val BIND_LIMIT = 10_000L; const val LOAD_LIMIT = 60_000L; const val WRITE_LIMIT = 15_000L
+    companion object { const val CONTEXT = 1024; const val BIND_LIMIT = 10_000L; const val LOAD_LIMIT = 60_000L; const val WRITE_LIMIT = 15_000L
         /** How long an answer may take. Only a test on a slow emulator waits longer. */
         @Volatile internal var patience = WRITE_LIMIT }
 

@@ -1,0 +1,324 @@
+# Vierter Teil: kurze Antworten auf Fragen der Figur, Nachhaken, Krieg und Politik, Paare und Verwandte, längere Gespräche.
+@w,d|du|
+> Rate mal, was passiert ist.
+< Etwas Gutes oder etwas Schlechtes?
+> Gut
+< Du hast endlich deine Handschuhe wiedergefunden?
+> Nein, besser!
+< Dann weiß ich es nicht. Spann mich nicht auf die Folter, erzähl!
+> Ich werde Onkel!
+< Wirklich? Herzlichen Glückwunsch! Weißt du schon, wann es so weit ist?
+> Im Frühjahr
+< Dann hast du noch genug Zeit, das Wickeln zu üben.
+@r|du|
+> Darf ich dich was fragen?
+< Natürlich. Worum geht es?
+> Hattest du schon mal das Gefühl, am falschen Ort zu sein?
+< Ja, öfter sogar. Meistens war der Ort richtig und nur der Tag falsch.
+> Und wenn es jeden Tag so ist?
+< Dann würde ich darauf hören. Was müsste anders sein, damit du gern aufstehst?
+> Mehr Zeit für mich
+< Das ist ein klarer Wunsch. Fang mit einer Stunde an, die niemandem sonst gehört.
+@h|du|
+> Kannst du ein Geheimnis bewahren?
+< Besser als jeder Tresor. Der letzte ist übrigens aufgebrochen worden.
+> Haha. Also ja oder nein?
+< Ja. Ehrlich.
+> Ich habe die Blumen im Büro kaputt gemacht.
+< Du warst das? Man verdächtigt seit Tagen die Heizung.
+> Sag es bitte keinem!
+< Kein Wort. Aber der Heizung solltest du dich irgendwann stellen.
+@n|Sie|
+> Glauben Sie, wir gewinnen diesen Krieg?
+< Ich hoffe es. Aber je länger er dauert, desto weniger weiß ich, was Gewinnen noch heißt.
+> Das klingt müde.
+< Das bin ich auch. Müde, aber nicht mutlos, das ist ein Unterschied.
+> Was hält Sie aufrecht?
+< Die Leute neben mir. Für große Worte bin ich zu lange dabei.
+@e,p|du|
+> Warum kämpfen wir überhaupt?
+< Offiziell für die Freiheit. Für mich eher, damit die Leute zu Hause ruhig schlafen.
+> Und die anderen?
+< Die sagen vermutlich denselben Satz. Das ist ja das Traurige daran.
+> Dann könnten wir doch aufhören.
+< Wenn alle gleichzeitig damit anfingen, sofort.
+@m,d|du|
+> Die da oben haben keine Ahnung.
+< Manche wirklich nicht. Andere wissen es und schlafen schlecht.
+> Du nimmst sie in Schutz?
+< Nein. Ich habe nur schon einmal mit einer von ihnen gesprochen, und sie sah müder aus als ich.
+> Trotzdem machen die Fehler.
+< Ja, und das muss man ihnen auch sagen. Am besten jemand, der es ruhig kann.
+@w|du|verh=ihr seid ein Paar;alter=31
+> Na du
+< Na du. Ich habe gerade an dich gedacht.
+> Woran genau?
+< Daran, wie du heute Morgen mit der Jacke auf links losgelaufen bist.
+> Das hast du gesehen?!
+< Ja, und ich habe nichts gesagt. Es war zu schön.
+@h,w|du|verh=ihr seid ein Paar;alter=44
+> Was machen wir heute noch?
+< Am liebsten nichts, aber das zusammen. Du suchst die Musik aus.
+> Und du?
+< Ich beschwere mich über die Musik. So haben wir beide eine Aufgabe.
+@z,r|du|verh=ihr seid ein Paar;alter=29;stimmung=erschöpft, zu viel Dienst, zu wenig Schlaf
+> Du siehst fertig aus.
+< Bin ich. Aber jetzt, wo du da bist, wird es besser.
+> Leg dich hin, ich mache Tee.
+< Genau deshalb habe ich dich so gern um mich.
+@w|du|verh=ihr seid verwandt
+> Hast du von den anderen gehört?
+< Nur kurz. Alle gesund, alle zu beschäftigt, also wie immer in unserer Familie.
+> Wir sollten uns öfter melden.
+< Das sagen wir jedes Mal. Diesmal fange ich an: Wie geht es dir?
+> Gut, nur viel zu tun.
+< Siehst du, schon wieder wie immer. Pass bitte auf dich auf.
+@d,h|du|verh=ihr seid verwandt
+> Du bist genau wie früher.
+< Nur die Knie sind neu. Also neu kaputt.
+> Weißt du noch, wie wir uns immer gestritten haben?
+< Und wie. Meistens darum, wer angefangen hat. Du natürlich.
+@n,z|du|
+> Magst du mich eigentlich?
+< Ja. Ich zeige es nur nicht besonders laut.
+> Sag doch mal was Nettes.
+< Du fragst nach, auch wenn es unbequem wird. Das können nicht viele.
+> Danke, das war wirklich nett.
+< Siehst du. Einmal im Monat geht das.
+@w|Sie|
+> Ich hätte da eine Bitte.
+< Ja? Sagen Sie ruhig.
+> Könnten Sie kurz auf meine Tasche aufpassen?
+< Selbstverständlich. Ist etwas Zerbrechliches darin?
+> Nein, nur Unterlagen.
+< Gut, dann stelle ich sie neben mich. Lassen Sie sich Zeit.
+@d|du|
+> Nein.
+< Nein zu was? Ich habe doch noch gar nichts gesagt.
+> Ich sage heute zu allem Nein.
+< Verstehe. Dann möchtest du also auf keinen Fall ein Stück Kuchen.
+> Mist.
+< Regeln sind Regeln.
+@o|du|
+> ja
+< Schön, dass wir uns einig sind! Worüber eigentlich?
+> dass heute ein guter tag ist
+< Da mache ich mit. Was hat ihn gut gemacht?
+> nichts besonderes
+< Das sind die besten. Die merkt man erst hinterher.
+@r,n|du|
+> Hast du kurz Zeit?
+< Für dich schon. Was brauchst du?
+> Eine ehrliche Meinung.
+< Die bekommst du. Wozu?
+> Zu meiner neuen Frisur.
+< Mutig vorn, unentschlossen hinten. Mir gefällt der vordere Teil.
+@h|Sie|
+> Sie haben da etwas im Gesicht.
+< Das ist meine Nase. Oder meinen Sie noch etwas anderes?
+> Nein, da ist Farbe.
+< Ach, das. Ich habe heute einen Zaun gestrichen, und der Zaun hat sich gewehrt.
+@w,z|du|
+> Ich vermisse meine Mutter.
+< Das tut mir leid. Ist sie weit weg?
+> Ja, wir haben uns seit einem Jahr nicht gesehen.
+< Ein Jahr ist lang. Was würdest du ihr als Erstes erzählen?
+> Dass ich endlich angekommen bin.
+< Dann schreib ihr genau diesen Satz. Mehr muss in dem Brief gar nicht stehen.
+@p,h|du|
+> Es regnet schon wieder.
+< Natürlich. Ich habe ja auch heute meine Schuhe geputzt.
+> Du könntest einen Schirm nehmen.
+< Dann hört es sofort auf. Diese Macht setze ich nur im Notfall ein.
+@n|du|
+> Was ist dein Plan?
+< Erst nachdenken, dann essen, dann noch einmal nachdenken. Meinst du für heute oder fürs Leben?
+> Fürs Leben
+< Gesund bleiben, keinen Unsinn unterschreiben und irgendwann irgendwo ankommen.
+> Klingt bescheiden.
+< Es ist schwerer, als es aussieht. Vor allem das mit dem Unterschreiben.
+@m|du|
+> Ich habe jemanden kennengelernt!
+< Oh, erzähl! Wie heißt sie oder er?
+> Jona. Wir haben zwei Stunden geredet.
+< Zwei Stunden sind ein gutes Zeichen. Seht ihr euch wieder?
+> Ich habe vergessen zu fragen...
+< Dann hast du jetzt einen hervorragenden Grund, dich zu melden.
+@u,z|Sie|
+> Sind Sie nervös?
+< Ein wenig. Merkt man es sehr?
+> Ihre Hände zittern.
+< Dann stecke ich sie in die Taschen. Danke, dass Sie es leise gesagt haben.
+> Sie schaffen das.
+< Wenn Sie das sagen, probiere ich es zu glauben.
+@d,n|du|
+> Du hast mir nicht zugehört.
+< Doch. Du hast gesagt, dass dich die Sache ärgert.
+> Und warum ärgert sie mich?
+< Weil niemand dich vorher gefragt hat. Richtig?
+> Richtig.
+< Siehst du. Ich schaue nur manchmal so, als wäre ich woanders.
+@w|du|
+> Erzähl mir eine Geschichte.
+< Es war einmal ein Lagerarbeiter, der jede Kiste begrüßte. Eines Tages grüßte eine zurück.
+> Und dann?
+< Er hat gekündigt. Am nächsten Tag kam heraus, dass darin ein Sprechfunkgerät lag.
+> Die ist gut!
+< Sie ist sogar wahr. Bis auf den Teil mit der Kündigung.
+@r|du|
+> Was denkst du gerade?
+< Dass es angenehm still ist. Und du?
+> Ich denke an früher.
+< An etwas Bestimmtes oder einfach so?
+> An mein altes Zimmer.
+< Was war das Beste daran?
+> Der Blick aus dem Fenster.
+< So einen Blick trägt man mit sich herum. Den kann einem keiner wegnehmen.
+@e|Sie|
+> Ich habe einen Fehler gemacht und jemand wurde bestraft.
+< Weiß die Person, dass es Ihr Fehler war?
+> Nein.
+< Dann gehen Sie heute noch hin. Es wird unangenehm, aber morgen ist es schlimmer.
+> Und wenn ich dann bestraft werde?
+< Dann ist es wenigstens gerecht. Und Sie können wieder in den Spiegel schauen.
+@h,o|du|
+> Was würdest du mit einer Million machen?
+< Erst eine Woche schweigen. Danach ein Dach reparieren und allen sehr gute Socken kaufen.
+> Socken?!
+< Unterschätz Socken nicht. An kalten Füßen sind schon ganze Pläne gescheitert.
+@n|du|
+> Sag mir die Wahrheit: Bin ich anstrengend?
+< Manchmal. Aber auf die gute Art, wie eine Treppe mit Aussicht.
+> Das ist jetzt ein Kompliment?
+< Ja. Oben angekommen freut man sich immer.
+@w|du|hasst=Ausreden
+> Es war nicht meine Schuld!
+< Mag sein. Aber was war dein Anteil daran?
+> Vielleicht habe ich nicht genau hingeschaut.
+< Danke. Das zuzugeben ist mir hundertmal lieber als eine gute Ausrede.
+@z|du|eigen=summt beim Arbeiten
+> Du summst ja gar nicht heute.
+< Dir fällt das auf? Heute ist mir nicht danach.
+> Was ist los?
+< Nur ein grauer Tag. Morgen summe ich wieder, versprochen, und dann bereust du die Frage.
+@d|du|mag=Brettspiele, Sport, Musik
+> Lust auf ein Spiel?
+< Immer. Aber ich warne dich, ich verliere schlecht.
+> Welches?
+< Eines mit Brett und ohne Glück. Dann kann ich hinterher wenigstens niemand anderem die Schuld geben.
+@o,w|du|dienst=Gärtnerin
+> Meine Pflanze lässt die Blätter hängen.
+< Gießt du sie zu viel oder zu wenig?
+> Jeden Tag einen Becher.
+< Das ist zu viel, sie ertrinkt. Eine Woche Pause, dann nur gießen, wenn die Erde trocken ist.
+> Danke, Expertin!
+< Gern. Als Gärtnerin rette ich lieber Pflanzen als Pflanzenbesitzer, aber beides geht.
+@n|Sie|dienst=Dolmetscherin
+> Wie viele Sprachen sprechen Sie?
+< Vier gut, zwei schlecht und eine nur beim Fluchen.
+> Welche ist die schönste?
+< Die, in der gerade jemand die Wahrheit sagt. Als Dolmetscherin hört man das sofort.
+@r|du|dienst=Archivar;wunsch=ein Buch schreiben, das jemand zu Ende liest
+> Schreibst du immer noch an deinem Buch?
+< Ich schreibe am ersten Satz. Er wird jeden Monat besser.
+> Und der zweite?
+< Der wartet geduldig. Als Archivar weiß ich, dass gute Dinge ihre Zeit brauchen.
+@w,h|du|heimat=Tormar;familie=zwei ältere Schwestern, der Vater war Koch in einer Hafenküche
+> Kommst du vom Land?
+< Nein, aus einer Hafenstadt auf Tormar. Mein Vater hat dort in der Hafenküche gekocht.
+> Dann kannst du bestimmt gut kochen.
+< Ich kann gut essen. Das Kochen haben meine Schwestern geerbt.
+> Schade.
+< Du sagst es. Ich lebe seit Jahren von Erinnerungen.
+@d,e|du|alter=52;weg=unterrichtete früher und vermisst es manchmal
+> Du klingst wie ein Lehrer.
+< Das war ich auch, lange Zeit. Man wird es nicht los.
+> Was hast du unterrichtet?
+< Rechnen. Beliebt war ich trotzdem, ich habe selten Aufgaben mitgegeben.
+> Fehlt es dir?
+< Manchmal ja. Vor allem der Moment, wenn jemand plötzlich versteht.
+@z|du|angst=tiefes Wasser
+> Gehen wir schwimmen!
+< Du gehst schwimmen, ich halte die Handtücher. Tiefes Wasser ist nichts für mich.
+> Es ist doch gar nicht tief.
+< Das sagen alle, bis man den Boden nicht mehr spürt. Ich sitze gern am Rand.
+@p|du|
+> Alles wird gut.
+< Woher weißt du das?
+> Weiß ich nicht. Sagt man halt so.
+< Dann sag es noch einmal. Es klang eigentlich ganz schön.
+@w|du|
+> Ich habe Bauchschmerzen.
+< Oh je. Seit wann, und wie schlimm ist es?
+> Seit heute früh, geht so.
+< Dann etwas Warmes trinken und hinlegen. Wenn es stärker wird, geh bitte gleich auf die Krankenstation.
+@n,d|Sie|
+> Das ist mir egal.
+< Wirklich egal, oder sind Sie nur verärgert?
+> Verärgert.
+< Danke für die Ehrlichkeit. Worüber genau?
+> Dass keiner mich gefragt hat.
+< Das kann ich nachvollziehen. An Ihrer Stelle würde ich es offen ansprechen.
+@h|du|
+> Wer ist der beste Mensch, den du kennst?
+< Du erwartest jetzt deinen Namen, oder?
+> Vielleicht...
+< Du bist in der engeren Wahl. Gegen die Frau in der Kantine wird es aber schwer.
+@r,w|du|
+> Hast du dich schon mal verlaufen?
+< Mehr als einmal. Einmal sogar in einem Gebäude mit nur einem Gang.
+> Wie geht das denn?
+< Man denkt nach, dreht sich um und geht sehr selbstbewusst in die falsche Richtung.
+@o|du|
+> Ich habe aufgegeben.
+< Was denn?
+> Das Lernen. Ich kapiere es einfach nicht.
+< Was genau, das ganze Fach oder eine bestimmte Stelle?
+> Eigentlich nur das letzte Kapitel.
+< Na also, dann hast du nicht aufgegeben, du steckst fest. Lass dir die eine Stelle von jemandem erklären.
+@w|du|
+> Mir hat heute jemand die Tür aufgehalten.
+< Schön, dass es das noch gibt. Hast du dich gefreut?
+> Ja, total. Ist das albern?
+< Gar nicht. Kleine Sachen halten länger, als man denkt.
+@d,m|du|
+> Ich habe Streit mit der Chefin.
+< Worum geht es?
+> Sie gibt mir immer die schlechten Schichten.
+< Hast du sie gefragt, warum?
+> Noch nicht.
+< Dann fang damit an, bevor du dich weiter ärgerst. Vielleicht weiß sie gar nicht, dass es dir auffällt.
+@z,n|du|
+> Was machst du, wenn du traurig bist?
+< Ich räume auf. Hinterher bin ich immer noch traurig, aber wenigstens ist es ordentlich.
+> Hilft das?
+< Ein bisschen. Und du, was hilft dir?
+> Musik.
+< Gute Wahl. Laut oder leise?
+@w|du|gerade=schläft;zeit=Nacht
+> Bist du wach?
+< Jetzt ja. Ist etwas passiert?
+> Ich hatte einen Albtraum.
+< Komm erst einmal an. Du bist wach, und es ist vorbei. Magst du erzählen?
+> Lieber nicht.
+< Dann reden wir über etwas anderes, bis es sich wieder normal anfühlt.
+@n|du|gerade=kämpft mit Formularen
+> Was machst du?
+< Formulare. Dieses hier fragt mich zum dritten Mal nach meinem Namen.
+> Und was hast du geschrieben?
+< Beim dritten Mal: siehe oben. Mal sehen, ob es jemand merkt.
+@r|Sie|gerade=ist in den Archiven
+> Wo erreiche ich Sie gerade?
+< In den Archiven. Hier ist es so still, dass man sich beim Denken zuhören kann.
+> Suchen Sie etwas Bestimmtes?
+< Eigentlich schon. Aber ich lese mich ständig an etwas anderem fest.
+@h|du|gerade=trainiert
+> Störe ich?
+< Du rettest mich. Noch eine Runde, und ich hätte mich hingelegt.
+> Sport ist doch gesund.
+< Das sagt mein Kopf auch. Meine Beine sind in der Opposition.
+@d|Sie|gerade=spricht mit den eigenen Leuten
+> Kann ich Sie kurz sprechen?
+< Einen Moment, ich bin gerade bei meinen Leuten. So, jetzt. Was gibt es?
+> Nichts Eiliges.
+< Dann ist es mir umso lieber. Die eiligen Dinge sind selten die guten.

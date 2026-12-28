@@ -16,20 +16,25 @@ object RuleBasedRenderer : NpcLanguageRenderer { override suspend fun render(que
 /** Asks the local model and takes its words only if they pass [OpenTalk.accept]. */
 class LocalModelRenderer(private val client: NpcModelClient, private val store: NpcModelStore, private val lately: () -> Collection<String> = { emptyList() }, private val told: (NpcModelClient.Reply) -> Unit = {}) : NpcLanguageRenderer {
     override suspend fun render(question: OpenTalk.Question): String? { val model = store.installed() ?: return null; client.start(store.file) ?: return null
-        // Our own model is small and quick: it writes several drafts, and the first one that passes is taken. A larger one has a single try.
+        // Our own model writes several drafts to the same question, and the first one that passes is taken. The others have a single try.
         val reply = client.write(prompt(question, model), seed = question.key.hashCode(), drafts = if (model.own) DRAFTS else 1) ?: return null; told(reply)
         return pick(reply.drafts.orEmpty(), question, lately()) }
 
     companion object {
-        const val DRAFTS = 4
+        const val DRAFTS = 3; const val HISTORY = 6
         /** The first draft that may be shown. A sentence that has just been said somewhere sounds like a recording: then the next one has its turn, or the rules. */
         fun pick(drafts: List<String>, q: OpenTalk.Question, lately: Collection<String>): String? = drafts.firstNotNullOfOrNull { draft -> OpenTalk.accept(draft, q)?.takeIf { it !in lately } }
+        /** What was said before, in turns: the player begins, nobody speaks twice in a row, and the line before the question is the figure's. Two messages of the same person become one. */
+        internal fun talk(q: OpenTalk.Question): List<Pair<Boolean, String>> { val rows = mutableListOf<Pair<Boolean, String>>()
+            for ((mine, text) in q.said.takeLast(HISTORY)) if (rows.lastOrNull()?.first == mine) rows[rows.lastIndex] = mine to rows.last().second + " " + text else rows += mine to text
+            return rows.dropWhile { !it.first }.let { if (it.lastOrNull()?.first == true) it.dropLast(1) else it } }
         /** Marks and words in turns. What somebody typed is always a word and never a mark, so it cannot end its own line and speak for somebody else. */
         fun prompt(q: OpenTalk.Question, model: KnownModel): List<String> { val out = mutableListOf<String>()
             fun turn(who: String, text: String) { out += (if (out.isEmpty()) "" else "<|im_end|>\n") + "<|im_start|>$who\n"; out += text.replace("<|", " ").take(700) }
-            // Our own model was trained on the bare facts of a person. It needs neither rules nor an example, and every line less is time gained on the phone.
-            if (model.own) { turn("system", OpenTalk.portrait(q)); q.said.takeLast(2).dropWhile { !it.first }.forEach { (mine, text) -> turn(if (mine) "user" else "assistant", text) }
-                turn("user", q.asked); out += "<|im_end|>\n<|im_start|>assistant\n"; return out }
+            // Our own model was trained on the bare facts of a person, in the form of the model it comes from. It needs neither rules nor an example.
+            if (model.own) { fun say(who: String, text: String) { out += (if (out.isEmpty()) "" else "<|endoftext|>") + "<|$who|>\n"; out += text.replace("<|", " ").take(1_200) }
+                say("system", OpenTalk.portrait(q)); talk(q).forEach { (mine, text) -> say(if (mine) "user" else "assistant", text) }
+                say("user", q.asked); out += "<|endoftext|><|assistant|>\n"; return out }
             turn("system", "Du bist ${q.name}, ${q.role}, ${q.manner}, in einer Weltraumgeschichte. Ort: ${q.place}. ${if (q.doing.isBlank()) "" else "Gerade: ${q.doing}. "}Sprich Deutsch und rede dein Gegenüber mit „${if (q.formal) "Sie" else "du"}“ an. " +
                 "Antworte in einem kurzen, natürlichen Satz, so wie diese Person reden würde. Nenne keine Zahlen, keine Namen, keine neuen Ereignisse und versprich nichts.")
             turn("user", if (q.formal) "Wie war die Schicht?" else "Wie war deine Schicht?"); turn("assistant", "Lang. Aber es ist nichts kaputtgegangen, das zählt.")
@@ -49,7 +54,7 @@ class NpcVoice(private val context: Context, private val scope: CoroutineScope, 
     var note by mutableStateOf<String?>(null); private set
     /** What the model said in the last self-test, exactly as it came. */
     var sample by mutableStateOf<String?>(null); private set
-    /** The message that is being put into words right now. */
+    /** The message that is being put into words right now. Its line is not shown before that is done. */
     var writing by mutableStateOf<String?>(null); private set
     /** What was accepted, by message. Kept beside the campaign and never inside it. */
     val said = mutableStateMapOf<String, String>()
@@ -57,7 +62,7 @@ class NpcVoice(private val context: Context, private val scope: CoroutineScope, 
     private val lately = ArrayDeque<String>()
     private val tried = mutableSetOf<String>(); private var job: Job? = null; private var failures = 0
 
-    suspend fun restore(read: suspend (String) -> String?) { model = withContext(Dispatchers.IO) { store.installed() }; on = model != null && read("npcVoice") == "true"
+    suspend fun restore(read: suspend (String) -> String?) { model = withContext(Dispatchers.IO) { store.tidy(); store.installed() }; on = model != null && read("npcVoice") == "true"
         read("npcSaid")?.split('\u001e')?.forEach { line -> val at = line.indexOf('\u001f'); if (at > 0) said[line.take(at)] = line.drop(at + 1) } }
 
     fun import(uri: Uri) { if (progress != null) return; progress = 0f; note = null; val before = on; if (before) turn(false)

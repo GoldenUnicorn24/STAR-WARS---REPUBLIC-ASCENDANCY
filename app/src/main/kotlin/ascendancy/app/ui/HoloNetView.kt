@@ -584,9 +584,10 @@ private fun Message(world: WorldState, chat: Chat, message: ChatMessage, first: 
                     }
                 }
                 val key = "${world.seed}.${chat.id.value}.${message.id}"; val other = if (mine) null else model.npc.said[key]
-                Text(other ?: message.text, style = MaterialTheme.typography.bodyLarge, color = Republic.Paper)
+                // While somebody is still looking for words, nothing is shown that would be exchanged a moment later.
+                if (model.npc.writing != key) Text(other ?: message.text, style = MaterialTheme.typography.bodyLarge, color = Republic.Paper)
                 if (other != null) Text("KI-Dialog", Modifier.testTag("npc_free"), style = Os.note, color = Os.faint)
-                if (model.npc.writing == key) Row(verticalAlignment = Alignment.CenterVertically) { Text("Antwort wird formuliert", Modifier.testTag("npc_writing"), style = Os.note, color = Os.quiet)
+                if (model.npc.writing == key) Row(verticalAlignment = Alignment.CenterVertically) { Text("${author?.name?.substringBefore(' ') ?: "Jemand"} schreibt", Modifier.testTag("npc_writing"), style = Os.note, color = Os.quiet)
                     TextButton({ model.npc.cancel() }, Modifier.heightIn(min = 48.dp).testTag("npc_cancel")) { Text("Abbrechen") } }
             }
             message.proposal?.let { Proposal(world, chat, message, it, model) }

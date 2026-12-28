@@ -3,87 +3,89 @@
  "seed": 20261228,
  "splits": {
   "train": {
-   "zeilen": 3900,
-   "antworten": 11297,
-   "verschiedene": 5014,
+   "zeilen": 3155,
+   "antworten": 9817,
+   "verschiedene": 6099,
    "haeufigste": [
     [
-     "Das hat mir niemand gesagt.",
-     37
-    ],
-    [
-     "Das weiß ich nicht. Ich habe es auch nur gehört.",
-     33
+     "Gut, soweit ich weiß. Wir schreiben uns viel zu selten.",
+     26
     ],
     [
      "Keine Ahnung. Mehr, als ich je verdienen werde.",
-     32
+     26
     ],
     [
      "Das weiß ich nicht. Mir fehlen die Meldungen.",
-     32
+     25
     ],
     [
-     "Bei mir nicht. Das muss aber nichts heißen.",
-     31
+     "Den Grund kenne ich nicht. Man hat es uns nur mitgeteilt.",
+     21
+    ],
+    [
+     "Und wie. Frag lieber nicht weiter, sonst höre ich nicht mehr auf.",
+     19
     ]
    ],
-   "sha256": "9c9751bbea0f4aaf6167851ff303d80234f39771ca32ddf079fda1e98399986a",
+   "sha256": "718016faa8c318f01a954119debb8e83129246298a27cf32f6f51c1e7c928b32",
    "kategorien": {
-    "persoenlich": 1769,
-    "lage_taetigkeit": 146,
-    "selbst": 816,
-    "gespraech": 636,
-    "unwissen": 31,
-    "grenzen": 41,
-    "lage_stimmung": 59,
-    "negation": 29,
-    "lage_vorhaben": 28,
-    "widerspruch": 17,
-    "robust": 37,
-    "keine_handlung": 19,
-    "lage_erinnerung": 61,
-    "trost": 97,
-    "karriere": 21,
-    "mehrere_zuege": 29,
-    "dienst": 36,
-    "lage_vorliebe": 28
+    "lage_taetigkeit": 145,
+    "persoenlich": 1120,
+    "lesen": 700,
+    "grenzen": 23,
+    "gespraech": 412,
+    "selbst": 408,
+    "lage_vorliebe": 29,
+    "lage_stimmung": 51,
+    "robust": 19,
+    "lage_erinnerung": 49,
+    "trost": 60,
+    "mehrere_zuege": 24,
+    "lage_vorhaben": 23,
+    "dienst": 25,
+    "negation": 12,
+    "widerspruch": 13,
+    "unwissen": 21,
+    "keine_handlung": 11,
+    "karriere": 10
    }
   },
   "val": {
-   "zeilen": 131,
-   "antworten": 372,
-   "verschiedene": 255,
+   "zeilen": 148,
+   "antworten": 412,
+   "verschiedene": 280,
    "haeufigste": [
     [
-     "Das kann ich Ihnen nicht erklären. Melden Sie es der Technik, bevor es aufhört zu brummen.",
+     "Noch nicht. Er mich aber auch nicht, das ist nur gerecht.",
+     7
+    ],
+    [
+     "Das darfst du auch sein. Erzähl, was ist dir gelungen?",
+     6
+    ],
+    [
+     "Nein, zuerst räume ich auf. Dann kann ich in Ruhe anfangen.",
      5
     ],
     [
-     "Das sieht man bis hierher! Worauf denn?",
+     "Danke. Da fällt mir ein Stein vom Herzen.",
      5
     ],
     [
-     "Nein. Vielleicht erklärst du es mir einmal, ohne zu schimpfen.",
+     "Nie? Du weißt nicht, wie bequem das ist.",
      5
-    ],
-    [
-     "Ich bilde mir ungern früh ein Urteil. Heute kann ich sagen, wir kommen gut aus.",
-     5
-    ],
-    [
-     "Das war nett. Allein vergisst man immer die Socken.",
-     4
     ]
    ],
-   "sha256": "ebcbb40ae1171d6347a158dcd01ec3e64936e4adae3f3a3f4d58e38ace348090",
+   "sha256": "d831213a86f35b6311a8999fc187e0a914914437a9863f201154f10a4e6f07cd",
    "kategorien": {
-    "persoenlich": 96,
-    "keine_handlung": 4,
-    "gespraech": 16,
-    "trost": 4,
-    "dienst": 4,
-    "unwissen": 7
+    "persoenlich": 99,
+    "unwissen": 9,
+    "gespraech": 20,
+    "trost": 11,
+    "keine_handlung": 3,
+    "karriere": 3,
+    "robust": 3
    }
   }
  }

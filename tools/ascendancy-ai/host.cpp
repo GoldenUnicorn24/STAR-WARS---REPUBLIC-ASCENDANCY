@@ -17,7 +17,7 @@ static double wert(std::vector<llama_token> vor, const std::vector<llama_token> 
 int main(int argc, char ** argv) {
     llama_log_set([](ggml_log_level, const char *, void *) {}, nullptr); llama_backend_init(); const float temp = argc > 2 ? atof(argv[2]) : 0.5f; const int threads = argc > 3 ? atoi(argv[3]) : 2, viele = argc > 4 ? atoi(argv[4]) : 1;
     auto mp = llama_model_default_params(); auto * model = llama_model_load_from_file(argv[1], mp); if (!model) { fprintf(stderr, "Modell laesst sich nicht laden\n"); return 2; }
-    auto cp = llama_context_default_params(); cp.n_ctx = 768; cp.n_batch = cp.n_ubatch = 256; cp.n_threads = cp.n_threads_batch = threads; ctx = llama_init_from_model(model, cp); vocab = llama_model_get_vocab(model); nv = llama_vocab_n_tokens(vocab);
+    auto cp = llama_context_default_params(); cp.n_ctx = 1024; cp.n_batch = cp.n_ubatch = 256; cp.n_threads = cp.n_threads_batch = threads; ctx = llama_init_from_model(model, cp); vocab = llama_model_get_vocab(model); nv = llama_vocab_n_tokens(vocab);
     int n; int64_t read = 0, wrote = 0, tr = 0, tw = 0, tb = 0;
     while (std::cin >> n) { unsigned seed; std::cin >> seed; auto t = lies(n); int m; std::cin >> m; auto leer = lies(m);
         llama_memory_clear(llama_get_memory(ctx), true); int64_t a = llama_time_us(); rechne(t, 0, false); int64_t b = llama_time_us(); read += t.size(); tr += b - a; std::vector<float> start(llama_get_logits_ith(ctx, -1), llama_get_logits_ith(ctx, -1) + nv);

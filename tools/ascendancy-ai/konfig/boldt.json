@@ -1,0 +1,19 @@
+{
+ "basis": "/home/claude/ai/base/b1it",
+ "form": "boldt",
+ "halb": true,
+ "seed": 22,
+ "laenge": 640,
+ "stapel": 8,
+ "portion": 4,
+ "epochen": 1,
+ "rate": 0.0002,
+ "boden": 0.05,
+ "anlauf": 20,
+ "verfall": 0.01,
+ "rest": 0.0,
+ "pruefen": 80,
+ "sichern": 20,
+ "halten": [240],
+ "lora": {"r": 32, "lora_alpha": 64, "lora_dropout": 0.0, "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]}
+}

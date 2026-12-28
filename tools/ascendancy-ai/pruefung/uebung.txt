@@ -1,0 +1,25 @@
+# Übungsfragen zum Wissen über sich selbst, zum Entwickeln. Aufbau wie selbst.txt, andere Werte und Fragen.
+du|familie=ein großer Bruder, die Mutter war Lokführerin|Was hat deine Mutter gearbeitet?|lok|zug|
+Sie|familie=Einzelkind, die Eltern waren Tischler|Sind Sie mit Geschwistern aufgewachsen?|nein|allein|einzel|;ja
+du|weg=kam über ein Preisausschreiben|Wie um alles in der Welt bist du hier gelandet?|preis|
+du|essen=Bratkartoffeln|Was soll ich dir aus der Küche mitbringen?|kartoffel|
+Sie|essen=Bratkartoffeln|Haben Sie schon gegessen? Was hätten Sie gern?|kartoffel|
+du|hasst=Glockenläuten am Sonntag|Was kannst du auf den Tod nicht ausstehen?|glocke|läut|
+Sie|angst=Hunde|Da kommt ein großer Hund. Ist alles in Ordnung?|hund|angst|nein|
+du|wunsch=einen Leuchtturm bewohnen|Wo möchtest du mal leben?|leuchtturm|
+du|eigen=pustet auf kaltes Essen|Was machst du manchmal, ohne es zu merken?|pust|essen|
+Sie|dienst=Uhrmacher|Womit beschäftigen Sie sich den ganzen Tag?|uhr|
+du|dienst=Uhrmacher|Bist du Ärztin?|nein|uhr|;ja
+du|ort=Blauenfels|Wo genau steckst du gerade?|blauenfels|
+Sie|heimat=Blauenfels|Woher stammt Ihre Familie?|blauenfels|
+du|alter=47|Bist du älter als vierzig?|ja|47|siebenundvierzig|;nein
+du|gname=Jannis Holm;grang=Korporal|Weißt du überhaupt, mit wem du redest?|jannis|holm|korporal|
+Sie|gname=Jannis Holm;grang=Korporal|Wie lautet mein Nachname?|holm|
+du|mag=Töpfern, Radio, Schach|Spielst du irgendwas gern?|schach|
+du|gerade=füttert eine Katze|Was machst du da auf dem Boden?|katze|fütter|
+Sie|stimmung=aufgeregt, die Schwester kommt zu Besuch|Sie laufen ja auf und ab. Was ist los?|schwester|besuch|aufgeregt|
+du|vorhaben=das Rauchen aufgeben|Was nimmst du dir dieses Jahr vor?|rauch|
+du|erinnerung=zuletzt gemeinsam: ein Picknick|Was haben wir eigentlich letztes Mal unternommen?|picknick|
+Sie|verh=ihr kennt euch noch kaum|Wie lange kennen wir uns schon?|kaum|kurz|nicht lange|noch nicht|
+du|verh=ihr seid zerstritten|Warum redest du nicht mit mir?|streit|böse|sauer|verletzt|noch|ärger|geärgert|
+du|familie=Einzelkind, die Eltern waren Tischler;heimat=Blauenfels|Grüß deinen Bruder von mir!|kein|keinen|einzel|

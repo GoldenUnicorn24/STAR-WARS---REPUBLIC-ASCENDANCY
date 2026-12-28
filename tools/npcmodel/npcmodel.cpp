@@ -12,7 +12,7 @@
 #include "llama.h"
 
 namespace {
-struct Engine { llama_model * model = nullptr; llama_context * ctx = nullptr; std::atomic<bool> stop{false}; int64_t first = 0, last = 0; int written = 0, read = 0; };
+struct Engine { llama_model * model = nullptr; llama_context * ctx = nullptr; std::atomic<bool> stop{false}; int64_t first = 0, last = 0; int written = 0, read = 0; std::vector<llama_token> kept; };
 std::mutex one;
 
 std::string text(JNIEnv * env, jbyteArray a) { jsize n = env->GetArrayLength(a); std::string s(n, '\0'); env->GetByteArrayRegion(a, 0, n, reinterpret_cast<jbyte *>(&s[0])); return s; }
@@ -56,10 +56,14 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_ascendancy_app_npc_NativeModel_writ
         tokens.insert(tokens.end(), some.begin(), some.begin() + n);
     }
     const int room = (int) llama_n_ctx(e->ctx); if (tokens.empty() || (int) tokens.size() + limit >= room) return nullptr;
-    auto memory = llama_get_memory(e->ctx); llama_memory_clear(memory, true); e->read = (int) tokens.size();
+    // The person has not changed since the last question, and most of the talk has not either. What is still in the memory from last time is not read again.
+    auto memory = llama_get_memory(e->ctx); size_t same = 0; while (same + 1 < tokens.size() && same < e->kept.size() && tokens[same] == e->kept[same]) same++;
+    e->kept.clear(); if (same == 0 || !llama_memory_seq_rm(memory, 0, (llama_pos) same, -1)) { llama_memory_clear(memory, true); same = 0; }
+    e->read = (int) (tokens.size() - same);
     const int64_t start = llama_time_us();
-    for (size_t at = 0; at < tokens.size(); at += 256) { const int n = (int) std::min<size_t>(256, tokens.size() - at);
+    for (size_t at = same; at < tokens.size(); at += 256) { const int n = (int) std::min<size_t>(256, tokens.size() - at);
         if (e->stop || llama_decode(e->ctx, llama_batch_get_one(tokens.data() + at, n)) != 0) return nullptr; }
+    e->kept = tokens;
     std::vector<std::pair<double, std::string>> all;
     for (int draft = 0; draft < std::max(1, (int) drafts) && !e->stop; draft++) {
         // Back to the end of the question. Only its last token is read again.
@@ -78,7 +82,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_ascendancy_app_npc_NativeModel_writ
         }
         llama_sampler_free(chain); all.emplace_back(trust / std::max(1, count), out);
     }
-    e->last = llama_time_us() - start; if (e->stop) return nullptr;
+    e->last = llama_time_us() - start; if (e->stop) { e->kept.clear(); return nullptr; }
     std::stable_sort(all.begin(), all.end(), [](const auto & a, const auto & b) { return a.first > b.first; });
     std::string out; for (auto & a : all) { if (!out.empty()) out += '\x1e'; out += a.second; }
     jbyteArray result = env->NewByteArray((jsize) out.size()); env->SetByteArrayRegion(result, 0, (jsize) out.size(), reinterpret_cast<const jbyte *>(out.data())); return result;

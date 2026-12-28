@@ -1,9 +1,10 @@
 """Baut train und val für ASCENDANCY AI 0.2 aus handgeschriebenen Gesprächen und dem Steckbrief (leben.py). Gleicher Startwert, gleiche Dateien, Zeile für Zeile.
 Eine Zeile ist ein ganzes Gespräch mit einer Figur: Steckbrief, dann zwei bis fünf Wortwechsel. Gelernt wird jede Antwort der Figur."""
 import json,random,re,hashlib,collections,os
-import leben
+import leben,lesen
 from leben import HIER,teil
-VERSION="0.2"; SEED=20261228
+PASSUNG=os.path.join(HIER,"daten","passung.json"); SCHWACH=0.   # siehe passung.py
+LESEN=700; VERSION="0.2"; SEED=20261228
 WESEN=dict(w="warmherzig",n="nüchtern",m="mutig",d="direkt",z="zurückhaltend",r="ruhig",h="humorvoll",p="pessimistisch",o="optimistisch",u="unerfahren",e="erfahren",f="förmlich")
 GERADE="hat Dienst;ist an der Arbeit;hat dienstfrei;macht Pause;liest Berichte;spricht mit den eigenen Leuten;ist zu Fuß unterwegs, ohne Ziel;sitzt über Karten;führt Gespräche;ist im Übungssaal;trainiert".split(";")
 INTERESSEN="Kochen;Musik;Sternkarten;Brettspiele;Basteln und Schrauben;Sport;Lesen;Pflanzen;Spaziergänge;Gesellschaft".split(";")
@@ -41,7 +42,7 @@ MEIDEN=[("familie",r"geschwister|bruder|brüder|schwester|mutter|vater|eltern|fa
 # Danach fragt man im Spiel, und die Antwort steht im Steckbrief. Alte allgemeine Antworten darauf wären jetzt falsch.
 DIREKT=re.compile(r"^(?:und )?(?:wie alt|woher komm|wie hei(?:ß|ss)|hast du (?:geschwister|einen bruder|eine schwester|hobbys?|ein hobby|angst)|haben sie (?:geschwister|hobbys|angst)|wo (?:bist|sind) (?:du|sie)|wo wohn|was (?:machst|machen|treibst) (?:du|sie) (?:gerade|gern|beruflich)|was isst|was essen sie|wovor|wovon träum|wer (?:bist|sind) (?:du|sie))",re.I)
 def meide(t): return {f for f,m in MEIDEN if re.search(m,t.lower())}
-def einzel():
+def einzel(roh=False):
     """Die handgeschriebenen Antworten auf einzelne Sätze, aus 0.1 übernommen. Was Fakten im Kontext brauchte, die das Spiel nie liefert, bleibt draußen."""
     out=[]
     for d in [f"alltag{i}.txt" for i in range(1,8)]+["dienst.txt"]:
@@ -58,7 +59,8 @@ def einzel():
         nr,code,q,a=l.split("|"); code,an=code.split("-")
         if DIREKT.search(q): continue
         out.append(dict(quelle=f"tatoeba.org/{nr}",gruppe="tatoeba_"+nr,kat="persoenlich",wesen=code,sie=an=="s",zuege=[q,a],fest={},ohne=meide(q+" "+a),art="handgeschrieben"))
-    return out
+    if roh or not os.path.exists(PASSUNG): return out
+    w=json.load(open(PASSUNG,encoding="utf-8")); return [b for b in out if all(w.get(f"{b['zuege'][i]}|{b['zuege'][i+1]}",9)>=SCHWACH for i in range(0,len(b["zuege"]),2))]
 LAGE={"G":(["Was machst du gerade?","Störe ich?","Was treibst du so?","was machst du","Womit bist du beschäftigt?","Hast du gerade Zeit?","Wobei erwische ich dich?"],["Was machen Sie gerade?","Störe ich?","Womit sind Sie beschäftigt?","Haben Sie gerade Zeit?","Komme ich ungelegen?"]),
 "S":(["Wie geht es dir?","Alles in Ordnung bei dir?","wie gehts dir","Wie fühlst du dich?","Wie läuft es bei dir?","Du wirkst heute anders.","Was ist los?"],["Wie geht es Ihnen?","Alles in Ordnung?","Wie fühlen Sie sich?","Ist etwas mit Ihnen?"]),
 "E":(["Weißt du noch, was wir zuletzt gemacht haben?","Denkst du manchmal an unsere gemeinsame Zeit?","Erinnerst du dich an neulich?","Was ist dir von uns im Kopf geblieben?"],["Erinnern Sie sich an unser letztes Treffen?","Denken Sie manchmal an neulich?","Was ist Ihnen von unserer gemeinsamen Zeit geblieben?"]),
@@ -83,7 +85,7 @@ def selbst():
     return out
 def gespraeche():
     out=[]
-    for i in (1,2,3):
+    for i in (1,2,3,4):
         d=f"gespraeche{i}.txt"; k=None
         for n,l in enumerate(open(os.path.join(HIER,"daten",d),encoding="utf-8"),1):
             l=l.rstrip("\n")
@@ -166,16 +168,15 @@ def baue():
     # Ein Fünfzehntel der Gespräche und Einzelthemen bleibt zum Messen draußen. Die Lebensläufe des Spiels sind alle im Training, dafür prüft pruefung/selbst.jsonl mit fremden Werten.
     gr=sorted({b["gruppe"] for b in alle if b["kat"] not in("selbst",) and not b["kat"].startswith("lage_")}); auswahl.shuffle(gr); val=set(gr[:len(gr)//15])
     tr=[b for b in alle if b["gruppe"] not in val]; va=[b for b in alle if b["gruppe"] in val]; topf=[b for b in tr if b["kat"]!="gespraech"]; aus=dict(train=[],val=[]); r=random.Random(SEED+1)
-    # Zwei Durchgänge: beim zweiten Mal steckt jede Antwort in einer anderen Figur und zwischen anderen Sätzen.
-    for runde in (0,1):
-        for b in tr:
-            if b["kat"]=="gespraech": mal=2
-            elif b["kat"]=="selbst": mal=1
-            else: mal=0
-            for _ in range(mal): aus["train"].append((b,)+gespraech(r,b,topf))
-        # Einzelne Sätze: jeder ist einmal je Durchgang Kern eines Gesprächs oder steckt in einem fremden
-        rest=[b for b in topf if b["kat"]!="selbst"]; r.shuffle(rest)
-        for b in rest[::2] if runde==0 else rest[1::2]: aus["train"].append((b,)+gespraech(r,b,topf))
+    for b in tr:
+        for _ in range({"gespraech":2,"selbst":1}.get(b["kat"],0)): aus["train"].append((b,)+gespraech(r,b,topf))
+    # Einzelne Sätze: jeder steht möglichst nur einmal da, als Kern eines Gesprächs oder als Beiwerk in einem anderen. Wiederholt lernt das Modell auswendig statt zu verstehen (erster Lauf).
+    rest=[b for b in topf if b["kat"]!="selbst"]; r.shuffle(rest); drin={x for _,_,z in aus["train"] for x in z[1::2]}
+    for b in rest:
+        if b["zuege"][1] in drin: continue
+        aus["train"].append((b,)+gespraech(r,b,topf)); drin.update(aus["train"][-1][2][1::2])
+    for i in range(LESEN):
+        k,z=lesen.gespraech(r,person); aus["train"].append((dict(kat="lesen",gruppe=f"lesen:{i}",quelle="lesen.py"),k,[kleiner(r,x) if j%2==0 else x for j,x in enumerate(z)]))
     for b in va: aus["val"].append((b,)+gespraech(r,b,va))
     ziel=os.path.join(HIER,"daten","fertig"); os.makedirs(ziel,exist_ok=True); man={}
     for s,bs in aus.items():
