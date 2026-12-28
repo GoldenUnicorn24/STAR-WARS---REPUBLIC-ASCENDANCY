@@ -1,6 +1,8 @@
 # Deine ersten zehn Minuten in ASCENDANCY 1.5
 
-**Vor dem Wechsel der App:** Öffne in der alten Fassung **Mehr, Speicherstände** und lege eine Sicherung als Datei ab. Eine Testfassung lässt sich nicht über eine signierte legen, und wer die alte App löscht, löscht auch ihre Spielstände. Ein in 1.5 gespeicherter Stand öffnet in älteren Fassungen nicht mehr.
+**Die Testfassung** heißt „Republic Ascendancy 1.5.0“ und liegt neben deiner bisherigen App. Sie ersetzt sie nicht und kann sie nicht aktualisieren. Lösche die alte App nicht, damit verschwinden auch ihre Spielstände.
+
+**Deine Karriere mitnehmen:** In der alten App **Mehr, Speicherstände**, exportieren. In der neuen App dieselbe Seite, importieren. Die Datei bleibt deine Sicherung. Ein in 1.5 gespeicherter Stand öffnet in älteren Fassungen nicht mehr.
 
 ## 1. Karriere beginnen
 
