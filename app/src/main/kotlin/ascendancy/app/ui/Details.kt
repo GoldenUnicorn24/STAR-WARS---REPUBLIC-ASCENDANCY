@@ -200,7 +200,7 @@ internal fun DetailContent(
                 DetailKind.CIRCLE -> CircleFile(world, model, { open(Detail(DetailKind.PEOPLE)) }, open)
                 DetailKind.GLOSSARY -> GlossaryFile()
                 DetailKind.GUIDE -> GuideFile(world, model, go, open)
-                DetailKind.LEDGER -> LedgerFile(world, model)
+                DetailKind.LEDGER -> LedgerFile(world, model, open)
                 DetailKind.BODY -> world.bodies.find { it.id == subject }?.let { BodyFile(world, it, open) } ?: Missing()
                 DetailKind.ORGANIZATION -> world.organizationsById[subject]?.let { OrganizationFile(world, it, model, open) } ?: Missing()
                 DetailKind.ORGANIZATIONS -> OrganizationDirectory(world, model, open)
@@ -1170,7 +1170,7 @@ private fun BuildupChange(world: WorldState, model: CampaignViewModel) {
 }
 
 @Composable
-private fun LedgerFile(world: WorldState, model: CampaignViewModel) {
+private fun LedgerFile(world: WorldState, model: CampaignViewModel, open: (Detail) -> Unit) {
     DetailHeading("FLOTTENLOGISTIK", "Dienstkonto", "${world.playerFaction.name} · Regelsatz ${world.rules.funding.label}")
     BalanceStrip(world, showDailyAllocation = true)
     Column(Modifier.testTag("account_facts"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1184,6 +1184,7 @@ private fun LedgerFile(world: WorldState, model: CampaignViewModel) {
     Caption("Das Dienstkonto gehört deiner Dienststelle. Privates Geld liegt getrennt davon und wird hier nie verwendet.")
     if (Finance.guarded(world)) Caption("Andere Amtsträger dürfen es ohne deinen Auftrag nicht belasten.")
     if (BuildupRules.check(world, world.playerId) == null) BuildupChange(world, model)
+    AccountPeriod(world, open)
     RepublicSectionHeader("Letzte Buchungen", "KONTOAUSZUG")
     if (world.ledger.isEmpty()) {
         EmptyStatePanel(Glyphs.ReceiptLong, "Noch keine Buchungen", "Die Startbestände sind verfügbar. Alle Aufträge und Zuteilungen werden hier protokolliert.")

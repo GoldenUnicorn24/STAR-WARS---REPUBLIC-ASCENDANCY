@@ -6,7 +6,7 @@ import ascendancy.model.*
 internal fun WorldState.economyAt(place: EntityId, change: (LocalEconomy) -> LocalEconomy) = copy(systems = systems.map { s -> val e = s.economy; if (s.id == place && e != null) s.copy(economy = change(e)) else s })
 internal fun WorldState.better(place: EntityId, infrastructure: Int = 0, security: Int = 0) = economyAt(place) { it.copy(infrastructure = (it.infrastructure + infrastructure).coerceIn(0, 100), security = (it.security + security).coerceIn(0, 100)) }
 internal fun WorldState.stocked(place: EntityId, alloy: Long, fuel: Long) = economyAt(place) { e -> e.copy(stock = Resources(e.stock.credits, (e.stock.alloy + alloy).coerceAtLeast(0), (e.stock.fuel + fuel).coerceAtLeast(0))).let { it.copy(shortage = it.shortage && !(it.stock + it.output).covers(it.demand)) } }
-internal fun WorldState.spendService(change: Resources, source: EntityId) = if (rules.unlimitedResources) this else booked(change, LedgerReason.TRADE, source)
+internal fun WorldState.spendService(change: Resources, source: EntityId, reason: LedgerReason = LedgerReason.DECISION) = if (rules.unlimitedResources) this else booked(change, reason, source)
 internal fun WorldState.purse(): Long = accounts.firstOrNull { it.id == player.accountId }?.balance?.credits ?: 0
 internal fun WorldState.pocket(credits: Long) = copy(accounts = accounts.map { if (it.id == player.accountId) it.copy(balance = Resources((it.balance.credits + credits).coerceAtLeast(0), it.balance.alloy, it.balance.fuel)) else it })
 internal fun WorldState.assessed(change: Int): WorldState { val m = membershipsByPerson[playerId].orEmpty().maxByOrNull { ranksById[it.rankId]?.level ?: 0 } ?: return this

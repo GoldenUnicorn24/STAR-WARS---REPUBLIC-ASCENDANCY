@@ -1,5 +1,38 @@
 # Changelog
 
+## [1.5.0] · Lebendige Galaxis und Kommando (Build 33, Speicherformat 17)
+
+- **Dienstmappe.** Auftrag, Termine, freie Stunden, offene Entscheidungen und Bestellungen auf einer Seite. Überschneidungen stehen oben.
+- **Dein Stab.** Stellvertretung, Operationen, Logistik, Aufklärung und Ausbildung lassen sich besetzen. Jeder Posten berichtet aus dem Spielstand und schlägt etwas vor. Mit Vollmacht erledigt er Nachschub und Reparatur selbst, bis zu einer festen Summe.
+- **Einsatzfolgen.** Bis zu fünf Einsätze in einem Befehl. Scheitert eine Stufe, hält die Folge an und du entscheidest.
+- **Gefecht mit Teilsystemen.** Schildgenerator, Hangar, Sensoren, Antrieb und Geschütze lassen sich gezielt beschießen und fallen wirklich aus. Schiffe treffen nur, was die eigene Seite sieht. Energie lässt sich verteilen, Schilde laden nach Ruhe wieder.
+- **Offiziere sofort entscheiden lassen.** Rechnet dasselbe Gefecht mit denselben Werten bis zum Ende.
+- **Nachbesprechung.** Verlauf beider Seiten, wichtige Momente, Schäden je Schiff und Teilsystem, Reparatur mit einer Taste.
+- **Flottenakademie und Gefechtslabor.** Üben kostet Zeit und Geld, aber kein Schiff. Im Labor wählst du beide Seiten frei.
+- **Verbandsvorlagen.** Zusammenstellung merken, vergleichen, fehlende Schiffe bestellen.
+- **Ereignisse der Region.** Zehn Ketten mit mehreren Phasen, von Notruf bis Wiederaufbau, mit Sperrfrist gegen Wiederholung und eigenem Journal.
+- **Ausbau.** Docks, Lager, Lazarett, Wohnraum, Wache und Schule mit Bauzeit, Unterhalt und Wirkung.
+- **Ressort.** Eine zivile Laufbahn mit eigener Region, eigenem Geld, acht Arten von Vorhaben und regelmäßigem Zeugnis.
+- **An Bord.** Brücke, Hangar, Technik, Krankenstation, Kantine und Quartier, mit dem, was dort gerade los ist.
+- **Andere machen Karriere.** Beförderung, Versetzung, Ruhestand, Wechsel in andere Dienste, Freundschaften und Rivalitäten.
+- **HoloNet.** Unterhaltungen nach Kommando, Kollegen, Freunde und Privat.
+- **Schwierigkeit und eigene Szenarien.** Ruhig, Ausgewogen, Fordernd. Einen Start als Datei speichern und wieder öffnen, ohne eine Karriere anzufassen.
+- **Dienstkonto.** Anfang, Ein- und Ausgaben nach Grund, Ende und Reichweite der letzten 30 Tage. Darunter, was gerade fehlt.
+- **Behoben:** Eigene Entscheidungen standen im Kontoauszug als „Wöchentliche Handelsabgabe“.
+- **Behoben:** Ausschussdienst und Admirale bekamen als ersten Dienst eine Brückenwache.
+- Spielstände von 0.4.4 bis 1.4.0 laden. Laufende Gefechte enden nach ihren alten Regeln.
+
+[Umsetzungsbericht](docs/V1.5_IMPLEMENTATION_REPORT.md) · [Messungen](docs/PERFORMANCE_V1.5.md) · [Deine ersten zehn Minuten](docs/ANLEITUNG_V1.5.0.md) · [Funktionen und Wege](docs/FUNKTIONEN_UND_WEGE_V1.5.md)
+
+## [1.4.0] · Zwischenstand (Build 32, Speicherformat 16)
+
+- **Kürzere Verwaltung.** Verband in acht Bereichen mit ihrem Stand, Organisationen mit passenden Stellen zuerst.
+- **Schnellere Welt.** Ein Tag rechnet je nach Laufbahn 23 bis 28 % kürzer.
+- **Rauschen eingrenzen.** Unter Einstellungen, Ton: Stille und ein gerechneter Ton zum Vergleich.
+- **Behoben:** Eine Taste kündigte acht Klone an, sechs kamen. Das Verzeichnis bot Posten unter dem eigenen Amt an.
+
+[Umsetzungsbericht](docs/V1.4_IMPLEMENTATION_REPORT.md)
+
 ## [1.3.1] · ASCENDANCY AI 0.1 (Build 31, Speicherformat 16)
 
 - **Eigenes Sprachmodell.** ASCENDANCY AI 0.1 beantwortet beiläufige Sätze in Einzelgesprächen. 99 MB, ohne Netz, wird getrennt übergeben und selbst ausgewählt. Es ist ein Feintuning von GerPT2, keine eigene Erfindung von Grund auf.

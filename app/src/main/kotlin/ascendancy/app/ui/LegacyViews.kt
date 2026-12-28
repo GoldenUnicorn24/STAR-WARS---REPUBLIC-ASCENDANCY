@@ -348,3 +348,14 @@ internal fun CommandTools(world: WorldState, open: (Detail) -> Unit) = Column(Mo
 @Composable
 internal fun PortfolioRow(world: WorldState, open: (Detail) -> Unit) { val p = world.legacy.portfolio
     OsRow(if (p == null) "Ein Ressort übernehmen" else p.ressort.label, if (p == null) PortfolioDesk.block(world) ?: "Ziviles Amt mit eigener Region und eigenem Geld" else "${p.region} · ${number(p.budget)} Credits · ${p.projects.count { it.good == null }} Vorhaben laufen", Modifier.testTag("open_portfolio"), lines = 3, lead = { SignThumb(Glyphs.AccountBalance) }) { open(Detail(DetailKind.PORTFOLIO)) } }
+
+/** Thirty days of the service account, and what is running short with the way to solve it. */
+@Composable
+internal fun AccountPeriod(world: WorldState, open: (Detail) -> Unit) { val p = remember(world) { Finance.period(world) }
+    if (p.days > 0 && p.lines.isNotEmpty()) Column(full.testTag("account_period")) { OsSection(if (p.days >= 30) "Die letzten 30 Tage" else "Seit ${galacticDate(p.from)}")
+        FactLine("Zu Beginn", p.opening.label().ifBlank { "0 Credits" }); p.lines.take(6).forEach { (reason, sum) -> FactLine(reason.label(), sum.signedLabel(), tint = if (sum.credits > 0) Os.good else Os.text) }
+        if (p.lines.size > 6) FactLine("Weitere ${p.lines.size - 6} Posten", p.lines.drop(6).fold(Resources(0, 0, 0)) { a, b -> a + b.second }.signedLabel()); FactLine("Jetzt", p.closing.label().ifBlank { "0 Credits" })
+        Caption(if (p.lasts == null) "Im Schnitt kommen ${number(p.income)} Credits am Tag herein, ${number(p.spending)} gehen hinaus." else "Im Schnitt gehen ${number(p.spending)} Credits am Tag hinaus und ${number(p.income)} kommen herein. So reicht das Geld noch ${p.lasts} Tage.") }
+    val short = remember(world) { if (OfficeDesk.needed(world)) listOf(OfficePost.LOGISTICS, OfficePost.XO).flatMap { OfficeDesk.proposals(world, it) }.filter { it.cost != null }.take(4) else emptyList() }
+    if (short.isNotEmpty()) Column(full.testTag("shortages")) { OsSection("Was gerade fehlt"); short.forEach { x -> OsRow(x.title, x.why, Modifier.testTag("shortage_${x.title}"), value = x.cost?.let { "${number(it.credits)} Cr" }, lines = 3, lead = { SignThumb(x.post.sign()) }) { open(Detail(DetailKind.OFFICE, EntityId(x.post.name))) } } }
+}

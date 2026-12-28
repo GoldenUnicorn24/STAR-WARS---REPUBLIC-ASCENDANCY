@@ -1,4 +1,8 @@
-# Republic Ascendancy · 1.3.1 in Erprobung
+# Republic Ascendancy · 1.5.0 in Erprobung
+
+**1.5.0, Build 33:** Stab, Einsatzfolgen, Gefechte mit Teilsystemen, Übungen, regionale Ereignisse und eine zivile Laufbahn mit Ressort. Testfassung, noch nicht auf einem Telefon gemessen. [Deine ersten zehn Minuten](docs/ANLEITUNG_V1.5.0.md) · [Bericht und Restliste](docs/V1.5_IMPLEMENTATION_REPORT.md) · [Messungen](docs/PERFORMANCE_V1.5.md)
+
+**1.4.0, Build 32:** Zwischenstand mit kürzeren Verwaltungsseiten und schnellerer Welt. [Bericht](docs/V1.4_IMPLEMENTATION_REPORT.md)
 
 **1.3.1, Build 31:** ASCENDANCY AI 0.1, ein eigenes kleines Sprachmodell für Alltagsgespräche. Freiwillig, ohne Netz, getrennt übergeben. [Bericht](docs/ASCENDANCY_AI_0.1_REPORT.md) · [Einrichten](docs/ANLEITUNG_ASCENDANCY_AI.md)
 

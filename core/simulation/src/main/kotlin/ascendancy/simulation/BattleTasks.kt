@@ -90,7 +90,7 @@ object BattleTasks {
         val (alloy, fuel) = share(r.saved); val place = b.systemId
         val booked = when (t.kind) {
             BattleTaskKind.CONVOY, BattleTaskKind.HOLD -> w.stocked(t.toId, alloy, fuel)
-            BattleTaskKind.INTERCEPT -> { val (a, f) = share(r.total - r.saved - r.lost); w.spendService(Resources(0, alloy, fuel), b.id).stocked(t.toId, a, f) }
+            BattleTaskKind.INTERCEPT -> { val (a, f) = share(r.total - r.saved - r.lost); w.spendService(Resources(0, alloy, fuel), b.id, LedgerReason.SEIZED).stocked(t.toId, a, f) }
         }
         return booked.better(if (t.kind == BattleTaskKind.INTERCEPT) place else t.toId, security = if (t.kind == BattleTaskKind.INTERCEPT) (if (r.success) -4 else 0) else if (r.success) 3 else -3).assessed(if (r.success) 2 else -1).renowned(if (r.success) 1 else 0)
             .recordEvent(EventKind.CONFLICT, b.id, t.kind.label, "${w.system(place).name}: ${r.text}", setOf(w.playerId), systemId = place)

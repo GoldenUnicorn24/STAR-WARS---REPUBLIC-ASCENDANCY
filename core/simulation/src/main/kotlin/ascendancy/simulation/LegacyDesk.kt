@@ -458,7 +458,7 @@ object DrillDesk {
         // Three exercises with one fleet sharpen the player's own tactics by a point, up to sixty. War teaches the rest.
         if (led && x.legacy.drills.count { it.led } % 3 == 0 && x.player.skills[Skill.TACTICS] < 60) x = x.skilled(w.playerId, Skill.TACTICS, 1)
         crew.filter { it != w.playerId }.forEach { p -> if (x.bondWith(p) != null) x = x.bound(p, trust = 1, respect = if (won) 2 else 1) }
-        return x.spendService(Resources(-DrillRecord.COST, 0, 0), record.id)
+        return x.spendService(Resources(-DrillRecord.COST, 0, 0), record.id, LedgerReason.EXERCISE)
             .recordEvent(EventKind.TRAINING, record.id, "Übung", "${f.name}: ${kind.label}, ${level.label.lowercase()}. ${if (won) "Übungsziel erreicht" else "Übungsziel verfehlt"}, Rumpf ${record.ownHull} zu ${record.enemyHull} %", crew + w.playerId, setOfNotNull(f.organizationId), f.systemId)
     }
 }
@@ -493,12 +493,12 @@ object WorksDesk {
 
     internal fun build(w: WorldState, kind: WorkKind, system: EntityId): WorldState { val id = EntityId("work.run.${w.nextId}")
         return w.copy(nextId = w.nextId + 1).legacy { copy(works = works + BaseWork(id, kind, system, site(w, kind, system), w.hour, w.hour + kind.days * 24L)) }
-            .spendService(Resources(0, 0, 0) - kind.cost, id).recordEvent(EventKind.PRODUCTION, id, "Ausbau", "${w.system(system).name}: ${kind.label} wird gebaut, fertig in ${kind.days} Tagen", setOf(w.playerId), systemId = system) }
+            .spendService(Resources(0, 0, 0) - kind.cost, id, LedgerReason.WORKS).recordEvent(EventKind.PRODUCTION, id, "Ausbau", "${w.system(system).name}: ${kind.label} wird gebaut, fertig in ${kind.days} Tagen", setOf(w.playerId), systemId = system) }
 
     /** A building site gives back half of its material. What already runs is simply given up. */
     internal fun close(w: WorldState, id: EntityId): WorldState { val work = w.legacy.works.first { it.id == id }
         val x = w.legacy { copy(works = works.filterNot { it.id == id }) }.let { if (work.state == WorkState.RUNNING) undo(it, work) else it }
-        return (if (work.state == WorkState.BUILDING) x.spendService(work.kind.cost.let { Resources(it.credits / 2, it.alloy / 2, it.fuel / 2) }, id) else x)
+        return (if (work.state == WorkState.BUILDING) x.spendService(work.kind.cost.let { Resources(it.credits / 2, it.alloy / 2, it.fuel / 2) }, id, LedgerReason.WORKS) else x)
             .recordEvent(EventKind.PRODUCTION, id, "Ausbau", "${w.system(work.systemId).name}: ${work.kind.label} ${if (work.state == WorkState.BUILDING) "wird nicht weitergebaut" else "ist geschlossen"}", setOf(w.playerId), systemId = work.systemId) }
 
     private fun effect(w: WorldState, work: BaseWork): WorldState = when (work.kind) {
@@ -531,7 +531,7 @@ object WorksDesk {
             if (place.controllerId != w.player.factionId) { w = w.legacy { copy(works = works.filterNot { it.id == work.id }) }.recordEvent(EventKind.PRODUCTION, work.id, "Verloren", "${place.name}: ${work.kind.label} ist mit dem System verloren", setOf(w.playerId), systemId = place.id); continue }
             if (work.state == WorkState.BUILDING) { if (place.id in w.blockades) w = w.put(work.copy(readyHour = work.readyHour + 24)); continue }
             if (work.paidUntil <= w.hour) { val able = w.rules.unlimitedResources || w.account.balance.credits >= work.kind.upkeep
-                if (able) w = w.spendService(Resources(-work.kind.upkeep, 0, 0), work.id)
+                if (able) w = w.spendService(Resources(-work.kind.upkeep, 0, 0), work.id, LedgerReason.WORKS)
                 work = work.copy(state = if (able) WorkState.RUNNING else WorkState.RESTING, paidUntil = w.hour + 7 * 24); w = w.put(work) }
             if (work.state == WorkState.RESTING) continue
             val e = w.system(work.systemId).economy ?: continue

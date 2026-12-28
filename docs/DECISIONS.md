@@ -45,3 +45,11 @@
 
 - **Raten ist kein Verstehen (1.3.1).** Die Regeln finden immer ein nächstliegendes Thema. Ist der Treffer schwach oder steht ein nie gehörtes Wort im Satz, darf ASCENDANCY AI antworten. Bei allem, was Folgen hat oder wehtun kann, bleibt die Regel, auch wenn sie unsicher ist.
 - **Schlicht und passend vor einfallsreich und daneben (1.3.1).** Ein Modell dieser Größe kann nicht beides. Die Hälfte der Trainingsdaten sind darum schlichte Antworten nach Satzart.
+
+- **Der Stab benutzt die Befehle, die es schon gibt (1.5.0).** Ein Logistikoffizier bestellt über dieselbe Prüfung und dasselbe Konto wie du. Sonst gäbe es zwei Wahrheiten über Vorräte.
+- **Eine Folge hält an, statt stur weiterzufliegen (1.5.0).** Nach einem Fehlschlag entscheidet ein Mensch. Das kostet einen Klick und spart einen Verband.
+- **Ein Gefecht, eine Rechnung (1.5.0).** „Offiziere sofort entscheiden lassen“ rechnet dieselben Schritte wie die Karte. Eine Kurzformel wäre schneller, würde aber irgendwann anders ausgehen.
+- **Laufende Gefechte behalten ihre Regeln (1.5.0).** Wer mitten im Gefecht aktualisiert, soll keine neuen Regeln vorfinden. Regelstand 4 gilt ab dem nächsten Gefecht.
+- **Zwei Durchbrüche legen ein Teilsystem lahm (1.5.0).** Mit dem ersten Wert von 22 fiel in Gefechten ohne gezieltes Feuer nie etwas aus. Mit 34 sind es rund zwei Ausfälle je Gefecht, die Siegquote bleibt im selben Bereich.
+- **Im Labor zählen nur die Schiffe (1.5.0).** Der Bonus der führenden Person hätte gleiche Verbände ungleich gemacht: 264 von 400 statt 195 von 400.
+- **Szenariodateien enthalten nur einen Start (1.5.0).** Eine Datei von außen soll nie eine laufende Karriere verändern können.

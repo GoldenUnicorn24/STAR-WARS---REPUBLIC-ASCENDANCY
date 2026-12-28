@@ -548,7 +548,7 @@ private fun RulesPage(model: CampaignViewModel, draft: OriginDraft, onUpdate: ((
     Caption(rules.funding.text)
     OsSection("Schwierigkeit")
     FilterLine(Difficulty.entries.map { it.label }, rules.difficulty.label) { l -> rule { it.copy(difficulty = Difficulty.entries.first { d -> d.label == l }) } }
-    Caption(rules.difficulty.text + " Später jederzeit unter Mehr, Spielhilfe zu ändern.", Modifier.testTag("difficulty_text"))
+    Caption(rules.difficulty.text + " Später jederzeit unter Mehr, Spielweise und Tagesziele zu ändern.", Modifier.testTag("difficulty_text"))
     ScenarioSection(model, draft, onUpdate)
 }
 

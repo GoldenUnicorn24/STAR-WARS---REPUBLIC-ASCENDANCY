@@ -352,7 +352,7 @@ object AffairDesk {
     private fun WorldState.put(a: Affair) = copy(affairs = affairs.map { if (it.id == a.id) a else it })
     private fun WorldState.economy(place: EntityId, change: (LocalEconomy) -> LocalEconomy) = copy(systems = systems.map { s -> if (s.id == place && s.economy != null) s.copy(economy = change(s.economy!!)) else s })
     private fun WorldState.better(place: EntityId, infrastructure: Int, security: Int) = economy(place) { it.copy(infrastructure = (it.infrastructure + infrastructure).coerceIn(0, 100), security = (it.security + security).coerceIn(0, 100)) }
-    private fun WorldState.spend(change: Resources, source: EntityId) = if (rules.unlimitedResources) this else booked(change, LedgerReason.TRADE, source)
+    private fun WorldState.spend(change: Resources, source: EntityId) = if (rules.unlimitedResources) this else booked(change, LedgerReason.DECISION, source)
     private fun WorldState.assess(change: Int): WorldState { val m = membershipsByPerson[playerId].orEmpty().maxByOrNull { ranksById[it.rankId]?.level ?: 0 } ?: return this
         return copy(memberships = memberships.map { if (it.id == m.id) it.copy(assessment = (it.assessment + change).coerceIn(0, 100)) else it }) }
     private fun WorldState.renown(change: Int) = copy(people = people.map { if (it.id == playerId) it.copy(condition = it.condition.copy(reputation = (it.condition.reputation + change).coerceIn(0, 100))) else it })

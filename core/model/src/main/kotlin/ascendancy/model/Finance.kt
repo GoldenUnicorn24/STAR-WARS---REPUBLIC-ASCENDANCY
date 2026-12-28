@@ -55,6 +55,23 @@ object Finance {
     fun committed(world: WorldState): Resources = world.orders.filter { world.yardsById[it.shipyardId]?.factionId == world.account.factionId }.fold(Resources(0, 0, 0)) { sum, it -> sum + it.paid } +
         world.trainingOrders.filter { it.factionId == world.account.factionId }.fold(Resources(0, 0, 0)) { sum, it -> sum + it.paid }
 
+    /** The service account over the last days: what was there, what came and went for which reason, what is left. Only from bookings. */
+    data class Period(val from: Long, val opening: Resources, val closing: Resources, val lines: List<Pair<LedgerReason, Resources>>, val days: Int) {
+        /** What a day costs on average without the daily allocation and other grants. */
+        val spending get() = lines.filter { it.second.credits < 0 }.sumOf { -it.second.credits } / days.coerceAtLeast(1)
+        val income get() = lines.filter { it.second.credits > 0 }.sumOf { it.second.credits } / days.coerceAtLeast(1)
+        /** Days until the money is gone if everything goes on as before. Null while more comes in than goes out. */
+        val lasts get() = if (spending <= income) null else closing.credits / (spending - income)
+    }
+
+    fun period(world: WorldState, days: Int = 30): Period {
+        // Folded entries have no date. The period never begins before the first entry that is still kept.
+        val kept = if (world.archivedLedger == Resources(0, 0, 0)) 0L else world.ledger.firstOrNull()?.hour?.plus(1) ?: world.hour
+        val from = maxOf(world.hour - days * GalacticCalendar.DAY, kept, 0L); val list = world.ledger.filter { it.hour >= from }
+        val lines = list.groupBy { it.reason }.map { (reason, all) -> reason to all.fold(Resources(0, 0, 0)) { a, b -> a + b.change } }.filter { it.second != Resources(0, 0, 0) }.sortedByDescending { kotlin.math.abs(it.second.credits) }
+        return Period(from, list.fold(world.account.balance) { a, b -> a - b.change }, world.account.balance, lines, ((world.hour - from + GalacticCalendar.DAY - 1) / GalacticCalendar.DAY).toInt())
+    }
+
     /** True when the player decides about the account. Then nobody else of the faction may spend from it unasked. */
     fun guarded(world: WorldState) = world.rules.funding == Funding.BUILDUP && world.responsibilities(world.playerId).any { it.military }
 }

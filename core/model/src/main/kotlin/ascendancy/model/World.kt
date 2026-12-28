@@ -149,6 +149,8 @@ enum class LedgerReason {
     REPAIR, RESUPPLY, COMMISSION, DEPARTURE, DAILY_ALLOCATION, DISRUPTION, RELIEF,
     REFUND, CREW_REPLACEMENT, SQUADRON, GROUND_TRAINING, BATTLE_UPKEEP,
     MISSION_GRANT, BUILDUP_GRANT, TRADE, MEDIATION,
+    /** Since format 17: works and their upkeep, exercises, what the player decided to pay, cargo taken in battle. */
+    WORKS, EXERCISE, DECISION, SEIZED,
 }
 
 @Serializable

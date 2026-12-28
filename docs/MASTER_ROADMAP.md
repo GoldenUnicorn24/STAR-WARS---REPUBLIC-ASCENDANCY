@@ -2,6 +2,15 @@
 
 Erreichtes und Geplantes stehen getrennt. Nummern sind Reihenfolge, keine Termine. V1.0 ist ein Ausgangspunkt, kein Ende.
 
+## Im Spiel (1.5.0, Testfassung)
+
+- Stab, Dienstmappe, Einsatzfolgen, Verbandsvorlagen, Ausbau
+- Gefecht mit Teilsystemen, Sicht und Energie, Nachbesprechung, Akademie, Labor
+- Zehn regionale Ereignisketten, ziviles Ressort, Laufbahnen anderer
+- Schwierigkeit, eigene Szenarien als Datei
+
+Als Nächstes, in dieser Reihenfolge: spielen und messen auf einem Telefon, dabei „Rauschen eingrenzen“ benutzen; Rückmeldung zur Menge der neuen Seiten; die 24 Porträts bekannter Figuren; private signierte Fassung.
+
 ## Im Spiel (1.3.1, Testfassung)
 
 - Zentrale mit einer führenden Handlung, fünf feste Bereiche, Lagebild und Mehr

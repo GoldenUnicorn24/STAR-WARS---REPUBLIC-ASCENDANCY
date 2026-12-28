@@ -15,6 +15,7 @@ abstract class CommandLegacyFlow : UiFlow(LifePath.COMMANDER, { w -> val x = Sim
         val who = OfficeDesk.candidates(world, OfficePost.LOGISTICS).first(); tap("pick_${who.id.value}"); settle { world.legacy.office.size == 1 }; assertTrue(content("office_file").contains(who.name)); shot("stab-logistik")
         val before = world.account.balance; tap("proposal_0"); settle { world.account.balance != before }
         tap("post_delegate"); settle { world.legacy.office.single().delegated }; back(); shot("stab-besetzt")
+        tab("nav_MORE"); settle { true }; tap("more_ledger"); tag("account_period"); shot("dienstkonto"); back()
     }
     @Test fun exercise() {
         enter(); arrive(); tab("nav_MANAGE"); settle { true }; tap("tool_academy"); shot("akademie"); val ships = world.ships; tap("drill_lead"); settle { vm.exercise != null }; tag("tactical_screen"); shot("uebung-beginn")

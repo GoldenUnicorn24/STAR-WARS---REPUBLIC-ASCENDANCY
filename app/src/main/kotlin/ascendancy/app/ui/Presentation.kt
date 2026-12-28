@@ -281,6 +281,10 @@ internal fun LedgerReason.label() = when (this) {
     LedgerReason.BUILDUP_GRANT -> "Einmalige Aufbau-Zuweisung"
     LedgerReason.MEDIATION -> "Neutrale Vermittlung"
     LedgerReason.TRADE -> "Wöchentliche Handelsabgabe"
+    LedgerReason.WORKS -> "Bau und Unterhalt"
+    LedgerReason.EXERCISE -> "Übung"
+    LedgerReason.DECISION -> "Deine Entscheidung"
+    LedgerReason.SEIZED -> "Übernommene Fracht"
 }
 
 internal fun Resources.label() = buildList {

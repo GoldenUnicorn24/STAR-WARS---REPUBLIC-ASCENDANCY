@@ -1,4 +1,23 @@
-# Projektstand ASCENDANCY 1.3.1
+# Projektstand ASCENDANCY 1.5.0
+
+| Merkmal | Stand |
+| --- | --- |
+| Entwicklungsbranch | `claude/v1.5.0-commanders-legacy` |
+| Ausgangscommit | `4b37ef6` (`claude/ascendancy-ai-0.1`, 1.3.1), Zwischenstand 1.4.0 bei `7b587f6` |
+| App-ID, Gradle-Version | `com.goldenunicorn24.republicascendancy`, `1.5.0`, Build `33` |
+| Spielstand | Datenbankschema 1, Spielstandformat **17**, Transportarchiv 1. Neu ist der Behälter `legacy`, dazu Felder am Gefecht. Ältere Stände laden, eine ältere App liest Format 17 nicht |
+| Szenariodatei | `.ascendancy-szenario`, JSON mit SHA-256, enthält nur einen Start und keinen Spielstand |
+| Grafik | 311 geprüfte Laufzeitdateien, unverändert |
+| Sprachmodell | Unverändert, siehe 1.3.1 |
+| Signatur | Nicht Teil von 1.5.0. Konfiguration unverändert, letzte signierte Basis bleibt Build 20 / 0.4.4 |
+
+Wo der neue Code liegt: `Legacy.kt` im Modell; `LegacyDesk.kt` (Stab, Vorlagen, Einsatzfolgen, Übungen, Ausbau), `RegionDesk.kt` und `RegionBook.kt`, `PortfolioDesk.kt`, `ScenarioDesk.kt`, `DossierDesk.kt` und der Regelstand 4 in `BatteryEngine.kt` in der Simulation; `ScenarioFile.kt` in den Daten; `LegacyViews.kt` in der App.
+
+[Umsetzungsbericht mit Restliste](V1.5_IMPLEMENTATION_REPORT.md) · [Messungen](PERFORMANCE_V1.5.md) · [Funktionen und Wege](FUNKTIONEN_UND_WEGE_V1.5.md) · [Fahrplan](MASTER_ROADMAP.md) · [Entscheidungen](DECISIONS.md)
+
+---
+
+## Vorheriger Stand 1.3.1
 
 | Merkmal | Stand |
 | --- | --- |

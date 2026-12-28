@@ -115,4 +115,9 @@ class LegacyV150Test {
         val lost = w.shipsByFleet.getValue(f.id).first { s -> w.shipyards.any { y -> Rules.commission(w, w.playerId, y.id, s.hullId) is Quote.Available } }; val poor = w.copy(ships = w.ships - lost, squadrons = w.squadrons.filterNot { it.carrierShipId == lost.id })
         assertEquals(1, TemplateDesk.gaps(poor, t, f.id).sumOf { it.wanted - it.have }); val (order, _) = TemplateDesk.build(poor, t, f.id)!!; assertEquals(lost.hullId, order.hull); assertTrue(Simulation.dispatch(poor, order.copy(id = id())) is OrderResult.Applied)
         assertNotNull(TemplateDesk.block(w, f.id, "stammverband")); assertTrue(w.does(LegacyOrder.DropTemplate(id(), w.playerId, t.id)).legacy.templates.isEmpty()) }
+
+    @Test fun theAccountOfAMonthAddsUp() { var w = start(LifePath.COMMANDER).on(20 * 24); val f = fleet(w); w = w.copy(ships = w.ships.map { if (it.fleetId == f.id) it.copy(systems = it.systems.copy(supply = 40)) else it })
+        w = w.does(BulkOrder.Maintenance(id(), w.playerId, w.shipsByFleet.getValue(f.id).map { it.id }.toSet(), Care.SUPPLY)).on(20 * 24); val p = Finance.period(w)
+        assertEquals(30, p.days); assertEquals(w.account.balance, p.lines.fold(p.opening) { a, b -> a + b.second }); assertEquals(w.account.balance, p.closing); assertTrue("${p.lines}", p.lines.any { it.first == LedgerReason.RESUPPLY && it.second.fuel < 0 })
+        val folded = w.copy(archivedLedger = Resources(5, 0, 0), ledger = w.ledger.takeLast(3)); assertTrue(Finance.period(folded).from > folded.ledger.first().hour) }
 }
