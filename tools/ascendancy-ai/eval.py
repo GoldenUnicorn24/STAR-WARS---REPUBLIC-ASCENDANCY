@@ -39,8 +39,9 @@ def hf(pfad,qs,temp):
         aus.append(tok.decode(o[0,e.input_ids.shape[1]:],skip_special_tokens=False).split("<|")[0].strip())
     return aus
 def erfuellt(q,a):
-    """Kommt das Nötige vor und das Falsche nicht? Ganze Wörter bei kurzen Mustern, sonst Wortanfang oder Teil."""
-    da=lambda m: any(re.search((r"(?<!\w)"+re.escape(x.strip())+(r"(?!\w)" if len(x.strip())<=4 else "")) if "[" not in x and len(x)<=6 else x if "[" in x else re.escape(x),a.lower()) for x in m.lower().split("|") if x.strip()); return da(q["soll"]) and not (q["nicht"] and da(q["nicht"]))
+    """Kommt das Nötige vor und das Falsche nicht? Kleine Wörter zählen nur ganz, alles andere ab dem Wortanfang („lok“ findet Lokführerin)."""
+    da=lambda m: any(re.search(r"(?<!\w)"+(x.strip() if "[" in x else re.escape(x.strip()))+(r"(?!\w)" if x.strip(" ,") in GANZ else ""),a.lower()) for x in m.lower().split("|") if x.strip()); return da(q["soll"]) and not (q["nicht"] and da(q["nicht"]))
+GANZ=set("ja nein nicht kein keine noch tee oft gern viel viele groß laut rad major ihnen".split())
 def zaehle(qs,aus):
     z=collections.defaultdict(lambda:[0,0]); out=[]
     for q,a in zip(qs,aus):

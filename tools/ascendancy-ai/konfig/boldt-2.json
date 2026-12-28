@@ -1,0 +1,34 @@
+{
+ "basis": "/home/claude/ai/base/b1it",
+ "form": "boldt",
+ "halb": true,
+ "seed": 23,
+ "laenge": 640,
+ "stapel": 8,
+ "portion": 4,
+ "epochen": 1,
+ "rate": 0.0001,
+ "boden": 0.05,
+ "anlauf": 10,
+ "verfall": 0.01,
+ "rest": 0.0,
+ "pruefen": 70,
+ "sichern": 20,
+ "halten": [],
+ "lora": {
+  "r": 32,
+  "lora_alpha": 64,
+  "lora_dropout": 0.0,
+  "target_modules": [
+   "q_proj",
+   "k_proj",
+   "v_proj",
+   "o_proj",
+   "gate_proj",
+   "up_proj",
+   "down_proj"
+  ]
+ },
+ "daten": "weiter",
+ "start": "/home/claude/ai/lauf/b2/letzter"
+}

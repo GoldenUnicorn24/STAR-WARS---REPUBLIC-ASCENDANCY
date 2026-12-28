@@ -2,7 +2,7 @@
 import os,subprocess,sys
 HIER=os.path.dirname(os.path.abspath(__file__)); LLAMA=os.environ.get("LLAMA","/home/claude/llm/llama.cpp"); HOST=os.environ.get("HOST","/home/claude/llm/host/bin"); PROG=os.environ.get("PROG","/tmp/ascendancy-host")
 def bau():
-    if not os.path.exists(PROG) or os.path.getmtime(PROG)<os.path.getmtime(os.path.join(HIER,"host.cpp")): subprocess.run(["g++","-O2","-std=c++17",os.path.join(HIER,"host.cpp"),f"-I{LLAMA}/include",f"-I{LLAMA}/ggml/include",f"-L{HOST}","-lllama","-lggml","-lggml-base",f"-Wl,-rpath,{HOST}","-o",PROG],check=True)
+    if not os.path.exists(PROG) or os.path.getmtime(PROG)<os.path.getmtime(os.path.join(HIER,"host.cpp")): subprocess.run(["g++","-O2","-w","-std=c++17",os.path.join(HIER,"host.cpp"),f"-I{LLAMA}/include",f"-I{LLAMA}/ggml/include",f"-L{HOST}","-lllama","-lggml","-lggml-base",f"-Wl,-rpath,{HOST}","-o",PROG],check=True)
 def entwuerfe(modell,fragen,leer,temp,kerne,viele):
     """Je Frage eine Liste (Bewertung mit Frage, Bewertung ohne Frage, Text)."""
     bau(); e=b""

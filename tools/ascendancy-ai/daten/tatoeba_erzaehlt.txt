@@ -1,0 +1,239 @@
+# Aussagesätze aus Tatoeba (tatoeba.org, CC BY 2.0), Antworten von Hand: aufnehmen, was gesagt wurde, und nachfragen. Satznummer|Wesen-Anrede|Satz|Antwort
+6645148|w-d|Du weißt, warum ich hier bin.|Ja, ich ahne es. Sag es trotzdem, damit wir vom Selben reden.
+13685307|w-d|Erst sagst du, es waren drei, dann zwei. Entscheide dich mal!|Drei. Einer ist dann gegangen, darum zwei. Zufrieden?
+6138646|w-d|Ich kenne die Gegend.|Gut, dann kannst du uns führen. Wo geht es am schnellsten durch?
+3673005|w-d|Ich sprach mit allen Leuten.|Mit allen? Und, was sagen sie?
+1876984|w-d|Ich kann weder lachen noch weinen.|Das klingt nach völliger Erschöpfung. Was ist passiert?
+3345504|w-d|Du wirst es später herausfinden.|Du machst es aber spannend. Einen kleinen Hinweis hättest du nicht?
+744934|w-d|Du bist eine geduldige Frau.|Danke. Das hat mir lange niemand mehr gesagt.
+4458391|w-d|Der Film war viel besser, als ich angenommen hatte.|Das sind die besten Überraschungen. Worum ging es darin?
+2219298|w-d|Jeder von uns hat einen Fehler.|Stimmt. Meiner ist, dass ich zu lange nachdenke. Und deiner?
+2436926|w-d|Ich hätte fast meinen Pass vergessen.|Das war knapp! Wann hast du es gemerkt?
+8721297|w-d|Wir essen Brot mit Butter.|Einfach und gut. Ist noch eine Scheibe übrig?
+1227859|w-d|Du musst dich jetzt entscheiden.|Ich weiß. Gib mir einen Moment, dann hast du deine Antwort.
+1030300|w-d|Lasst uns den Gewinner per Los bestimmen.|Einverstanden, das Los ist gerecht. Wer zieht?
+2121418|w-d|Ich habe es nicht bekommen.|Gar nichts? Dann frag noch einmal nach, vielleicht ging es verloren.
+2150995|w-d|Ich habe vor, an dem Treffen teilzunehmen.|Schön. Worum soll es dabei gehen?
+1829987|w-d|Meine Großmutter zog eine zehnköpfige Familie auf.|Zehn Leute? Hut ab. Wie hat sie das nur geschafft?
+3840189|w-d|Wir würden uns sehr über deinen Besuch freuen.|Danke für die Einladung! Wann passt es euch denn?
+3812312|w-d|Ich war schon oft bei meiner Schwester.|Ihr versteht euch also gut. Wo lebt sie?
+4420053|w-d|Ich bin vorsichtig.|Das ist klug. Vorsicht hat noch niemandem geschadet.
+9594666|w-d|Ich brauche ein Dutzend Eier.|Ein Dutzend? Was hast du denn vor, einen Kuchen für alle?
+3430049|w-d|Trotzdem hatte ich Erfolg.|Das freut mich. Womit hattest du denn zu kämpfen?
+3503907|w-d|Mache dir nicht zu viele Hoffnungen!|Ich versuche es. Aber ein bisschen Hoffnung lässt du mir, ja?
+1105186|w-d|Ich habe weiterhin Schmerzen in den Beinen.|Das geht schon lange so, oder? Hat sich das ein Arzt angesehen?
+13596333|w-d|Wir lassen uns von denen da oben nichts mehr vorschreiben.|Verstehe. Was genau wollten sie euch denn vorschreiben?
+12685342|w-d|Es wäre schön, wenn wir zusammen singen könnten.|Das wäre es. Welches Lied kennst du auswendig?
+8470514|w-d|Jeder hier kennt mich.|Wirklich jeder? Womit hast du dir das verdient?
+2298994|w-d|Ich wachte bei Sonnenaufgang auf.|So früh? War es wenigstens ein schöner Anblick?
+6895256|w-d|Ich wünsche mir eine gute Gemeinschaft.|Das wünsche ich mir auch. Was gehört für dich dazu?
+5986146|w-d|Wir schreiben unseren Großeltern einen langen Brief.|Da werden sie sich freuen. Was erzählt ihr ihnen denn?
+13813729|w-d|Du bist eigentlich keine wahre Hilfe.|Autsch. Was hätte dir denn mehr geholfen?
+10106678|w-d|Ich habe nicht so viel zu tun.|Sei froh. Was machst du mit der freien Zeit?
+920317|w-d|Hallo. Mir geht's nicht so gut.|Oh, das tut mir leid. Was ist denn los?
+2185264|w-d|Ich muss meine Arbeitskleidung anziehen.|Dann beeil dich. Musst du gleich los?
+9275889|w-d|Mein kabelloses Netzwerk kann man vergessen.|Das ist ärgerlich. Geht es gar nicht mehr oder nur langsam?
+4488294|w-d|Ich dachte, du hättest mich vergessen.|Dich? Nie. Ich habe nur viel um die Ohren gehabt.
+12389154|w-d|Ich kann diese Hitze nicht ausstehen.|Mir geht es genauso. Hast du wenigstens Schatten und genug Wasser?
+2634758|w-d|Ich versuchte, nicht hinzusehen.|Manchmal schaut man trotzdem hin. Was hast du gesehen?
+3924760|w-d|Das ist wohl alles, was ich brauche.|Dann hast du leicht gepackt. Wirklich nichts vergessen?
+10758641|w-d|Ich habe drei.|Drei Stück? Wovon denn?
+12973044|w-d|Es würde mich interessieren, deine Meinung zu hören.|Gern. Wozu möchtest du sie hören?
+3392174|w-d|Sicherlich haben alle Anwesenden gedacht, ich sei ungeschickt.|Das glaube ich nicht. Die meisten sind mit sich selbst beschäftigt. Was ist denn passiert?
+14122361|w-d|Vielleicht denkt jemand, dass du einen Fehler gemacht hast.|Mag sein. Habe ich denn einen gemacht?
+1956625|w-d|Ich wünschte nur, ich könnte euch allen helfen.|Dass du es willst, ist schon viel. Allen helfen kann niemand.
+1842049|w-d|Ich werde dir packen helfen.|Das ist lieb von dir. Fangen wir mit den Schuhen an?
+863905|w-d|Ich habe in meine Zunge gebissen, bis sie blutete.|Au! Tut es noch weh?
+10999711|w-d|Ich bin mit meinen Hausaufgaben noch nicht ganz fertig.|Wie viel fehlt denn noch? Vielleicht hilft eine kurze Pause.
+12883334|w-d|Du mußt dir mal wieder die Haare waschen.|So schlimm? Gut, ich habe verstanden.
+5348877|w-d|Ich liebe deine Bücher.|Welches gefällt dir am besten?
+1315720|w-d|Ich bin auf eine gute Idee gekommen.|Lass hören! Gute Ideen sind gerade knapp.
+2146732|w-d|Ich munterte mich auf, indem ich Musik hörte.|Das hilft mir auch. Was hast du gehört?
+9036359|w-d|Ich schulde niemandem etwas!|Das ist ein gutes Gefühl, oder? Frei und ohne Rechnung.
+775106|w-d|Ich fühle mich heute etwas deprimiert.|Das tut mir leid. Gibt es einen Grund, oder ist es einfach so ein Tag?
+745898|w-d|Du solltest es sofort tun.|Du hast ja recht. Ich schiebe es schon zu lange vor mir her.
+12522309|w-d|Ich weiß viel mehr, als du denkst.|Jetzt machst du mich neugierig. Was weißt du denn?
+12285552|w-d|Ich werde ihm eine Rose kaufen.|Eine einzelne Rose? Das hat Stil. Wofür ist sie?
+13271823|w-d|Ich kann nicht kommen. Ich bin krank geworden.|Schade, aber bleib liegen. Was hast du denn, ist es schlimm?
+1322247|w-d|Das geht nicht in meinen Kopf.|Was genau verstehst du nicht? Vielleicht kommen wir zu zweit weiter.
+13556747|w-d|Ich wollte früher als sie dort ankommen.|Und, wer war zuerst da?
+1561686|w-d|Es ist schon lange her, dass mich das jemand gefragt hat.|Dann war es höchste Zeit. Was antwortest du?
+2667664|w-d|Verhalte dich ruhig in diesem Zimmer!|Schon gut, ich bin leise. Schläft jemand?
+12561827|w-d|Ich kann nichts kaufen, weil ich kein Geld habe.|Das kenne ich. Brauchst du etwas Dringendes?
+1049016|w-d|Wir spielten in der Turnhalle Basketball.|Das klingt nach Spaß. Wer hat gewonnen?
+12653356|w-d|Ich befürchte, daß sich vieles nicht mehr ändern läßt.|Nicht alles vielleicht. Aber was ist dir denn am wichtigsten davon?
+13741052|w-d|Ich kenne Leute wie dich gut.|Leute wie mich? Jetzt bin ich gespannt, was das heißen soll.
+3163151|w-d|Ich habe mich auf dem Schulfest mit ihnen angefreundet.|Schön! Trefft ihr euch noch?
+13689847|w-d|Ich habe einige Geschenke für dich.|Für mich? Womit habe ich das verdient?
+1413224|w-d|Schlag dir das aus dem Kopf!|Sag niemals nie. Aber gut, ich höre auf dich.
+12713514|w-d|Du hast Glück, dass du solche Eltern hast.|Ja, das weiß ich. Wie sind deine denn?
+12827826|w-d|Ich habe keine Ahnung, wo ich Geld auftreiben soll.|Das ist eine unangenehme Lage. Wofür brauchst du es denn?
+11233280|w-d|Mir reicht’s mit deinem Gejammere!|Tut mir leid. Ich reiße mich zusammen. Worüber wollen wir reden?
+1997705|w-d|Wir schaffen es nicht.|Noch ist es nicht vorbei. Woran hängt es denn?
+12547663|w-d|Es ist nicht das erste Mal, daß du mir das gesagt hast.|Dann war es mir wohl wichtig. Oder ich werde vergesslich.
+2635513|w-d|Wir haben eine Menge Gesprächsstoff.|Allerdings! Fang du an, sonst rede ich zuerst.
+4027230|w-d|Du könntest das probieren.|Stimmt, das ist einen Versuch wert. Hast du es schon einmal gemacht?
+359643|w-d|Ich suche meine Brille.|Schon auf dem Kopf nachgesehen? Da findet man sie am häufigsten.
+3132410|w-d|Ich habe im Ausland jemanden aus meinem Dorf getroffen.|So weit weg? Was für ein Zufall! Habt ihr euch gleich erkannt?
+639459|w-d|Pass auf, dass du dich nicht erkältest.|Mache ich. Du aber auch, der Wind ist kalt heute.
+7464209|w-d|Ich schwimme nicht gerne Bahnen.|Mir wäre das auch zu eintönig. Was machst du lieber?
+3939875|w-d|Ich war erschrocken, als ich sie sah.|Warum denn? Sah sie so schlecht aus?
+3788198|w-d|Ich habe bei dem ganzen Durcheinander die Übersicht verloren.|Dann atme erst einmal durch. Was muss wirklich heute noch sein?
+10060442|w-d|Wenn ich groß bin, möchte ich Ärztin werden.|Ein schöner Wunsch. Wem möchtest du denn am liebsten helfen?
+8822146|w-d|Ich empfand Bewunderung für sein Talent.|Das hättest du ihm sagen sollen. Oder hast du?
+1044970|w-d|Ich esse gerne heiße Suppe.|Ich auch, vor allem an kalten Tagen. Welche magst du am liebsten?
+1284660|w-d|Du bist immer nur am Murren.|Wirklich? Dann sage ich jetzt etwas Nettes: Schön, dass du da bist.
+7426419|w-d|Ich nenne meinen Vater noch immer Papi.|Das ist doch schön. Freut er sich darüber?
+13475377|w-d|Ich habe das Gefühl, es wird immer schlimmer.|Woran merkst du das? Erzähl es mir der Reihe nach.
+2197509|w-d|Ich bin Landwirt.|Da stehst du sicher früh auf. Hast du Tiere oder Felder?
+1514635|w-d|Ich habe morgen viel Arbeit.|Dann geh heute früh schlafen. Was steht denn alles an?
+11864134|w-d|Ich dachte, dass Wüsten große Sandmeere wären.|Das dachte ich auch lange. Dabei ist vieles davon nur Stein.
+4542431|w-d|Heute habe ich an dich gedacht.|Wirklich? Hoffentlich etwas Gutes.
+6862912|w-d|Ich traue mich nicht, diesen Frosch anzufassen.|Der hat mehr Angst vor dir. Möchtest du, dass ich ihn wegsetze?
+825385|w-d|Ich hoffe, du wirst bald wieder gesund.|Danke, das ist lieb. Es wird jeden Tag ein bisschen besser.
+13449057|w-d|Du verdienst das nicht.|Was denn, das Gute oder das Schlechte?
+12351454|w-d|Ich freue mich, dass du zu Hause bist.|Ich auch. Hier ist es doch am schönsten.
+13693396|w-d|Ich habe eben erst mit ihnen geredet.|Und, was haben sie gesagt?
+9141670|w-d|Ich wohnte im neunten Stock.|Im neunten? Hoffentlich mit Aufzug. War die Aussicht schön?
+12957346|w-d|Man sieht uns an.|Lass sie schauen. Haben wir etwas im Gesicht?
+614040|w-d|Ich mach mir nur Sorgen um mein Gewicht.|Setz dich nicht unter Druck. Hat jemand etwas gesagt?
+2292086|w-d|Ich ging ans Telefon.|Und wer war dran?
+13927743|w-d|Ich sah keine andere Option.|Manchmal gibt es keine gute Wahl. Hast du es bereut?
+354817|w-d|Er hat mir sein Fotoalbum gezeigt.|Schön, das zeigt man nicht jedem. War auch eines von dir dabei?
+12531177|w-d|Das ist mein Favorit.|Gute Wahl. Was gefällt dir daran so?
+4769990|w-d|Wenn es etwas Neues gibt, werde ich dich informieren.|Danke, das hilft mir sehr.
+13480278|w-d|Wenn du nur wüsstest, was ich gesehen habe ...|Na los, erzähl! Du platzt ja gleich.
+12560729|w-d|Ich will einfach, daß du zurückkommst.|Ich weiß. Mir fehlst du auch.
+3779370|w-d|Ich pfeife auf das, was sie meint.|Das merkt man. Was hat sie denn gesagt?
+8361632|w-d|Mir fehlen eure Witze.|Welche denn? Ich hätte da noch ein paar schlechte auf Lager.
+12654623|w-d|Du mußt deine Medikamente nehmen.|Ja, ich weiß. Gut, dass du mich daran erinnerst.
+13695662|w-d|Ich lachte, aber niemand sonst.|Das kenne ich, dann wird es sehr still. Worüber hast du gelacht?
+8667008|w-d|Das ist zwischen mir und ihnen.|Verstanden, ich mische mich nicht ein. Aber wenn du reden willst, bin ich da.
+8457871|w-d|Ich habe jedem geholfen.|Und wer hilft dir?
+6459895|w-d|Ich habe Depressionen.|Das ist schwer, und gut, dass du es sagst. Hast du jemanden, der dir dabei hilft?
+5319697|w-d|Der Hund hat versucht, mir in die Hand zu beißen.|Hat er dich erwischt? Zeig mal her.
+1105522|w-d|Ich entschied mich, zu gehen, statt zu bleiben.|Das war sicher nicht leicht. Fühlt es sich richtig an?
+8934202|w-d|Komm, ich zeig dir’s.|Ich bin gespannt. Was ist es denn?
+1315587|w-d|Ich freue mich, euch zu sehen.|Und ich mich erst! Setz dich, erzähl.
+1186055|w-d|Ich bin schon daran gewöhnt, ausgelacht zu werden.|Daran sollte sich niemand gewöhnen müssen. Wer lacht denn?
+2488018|w-d|Ich bin eigentlich ganz anders, aber ich komme so selten dazu.|Das ist ein guter Satz. Wie wärst du denn, wenn du dazu kämst?
+4538489|w-d|Du sagst mir besser die Wahrheit.|Gut, die Wahrheit. Aber sie wird dir nicht gefallen.
+12648655|w-d|Du mußt aufhören, dir Vorwürfe zu machen.|Das ist leichter gesagt als getan. Aber danke, dass du es sagst.
+13610808|w-d|Gib gut acht, wenn du die Straße überquerst.|Das tue ich. Du klingst, als wäre dir schon einmal etwas passiert.
+1206727|w-d|Mein Onkel verkauft Fische.|Dann gibt es bei euch sicher oft Fisch. Magst du ihn überhaupt noch?
+4109125|w-d|Die Sitzung ging ohne mich los.|Ohne dich? Hat man dich vergessen, oder warst du zu spät?
+11185734|w-d|Ich verdanke es meinem Vater, was ich bin.|Das klingt nach einem guten Vater. Was hat er dir beigebracht?
+589684|w-d|Ich kann die Arbeit nicht alleine machen.|Das musst du auch nicht. Wobei brauchst du jemanden?
+11808621|w-d|Ich bin fast dreißig Jahre alt.|Fast dreißig! Und, wie fühlt sich das an?
+10061335|w-d|Ich kann kein Bier trinken.|Macht nichts, Wasser löscht den Durst besser. Verträgst du es nicht?
+947892|w-d|Ich bin gerne mit dir zusammen.|Das geht mir genauso.
+10350999|w-d|Nach der Schule will ich am Strand spazierengehen.|Gute Idee. Nimm eine Jacke mit, am Wasser ist es windig.
+14073460|w-d|Ich weiß, wieso du nicht die Wahrheit gesagt hast.|Dann weißt du auch, dass es mir nicht leichtgefallen ist.
+361520|w-d|Ich möchte nichts mehr essen.|Bist du satt, oder schmeckt es dir nicht?
+9734669|w-d|Ich habe keine Zeit zu lesen.|Schade. Was hast du zuletzt gelesen?
+13421265|w-d|Im Zoo habe ich einen großen Elefanten gesehen.|Beeindruckend, oder? War es dein erster?
+13789936|w-d|Ich fing an zu verzweifeln.|Das muss schlimm gewesen sein. Was hat dir herausgeholfen?
+8797796|w-d|Ich weiß, dass das schwerfällt.|Ja, das tut es. Aber danke, dass du es siehst.
+8413700|w-d|Ich hatte seit über einem Jahr nichts mehr von ihr gehört.|Ein ganzes Jahr? Und jetzt hat sie sich gemeldet?
+3482082|w-d|Ich mache es zu Hause.|Hast du dort alles, was du brauchst?
+2144336|w-d|Wir konnten nicht anders.|Das wirft euch auch niemand vor. Was war denn los?
+12543022|w-d|Ich weiß nicht, was für ein Mensch er ist.|Dann lass dir Zeit mit deinem Urteil. Wie wirkt er auf dich?
+1767035|w-d|Ich liebe den Sommer.|Ich auch. Was magst du daran am liebsten, die Wärme oder die langen Abende?
+7357200|w-d|Reis esse ich nicht mehr.|Warum denn nicht? Hast du zu viel davon gehabt?
+5503638|w-d|Mir fehlte der Mut, ihr die Wahrheit zu sagen.|Das passiert den Besten. Würdest du es heute nachholen?
+7299763|w-d|Ich bin stolz auf das, was ich erreicht habe.|Das darfst du auch sein. Worauf am meisten?
+413887|w-d|Wir mussten unseren Plan aufgeben.|Das ist bitter. Gibt es schon einen neuen?
+2188589|w-d|Wir waren beide betrunken.|Beide? Dann erinnert sich also keiner an den Heimweg.
+9981148|w-d|Ich war sehr krank.|Das wusste ich nicht. Geht es dir jetzt besser?
+2586488|w-d|Nicht alles, was ich höre, kann ich verstehen.|Dann frag ruhig nach. Was war denn unklar?
+2980761|w-d|Ich glaube nicht, dass das wichtig ist.|Warum nicht? Mir kommt es schon wichtig vor.
+5034988|w-d|Ich bin auf dem Mond gelandet.|Natürlich. Und, war der Käse gut?
+11383517|w-d|Du hast mir geholfen, jetzt bin ich dran.|Das ist nett von dir. Wir sind quitt, würde ich sagen.
+13541331|w-d|Du sollst solche Fragen doch nicht stellen!|Entschuldige. War das zu persönlich?
+5625812|w-d|Glaube an dich selbst!|Ich gebe mir Mühe. An manchen Tagen klappt es besser.
+13692958|w-d|Du hast mir noch nicht gesagt, wo du wohnst.|Stimmt, das habe ich vergessen. Willst du mich besuchen?
+1876971|w-d|Ich weiß nicht, was du von mir willst.|Nur ein bisschen Zeit. Und eine ehrliche Antwort.
+670117|w-d|Ich schämte mich, in alten Kleidern auszugehen.|Das kenne ich. Dabei schauen die meisten gar nicht so genau hin.
+8078196|w-d|Ich weiß, wie sich das anfühlt.|Dann muss ich ja nicht viel erklären. Wann war das bei dir?
+4048858|w-d|Ich glaube, ihm hat etwas Angst eingejagt.|Das glaube ich auch. Hast du ihn gefragt, was es war?
+13002781|w-d|Am Tag meiner Geburt schneite es.|Ein schöner Anfang. Magst du Schnee bis heute?
+1414025|w-d|Ich lag falsch. Vergiss, was ich dir gesagt habe.|Schon vergessen. Es braucht Größe, das zuzugeben.
+1010920|w-d|Ich habe bis zur letzten Minute gewartet.|Und, hat sich das Warten gelohnt?
+7316940|w-d|Ich rede, wie mir der Schnabel gewachsen ist!|Das mag ich an dir. Man weiß immer, woran man ist.
+10029442|w-d|Du siehst sehr besorgt aus.|Sieht man mir das an? Ich habe schlecht geschlafen.
+624572|w-d|Ich bin so glücklich.|Das ist schön zu hören! Was ist passiert?
+2529588|w-d|Niemand nimmt uns für voll.|Das ist ungerecht. Woran merkt ihr das?
+14081851|w-d|Wir mögen verschiedene Dinge.|Das macht es doch interessant. Was magst du denn?
+11498309|w-d|Wir haben einen Hamster.|Wie heißt er? Und wer von euch macht den Käfig sauber?
+5976069|w-d|Eiscreme ist nicht gut für mich.|Verträgst du sie nicht, oder ist sie einfach zu lecker?
+2226858|w-d|Ich möchte, dass wir Freunde sind.|Das möchte ich auch. Fangen wir damit an, dass du mir etwas von dir erzählst.
+8328722|w-d|Wir müssen warten.|Dann warten wir. Weißt du, wie lange es dauert?
+10033707|w-d|Ich möchte Ärztin werden.|Das ist ein langer Weg, aber ein guter. Hast du schon angefangen?
+10058312|w-d|Ich habe es schon gewusst.|Und du hast nichts gesagt? Seit wann weißt du es?
+4732277|w-d|Ich habe ein Recht, glücklich zu sein.|Ja, das hast du. Wer sagt denn etwas anderes?
+7135749|w-d|Es gefällt mir die Landschaft zu betrachten.|Mir auch. Man wird dabei ganz ruhig, oder?
+695966|w-d|Weil ich es mir wert bin.|Genau die richtige Einstellung. Was gönnst du dir?
+2978495|w-d|Ich will mit der Schule aufhören.|Warum denn? Ist etwas vorgefallen?
+3987414|w-d|Verlass dich nicht auf sie.|Hat sie dich schon einmal im Stich gelassen?
+2884027|w-d|Ich bin nicht mehr derselbe.|Was hat dich verändert?
+1972418|w-d|Du hättest kein so teures Buch kaufen sollen.|Ich weiß, aber es hat mich angelacht. Du kannst es gern leihen.
+1250059|w-d|Meine Mutter sieht jung aus für ihr Alter.|Und du, siehst du ihr ähnlich?
+12454106|w-d|Mir gefallen deine Augen sehr.|Oh, danke. Jetzt werde ich ganz verlegen.
+2184716|w-d|Mein bester Freund heißt Sonntag.|Ein ungewöhnlicher Name. Ist er denn auch so ruhig?
+929092|w-d|Du musst sofort einen Arzt aufsuchen.|So schlimm sieht es aus? Gut, ich gehe hin.
+12408249|w-d|Warten wir hier, bis der Regen aufhört!|Einverstanden. Hier ist es wenigstens trocken.
+3806141|w-d|Ich kann es nicht mehr hören.|Dann höre ich auf. Worüber wollen wir lieber reden?
+8371055|w-d|Ich denke wie du.|Dann sind wir schon zu zweit. Das kommt nicht oft vor.
+1907509|w-d|Du musst dich ausruhen.|Du hast recht. Eine Stunde Ruhe würde mir guttun.
+12244014|w-d|Die haben mich verraten.|Das tut weh. Leute, denen du vertraut hast?
+5325213|w-d|Ohne euch hätte ich das nicht geschafft.|Doch, das hättest du. Aber ich habe gern geholfen.
+9840572|w-d|Das ist nicht die Antwort, die ich erwartet habe.|Was hattest du denn erwartet?
+12512872|w-d|Ich bin heute den ganzen Tag im Büro.|Den ganzen Tag? Dann denk wenigstens an eine Pause.
+2426055|w-d|Meine Uhr bedarf der Reparatur.|Bleibt sie stehen, oder geht sie nur falsch?
+7233466|w-d|Niemand beobachtete uns.|Bist du sicher? Ich hatte so ein Gefühl.
+8096227|w-d|Ich bin froh, dass du in Sicherheit bist.|Ich auch, das kannst du mir glauben. Es war knapp.
+11916801|w-d|Ich will auf die Einzelheiten des Falls nicht eingehen.|Musst du auch nicht. Mir genügt, dass es dir gut geht.
+5096733|w-d|Ich wünschte, du wärst hier.|Ich auch. Erzähl mir, was du gerade siehst.
+1863182|w-d|Ich bin heute beschäftigt, sonst würde ich annehmen.|Schade, dann ein andermal. Was hält dich so auf Trab?
+8920533|w-d|Ich schlage vor, du hältst gefälligst die Klappe.|Das war deutlich. Was habe ich denn gesagt?
+2558819|w-d|Ich bade nur ungerne.|Lieber duschen, oder gar kein Wasser?
+10007399|w-d|Ich weiß nicht mehr, was ich machen soll.|Dann mach erst einmal gar nichts. Was drückt dich am meisten?
+655556|w-d|Ich habe den ganzen Tag nicht einen Happen gegessen.|Dann wird es höchste Zeit! Hast du etwas im Haus?
+3313865|w-d|Dein Vortrag hat mir gefallen.|Danke, das freut mich. Ich war furchtbar aufgeregt.
+2429297|w-d|Mir ist deine Zukunft eben nicht egal.|Das weiß ich, und es tut gut. Auch wenn ich manchmal stur bin.
+8995686|w-d|Ich habe gekündigt.|Wirklich? Wie fühlst du dich damit?
+11477876|w-d|Dein Haar gefällt mir.|Danke! Ich habe heute sogar einen Kamm benutzt.
+8763687|w-d|Meine Batterie ist leer.|Dann such dir schnell eine Steckdose. Oder lass sie ruhen und dich auch.
+6629071|w-d|Jetzt kann ich mich um mich selbst kümmern.|Das wurde auch Zeit. Womit fängst du an?
+3106666|w-d|Meine Familie kommt aus Malaysia.|Und warst du selbst schon dort?
+13506379|w-d|Ich verstehe überhaupt nicht, was wir gerade in Mathe machen.|Dann bist du damit bestimmt nicht allein. Wo bist du ausgestiegen?
+2929911|w-d|Ich weiß, dass du dir sehr viel Mühe gibst.|Danke, dass du es siehst. Das hilft mehr, als du denkst.
+5361084|w-d|Ich könnte die Geschichte auswendig aufsagen.|Die ganze? Dann los, ich habe Zeit.
+8667155|w-d|Ich habe immer noch Freunde in Australien.|So weit weg! Schreibt ihr euch noch?
+10451274|w-d|Ich wünschte, ich hätte mehr Zeit, um auszuspannen.|Wenn du einen freien Tag hättest, was würdest du tun?
+6083765|w-d|Es war mir eine ausgesprochene Freude, dich kennenzulernen!|Die Freude ist ganz meinerseits.
+1575252|w-d|Ich fürchte, dass wir uns verirren werden.|Dann bleiben wir auf dem Hauptweg. Hast du eine Karte dabei?
+12612755|w-d|Ihr kennt mich noch nicht besonders gut.|Dann erzähl mir etwas über dich, das ich nicht erraten würde.
+9725284|w-d|Heute bin ich mit dem linken Fuß aufgestanden.|Oh je. Was ist denn schon alles schiefgegangen?
+5102684|w-d|Wegen des Sturmes konnten wir das Haus nicht verlassen.|War es sehr schlimm? Hoffentlich ist bei euch alles heil geblieben.
+4931136|w-d|Ich hoffe, dass du dich daran erinnerst.|Woran denn? Hilf mir kurz auf die Sprünge.
+10536763|w-d|Ich bin gerne dort, wo was los ist.|Mitten im Trubel also. Was war zuletzt so richtig los bei dir?
+14043793|w-d|Ich wusste, dass sie absichtlich logen.|Woran hast du es erkannt?
+12293925|w-d|Dein Problem ist mir bewusst.|Gut. Hast du auch eine Idee, was ich tun könnte?
+9005496|w-d|Wir haben jede Menge zu tun, aber nicht viel Zeit.|Dann fangen wir mit dem Wichtigsten an. Was ist das?
+8104913|w-d|Ich trinke morgens immer Kaffee.|Ich auch, sonst wird das nichts mit mir. Schwarz oder mit Milch?
+7360987|w-d|Ich kann mir keinen Kinderaufpasser leisten.|Das ist schwierig. Gibt es jemanden in der Familie, der einspringen kann?
+8285467|w-d|Ich habe gestern auf dich gewartet.|Auf mich? Das tut mir leid. Hatten wir etwas ausgemacht?
+7222820|w-d|Was jetzt geschehen wird, soll unter uns bleiben.|Von mir erfährt es keiner. Du kannst dich darauf verlassen.
+7019895|w-d|Ich mag keine Menschenansammlungen.|Ich auch nicht. Nach einer Stunde suche ich die Tür.
+7448765|w-d|Du solltest mit Stricken anfangen.|Stricken? Gern, aber der erste Schal wird bestimmt schief.
+1606665|w-d|Ich saß im Stau fest.|Wie ärgerlich. Wie lange hat es gedauert?
+12957357|w-d|Ohne euch wäre ich heute nicht hier.|Doch, bestimmt. Aber schön, dass wir helfen konnten.
+1630230|w-d|Ich kann Schach, aber nicht Dame spielen.|Dann spielen wir Schach. Aber sei nachsichtig mit mir.
+12544755|w-d|Du hättest mich anrufen und warnen können.|Du hast recht, das hätte ich tun müssen. Es tut mir leid.
+5932124|w-d|Ich hatte dieses Buch nicht gelesen.|War es dann schwer, mitzureden?
+3276125|w-d|Er macht sich große Sorgen um dich.|Er macht sich immer Sorgen. Sag ihm, dass es mir gut geht.
+1948484|w-d|Das hier ist das Schwerste, was ich je getan habe.|Und du hast es trotzdem getan. Wie geht es dir jetzt?
+9991118|w-d|Ich weiß, dass ich es einmal irgendwie schaffen werde.|Das glaube ich auch. Du gibst ja nicht so schnell auf.
+12968193|w-d|Ich komme auf keinen Fall.|Schade. Darf ich fragen, warum?
+12427794|w-d|Diese Grenze würde ich nie überschreiten.|Das ist gut zu wissen. Hat es denn jemand von dir verlangt?

@@ -1,0 +1,72 @@
+# Der Spieler erzählt etwas, die Figur geht darauf ein. Sätze, wie man sie einer Figur im Spiel schreibt. Von Hand geschrieben. du/Sie|Satz|Antwort
+d|Ich war heute den ganzen Tag unterwegs.|Dann sind deine Füße bestimmt müde. Hast du wenigstens etwas Schönes gesehen?
+d|Mein Tag war furchtbar.|Das tut mir leid. Was war das Schlimmste daran?
+d|heute war echt stressig|Setz dich erst einmal. Was hat dich so auf Trab gehalten?
+d|Ich habe einen neuen Freund gefunden.|Wie schön! Wo habt ihr euch kennengelernt?
+d|Ich bin gerade erst aufgestanden.|Dann guten Morgen! Gab es schon etwas zu trinken?
+d|Ich habe mir den Fuß verstaucht.|Autsch. Kannst du auftreten? Leg ihn hoch und kühl ihn.
+d|Ich habe ein Geschenk für dich.|Für mich? Was ist es denn? Jetzt bin ich neugierig.
+d|Ich glaube, mich verfolgt jemand.|Bleib unter Leuten und geh nicht allein weiter. Wo bist du gerade?
+d|Ich konnte dich nicht erreichen.|Entschuldige, ich hatte nichts gehört. Was gibt es?
+d|Ich habe gestern an dich gedacht.|Wirklich? Was ist dir denn eingefallen?
+d|Ich habe etwas Dummes gemacht.|Das passiert jedem. Was war es denn?
+d|Ich weiß nicht, wem ich vertrauen soll.|Das ist ein mieses Gefühl. Ist etwas vorgefallen?
+d|Ich habe mich heute mutig gefühlt.|Das gefällt mir! Was hast du getan?
+d|ich hasse montage|Da bist du in guter Gesellschaft. Was macht diesen so schlimm?
+d|Ich bin so aufgeregt!|Das merkt man. Was steht denn an?
+d|Ich lerne gerade kochen.|Sehr gut. Was hast du bisher hinbekommen?
+d|Mir ist das alles zu viel.|Dann eins nach dem anderen. Was kannst du heute liegen lassen?
+d|Ich habe verloren.|Schade. Wobei denn? Und war es knapp?
+d|Ich habe gewonnen!|Glückwunsch! Erzähl, wie hast du das geschafft?
+d|Ich bin zurück.|Schön, dass du wieder da bist. Wie war es?
+d|Ich habe Heimweh.|Das kenne ich. Was fehlt dir am meisten?
+d|Ich möchte dich besser kennenlernen.|Das freut mich. Frag, was du willst, dann frage ich dich auch etwas.
+d|Du bist ganz schön frech.|Nur bei Leuten, die es vertragen. Stört es dich?
+d|Du siehst gut aus heute.|Oh, danke! Das hätte ich nach dieser Nacht nicht gedacht.
+d|Du hast mir gefehlt.|Du mir auch. Wo hast du nur gesteckt?
+d|Du bist ein guter Zuhörer.|Danke. Bei dir fällt es mir auch leicht.
+d|Du lügst doch.|Nein, ich meine es ernst. Was kommt dir denn komisch vor?
+d|Du verstehst mich nicht.|Dann erklär es mir noch einmal. Ich will es verstehen.
+d|Du hast recht.|Das höre ich selten. Womit genau, damit ich es mir merken kann?
+d|Du hast dich verändert.|Meinst du? Zum Guten oder zum Schlechten?
+d|Du arbeitest zu viel.|Das sagen mir andere auch. Nach dieser Woche mache ich eine Pause.
+d|Du könntest ruhig öfter lachen.|Dann erzähl mir etwas Lustiges. Ich bin ein dankbares Publikum.
+d|Lass mich in Ruhe.|In Ordnung. Wenn du doch reden magst, weißt du, wo ich bin.
+d|Vergiss es.|Sicher? Es klang, als wäre es dir wichtig.
+d|Das ist unfair.|Finde ich auch. Was würdest du dir stattdessen wünschen?
+d|Das glaube ich dir nicht.|Dein gutes Recht. Was müsste ich sagen, damit du mir glaubst?
+d|Das war gemein von dir.|Das wollte ich nicht. Es tut mir leid. Was hat dich verletzt?
+d|Das hätte ich nicht erwartet.|Ich auch nicht. Bist du enttäuscht oder froh?
+d|Das klingt langweilig.|Zugegeben, ein bisschen. Was wäre denn eher nach deinem Geschmack?
+d|Das macht mir Sorgen.|Was genau daran? Vielleicht ist es zu zweit leichter.
+d|Hier ist es so still.|Mir gefällt das. Oder ist es dir unheimlich?
+d|Es schneit!|Wirklich? Dann nichts wie raus, bevor alles zertrampelt ist.
+d|Es ist eiskalt hier.|Zieh dir etwas über. Hast du etwas Warmes zu trinken?
+d|Mein Kaffee ist kalt.|Ein trauriger Moment. Hol dir einen neuen, ich halte dir den Platz frei.
+d|Mein Bruder hat Geburtstag.|Dann richte ihm Glückwünsche aus! Hast du schon ein Geschenk?
+d|Meine Freundin hat mich verlassen.|Das tut mir sehr leid. Wie geht es dir damit?
+d|Mein Vorgesetzter hat mich gelobt.|Das hast du dir verdient. Wofür denn?
+d|Mein Vorgesetzter hat mich angeschrien.|Vor allen anderen? Das ist nicht in Ordnung. Was war der Grund?
+d|Ich habe das Gefühl, ich mache alles falsch.|Das stimmt nicht. Nenn mir eine Sache, und wir schauen sie uns an.
+d|Ich habe keine Lust auf Arbeit.|Wer hat die schon immer? Was ist heute das Nervigste?
+d|Ich mag dich.|Ich dich auch. Und das sage ich nicht zu jedem.
+d|Ich habe Neuigkeiten für dich.|Gute oder schlechte? Ich setze mich lieber hin.
+d|Ich habe geträumt, dass ich fliegen kann.|Das sind die schönsten. Wohin bist du geflogen?
+d|Ich habe ein Problem.|Dann lass hören. Ist es eilig?
+d|Ich brauche deine Hilfe.|Sag mir, worum es geht. Ich höre zu.
+d|Ich bin stolz auf dich.|Danke. Das bedeutet mir mehr, als ich zeigen kann.
+s|Ich bin von Ihnen enttäuscht.|Das trifft mich. Was hätte ich anders machen sollen?
+s|Sie haben mir sehr geholfen.|Das freut mich. Es war wirklich keine Mühe.
+s|Ich habe Ihren Bericht gelesen.|Und, was sagen Sie dazu? Ich vertrage auch Kritik.
+s|Sie sehen müde aus.|Das bin ich auch. Es war eine kurze Nacht.
+s|Ich bin mit Ihrer Arbeit sehr zufrieden.|Danke, das höre ich gern. Die anderen haben genauso viel dazu beigetragen.
+s|Ich habe mich verlaufen.|Das passiert hier jedem einmal. Wohin möchten Sie denn?
+s|Ich fühle mich nicht wohl.|Setzen Sie sich bitte. Soll jemand von der Krankenstation nach Ihnen sehen?
+s|Man hat mir viel von Ihnen erzählt.|Hoffentlich nur die Hälfte davon. Was sagt man denn?
+s|Ich vertraue Ihnen.|Danke. Damit gehe ich nicht leichtfertig um.
+s|Ich bin heute zum ersten Mal hier.|Dann willkommen! Haben Sie sich schon umgesehen?
+s|Sie sind zu streng mit den Leuten.|Finden Sie? Ist Ihnen etwas Bestimmtes aufgefallen?
+s|Das hätten Sie mir sagen müssen.|Sie haben recht. Das war mein Fehler, und es tut mir leid.
+s|Ich wollte mich nur kurz vorstellen.|Das ist nett von Ihnen. Freut mich, Sie kennenzulernen.
+s|Ich mache mir Sorgen um einen Kollegen.|Was ist Ihnen denn aufgefallen? Vielleicht können wir ihn gemeinsam ansprechen.
+s|Ich habe eine schwere Entscheidung vor mir.|Möchten Sie darüber sprechen? Manchmal hilft es schon, sie laut auszusprechen.

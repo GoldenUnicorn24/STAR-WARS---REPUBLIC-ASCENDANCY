@@ -61,6 +61,15 @@ def einzel(roh=False):
         out.append(dict(quelle=f"tatoeba.org/{nr}",gruppe="tatoeba_"+nr,kat="persoenlich",wesen=code,sie=an=="s",zuege=[q,a],fest={},ohne=meide(q+" "+a),art="handgeschrieben"))
     if roh or not os.path.exists(PASSUNG): return out
     w=json.load(open(PASSUNG,encoding="utf-8")); return [b for b in out if all(w.get(f"{b['zuege'][i]}|{b['zuege'][i+1]}",9)>=SCHWACH for i in range(0,len(b["zuege"]),2))]
+def erzaehlt():
+    """Der Spieler fragt nicht, sondern erzählt. Die Antwort nimmt das Gesagte auf und fragt meistens nach."""
+    out=[]
+    for d in ("erzaehlt.txt","tatoeba_erzaehlt.txt"):
+        for l in (x.rstrip("\n") for x in open(os.path.join(HIER,"daten",d),encoding="utf-8") if not x.startswith("#")):
+            if d[0]=="t": nr,_,q,a=l.split("|"); s=False; qu=f"tatoeba.org/{nr}"
+            else: x,q,a=l.split("|"); s=x=="s"; qu=d
+            out.append(dict(quelle=qu,gruppe="erzaehlt:"+q,kat="erzaehlt",wesen="",sie=s,zuege=[q,a],fest={},ohne=meide(q+" "+a),art="handgeschrieben"))
+    return out
 LAGE={"G":(["Was machst du gerade?","Störe ich?","Was treibst du so?","was machst du","Womit bist du beschäftigt?","Hast du gerade Zeit?","Wobei erwische ich dich?"],["Was machen Sie gerade?","Störe ich?","Womit sind Sie beschäftigt?","Haben Sie gerade Zeit?","Komme ich ungelegen?"]),
 "S":(["Wie geht es dir?","Alles in Ordnung bei dir?","wie gehts dir","Wie fühlst du dich?","Wie läuft es bei dir?","Du wirkst heute anders.","Was ist los?"],["Wie geht es Ihnen?","Alles in Ordnung?","Wie fühlen Sie sich?","Ist etwas mit Ihnen?"]),
 "E":(["Weißt du noch, was wir zuletzt gemacht haben?","Denkst du manchmal an unsere gemeinsame Zeit?","Erinnerst du dich an neulich?","Was ist dir von uns im Kopf geblieben?"],["Erinnern Sie sich an unser letztes Treffen?","Denken Sie manchmal an neulich?","Was ist Ihnen von unserer gemeinsamen Zeit geblieben?"]),
@@ -186,4 +195,13 @@ def baue():
         ant=collections.Counter(x for _,_,z in bs for x in z[1::2]); man[s]=dict(zeilen=len(bs),antworten=sum(ant.values()),verschiedene=len(ant),haeufigste=ant.most_common(5),sha256=hashlib.sha256(open(p,"rb").read()).hexdigest(),kategorien=dict(collections.Counter(b["kat"] for b,_,_ in bs)))
         print(s,{x:y for x,y in man[s].items() if x!="sha256"})
     json.dump(dict(version=VERSION,seed=SEED,splits=man),open(os.path.join(ziel,"manifest.json"),"w"),ensure_ascii=False,indent=1)
-if __name__=="__main__": baue()
+def weiter():
+    """Daten für die zweite Stufe: Reaktionen auf Erzähltes, dazu Auffrischung aus der ersten."""
+    neu=erzaehlt(); r=random.Random(SEED+9); alt=[b for b in einzel() if b["kat"] in("persoenlich","trost")]; topf=neu*3+alt; bs=[]
+    for _ in range(2):
+        for b in neu: bs.append(zeile(*gespraech(r,b,topf),b,"train",len(bs)))
+    for i in range(170): k,z=lesen.gespraech(r,person); bs.append(zeile(k,[kleiner(r,x) if j%2==0 else x for j,x in enumerate(z)],dict(kat="lesen",gruppe=f"lesen2:{i}",quelle="lesen.py"),"train",len(bs)))
+    auf=[json.loads(l) for l in open(os.path.join(HIER,"daten","fertig","train.jsonl"),encoding="utf-8")]; auf=[x for x in auf if x["category"] in("gespraech","selbst","persoenlich")]; bs+=r.sample(auf,380); r.shuffle(bs)
+    with open(os.path.join(HIER,"daten","fertig","weiter.jsonl"),"w",encoding="utf-8") as o: o.writelines(json.dumps(dict(x,id=f"weiter-{i:05d}"),ensure_ascii=False)+"\n" for i,x in enumerate(bs))
+    print("weiter",len(bs),collections.Counter(x["category"] for x in bs))
+if __name__=="__main__": baue(); weiter()

@@ -95,6 +95,9 @@ def main():
         m=get_peft_model(m,LoraConfig(task_type="CAUSAL_LM",**k["lora"]))
         for q in m.parameters():
             if q.requires_grad: q.data=q.data.float()   # die Zusätze lernen in voller Genauigkeit, der Grundstock bleibt halb
+        if k.get("start"):   # zweite Stufe: weiter mit dem, was die erste gelernt hat
+            from peft import set_peft_model_state_dict; from safetensors.torch import load_file
+            q=set_peft_model_state_dict(m,load_file(os.path.join(k["start"],"adapter_model.safetensors"))); assert not q.unexpected_keys
         if k.get("halb"): flott(m)
     if k.get("dropout") is not None:
         for q in m.modules():
