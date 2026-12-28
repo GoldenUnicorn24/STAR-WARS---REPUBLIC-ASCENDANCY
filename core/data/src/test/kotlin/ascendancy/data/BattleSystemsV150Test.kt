@@ -17,7 +17,9 @@ class BattleSystemsV150Test {
         for ((name, sides) in kinds) { val ends = (1L..60L).map { play(DrillDesk.session(lab(sides.first, sides.second, it * 7_919))) }
             // The same ships and seeds under the rules of 1.3, for comparison.
             val old = (1L..60L).map { play(DrillDesk.session(lab(sides.first, sides.second, it * 7_919)).let { s -> s.copy(rules = TacticalSession.HANGARS, units = s.units.map { u -> u.copy(sight = 0, seen = true) }) }) }
-            fun line(l: List<TacticalSession>) = "Blau gewinnt ${l.count(DrillDesk::won) * 100 / l.size} %, Dauer ${l.map { it.tick / 10 }.median()} s (längste ${l.maxOf { it.tick / 10 }}), offen ${l.count { it.tick >= TacticalSession.MAX_TICKS }}"
+            // What is left has to get home. The same formula as in the settlement of a battle.
+            fun stranded(l: List<TacticalSession>) = l.flatMap { x -> x.units.filter { it.warship && it.active } }.let { left -> left.count { u -> u.hullPct < JumpThresholds.MIN_HULL || 100 - (100 - u.hullPct) / 3 - u.engineLoss * 2 / 3 < JumpThresholds.MIN_ENGINES } * 100 / left.size.coerceAtLeast(1) }
+            fun line(l: List<TacticalSession>) = "Blau gewinnt ${l.count(DrillDesk::won) * 100 / l.size} %, Dauer ${l.map { it.tick / 10 }.median()} s (längste ${l.maxOf { it.tick / 10 }}), offen ${l.count { it.tick >= TacticalSession.MAX_TICKS }}, nicht sprungfähig ${stranded(l)} % der Überlebenden"
             println("MESSWERT | GEFECHTE | $name | 60 Startwerte | 1.5: ${line(ends)} | 1.3: ${line(old)} | Ausfälle ${ends.sumOf { s -> s.marks.count { it.kind == MarkKind.SYSTEM_OUT } }}")
             assertTrue(name, ends.all { it.finished }); assertTrue("$name hängt", ends.count { it.tick >= TacticalSession.MAX_TICKS } <= 6)
             for (s in ends) { val last = s.curve.last(); assertEquals(s.tick, last.tick); assertEquals(DrillDesk.hull(s, s.playerAttacks), last.attackerHull); assertEquals(DrillDesk.hull(s, !s.playerAttacks), last.defenderHull); assertTrue(s.marks.size <= TacticalSession.MARKS); for (u in s.units) assertTrue(u.shields in 0..u.shieldsMax && u.hull in 0..u.hullMax) }

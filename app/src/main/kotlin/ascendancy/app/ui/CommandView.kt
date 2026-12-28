@@ -117,12 +117,13 @@ private fun LazyListScope.overview(world: WorldState, duties: List<Responsibilit
         Deed("Training", Glyphs.TrendingUp, "service_training", true) { open(Detail(DetailKind.PERSON, world.playerId, EntityId("tab.skills"))) },
         Deed("Stellen", Glyphs.AccountTree, "service_posts", true) { open(Detail(DetailKind.ORGANIZATIONS)) })) }
         item(key = "registers") { OsRow("Register einsehen", "Einsätze, Flotten, Truppen und Werften der Republik", Modifier.testTag("open_registers"), lead = { SignThumb(Glyphs.Layers) }) { show("Einsätze", null) } } }
-    if (military) item(key = "tools") { CommandTools(world, open) } else if (PortfolioDesk.open(world)) item(key = "portfolio") { PortfolioRow(world, open) }
+    if (!military && PortfolioDesk.open(world)) item(key = "portfolio") { PortfolioRow(world, open) }
     if (alerts.size > 1) item(key = "alerts") {
         Column { OsSection("Wartet auf dich"); alerts.drop(1).forEach { alert -> OsRow(alert.title, alert.note, state = alert.word, tint = alert.tint, lead = { Icon(alert.icon, null, Modifier.size(20.dp), tint = alert.tint) }) { open(alert.file) } } }
     }
     item(key = "chain") { Chain(world, led, fleets.size - led.size, troops, military, open, show) }
     if (military && ships.isNotEmpty()) item(key = "stock") { StockLines(world, open) { show("Produktion", null) } }
+    if (military) item(key = "tools") { CommandTools(world, open) }
     if (yards.isNotEmpty()) {
         item(key = "yards") { OsSection("Deine Werften", action = "Produktion") { show("Produktion", null) } }
         items(yards, key = { it.id.value }) { yard -> YardRow(world, yard, open) }

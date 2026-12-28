@@ -163,6 +163,9 @@ abstract class SupplyFlow : UiFlow(LifePath.JEDI_GENERAL, { TestSpace.weak(it) }
         assertTrue("Schaden aus dem Gefecht", hurt.isNotEmpty())
         // Home, then the yard. The link in the report leads to the ship that needs it.
         val kuat = EntityId("system.kuat")
+        // A ship that cannot jump is patched up first, with the button in the report.
+        repeat(3) { world.warships(fleet).firstOrNull { !it.canJump && world.activeEmergencyOrderFor(it.id) == null }?.let { ship -> tap("aftercare_jump_${ship.id.value}"); settle { world.activeEmergencyOrderFor(ship.id) != null }
+            repeat(6) { if (world.activeEmergencyOrderFor(ship.id) != null) { val to = world.hour + 24; compose.runOnIdle { vm.skipTo(to) }; settle { true } } } } }
         compose.runOnIdle { vm.submit { id, actor -> Order.Move(id, actor, fleet, kuat) } }
         settle { true }
         assertNotNull("Heimflug: ${(Rules.flight(world, world.playerId, fleet, kuat) as? Quote.Blocked)?.reason}, ${vm.notice}", world.fleet(fleet).voyage)

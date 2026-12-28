@@ -205,8 +205,14 @@ internal fun Aftercare(world: WorldState, report: BattleReport, model: CampaignV
     val names = fleets.mapNotNull { world.fleetsById[it]?.name }; val wings = fleets.flatMap { world.fleetSquadrons(it) }.map { it.name }
     val list = remember(world, report.id) { (OfficeDesk.proposals(world, OfficePost.LOGISTICS) + OfficeDesk.proposals(world, OfficePost.XO)).filter { p -> names.any { it in p.title } || wings.any { it in p.title } } }
     val away = fleets.mapNotNull { world.fleetsById[it] }.filter { f -> world.system(f.systemId).controllerId != f.factionId && f.voyage == null }
+    // Ships that cannot jump hold the whole fleet. The crew can help itself, so this comes first.
+    val stuck = remember(world, report.id) { away.flatMap { world.warships(it.id) }.filter { !it.canJump && !world.inRepair(it) && world.activeEmergencyOrderFor(it.id) == null } }
     if (list.isEmpty() && away.isEmpty()) return
     Column(Modifier.testTag("aftercare"), verticalArrangement = Arrangement.spacedBy(Os.s)) { OsSection("Folgeschritte")
+        stuck.forEach { ship -> val quote = remember(world, ship.id) { EmergencyRepairDesk.quoteOnboardRepair(world, world.playerId, ship.id) }; val plan = (quote as? Quote.Available)?.value
+            Column(verticalArrangement = Arrangement.spacedBy(Os.xs)) { Text("${ship.name} kann nicht springen und hält den Verband hier fest." + if (plan == null) " An Bord fehlt etwas für eine Notreparatur. In der Schiffsakte stehen die anderen Wege." else "", style = Os.body, color = Os.quiet)
+                if (plan != null) SecondaryAction("Notreparatur an Bord · ${plan.hours} Std. · ${price(plan.cost)}", { model.submit { id, actor -> EmergencyCommand.StartRepair(id, actor, ship.id, plan.kind) } }, full.testTag("aftercare_jump_${ship.id.value}"), enabled = !model.busy)
+                else SecondaryAction("Schiffsakte öffnen", { open(Detail(DetailKind.SHIP, ship.id)) }, full.testTag("aftercare_ship_${ship.id.value}")) } }
         list.forEachIndexed { i, p -> val order = p.order; if (order == null) OsRow(p.title, p.why, lines = 3) { p.target?.let { open(Detail(DetailKind.FLEET, it)) } } else key(world.hour, p.title) { Column(verticalArrangement = Arrangement.spacedBy(Os.xs)) { Text(p.why, style = Os.body, color = Os.quiet); SecondaryAction("${p.title} · ${price(p.cost)}", { model.submit { id, _ -> order(id) } }, full.testTag("aftercare_$i"), Glyphs.Construction, !model.busy) } } }
         away.forEach { f -> OsRow("${f.name} nach Hause führen", "Über ${world.system(f.systemId).name} gibt es keine eigene Werft.", Modifier.testTag("aftercare_home"), lead = { SignThumb(Glyphs.AltRoute) }) { open(Detail(DetailKind.FLEET, f.id)) } } }
 }

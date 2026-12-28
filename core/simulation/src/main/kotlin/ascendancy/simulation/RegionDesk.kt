@@ -123,8 +123,11 @@ object RegionDesk {
         val places = near(w).filter { p -> past.none { it.placeId == p.id && w.hour - it.startHour < RegionalChain.PLACE } }
         return RegionBook.plots.filter { plot -> past.none { it.kind == plot.kind && w.hour - it.startHour < RegionalChain.REST } }.flatMap { plot -> places.filter { plot.fits(w, it) }.map { plot.kind to it } } }
 
+    /** Whoever flies an operation has something else to do. The region asks again when the ship is in port. */
+    private fun underway(w: WorldState) = w.player.aboard?.let { w.fleetsById[it] }?.voyage != null
+
     private fun offer(w: WorldState): Pair<WorldState, Boolean> {
-        if (w.hour % 24 != 9L || w.hour / 24 < FIRST || w.playerId in w.captivity || w.travelling(w.playerId) || w.battles.any { b -> WarDesk.concerns(w, b.attackerFleetIds + b.defenderFleetIds) }) return w to false
+        if (w.hour % 24 != 9L || w.hour / 24 < FIRST || w.playerId in w.captivity || w.travelling(w.playerId) || underway(w) || w.battles.any { b -> WarDesk.concerns(w, b.attackerFleetIds + b.defenderFleetIds) }) return w to false
         val last = w.legacy.chains.lastOrNull()?.let { it.endHour ?: it.startHour }; if (last != null && w.hour - last < PAUSE) return w to false
         val dice = Random(w.seed xor w.hour * 31L); if (dice.nextInt(100) >= 45) return w to false
         val kinds = fitting(w).groupBy({ it.first }, { it.second }); if (kinds.isEmpty()) return w to false
