@@ -70,6 +70,21 @@ def erzaehlt():
             else: x,q,a=l.split("|"); s=x=="s"; qu=d
             out.append(dict(quelle=qu,gruppe="erzaehlt:"+q,kat="erzaehlt",wesen="",sie=s,zuege=[q,a],fest={},ohne=meide(q+" "+a),art="handgeschrieben"))
     return out
+def spielnah():
+    """Kurze Nachrichten, wie sie im Spiel getippt werden. Wo der Steckbrief etwas anderes sagt, fehlt dort das Feld."""
+    out=[]
+    for l in (x.rstrip("\n") for x in open(os.path.join(HIER,"daten","spielnah.txt"),encoding="utf-8") if not x.startswith("#")):
+        q,du,sie=l.split("|")
+        for s,ant in ((False,du),(True,sie)):
+            for a in ant.split("/"):
+                if a=="-": continue
+                f=q if not s else sie_form(q)
+                out.append(dict(quelle="spielnah.txt",gruppe="spielnah:"+q,kat="spielnah",wesen="",sie=s,zuege=[f,a],fest={},ohne=meide(q+" "+a)-{"zeit"},art="handgeschrieben"))
+    return out
+def sie_form(q):
+    """Aus der du-Frage die Sie-Frage. Im Spiel duzt der Spieler auch Leute, die ihn siezen, darum bleibt ein Teil der Fragen so, wie er ist."""
+    for a,b in ((r"\bBist du\b","Sind Sie"),(r"\bHast du\b","Haben Sie"),(r"\bKannst du\b","Können Sie"),(r"\bGlaubst du\b","Glauben Sie"),(r"\bMagst du\b","Mögen Sie"),(r"\bdenkst du\b","denken Sie"),(r"\bhältst du\b","halten Sie"),(r"\bVertraust du\b","Vertrauen Sie"),(r"\bVermisst du dein\b","Vermissen Sie Ihr"),(r"\bFindest du\b","Finden Sie"),(r"\bLügst du\b","Lügen Sie"),(r"\bist deine\b","ist Ihre"),(r"\bist dein\b","ist Ihr"),(r"\bwar dein\b","war Ihr"),(r"\bgefällt dir\b","gefällt Ihnen"),(r"\bmachst du\b","machen Sie"),(r"\bwürdest du\b","würden Sie"),(r"\bbist du\b","sind Sie"),(r"\bmeinst du\b","meinen Sie"),(r"\bErzähl\b","Erzählen Sie"),(r"\bbei dir\b","bei Ihnen"),(r"\bist dir\b","ist Ihnen"),(r"\bmacht dich\b","macht Sie"),(r"\bund du\b","Und Sie")): q=re.sub(a,b,q)
+    return q
 LAGE={"G":(["Was machst du gerade?","Störe ich?","Was treibst du so?","was machst du","Womit bist du beschäftigt?","Hast du gerade Zeit?","Wobei erwische ich dich?"],["Was machen Sie gerade?","Störe ich?","Womit sind Sie beschäftigt?","Haben Sie gerade Zeit?","Komme ich ungelegen?"]),
 "S":(["Wie geht es dir?","Alles in Ordnung bei dir?","wie gehts dir","Wie fühlst du dich?","Wie läuft es bei dir?","Du wirkst heute anders.","Was ist los?"],["Wie geht es Ihnen?","Alles in Ordnung?","Wie fühlen Sie sich?","Ist etwas mit Ihnen?"]),
 "E":(["Weißt du noch, was wir zuletzt gemacht haben?","Denkst du manchmal an unsere gemeinsame Zeit?","Erinnerst du dich an neulich?","Was ist dir von uns im Kopf geblieben?"],["Erinnern Sie sich an unser letztes Treffen?","Denken Sie manchmal an neulich?","Was ist Ihnen von unserer gemeinsamen Zeit geblieben?"]),
@@ -204,4 +219,14 @@ def weiter():
     auf=[json.loads(l) for l in open(os.path.join(HIER,"daten","fertig","train.jsonl"),encoding="utf-8")]; auf=[x for x in auf if x["category"] in("gespraech","selbst","persoenlich")]; bs+=r.sample(auf,380); r.shuffle(bs)
     with open(os.path.join(HIER,"daten","fertig","weiter.jsonl"),"w",encoding="utf-8") as o: o.writelines(json.dumps(dict(x,id=f"weiter-{i:05d}"),ensure_ascii=False)+"\n" for i,x in enumerate(bs))
     print("weiter",len(bs),collections.Counter(x["category"] for x in bs))
-if __name__=="__main__": baue(); weiter()
+def schluss():
+    """Daten für die dritte Stufe: was man im Spiel wirklich tippt, dazu Auffrischung aus beiden vorigen."""
+    neu=spielnah(); r=random.Random(SEED+17); topf=neu*4+erzaehlt()+selbst()*2; bs=[]
+    for b in neu*2:
+        if b["sie"] and r.random()<.35: b=dict(b,zuege=[next(l.split("|")[0] for l in open(os.path.join(HIER,"daten","spielnah.txt"),encoding="utf-8") if "spielnah:"+l.split("|")[0]==b["gruppe"]),b["zuege"][1]])
+        bs.append(zeile(*gespraech(r,b,topf),b,"train",len(bs)))
+    for i in range(90): k,z=lesen.gespraech(r,person); bs.append(zeile(k,[kleiner(r,x) if j%2==0 else x for j,x in enumerate(z)],dict(kat="lesen",gruppe=f"lesen3:{i}",quelle="lesen.py"),"train",len(bs)))
+    auf=[json.loads(l) for n in ("train","weiter") for l in open(os.path.join(HIER,"daten","fertig",n+".jsonl"),encoding="utf-8")]; auf=[x for x in auf if x["category"] in("gespraech","selbst","persoenlich","erzaehlt","trost")]; bs+=r.sample(auf,330); r.shuffle(bs)
+    with open(os.path.join(HIER,"daten","fertig","schluss.jsonl"),"w",encoding="utf-8") as o: o.writelines(json.dumps(dict(x,id=f"schluss-{i:05d}"),ensure_ascii=False)+"\n" for i,x in enumerate(bs))
+    print("schluss",len(bs),collections.Counter(x["category"] for x in bs))
+if __name__=="__main__": baue(); weiter(); schluss()

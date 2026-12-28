@@ -1,0 +1,33 @@
+{
+ "basis": "/home/claude/ai/voll23",
+ "form": "boldt",
+ "halb": true,
+ "seed": 24,
+ "laenge": 640,
+ "stapel": 8,
+ "portion": 4,
+ "epochen": 1,
+ "rate": 0.0001,
+ "boden": 0.05,
+ "anlauf": 10,
+ "verfall": 0.01,
+ "rest": 0.0,
+ "pruefen": 60,
+ "sichern": 20,
+ "halten": [],
+ "lora": {
+  "r": 16,
+  "lora_alpha": 32,
+  "lora_dropout": 0.0,
+  "target_modules": [
+   "q_proj",
+   "k_proj",
+   "v_proj",
+   "o_proj",
+   "gate_proj",
+   "up_proj",
+   "down_proj"
+  ]
+ },
+ "daten": "schluss"
+}

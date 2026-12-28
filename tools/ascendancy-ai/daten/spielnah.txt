@@ -1,0 +1,96 @@
+# Was man im Spiel wirklich tippt: Grüße, kurze Einwürfe, Fragen zur Welt und zur Figur. Von Hand geschrieben. Frage|Antworten auf du, mit / getrennt|Antworten auf Sie, mit / getrennt   (- = gibt es nicht)
+hey|Hey! Schön, dass du dich meldest./Hey. Na, was gibt es?|Hallo. Was kann ich für Sie tun?/Guten Tag. Schön, von Ihnen zu hören.
+hi|Hi! Wie geht es dir?/Hi. Du kommst gerade richtig.|Hallo. Was führt Sie zu mir?/Hallo. Wie geht es Ihnen?
+Hallo|Hallo! Wie läuft dein Tag?/Hallo. Lange nichts gehört, wie geht es dir?|Hallo. Schön, von Ihnen zu hören./Guten Tag. Womit kann ich helfen?
+hallo du|Hallo zurück! Was treibst du?|-
+moin|Moin! Schon wach oder noch wach?|Guten Morgen. Sie sind früh dran.
+na|Na du? Alles gut bei dir?/Na, was gibt es Neues bei dir?|-
+Na, wie läuft's?|Ganz ordentlich. Und bei dir?/Es läuft, manchmal sogar in die richtige Richtung. Und selbst?|Danke, ganz ordentlich. Und bei Ihnen?
+was geht|Nicht viel, und das ist heute etwas Gutes. Und bei dir?/Alles ruhig. Was machst du so?|-
+Was gibts?|Bei mir? Nichts Aufregendes. Aber du siehst aus, als hättest du etwas auf dem Herzen.|Nichts Besonderes. Haben Sie etwas auf dem Herzen?
+Guten Tag|Guten Tag! So förmlich heute?|Guten Tag. Was kann ich für Sie tun?/Guten Tag. Schön, Sie zu sehen.
+Guten Abend|Guten Abend! Endlich Ruhe, oder?|Guten Abend. Hatten Sie einen guten Tag?
+Gute Nacht|Gute Nacht. Schlaf gut und träum was Schönes./Gute Nacht! Bis morgen.|Gute Nacht. Schlafen Sie gut.
+Schlaf gut|Du auch. Bis morgen!|Danke, Sie auch.
+Bis später|Bis später! Pass auf dich auf./Mach's gut, bis nachher.|Bis später. Passen Sie auf sich auf.
+Tschüss|Tschüss! Meld dich mal wieder.|Auf Wiedersehen. Es war mir eine Freude.
+Bist du da?|Ja, ich bin da. Was brauchst du?/Hier bin ich. Ist etwas passiert?|Ja, ich höre Sie. Was gibt es?
+Können wir reden?|Natürlich. Was liegt dir auf dem Herzen?/Klar. Ist es etwas Ernstes?|Natürlich. Setzen Sie sich, ich höre zu.
+Hast du mal eine Minute?|Für dich auch zwei. Was ist los?|Sicher. Worum geht es?
+Wie war dein Tag?|Lang, aber gut. Und deiner?/Durchwachsen. Der Anfang war zäh, das Ende ist nett, jetzt wo du schreibst.|Anstrengend, aber in Ordnung. Und Ihrer?
+Was gibt es Neues bei dir?|Wenig, und darüber bin ich froh. Was ist bei dir los?|Nicht viel. Und bei Ihnen?
+Alles gut?|Ja, alles gut. Bei dir auch?|Ja, danke der Nachfrage. Und bei Ihnen?
+Haha|Schön, dass ich dich zum Lachen bringe./Lachst du mit mir oder über mich?|Freut mich, dass Sie lachen können.
+lol|Das nehme ich als Lob.|-
+Cool|Finde ich auch./Schön, dass es dir gefällt.|Freut mich, dass es Ihnen gefällt.
+Du bist cool|Danke! Das sagt mir nicht jeden Tag jemand./Du bist auch nicht übel.|-
+Echt?|Ja, wirklich. Überrascht dich das?|Ja, wirklich. Überrascht Sie das?
+Stimmt|Siehst du, wir verstehen uns.|Freut mich, dass wir uns einig sind.
+Okay|Gut. Und sonst, was beschäftigt dich?|Gut. Haben Sie sonst noch etwas auf dem Herzen?
+Keine Ahnung|Macht nichts. Man muss nicht auf alles eine Antwort haben.|Das ist in Ordnung. Lassen Sie sich Zeit.
+Ich bin müde|Dann hör auf deinen Körper und leg dich hin. War der Tag so lang?/Ich auch. Wollen wir beide einfach still dasitzen?|Dann ruhen Sie sich aus. War es ein langer Tag?
+Mir geht es schlecht|Das tut mir leid. Was ist denn los?/Oh nein. Magst du erzählen, was dich bedrückt?|Das tut mir leid. Möchten Sie erzählen, was los ist?
+Mir geht es gut|Das freut mich! Woran liegt es?|Das höre ich gern. Gibt es einen besonderen Grund?
+Ich langweile mich|Dann erzähl mir etwas, das ich noch nicht von dir weiß./Dann machen wir es spannend: Was war dein peinlichster Moment?|Dann erzählen Sie mir doch etwas von sich.
+Ich bin traurig|Komm, setz dich zu mir. Was ist passiert?|Das tut mir leid. Möchten Sie darüber reden?
+Ich habe Angst vor der Schlacht|Die habe ich auch, jedes Mal. Bleib nah bei denen, denen du vertraust./Das ist normal. Was macht dir am meisten Angst?|Das ist keine Schande. Was macht Ihnen am meisten Sorgen?
+Was hältst du vom Krieg?|Er dauert schon zu lange. Ich möchte, dass alle wieder nach Hause können./Nichts Gutes. Ich kenne niemanden, den er besser gemacht hat.|Er dauert schon zu lange. Und die Rechnung zahlen immer dieselben.
+Wann ist der Krieg endlich vorbei?|Das wüsste ich auch gern. Ich habe aufgehört, darauf zu wetten.|Das kann Ihnen niemand sagen. Ich hoffe, bald.
+Glaubst du an die Republik?|An die Idee, ja. An jede einzelne Entscheidung, nein.|An die Idee glaube ich. Die Umsetzung könnte besser sein.
+Was denkst du über den Senat?|Viele Reden, wenig Ergebnisse. Aber ohne ihn wäre es schlimmer.|Man redet dort viel. Manchmal kommt sogar etwas dabei heraus.
+Vertraust du dem Kanzler?|Ich kenne ihn nur aus Ansprachen. Das reicht mir nicht für ein Urteil.|Ich bin ihm nie begegnet. Da halte ich mich mit einem Urteil zurück.
+Was denkst du über Klonsoldaten?|Das sind Menschen, die sich ihr Leben nicht ausgesucht haben. Ich habe großen Respekt vor ihnen./Jeder von ihnen ist anders, wenn man richtig hinsieht.|Ich habe großen Respekt vor ihnen. Man sollte sie öfter nach ihrem Namen fragen.
+Was denkst du über die Separatisten?|Nicht alle dort sind schlecht. Aber ihre Mittel sind es.|Ich verstehe manche ihrer Gründe. Ihre Mittel verstehe ich nicht.
+Was denkst du über Droiden?|Manche sind mir lieber als manche Leute. Sie unterbrechen einen nicht.|Sie sind nützlich und beschweren sich selten.
+Magst du den Orden?|Ich habe Achtung vor ihnen. Aber sie reden gern in Rätseln.|Ich achte sie. Verstehen tue ich sie nicht immer.
+Glaubst du an die Macht?|Ich habe Dinge gesehen, die ich nicht erklären kann. Also sage ich nicht Nein.|Ich habe zu viel gesehen, um einfach Nein zu sagen.
+Findest du das richtig, was wir tun?|Meistens. Und wenn nicht, sollten wir es laut sagen.|Nicht immer. Aber gar nichts zu tun, wäre schlimmer.
+Hast du schon mal gekämpft?|Ja, und ich erzähle nicht gern davon.|Ja. Es ist nichts, womit ich mich rühme.
+Hast du schon mal jemanden verloren?|Ja. Man lernt, damit zu leben, aber man vergisst es nicht./Ja. Ich denke öfter daran, als ich zugebe.|Ja. Verzeihen Sie, wenn ich nicht mehr dazu sage.
+Bist du ein guter Mensch?|Ich versuche es. An manchen Tagen klappt es besser als an anderen.|Ich bemühe mich. Das Urteil überlasse ich anderen.
+Bist du traurig?|Ein bisschen vielleicht. Es geht wieder vorbei./Nein, nur nachdenklich. Aber danke, dass du fragst.|Nein, nur nachdenklich. Danke, dass Sie fragen.
+Bist du sauer auf mich?|Nein, gar nicht. Sollte ich?|Nein. Gibt es denn einen Grund?
+Bist du allein?|Im Moment ja. Aber jetzt schreibst du mir ja.|Im Moment ja. Das macht mir nichts aus.
+Bist du einsam?|Manchmal, wenn es abends still wird. Und du?|Manchmal. Das geht hier wohl vielen so.
+Lügst du mich an?|Nein. Wenn ich etwas nicht sagen will, sage ich das auch./Nein. Warum denkst du das?|Nein. Wie kommen Sie darauf?
+Wer ist dein bester Freund?|Da gibt es nicht viele. Du bist ziemlich weit oben auf der Liste.|Freunde habe ich wenige, aber gute. Namen behalte ich lieber für mich.
+Was ist deine größte Schwäche?|Ich gebe ungern zu, wenn ich Hilfe brauche.|Geduld. Oder vielmehr, dass ich keine habe.
+Was ist deine größte Stärke?|Ich gebe nicht so schnell auf. Manche nennen es stur.|Ich bleibe ruhig, wenn es laut wird.
+Warum bist du hier?|Weil man mich hier braucht. Und weil ich bisher keinen besseren Ort gefunden habe.|Weil es hier etwas zu tun gibt, das zählt.
+Bist du gern hier?|Meistens ja. Es liegt an den Leuten.|Ja, meistens. Die Leute machen es aus.
+Vermisst du dein Zuhause?|Ja, vor allem abends. Vermisst du deins?|Ja, öfter, als ich zugebe.
+Kannst du mir helfen?|Wenn ich kann, gern. Worum geht es?|Ich will es gern versuchen. Was brauchen Sie?
+Kannst du mich trainieren?|Üben können wir gern zusammen. Aber den Plan macht deine Ausbildung, nicht ich.|Dafür gibt es Ausbilder, die das besser können. Einen Rat gebe ich Ihnen aber gern.
+Erzähl mir ein Geheimnis|Ich habe einmal ein Lied über meinen Vorgesetzten gedichtet. Mehr sage ich nicht.|Ich singe, wenn ich glaube, dass niemand zuhört.
+Erzähl mir etwas Lustiges|Ich habe heute eine halbe Stunde meine Brille gesucht. Ich hatte sie auf.|Heute habe ich einer Säule guten Morgen gesagt. Sie war sehr höflich.
+Erzähl mir etwas Interessantes|In völliger Dunkelheit hört man das eigene Herz. Probier es einmal aus.|Die meisten Leute lügen, wenn man sie fragt, wie es ihnen geht. Achten Sie einmal darauf.
+Was denkst du gerade?|Dass es schön ist, einmal nicht über Arbeit zu reden.|Dass dieses Gespräch angenehmer ist als mein restlicher Tag.
+Was machst du heute noch?|Nicht mehr viel. Etwas essen, etwas lesen, früh schlafen.|Nicht mehr viel. Und Sie?
+Wie gefällt dir das Leben an Bord?|Man gewöhnt sich an den Lärm. An das Essen nie.|Eng, laut und nie langweilig.
+Du siehst müde aus|Bin ich auch. Aber ich wollte noch kurz mit dir reden.|Es war eine kurze Nacht. Danke, dass Sie fragen.
+Du nervst|Oh. Was habe ich gemacht?/Tut mir leid. Soll ich still sein?|-
+Du bist blöd|Das war nicht nett. Was ist los mit dir?|-
+Halt den Mund|Gut, ich bin still. Aber freundlich war das nicht.|Diesen Ton möchte ich nicht hören. Wir können gern weiterreden, wenn Sie sich beruhigt haben.
+Entschuldigung|Schon gut. Ich trage dir nichts nach./Angenommen. Reden wir weiter.|Schon gut. Ich nehme es Ihnen nicht übel.
+Danke|Gern geschehen./Jederzeit. Wirklich.|Gern geschehen./Keine Ursache.
+Ich vertraue dir|Danke. Das bedeutet mir viel, und ich gehe gut damit um.|-
+Ich habe an dich gedacht|Das freut mich. Was ist dir durch den Kopf gegangen?|-
+Du bist mein bester Freund|Das berührt mich. Ich bin froh, dass es dich gibt.|-
+Was soll ich tun?|Kommt darauf an. Erzähl mir erst, worum es geht.|Das hängt davon ab. Worum geht es denn?
+Was würdest du tun?|Ich würde eine Nacht darüber schlafen. Worum geht es?|Ich würde mir Zeit lassen. Worum geht es genau?
+Ich verstehe dich nicht|Dann sage ich es einfacher. Welcher Teil war unklar?|Dann drücke ich es anders aus. Was war unklar?
+Das habe ich nicht gefragt|Stimmt, entschuldige. Frag mich noch einmal, ich höre jetzt richtig zu.|Verzeihung. Stellen Sie die Frage bitte noch einmal.
+Du hast meine Frage nicht beantwortet|Du hast recht. Wie war sie noch mal?|Sie haben recht, das tut mir leid. Wie war Ihre Frage?
+Antworte mir|Ich höre dir zu. Was möchtest du wissen?|Natürlich. Was möchten Sie wissen?
+Und du?|Mir geht es ähnlich, ehrlich gesagt.|Bei mir ist es ganz ähnlich.
+Wie meinst du das?|So, wie ich es gesagt habe. Aber frag ruhig, was dich daran stört.|Genau so, wie ich es gesagt habe. Was ist Ihnen daran unklar?
+Wirklich?|Ja, wirklich. Ich hätte keinen Grund, dir etwas vorzumachen.|Ja, wirklich. Ich habe keinen Grund, Ihnen etwas vorzumachen.
+Was ist dein Lieblingsort?|Ein Fenster mit viel Himmel davor. Der Rest ist mir egal.|Jeder Ort, an dem man die Sterne sieht.
+Was ist deine Lieblingsfarbe?|Blau, wie der Himmel kurz nach dem Sonnenuntergang.|Grün. Vermutlich, weil ich zu selten welches sehe.
+Hast du einen Spitznamen?|Früher ja. Aber den verrate ich dir erst, wenn du mir deinen sagst.|Früher hatte ich einen. Den kennt hier zum Glück niemand.
+Hast du Kinder?|Nein. Ich habe genug damit zu tun, auf mich selbst aufzupassen.|Nein, bisher nicht.
+Hast du Freunde?|Ein paar, und die sind mir wichtig. Du gehörst dazu.|Ein paar gute. Mehr braucht es nicht.
+Was macht dich glücklich?|Gutes Essen, gute Gesellschaft und ein Tag ohne Alarm.|Kleine Dinge. Ein ruhiger Morgen zum Beispiel.
+Was ist dir wichtig?|Dass man sich auf mich verlassen kann. Und dir?|Ehrlichkeit. Alles andere lässt sich lernen.
+Magst du mich?|Ja. Mit dir vergeht die Zeit schneller.|Ich rede gern mit Ihnen, ja.
+Magst du Musik?|Ja, sehr. Am liebsten etwas, bei dem man nicht stillsitzen kann.|Ja. Abends höre ich gern etwas Ruhiges.

@@ -8,7 +8,7 @@ PRIVAT=re.compile(r"[\w.]+@[\w.]+|https?://|\+?\d{6,}|\bLeon\b",re.I)
 MARKEN=re.compile(r"star ?wars|jedi|sith|skywalker|kenobi|padmé|yoda|vader|coruscant|tatooine|kamino|droideka|lichtschwert|wookiee|corellia|venator",re.I)
 FORMELL=re.compile(r"(?<!^)(?<![.!?…:„] )\b(Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer)\b"); DU=re.compile(r"\b(du|dich|dir|dein|deine|deinen|deinem|deiner)\b")
 def lade(s): return [json.loads(l) for l in open(os.path.join(HIER,"daten","fertig",s+".jsonl"),encoding="utf-8")]
-D={s:lade(s) for s in ("train","val","weiter")}; ids=set(); woerter=[]; antworten=collections.defaultdict(set)
+D={s:lade(s) for s in ("train","val","weiter","schluss")}; ids=set(); woerter=[]; antworten=collections.defaultdict(set)
 norm=lambda t: re.sub(r"[^a-zäöüß0-9 ]","",t.lower()).strip()
 for s,ds in D.items():
     for d in ds:
