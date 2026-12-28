@@ -10,7 +10,7 @@ object PlayerJourney {
     /** The order in which things count. */
     enum class Level { CRISIS, ARRIVAL, MISSION, DECISION, DATE, OFFER, IDEA, REST }
     /** Where a step leads. The page behind it is a matter of the app. */
-    enum class Place { BATTLE, GROUND_OP, MATTER, AFFAIR, TALE, COUNCIL, TREATY, MOTION, CHAT, STAFF_TASK, OPERATION, PERSON, FLEET, YARD }
+    enum class Place { BATTLE, GROUND_OP, MATTER, AFFAIR, TALE, COUNCIL, TREATY, MOTION, CHAT, STAFF_TASK, OPERATION, PERSON, FLEET, YARD, CHAIN, SEQUENCE }
     data class Way(val place: Place, val id: EntityId? = null)
     /** [why] says in plain words what is going on and what follows. [skip] is the hour the clock goes to, [offer] a proposal of the day that can be entered at once. */
     data class Step(val key: String, val level: Level, val kicker: String, val title: String, val why: String, val button: String, val way: Way? = null, val matter: Agenda.Matter? = null,
@@ -137,6 +137,8 @@ object PlayerJourney {
             if (m.author != w.playerId && p.state == ProposalState.OPEN && w.hour - m.hour < 48 && (p.hour ?: (w.hour + 1)) > w.hour) add(Step("answer.${m.id}.${c.id.value}", Level.DECISION, "ANTWORT NÖTIG", "${from.name} hat geantwortet", "„${m.text.take(110)}${if (m.text.length > 110) "…" else ""}“", "Antwort ansehen", Way(Place.CHAT, c.id), person = from.id, due = p.hour)) }
         w.staffTasks.filter { it.question != null || it.phase == StaffPhase.DEBRIEF }.forEach { t -> add(Step("staff.${t.id.value}", Level.DECISION, "DEIN STAB", "${t.kind.label} ${w.system(t.targetId).name}", t.question?.text ?: "${w.peopleById[t.leaderId]?.name} ist zurück und möchte berichten.", if (t.question != null) "Entscheiden" else "Bericht anhören", Way(Place.STAFF_TASK, t.id), person = t.leaderId, place = t.targetId)) }
         w.jointOperations.filter { it.open && it.question != null && it.commanderId == w.playerId }.forEach { o -> add(Step("operation.${o.id.value}", Level.DECISION, "OPERATION", o.name, o.question.orEmpty(), "Entscheiden", Way(Place.OPERATION, o.id))) }
+        w.legacy.sequences.filter { it.state == SequenceState.HALTED }.forEach { s -> add(Step("sequence.${s.id.value}.${s.index}", Level.DECISION, "EINSATZFOLGE", s.name, s.reason, "Entscheiden", Way(Place.SEQUENCE, s.id), place = s.stage?.target)) }
+        RegionDesk.current(w)?.takeIf { it.asks }?.let { c -> add(Step("chain.${c.id.value}.${c.stage}", Level.DECISION, "${c.kind.label.uppercase()} · ${left(c.untilHour).uppercase()}", if (c.accepted) RegionDesk.stageTitle(w, c) else RegionDesk.title(w, c), if (c.accepted) RegionDesk.stageText(w, c) else RegionDesk.lead(w, c), "Ansehen", Way(Place.CHAIN, c.id), person = c.contactId, place = c.placeId, due = c.untilHour)) }
         TaleDesk.waiting(w)?.let { t -> val page = TaleDesk.page(w, t); add(Step("tale.${t.id.value}", Level.DECISION, t.kind.group.label.uppercase(), page.title, page.text, "Entscheiden", Way(Place.TALE, t.id), Agenda.Matter.TALE, person = t.personId.takeIf { it != w.playerId }, place = t.placeId, due = t.untilHour)) }
         CouncilDesk.waiting(w)?.let { (call, about) -> add(when (call) {
             CouncilDesk.Call.SEAT -> Step("council.seat", Level.DECISION, "AUSSCHUSS", "Berufung: ${w.council.offer?.label}", w.council.offer?.text.orEmpty(), "Berufung ansehen", Way(Place.COUNCIL), Agenda.Matter.COUNCIL)

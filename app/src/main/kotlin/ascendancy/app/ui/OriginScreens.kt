@@ -202,7 +202,7 @@ internal fun OriginsPrologueScreen(
                             SetupPage.CIRCLE -> pages.SaveableStateProvider("circle.${draft.id}") {
                                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { PersonalCircleStep(model, draft, updateDraft) }
                             }
-                            SetupPage.RULES -> RulesPage(draft, updateDraft)
+                            SetupPage.RULES -> RulesPage(model, draft, updateDraft)
                             SetupPage.DOSSIER -> OriginsSummaryStep(draft = draft, outcome = draft.startFile(), allSystemsById = allSystemsById)
                         }
                     }
@@ -495,7 +495,7 @@ private fun CareerPage(draft: OriginDraft, allSystemsById: Map<String, StarSyste
 }
 
 @Composable
-private fun RulesPage(draft: OriginDraft, onUpdate: ((OriginDraft) -> OriginDraft) -> Unit) {
+private fun RulesPage(model: CampaignViewModel, draft: OriginDraft, onUpdate: ((OriginDraft) -> OriginDraft) -> Unit) {
     OsSection("Spielweise")
     Column {
         OsRow("Geführtes Spiel", "Tagesziele für die ersten drei Tage und kurze Hinweise. Empfohlen.", Modifier.testTag("play_guided"), chosen = draft.guided) { onUpdate { it.copy(guided = true) } }
@@ -511,7 +511,7 @@ private fun RulesPage(draft: OriginDraft, onUpdate: ((OriginDraft) -> OriginDraf
                         it.copy(
                             mode = gameMode,
                             // The reserve belongs to the sandbox. Every other funding is valid everywhere.
-                            rules = RuleProfile(gameMode).funded(it.rules.funding.takeIf { f -> f != Funding.RESERVE || gameMode == GameMode.SANDBOX } ?: Funding.STANDARD),
+                            rules = RuleProfile(gameMode).funded(it.rules.funding.takeIf { f -> f != Funding.RESERVE || gameMode == GameMode.SANDBOX } ?: Funding.STANDARD).copy(difficulty = it.rules.difficulty),
                         )
                     }
                 },
@@ -546,7 +546,35 @@ private fun RulesPage(draft: OriginDraft, onUpdate: ((OriginDraft) -> OriginDraf
         }
     }
     Caption(rules.funding.text)
+    OsSection("Schwierigkeit")
+    FilterLine(Difficulty.entries.map { it.label }, rules.difficulty.label) { l -> rule { it.copy(difficulty = Difficulty.entries.first { d -> d.label == l }) } }
+    Caption(rules.difficulty.text + " Später jederzeit unter Mehr, Spielhilfe zu ändern.", Modifier.testTag("difficulty_text"))
+    ScenarioSection(model, draft, onUpdate)
+}
 
+/** The starting position of an own scenario and the file it can be kept in. A career has none of it. */
+@Composable
+private fun ScenarioSection(model: CampaignViewModel, draft: OriginDraft, onUpdate: ((OriginDraft) -> OriginDraft) -> Unit) = Disclosure("Eigenes Szenario", if (draft.setup.plain) "Ausgangslage ändern, als Datei sichern" else "Ausgangslage geändert", "scenario") {
+    val setup = draft.setup; val career = draft.mode == GameMode.CAREER; val path = LifePath.entries.find { it.key == draft.template }
+    fun change(next: (StartSetup) -> StartSetup) = onUpdate { it.copy(setup = next(it.setup)) }
+    if (career) Caption("Eine eigene Ausgangslage gibt es in der Sandbox und im Kreativmodus. Sichern kannst du deinen Entwurf in jedem Modus.")
+    else Column(verticalArrangement = Arrangement.spacedBy(Os.m)) {
+        if (ascendancy.simulation.ScenarioDesk.leads(path)) { val side = if (path == LifePath.CIS) Allegiance.SEPARATIST else Allegiance.REPUBLIC
+            OsSection("Zusätzliche Schiffe", note = "${setup.ships.values.sum()} von ${StartSetup.MOST}")
+            NavalCatalog.profiles.values.filter { it.allegiance == side }.forEach { p -> val n = setup.ships[p.hull.id] ?: 0
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) { Text(p.hull.name, Modifier.weight(1f), style = Os.body, color = if (n > 0) Os.text else Os.quiet)
+                    IconButton({ change { it.copy(ships = if (n <= 1) it.ships - p.hull.id else it.ships + (p.hull.id to n - 1)) } }, Modifier.size(48.dp).testTag("setup_less_${p.hull.id.value}"), enabled = n > 0) { Icon(Glyphs.Remove, "${p.hull.name} weniger", tint = if (n > 0) Os.action else Os.quiet) }
+                    Text("$n", style = MaterialTheme.typography.titleMedium, color = Os.text)
+                    IconButton({ change { it.copy(ships = it.ships + (p.hull.id to n + 1)) } }, Modifier.size(48.dp).testTag("setup_more_${p.hull.id.value}"), enabled = n < 6 && setup.ships.values.sum() < StartSetup.MOST) { Icon(Glyphs.Add, "${p.hull.name} mehr", tint = Os.action) } } } }
+        OsSection("Startmittel"); FilterLine(listOf("50 %", "100 %", "150 %", "300 %"), "${setup.funds} %") { l -> change { it.copy(funds = l.removeSuffix(" %").toInt()) } }
+        OsSection("Zustand der Welten"); FilterLine(listOf("Verwüstet", "Wie üblich", "Blühend"), when { setup.prosperity < 0 -> "Verwüstet"; setup.prosperity > 0 -> "Blühend"; else -> "Wie üblich" }) { l -> change { it.copy(prosperity = when (l) { "Verwüstet" -> -25; "Blühend" -> 15; else -> 0 }) } }
+        OsSection("Sicherheit"); FilterLine(listOf("Unruhig", "Wie üblich", "Ruhig"), when { setup.order < 0 -> "Unruhig"; setup.order > 0 -> "Ruhig"; else -> "Wie üblich" }) { l -> change { it.copy(order = when (l) { "Unruhig" -> -25; "Ruhig" -> 15; else -> 0 }) } }
+        PremiumTextField(setup.goal, { t -> change { it.copy(goal = t.take(StartSetup.GOAL)) } }, "Dein Ziel, es steht am Anfang der Chronik", Modifier.fillMaxWidth().testTag("setup_goal"), singleLine = false) }
+    var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> if (uri != null) model.saveScenario(uri, name) }
+    PremiumTextField(name, { name = it.take(40) }, "Name des Szenarios", Modifier.fillMaxWidth().padding(top = Os.m).testTag("scenario_name"))
+    val problem = remember(draft, name) { ascendancy.data.ScenarioFile.problem(ascendancy.data.Scenario(name, draft = draft)) }
+    SecondaryAction("Als Datei sichern", { saver.launch(name.trim().replace(Regex("[^A-Za-zÄÖÜäöüß0-9 _-]"), "").ifBlank { "Szenario" } + ".${ascendancy.data.ScenarioFile.EXTENSION}") }, Modifier.fillMaxWidth().padding(top = Os.s).testTag("scenario_save"), Glyphs.Save, problem == null && !model.busy, problem)
 }
 
 @Composable
@@ -857,6 +885,9 @@ internal fun StoryPicker(model: CampaignViewModel, back: () -> Unit, onStartOrig
         Caption("Acht Kapitel von der Kindheit bis zum Dienstantritt. Was du entscheidest, prägt Fähigkeiten, Freundschaften und den ersten Posten.")
         LeadAction(previous == null, "Eigene Geschichte erzählen", { choose(OriginDraft(catalog = 2).recommended()) }, Modifier.fillMaxWidth().testTag("own_story"))
         QuietAction(if (templates) "Weniger zeigen" else "Alle ${LifePath.entries.size} Wege zeigen", true, Modifier.testTag("templates")) { templates = !templates }
+        val opener = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) model.openScenario(uri) { draft -> if (model.originDraft != null) pending = draft else { leaving = true; model.replaceOriginDraft(draft); onStartOrigins() } } }
+        QuietAction("Szenario aus Datei öffnen", !model.busy, Modifier.testTag("scenario_open")) { opener.launch(arrayOf("*/*")) }
+        model.notice?.let { Text(it, Modifier.testTag("picker_notice"), style = Os.body, color = Os.warning) }
         if (templates) LifePath.entries.groupBy { path -> when (path.draft().startFile().factionId.value) { "faction.cis" -> Allegiance.SEPARATIST; "faction.neutral" -> Allegiance.NEUTRAL; else -> Allegiance.REPUBLIC } }.toSortedMap().forEach { (side, paths) ->
             Overline(when (side) { Allegiance.SEPARATIST -> "Konföderation"; Allegiance.NEUTRAL -> "Neutrale Welten"; else -> "Republik" }, allegianceColor(side), Modifier.padding(top = Os.s))
             Column { paths.forEach { path -> val file = remember(path) { path.draft().startFile() }; val start = remember(path) { OpeningScenario.systems.first { it.id == file.startSystemId } }

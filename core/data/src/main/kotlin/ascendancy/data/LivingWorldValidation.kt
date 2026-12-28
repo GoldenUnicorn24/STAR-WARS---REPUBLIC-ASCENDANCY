@@ -284,17 +284,31 @@ internal fun validateLivingWorld(world: WorldState) {
             it.fleetId in fleets && it.hull in 0..it.hullMax && it.shields in 0..it.shieldsMax && it.hullMax > 0 &&
                 (if (it.ward) session.task != null && it.weapons.isEmpty() && !it.commanded else if (it.squadron) it.id in world.squadronsById else it.id in shipIds)
         }) { "Ungültige Gefechtsteilnehmer." }
-        require(session.rules in 1..TacticalSession.HANGARS && session.width in 8_000..200_000 && session.height in 8_000..200_000) { "Unbekannte Gefechtsregeln." }
+        require(session.rules in 1..TacticalSession.SYSTEMS && session.marks.size <= TacticalSession.MARKS && session.curve.size <= TacticalSession.MAX_TICKS / 50 + 2 && session.width in 8_000..200_000 && session.height in 8_000..200_000) { "Unbekannte Gefechtsregeln." }
         val present = session.units.map { it.id }.toSet()
         require(session.units.all { unit ->
             val profile = WeaponCatalog.of(unit.classId)
             unit.weapons.distinctBy { it.id }.size == unit.weapons.size && unit.weapons.all { gun ->
                 val hardpoint = profile.byId[gun.id]
-                hardpoint != null && gun.ammo in 0..hardpoint.ammo && gun.cooldown in 0..hardpoint.cooldown && gun.step == 0
-            } && unit.weaponLoss in 0..100 && unit.engineLoss in 0..100 && unit.jump in 0..TacticalSession.JUMP_TICKS && unit.disrupted >= 0 && unit.fuel in 0..unit.fuelMax && unit.service >= 0 && unit.magazine >= 0
+                hardpoint != null && gun.ammo in 0..hardpoint.ammo && gun.cooldown in 0..hardpoint.cooldown * 2 && gun.step == 0
+            } && unit.weaponLoss in 0..100 && unit.engineLoss in 0..100 && unit.shieldLoss in 0..100 && unit.hangarLoss in 0..100 && unit.sensorLoss in 0..100 && unit.jump in 0..TacticalSession.JUMP_TICKS && unit.disrupted >= 0 && unit.fuel in 0..unit.fuelMax && unit.service >= 0 && unit.magazine >= 0
         }) { "Ungültiger Waffenzustand." }
         require(session.salvos.distinctBy { it.id }.size == session.salvos.size && session.salvos.all {
             it.from in present && it.to in present && it.launched <= session.tick && it.arrival > session.tick && it.hits in 0..it.bolts && it.damage >= 0 && it.id <= session.serial
         }) { "Ungültige Salve." }
     }
+}
+
+/** The systems of 1.5. Every reference has to exist, every list keeps its limit. */
+internal fun validateLegacy(world: WorldState) = with(world.legacy) {
+    val people = world.peopleById; val systems = world.systemsById; val now = world.hour
+    require(office.distinctBy { it.post }.size == office.size && office.distinctBy { it.personId }.size == office.size && office.all { it.personId in people && it.personId != world.playerId && it.sinceHour in 0..now && it.spent in 0..OfficeSeat.BUDGET && it.log.size <= OfficeSeat.LOG }) { "Ungültiger Stab." }
+    require(templates.size <= FleetTemplate.KEPT && templates.all { t -> t.name.length in 2..FleetTemplate.NAME && t.ships.all { it.key in world.hullsById && it.value > 0 } && t.squadrons.all { it.key in SquadronCatalog.specs && it.value > 0 } }) { "Ungültige Vorlage." }
+    require(sequences.count { it.open } <= OperationSequence.OPEN && sequences.size <= OperationSequence.OPEN + OperationSequence.KEPT && sequences.all { s -> s.leaderId in people && s.stages.size in 2..OperationSequence.STAGES && s.index in s.stages.indices && s.stages.all { it.target in systems } }) { "Ungültige Einsatzfolge." }
+    require(sequences.filter { it.open }.let { l -> l.distinctBy { it.fleetId }.size == l.size }) { "Ein Verband steht in zwei Einsatzfolgen." }
+    require(drills.size <= DrillRecord.KEPT && drills.all { it.hour in 0..now && it.ownHull in 0..100 && it.enemyHull in 0..100 }) { "Ungültige Übung." }
+    require(works.all { it.systemId in systems && it.startHour in 0..now && (it.state != WorkState.BUILDING || it.readyHour > now) } && works.groupBy { it.systemId }.values.all { it.size <= BaseWork.PER_SYSTEM && it.distinctBy { w -> w.kind }.size == it.size }) { "Ungültiger Ausbau." }
+    require(chains.count { it.open } <= 1 && chains.size <= RegionalChain.KEPT && chains.all { it.placeId in systems && it.contactId in people && it.startHour in 0..now && it.steps.size <= 8 && (it.open || it.endHour != null) }) { "Ungültige Ereigniskette." }
+    portfolio?.let { p -> require(p.budget >= 0 && p.standing in 0..100 && p.projects.count { it.good == null } <= Portfolio.RUNNING && p.projects.all { it.placeId in systems } && p.accords.all { it.from in systems && it.to in systems } && p.reviews.size <= 13) { "Ungültiges Ressort." } }
+    require(careers.size <= CareerNote.KEPT && careers.all { it.personId in people && (it.otherId == null || it.otherId in people) && it.hour in 0..now }) { "Ungültige Laufbahnnotiz." }
 }

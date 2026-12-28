@@ -32,6 +32,7 @@ internal fun briefing(w: WorldState, session: TacticalSession): Briefing? {
         BattleTaskKind.INTERCEPT -> "Den Nachschub von ${place.name} aufbringen."
         null -> null
     } ?: when {
+        session.battleId.value == "battle.drill" -> "Eine Übung. Gewonnen hat, wer am Ende mehr Rumpf behält. In der Kampagne geht dabei nichts verloren."
         operation != null -> "${operation.name}: den Orbit von ${place.name} freikämpfen."
         duty != null -> "${duty.title}. Die feindlichen Schiffe müssen den Orbit verlassen."
         place.controllerId == side && place.id in w.blockades -> "Die Sperre über ${place.name} brechen."

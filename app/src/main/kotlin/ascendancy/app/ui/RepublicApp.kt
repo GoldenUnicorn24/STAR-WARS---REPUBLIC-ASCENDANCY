@@ -57,6 +57,7 @@ internal enum class DetailKind {
     BODY, ORGANIZATION, ORGANIZATIONS, POSITION, CHRONICLE, EVENT,
     FORMATION, TRAINING, BATTLE, GROUND_OP, CHAT, CUSTODY, OPERATION, OPERATION_PLAN, MANDATES, MANDATE_PLAN, FRONT, STORY, QUARTERS, QUARTERS_CHATS, CANON_REGISTER, PLAN, STAFF_TASK, STAFF_PLAN, AFFAIR,
     COUNCIL, MOTION, MOTION_PLAN, TREATY, TREATY_PLAN, TALE, MATTER, OVERVIEW, CIRCLE, PEOPLE, GLOSSARY, GUIDE,
+    DOSSIER, OFFICE, ACADEMY, LABORATORY, WORKS, CHAIN, CHAINS, PORTFOLIO, SEQUENCE, SEQUENCE_PLAN, ABOARD,
 }
 
 private val recordKinds = setOf(
@@ -103,6 +104,7 @@ fun RepublicApp(model: CampaignViewModel) {
     var showBattle by rememberSaveable { mutableStateOf(true) }
     // Only a battle that has just begun opens by itself. Turning the phone must not reopen one the player left.
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    val drilled by model.exerciseSession.collectAsStateWithLifecycle(context = kotlinx.coroutines.Dispatchers.Main.immediate)
     val ground by model.ground.collectAsStateWithLifecycle(context = kotlinx.coroutines.Dispatchers.Main.immediate)
     val led = battle?.battleId?.value ?: ground?.operationId?.value
     LaunchedEffect(led) {
@@ -254,7 +256,10 @@ fun RepublicApp(model: CampaignViewModel) {
                             onCancel = { page = Page.START },
                             onComplete = { enterCampaign(resetTab = true) },
                         )
-                        Page.CAMPAIGN -> if (snapshot != null && battle != null && showBattle) {
+                        Page.CAMPAIGN -> if (snapshot != null && model.exercise != null && drilled != null) {
+                            // The copy has its own ships and its own battle. Nothing of it is ever written into the campaign.
+                            TacticalScreen(world = model.exercise!!.arena, session = drilled!!, model = model, leave = model::leaveExercise, concluded = { })
+                        } else if (snapshot != null && battle != null && showBattle) {
                             TacticalScreen(
                                 world = snapshot, session = battle!!, model = model,
                                 leave = { model.playBattle(0); showBattle = false },

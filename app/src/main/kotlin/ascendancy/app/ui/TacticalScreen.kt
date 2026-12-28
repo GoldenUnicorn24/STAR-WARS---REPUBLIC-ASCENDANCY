@@ -99,8 +99,8 @@ internal fun TacticalScreen(
         }
     }
 
-    fun order(kind: TacticalOrderKind?, x: Int = 0, y: Int = 0, target: EntityId? = null, units: Set<EntityId> = chosen, stance: Stance? = null, point: AimPoint? = null) {
-        if (units.isNotEmpty()) model.commandBattle(units, kind, x, y, target, formation, stance, point)
+    fun order(kind: TacticalOrderKind?, x: Int = 0, y: Int = 0, target: EntityId? = null, units: Set<EntityId> = chosen, stance: Stance? = null, point: AimPoint? = null, power: Energy? = null) {
+        if (units.isNotEmpty()) model.commandBattle(units, kind, x, y, target, formation, stance, point, power)
         if (kind != null) aim = Aim.NONE
     }
     fun toggle(unit: TacticalUnit) {
@@ -235,7 +235,7 @@ internal fun TacticalScreen(
                             Drawer.SHIPS -> Roster(session, shown, chosen, aim == Aim.ATTACK, ::touch, ::toggle)
                             Drawer.ORDERS -> Orders(session, group, modern, formation, { formation = it },
                                 { kind -> order(kind, units = when (kind) { TacticalOrderKind.RECALL -> chosen - ships; else -> chosen }); drawer = Drawer.NONE },
-                                { order(null, stance = it) }, { order(null, point = it) },
+                                { order(null, stance = it) }, { order(null, point = it) }, { order(null, units = ships, power = it) },
                                 { ward -> order(TacticalOrderKind.ESCORT, target = ward, units = chosen - ships); drawer = Drawer.NONE },
                                 { list -> selected = list.map { it.id.value }; inspectedHardpoint = null },
                                 { model.playBattle(0); confirm = "delegate" })
@@ -417,7 +417,7 @@ private fun QuickPick(session: TacticalSession, group: List<TacticalUnit>, pick:
 @Composable
 private fun Orders(
     session: TacticalSession, group: List<TacticalUnit>, modern: Boolean, formation: Formation, form: (Formation) -> Unit,
-    order: (TacticalOrderKind) -> Unit, behave: (Stance) -> Unit, aim: (AimPoint) -> Unit, escort: (EntityId) -> Unit, pick: (List<TacticalUnit>) -> Unit, delegate: () -> Unit,
+    order: (TacticalOrderKind) -> Unit, behave: (Stance) -> Unit, aim: (AimPoint) -> Unit, power: (Energy) -> Unit, escort: (EntityId) -> Unit, pick: (List<TacticalUnit>) -> Unit, delegate: () -> Unit,
 ) {
     val ships = group.filter { !it.squadron }
     val wings = group.filter { it.squadron }
@@ -437,8 +437,13 @@ private fun Orders(
                 Choice("VERHALTEN", Stance.entries, stance, { it.label }, "stance", behave)
                 Caption(stance?.note ?: "Die gewählten Schiffe verhalten sich unterschiedlich.")
                 val point = ships.map { it.aim }.distinct().singleOrNull()
-                Choice("ZIELPUNKT", AimPoint.entries, point, { it.label }, "aim", aim)
-                if (point != null && point != AimPoint.HULL) Caption("Weniger Schaden am Rumpf. ${if (point == AimPoint.WEAPONS) "Batterien fallen aus." else "Das Ziel wird langsamer und kann ab 70 % Schaden nicht mehr springen."}")
+                Choice("ZIELPUNKT", if (session.rules >= TacticalSession.SYSTEMS) AimPoint.entries else AimPoint.entries.take(3), point, { it.label }, "aim", aim)
+                if (point != null && point != AimPoint.HULL) Caption("Weniger Schaden am Rumpf. ${point.effect}")
+                if (session.rules >= TacticalSession.SYSTEMS) { val energy = ships.map { it.energy }.distinct().singleOrNull()
+                    Choice("REAKTORLEISTUNG", Energy.entries, energy, { it.label }, "energy", power)
+                    Caption(energy?.note ?: "Die gewählten Schiffe verteilen ihre Leistung unterschiedlich.")
+                    ships.singleOrNull()?.let { ship -> val broken = AimPoint.entries.drop(1).filter { ship.loss(it) > 0 }
+                        Caption(if (broken.isEmpty()) "Alle Systeme arbeiten." else "Schäden: " + broken.joinToString { "${it.label} ${ship.loss(it)} %" }, Modifier.testTag("battle_systems")) } }
             }
             if (wings.isNotEmpty()) Caption(wings.joinToString(" · ") { "${it.name}: ${TacticalEngine.crafts(it)} Maschinen, ${errand(it)}" })
             if (wings.isNotEmpty() && ships.isEmpty() && session.rules >= TacticalSession.HANGARS) {
@@ -551,8 +556,10 @@ private fun UnitChip(unit: TacticalUnit, marked: Boolean, tint: Color, usable: B
         .semantics { selected = marked }.testTag("unit_${unit.id.value}"),
 ) {
     Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(unit.name, style = MaterialTheme.typography.labelLarge, color = if (unit.active) Republic.Paper else Republic.Subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val hidden = unit.active && !unit.seen && !unit.commanded && !unit.docked && tint == Republic.Red
+        Text(if (hidden) (if (unit.squadron) "Kleiner Kontakt" else "Kontakt") else unit.name, style = MaterialTheme.typography.labelLarge, color = if (unit.active) Republic.Paper else Republic.Subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         when {
+            hidden -> Text("Noch nicht erkannt", style = MaterialTheme.typography.labelSmall, color = Republic.Muted, maxLines = 1)
             !unit.active -> Text(if (unit.destroyed) "Zerstört" else "Abgesetzt", style = MaterialTheme.typography.labelSmall, color = if (unit.destroyed) Republic.Red else Republic.Amber)
             unit.squadron -> Text("${TacticalEngine.crafts(unit)} Maschinen · ${errand(unit)}", style = MaterialTheme.typography.labelSmall, color = Republic.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             else -> {

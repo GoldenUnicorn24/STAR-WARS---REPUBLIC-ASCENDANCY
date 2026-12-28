@@ -21,6 +21,7 @@ data class RuleProfile(
     /** Form of the reserve before format 11. Kept so that old saves and drafts keep their rule. */
     val reserveBudget: Boolean = false,
     val funding: Funding = if (reserveBudget) Funding.RESERVE else Funding.STANDARD,
+    val difficulty: Difficulty = Difficulty.STANDARD,
 ) {
     fun funded(value: Funding) = copy(reserveBudget = value == Funding.RESERVE, funding = value)
     val valid get() = (mode == GameMode.CREATIVE || !freeAppointments && !unlimitedResources) &&

@@ -120,14 +120,24 @@ object Simulation {
             is OrderResult.Applied -> OrderResult.Applied(result.world.copy(acceptedCommands = world.acceptedCommands + order.id))
             else -> result
         }
+        if (order is LegacyOrder) return when (val result = LegacyDesk.handle(world, order)) {
+            is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
+            else -> result
+        }
         if (order is CouncilOrder) return when (val result = CouncilDesk.handle(world, order)) {
             is OrderResult.Applied -> OrderResult.Applied(DutyDesk.observe(result.world.copy(acceptedCommands = world.acceptedCommands + order.id)))
             else -> result
         }
         val change = Change(world)
         when (order) {
-            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder, is StaffOrder, is AffairOrder, is CouncilOrder, is TaleOrder, is SuccessionOrder, is RouteOrder, is HomeOrder -> error("Handled before Change")
+            is BulkOrder, is OperationOrder, is MilitaryCommandOrder, is CompanionCommand, is ServiceOrder, is StaffOrder, is AffairOrder, is CouncilOrder, is TaleOrder, is SuccessionOrder, is RouteOrder, is HomeOrder, is LegacyOrder -> error("Handled before Change")
             is TacticalOrder.Begin -> change.beginBattle(order)?.let { return OrderResult.Refused(it) }
+            is TacticalOrder.Resolve -> {
+                change.beginBattle(TacticalOrder.Begin(order.id, order.actor, order.battleId), staff = true)?.let { return OrderResult.Refused(it) }
+                val hours = change.leadByStaff(TacticalOrder.Conclude(order.id, order.actor, order.battleId)) ?: return OrderResult.Refused(Rejection.INVALID)
+                val later = advance(change.world, hours, pauseAtCrisis = false).world
+                return OrderResult.Applied(DutyDesk.observe(later.copy(acceptedCommands = world.acceptedCommands + order.id)))
+            }
             is TacticalOrder.Conclude -> {
                 val hours = change.concludeBattle(order) ?: return OrderResult.Refused(Rejection.INVALID)
                 val later = advance(change.world, hours, pauseAtCrisis = false).world
@@ -369,22 +379,28 @@ object Simulation {
             )
         }
 
-        fun beginBattle(order: TacticalOrder.Begin): Rejection? {
+        fun beginBattle(order: TacticalOrder.Begin, staff: Boolean = false): Rejection? {
             val battle = world.battles.singleOrNull { it.id == order.battleId } ?: return Rejection.INVALID
             if (world.tactical != null || order.actor != world.playerId) return Rejection.INVALID
-            TacticalEngine.obstacle(world, order.actor, battle)?.let { return it }
+            TacticalEngine.obstacle(world, order.actor, battle)?.let { if (!staff || it != Rejection.NOT_PRESENT) return it }
             world = world.copy(tactical = TacticalEngine.begin(world, battle, order.actor))
             return null
         }
 
+        fun leadByStaff(order: TacticalOrder.Conclude): Int? {
+            val session = world.tactical ?: return null
+            world = world.copy(tactical = TacticalEngine.advance(TacticalEngine.delegate(session), TacticalSession.MAX_TICKS))
+            return concludeBattle(order, staff = true)
+        }
+
         /** Returns the campaign hours the battle took, or null if there is nothing to conclude. */
-        fun concludeBattle(order: TacticalOrder.Conclude): Int? {
+        fun concludeBattle(order: TacticalOrder.Conclude, staff: Boolean = false): Int? {
             val session = world.tactical?.takeIf { it.battleId == order.battleId && it.finished } ?: return null
             if (order.actor != world.playerId) return null
             val before = world
-            val (state, report) = TacticalEngine.conclude(world, session, ::id)
+            val (state, report) = TacticalEngine.conclude(world, session, staff, ::id)
             val victory = report.victorFactionId == state.player.factionId
-            world = state.copy(people = state.people.map {
+            world = if (staff) state else state.copy(people = state.people.map {
                 if (it.id == state.playerId) it.copy(condition = it.condition.copy(
                     experience = (it.condition.experience + TacticalEngine.experience(victory)).coerceAtMost(10_000),
                     stress = (it.condition.stress + TacticalEngine.STRESS).coerceAtMost(100))) else it
@@ -1160,6 +1176,7 @@ object Simulation {
             CouncilDesk.next(world)?.let { next = minOf(next, it) }
             TaleDesk.next(world)?.let { next = minOf(next, it) }
             SuccessionDesk.next(world)?.let { next = minOf(next, it) }
+            LegacyDesk.next(world)?.let { next = minOf(next, it) }
             for (person in world.people) {
                 val born = person.birthHour ?: continue
                 if (!person.important) continue
@@ -1272,7 +1289,9 @@ object Simulation {
             world = told
             val (settledPost, decided) = SuccessionDesk.tick(world)
             world = settledPost
-            if (report || asked || called || turned || decided || brought != null) return true
+            val (carried, wanted) = LegacyDesk.tick(world)
+            world = carried
+            if (wanted || report || asked || called || turned || decided || brought != null) return true
             if (world.playerId in world.captivity && world.captivity.getValue(world.playerId).hour == world.hour) return true
             // Somebody lands where the player answers for the troops.
             if (world.groundOperations.any { it.startHour == world.hour && it.attackerFactionId != world.player.factionId && GroundEngine.concerns(world, it) }) return true

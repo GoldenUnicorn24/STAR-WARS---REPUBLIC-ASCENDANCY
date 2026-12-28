@@ -17,6 +17,10 @@ import ascendancy.data.PortraitImporter
 import ascendancy.data.ArchivePreview
 import ascendancy.data.SaveSlot
 import ascendancy.model.AimPoint
+import ascendancy.model.DrillKind
+import ascendancy.model.DrillLevel
+import ascendancy.model.Energy
+import ascendancy.model.TacticalSession
 import ascendancy.model.Formation
 import ascendancy.model.Stance
 import ascendancy.model.CommanderDraft
@@ -30,7 +34,11 @@ import ascendancy.model.StartAge
 import ascendancy.model.TacticalOrderKind
 import ascendancy.model.WorldState
 import ascendancy.model.commander
+import ascendancy.simulation.DrillDesk
 import ascendancy.simulation.EncounterDesk
+import ascendancy.simulation.LegacyOrder
+import ascendancy.simulation.Quote
+import ascendancy.simulation.TacticalEngine
 import ascendancy.simulation.GroundCommand
 import ascendancy.simulation.GroundEngine
 import ascendancy.simulation.GroundOrder
@@ -47,6 +55,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 class CampaignViewModel(application: Application) : AndroidViewModel(application) {
@@ -446,6 +455,13 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
         notice = "Spielstand exportiert"
     }
 
+    /** An own beginning as a file. It holds the draft and nothing of a running campaign. */
+    fun saveScenario(uri: Uri, name: String) = perform("Das Szenario konnte nicht gesichert werden.") { val draft = checkNotNull(originDraft)
+        withContext(Dispatchers.IO) { val bytes = ascendancy.data.ScenarioFile.encode(ascendancy.data.Scenario(name.trim(), draft = draft)); checkNotNull(getApplication<Application>().contentResolver.openOutputStream(uri, "wt")).use { it.write(bytes) } }; notice = "Szenario „${name.trim()}“ gesichert" }
+    fun openScenario(uri: Uri, done: (OriginDraft) -> Unit) { viewModelScope.launch {
+        try { val scenario = withContext(Dispatchers.IO) { ascendancy.data.ScenarioFile.decode(checkNotNull(getApplication<Application>().contentResolver.openInputStream(uri)).use { stream -> val out = java.io.ByteArrayOutputStream(); val part = ByteArray(16_384); while (true) { val n = stream.read(part); if (n < 0) break; require(out.size() + n <= ascendancy.data.ScenarioFile.MAX_BYTES) { "Die Datei ist zu groß für ein Szenario." }; out.write(part, 0, n) }; out.toByteArray() }) }
+            notice = null; done(scenario.draft) } catch (error: CancellationException) { throw error } catch (error: IllegalArgumentException) { notice = error.message } catch (_: Exception) { notice = "Die Datei konnte nicht gelesen werden." } } }
+
     fun import(uri: Uri) = perform("Import fehlgeschlagen. Prüfe Dateiformat und Version.") {
         repository.import(uri)
         slots = repository.slots()
@@ -454,6 +470,22 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
 
     val battle = repository.battle
     val ground = repository.ground
+
+    /** An exercise or a trial battle. It lives on a copy beside the campaign and is gone when the app is closed. [kind] null: the laboratory. */
+    class Exercise(val arena: WorldState, val fleet: EntityId?, val kind: DrillKind?, val level: DrillLevel)
+    var exercise by mutableStateOf<Exercise?>(null); private set
+    val exerciseSession = kotlinx.coroutines.flow.MutableStateFlow<TacticalSession?>(null)
+    /** What the last trial battle in the laboratory came to. */
+    var trial by mutableStateOf<TacticalSession?>(null); private set
+
+    fun beginExercise(fleet: EntityId, kind: DrillKind, level: DrillLevel) = perform("Die Übung konnte nicht vorbereitet werden.") {
+        val now = checkNotNull(world.value); DrillDesk.block(now, fleet, kind)?.let { notice = it; return@perform }; speed = 0
+        val arena = withContext(Dispatchers.Default) { DrillDesk.stage(now, fleet, kind, level) }; exerciseSession.value = DrillDesk.session(arena); exercise = Exercise(arena, fleet, kind, level) }
+    fun beginTrial(blue: Map<EntityId, Int>, red: Map<EntityId, Int>, watch: Boolean) = perform("Das Probegefecht konnte nicht beginnen.") {
+        val now = checkNotNull(world.value); speed = 0; val arena = DrillDesk.laboratory(now, blue, red, kotlin.random.Random.nextLong()) ?: run { notice = "Beide Seiten brauchen mindestens ein Schiff."; return@perform }
+        val session = DrillDesk.session(arena)
+        if (watch) { exerciseSession.value = session; exercise = Exercise(arena, null, null, DrillLevel.REGULAR) } else trial = withContext(Dispatchers.Default) { TacticalEngine.advance(TacticalEngine.delegate(session), TacticalSession.MAX_TICKS) } }
+    fun leaveExercise() { battleSpeed = 0; exercise = null; exerciseSession.value = null }
 
     /** Ticks per tenth of a second. Zero is the tactical pause. */
     var battleSpeed by mutableStateOf(0)
@@ -470,6 +502,12 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     fun playBattle(speed: Int) {
         require(speed in 0..2)
         battleSpeed = speed
+        if (exercise != null) { if (speed > 0 && battleLoop?.isActive != true) battleLoop = viewModelScope.launch {
+                while (battleSpeed > 0 && exerciseSession.value?.finished == false) { delay(100); val live = exerciseSession.value; if (battleSpeed > 0 && live != null) { val next = withContext(Dispatchers.Default) { TacticalEngine.advance(live, battleSpeed) }
+                    // An order that came in during the step wins. The step is done again from there.
+                    exerciseSession.compareAndSet(live, next) } }
+                battleSpeed = 0 }
+            return }
         if (speed == 0 || battleLoop?.isActive == true) {
             if (speed == 0 && (repository.battle.value != null || repository.ground.value != null)) checkpoint()
             return
@@ -496,12 +534,15 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
     /** [kind] null changes only behavior or aim and leaves the current order alone. */
     fun commandBattle(
         units: Set<EntityId>, kind: TacticalOrderKind?, x: Int = 0, y: Int = 0, target: EntityId? = null,
-        formation: Formation = Formation.LINE, stance: Stance? = null, aim: AimPoint? = null,
+        formation: Formation = Formation.LINE, stance: Stance? = null, aim: AimPoint? = null, energy: Energy? = null,
     ) {
         val actor = world.value?.playerId ?: return
+        exercise?.let { drill -> val live = exerciseSession.value ?: return
+            when (val result = TacticalEngine.command(drill.arena, live, TacticalCommand(actor, units, kind, x, y, target, formation, stance, aim, energy))) { is Quote.Available -> exerciseSession.value = result.value; is Quote.Blocked -> notice = rejectionText(result.reason) }
+            return }
         viewModelScope.launch {
             try {
-                repository.command(TacticalCommand(actor, units, kind, x, y, target, formation, stance, aim))?.let { notice = rejectionText(it) }
+                repository.command(TacticalCommand(actor, units, kind, x, y, target, formation, stance, aim, energy))?.let { notice = rejectionText(it) }
             } catch (error: Exception) {
                 showError(error, "Befehl konnte nicht übermittelt werden.")
             }
@@ -510,11 +551,18 @@ class CampaignViewModel(application: Application) : AndroidViewModel(application
 
     fun delegateBattle() {
         battleSpeed = 0
+        if (exercise != null) { val live = exerciseSession.value ?: return; viewModelScope.launch { exerciseSession.value = withContext(Dispatchers.Default) { TacticalEngine.advance(TacticalEngine.delegate(live), TacticalSession.MAX_TICKS) } }; return }
         perform("Das Gefecht konnte nicht übergeben werden.") { repository.delegateBattle() }
     }
 
+    /** The staff leads the whole battle, with the same rules as on the map. */
+    fun resolveBattle(battleId: EntityId, done: () -> Unit) { speed = 0; order(done) { actor -> TacticalOrder.Resolve(commandId(), actor, battleId) } }
+
     fun concludeBattle(battleId: EntityId, done: () -> Unit) {
         battleSpeed = 0
+        exercise?.let { drill -> val session = exerciseSession.value ?: return
+            if (drill.kind == null) { trial = session; leaveExercise(); done() } else order({ leaveExercise(); done() }) { actor -> LegacyOrder.DrillLed(commandId(), actor, drill.fleet!!, drill.kind, drill.level, session) }
+            return }
         order(done) { actor -> TacticalOrder.Conclude(commandId(), actor, battleId) }
     }
 

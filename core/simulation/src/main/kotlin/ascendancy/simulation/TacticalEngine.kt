@@ -7,6 +7,8 @@ sealed interface TacticalOrder : Order {
     data class Begin(override val id: EntityId, override val actor: EntityId, val battleId: EntityId) : TacticalOrder
 
     /** Writes the finished session into the campaign exactly once and then moves campaign time on. */
+    /** The staff leads the whole battle: the same ships, rules and seed as on the map, only without orders from the player. */
+    data class Resolve(override val id: EntityId, override val actor: EntityId, val battleId: EntityId) : TacticalOrder
     data class Conclude(override val id: EntityId, override val actor: EntityId, val battleId: EntityId) : TacticalOrder
 }
 
@@ -15,7 +17,7 @@ data class TacticalCommand(
     /** Null changes only [stance] or [aim] and leaves the current order alone. */
     val kind: TacticalOrderKind?,
     val x: Int = 0, val y: Int = 0, val target: EntityId? = null,
-    val formation: Formation = Formation.LINE, val stance: Stance? = null, val aim: AimPoint? = null,
+    val formation: Formation = Formation.LINE, val stance: Stance? = null, val aim: AimPoint? = null, val energy: Energy? = null,
 )
 
 object TacticalEngine {
@@ -94,6 +96,7 @@ object TacticalEngine {
                     ammoAtStart = weapons.hardpoints.sumOf { it.ammo * ship.systems.ammo / 100 },
                     // Two loads for every slot on a full magazine.
                     magazine = profile.hangar * 2 * ship.systems.ammo / 100,
+                    hangarLoss = if (profile.hangar == 0) 0 else 100 - (ship.systems.hangar ?: 100), sensorLoss = 100 - ship.systems.sensors, sight = sight(profile.sensors), seen = false,
                     berths = if (ship.canOperateHangar) (profile.hangar - world.usedHangarSlots(ship.id)).coerceAtLeast(0) else 0,
                 ))
                 if (ship.canOperateHangar) world.squadronsOn(ship.id).filter { it.canSortie }.forEach { group ->
@@ -106,14 +109,14 @@ object TacticalEngine {
                         headingX = if (attacker) 100 else -100, heading = heading, turn = craft.turn,
                         power = (40 + group.readiness * 6 / 10).coerceAtMost(100) * lead / 100, docked = true,
                         weapons = craft.hardpoints.map { BatteryState(it.id, ammo = it.ammo * group.flyable / group.maxStrength.coerceAtLeast(1) * group.ammo / 100) },
-                        fuel = endurance(group.spec) * group.fuel / 100, fuelMax = endurance(group.spec),
+                        fuel = endurance(group.spec) * group.fuel / 100, fuelMax = endurance(group.spec), sight = SCOUT, seen = false,
                     ))
                 }
             }
         }
         return TacticalSession(battle.id, battle.systemId, playerAttacks,
             seed, units = units + BattleTasks.wards(battle, playerAttacks, width, height, edge, SCALE), task = battle.task,
-            log = listOfNotNull("Feindkontakt über ${world.system(battle.systemId).name}", battle.task?.let { "${it.kind.label}: ${it.kind.brief}" }), rules = TacticalSession.HANGARS, width = width, height = height)
+            log = listOfNotNull("Feindkontakt über ${world.system(battle.systemId).name}", battle.task?.let { "${it.kind.label}: ${it.kind.brief}" }), rules = TacticalSession.SYSTEMS, width = width, height = height)
     }
 
     /** Armour grows faster than the ship. Until 1.0 every hull had the same 400 points on top, and small cruisers were the best answer to everything. */
@@ -121,6 +124,10 @@ object TacticalEngine {
 
     /** Ticks a full tank lasts. Long-range craft stay out longer. */
     internal fun endurance(spec: SquadronSpec) = when (spec.duty) { SquadronRole.ESCORT -> 2_000; SquadronRole.INTERCEPTOR -> 1_300; else -> 1_500 }
+
+    /** Range at which a class recognises a ship. Squadrons that fly ahead see more than most hulls. */
+    internal fun sight(sensors: Int) = 6_400 + sensors * 420
+    private const val SCOUT = 4_200
 
     private const val LANE = 1_450
     private const val COLUMN = 1_500
@@ -148,7 +155,9 @@ object TacticalEngine {
             if (order.kind == TacticalOrderKind.ESCORT && (ward == null || !ward.active || ward.attacker != session.playerAttacks || ward.id in order.units)) return Quote.Blocked(Rejection.INVALID)
         }
         if (session.rules < TacticalSession.BATTERIES && (order.kind == null || order.kind == TacticalOrderKind.FREE || order.kind == TacticalOrderKind.RECALL)) return Quote.Blocked(Rejection.INVALID)
-        if (order.kind == null && order.stance == null && order.aim == null) return Quote.Blocked(Rejection.INVALID)
+        if (order.energy != null && (session.rules < TacticalSession.SYSTEMS || order.units.any { session.unitsById[it]?.squadron == true })) return Quote.Blocked(Rejection.INVALID)
+        if (order.aim != null && order.aim.ordinal > AimPoint.ENGINES.ordinal && session.rules < TacticalSession.SYSTEMS) return Quote.Blocked(Rejection.INVALID)
+        if (order.kind == null && order.stance == null && order.aim == null && order.energy == null) return Quote.Blocked(Rejection.INVALID)
         if (order.kind == TacticalOrderKind.ATTACK) {
             val target = order.target?.let { session.unitsById[it] }
             if (target == null || !target.active || target.docked || target.attacker == session.playerAttacks) return Quote.Blocked(Rejection.INVALID)
@@ -156,7 +165,7 @@ object TacticalEngine {
         val goals = if (order.kind == TacticalOrderKind.MOVE) formation(session, order) else emptyMap()
         return Quote.Available(session.copy(commands = session.commands + 1, autopilot = false, units = session.units.map { unit ->
             if (unit.id !in order.units) return@map unit
-            val set = unit.copy(stance = order.stance ?: unit.stance, aim = order.aim ?: unit.aim)
+            val set = unit.copy(stance = order.stance ?: unit.stance, aim = order.aim ?: unit.aim, energy = order.energy ?: unit.energy)
             if (order.kind == null) return@map set
             val goal = goals[unit.id]
             set.copy(order = order.kind, target = order.target.takeIf { order.kind == TacticalOrderKind.ATTACK || order.kind == TacticalOrderKind.ESCORT }, resume = null, jump = if (order.kind == TacticalOrderKind.RETREAT) unit.jump else 0,
@@ -226,10 +235,14 @@ object TacticalEngine {
                 val old = before.ships.first { it.id == unit.id }
                 val new = after.ships.firstOrNull { it.id == unit.id }
                 UnitRecord(unit.id, unit.classId, unit.name, unit.attacker, null, old.condition, new?.condition ?: 0, new?.systems?.shields ?: 0,
-                    unit.weapons.count { it.out }, unit.weaponLoss, unit.engineLoss,
+                    unit.weapons.count { it.out }, unit.weaponLoss, unit.engineLoss, shieldsLost = unit.shieldLoss,
+                    hangarLost = (unit.hangarLoss - (100 - (old.systems.hangar ?: 100))).coerceAtLeast(0), sensorsLost = (unit.sensorLoss - (100 - old.systems.sensors)).coerceAtLeast(0),
                     crewLost = old.systems.crew - (new?.systems?.crew ?: 0), supplySpent = if (new == null) 0 else old.systems.ammo - new.systems.ammo, escaped = unit.escaped)
             }
-        }, session.tallies, experience(victory), STRESS)
+        }, session.tallies, experience(victory), STRESS, session.marks, thin(session.curve))
+
+    /** At most forty points are kept, always with the first and the last one. */
+    private fun thin(curve: List<CurvePoint>) = if (curve.size <= 40) curve else (0 until 40).map { curve[it * (curve.size - 1) / 39] }
 
     /** What a battle does to the person who led it. */
     internal fun experience(victory: Boolean) = if (victory) 6 else 3
@@ -252,7 +265,7 @@ object TacticalEngine {
     fun hours(session: TacticalSession) =
         ((session.tick + TacticalSession.TICKS_PER_HOUR - 1) / TacticalSession.TICKS_PER_HOUR).coerceAtLeast(1)
 
-    internal fun conclude(world: WorldState, session: TacticalSession, nextId: (String) -> EntityId): Pair<WorldState, BattleReport> {
+    internal fun conclude(world: WorldState, session: TacticalSession, staff: Boolean = false, nextId: (String) -> EntityId): Pair<WorldState, BattleReport> {
         val battle = world.battles.single { it.id == session.battleId }
         val units = session.unitsById
         val destroyed = world.ships.filter { units[it.id]?.destroyed == true }
@@ -272,13 +285,13 @@ object TacticalEngine {
             val silent = if (unit.weapons.isEmpty()) 0 else unit.weapons.count { it.out } * 40 / unit.weapons.size
             fun hurt(value: Int, loss: Int) = (value - loss).coerceAtLeast(minOf(value, 5))
             ship.copy(condition = condition, systems = system.copy(
-                shields = minOf(system.shields, if (unit.weapons.isEmpty()) unit.shieldPct else percent(unit.shields, unit.shieldsMax)), weapons = hurt(worn(system.weapons, 2, 10), silent + unit.weaponLoss / 2),
+                shields = minOf(system.shields, if (unit.weapons.isEmpty()) unit.shieldPct else percent(unit.shields, unit.shieldsMax)).let { if (session.rules < TacticalSession.SYSTEMS) it else minOf(it, 100 - unit.shieldLoss / 2) }, weapons = hurt(worn(system.weapons, 2, 10), silent + unit.weaponLoss / 2),
                 engines = hurt(worn(system.engines, 3, 10), unit.engineLoss * 2 / 3),
-                hyperdrive = worn(system.hyperdrive, 4, 15), sensors = worn(system.sensors, 3, 15),
-                hangar = system.hangar?.let { worn(it, 3, 10) },
+                hyperdrive = worn(system.hyperdrive, 4, 15), sensors = hurt(worn(system.sensors, 3, 15), (unit.sensorLoss - (100 - system.sensors)).coerceAtLeast(0) * 2 / 3),
+                hangar = system.hangar?.let { hurt(worn(it, 3, 10), (unit.hangarLoss - (100 - it)).coerceAtLeast(0) * 2 / 3) },
                 crew = (system.crew - (ship.profile.crew * loss / 260).coerceAtMost(system.crew / 3)).coerceAtLeast(1),
                 ammo = (system.ammo - 4 * hours(session) - spent(unit)).coerceAtLeast(0),
-            )).logged(ship, world.hour, DamageCause.BATTLE, "Gefecht über ${world.system(battle.systemId).name}, persönlich geführt", battle.systemId, battle.id)
+            )).logged(ship, world.hour, DamageCause.BATTLE, "Gefecht über ${world.system(battle.systemId).name}, ${if (staff) "vom Stab" else "persönlich"} geführt", battle.systemId, battle.id)
         }
         var squadronLosses = 0
         val squadrons = world.squadrons.mapNotNull { group ->
@@ -320,14 +333,14 @@ object TacticalEngine {
         val rounds = battle.roundLog + session.log + buildList {
             if (escaped.isNotEmpty()) add("Abgesetzt: ${escaped.joinToString()}")
             if (outcome != null) add("${outcome.kind.label}: ${outcome.text}")
-            add("Persönlich geführt · ${session.tick / TacticalSession.TICKS_PER_SECOND} s Gefecht · ${hours(session)} h Einsatzzeit · ${session.commands} Befehle")
+            add("${if (staff) "Vom Stab" else "Persönlich"} geführt · ${session.tick / TacticalSession.TICKS_PER_SECOND} s Gefecht · ${hours(session)} h Einsatzzeit · ${session.commands} Befehle")
         }
         return CombatEngine.settle(world.copy(ships = ships, squadrons = squadrons, tactical = null, orders = world.orders.filterNot { it.repairOf in destroyedIds }, emergencyOrders = world.emergencyOrders.filterNot { it.shipId in destroyedIds },
             groundFormations = CombatEngine.stranded(world, ships, battle.attackerFleetIds + battle.defenderFleetIds)), battle, victor, leaving,
             survivors(true), survivors(false), destroyed.map { it.name }, damaged, squadronLosses, rounds, nextId)
             .let { (state, report) ->
-                val led = report.copy(led = true, task = outcome, durationHours = hours(session),
-                    record = if (session.rules < TacticalSession.BATTERIES) null else record(world, state, session, victor == world.player.factionId))
+                val led = report.copy(led = !staff, task = outcome, durationHours = hours(session),
+                    record = if (session.rules < TacticalSession.BATTERIES) null else record(world, state, session, victor == world.player.factionId).let { if (staff) it.copy(experience = 0, stress = 0) else it })
                 BattleTasks.settle(state, battle, outcome).copy(battleReports = state.battleReports.map { if (it.id == led.id) led else it }) to led
             }
     }

@@ -325,15 +325,12 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
     val text = query.trim()
     // A group is shown as soon as it has members, a direct chat as soon as somebody has written.
     val all = world.chats.map { chat -> groups.find { it.id == chat.id }?.let { chat.copy(members = it.members) } ?: chat } + groups.filter { g -> world.chats.none { it.id == g.id } }
-    val shown = all.filter { it.archived == archive && (text.isEmpty() || it.name.contains(text, true) || it.messages.any { m -> m.text.contains(text, true) }) }.sortedWith(compareByDescending<Chat> { it.pinned }.thenByDescending { it.last?.hour ?: -1L }.thenByDescending { it.last?.id ?: 0L })
+    fun fits(chat: Chat) = directory == "Alle" || if (chat.kind == ChatKind.STAFF) directory == ChatDesk.Circle.COMMAND.label else if (chat.kind == ChatKind.CIRCLE) directory == ChatDesk.Circle.FRIENDS.label else chat.members.firstOrNull()?.let { ChatDesk.circle(world, it).label } == directory
+    val shown = all.filter { it.archived == archive && fits(it) && (text.isEmpty() || it.name.contains(text, true) || it.messages.any { m -> m.text.contains(text, true) }) }.sortedWith(compareByDescending<Chat> { it.pinned }.thenByDescending { it.last?.hour ?: -1L }.thenByDescending { it.last?.id ?: 0L })
     val others = contacts.filter { person ->
         world.chats.none { it.id == Chats.direct(person.id) } &&
             (text.isEmpty() || person.name.contains(text, true) || person.duty.contains(text, true)) &&
-            when (directory) {
-                "Dienstlich" -> ChatDesk.viaDirectory(world, person.id)
-                "Bekannte" -> !ChatDesk.viaDirectory(world, person.id)
-                else -> true
-            }
+            (directory == "Alle" || ChatDesk.circle(world, person.id).label == directory)
     }
     CampaignList {
         item(key = "chat_search") {
@@ -350,7 +347,7 @@ internal fun ChatList(world: WorldState, model: CampaignViewModel, open: (Detail
         if (text.isEmpty() && !archive) item(key = "near") { NearPeople(world, open) }
         if (world.rendezvous.isNotEmpty() && text.isEmpty() && !archive) item(key = "dates") { PlanPreview(world, model, open, 3, "Verabredet", setOf(DayPlanner.Source.PRIVATE)) }
         if (!archive && contacts.isNotEmpty()) item(key = "directory_filter") {
-            ScrollableTabs(listOf("Alle", "Dienstlich", "Bekannte"), directory, { directory = it })
+            ScrollableTabs(listOf("Alle", "Kommando", "Kollegen", "Freunde", "Privat"), directory, { directory = it })
         }
         if (shown.isEmpty()) item(key = "chat_none") { Caption(if (archive) "Keine archivierten Unterhaltungen." else if (text.isEmpty()) "Noch keine Unterhaltungen. Schreib jemandem aus der Liste unten." else "Keine Unterhaltung passt zur Suche.") }
         items(shown, key = { it.id.value }) { chat ->

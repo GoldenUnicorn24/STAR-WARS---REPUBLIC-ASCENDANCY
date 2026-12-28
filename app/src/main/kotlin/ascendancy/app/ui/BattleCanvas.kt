@@ -328,7 +328,7 @@ internal fun Battlefield(
             }
             val tags = ArrayList<Tag>()
             // The place of every condition bar is taken before the first name is written.
-            if (!marks) poses.forEach { pose -> val unit = pose.unit; if (!unit.active || unit.squadron) return@forEach
+            if (!marks) poses.forEach { pose -> val unit = pose.unit; if (!unit.active || unit.squadron || !unit.seen && unit.attacker != session.playerAttacks) return@forEach
                 val at = place(pose.x, pose.y); val length = shipLength(unit, camera.scale, px, grow); val bar = maxOf(length * 0.8f, 30 * px); val low = at.y + length * 0.62f + 5 * px
                 tags += Tag(at.x - bar / 2 - 10 * px, low - px, at.x + bar / 2, low + 7 * px) }
             poses.filter { it.unit.active }.sortedWith(compareBy({ it.unit.squadron }, { it.unit.id !in selected })).forEach { pose ->
@@ -341,6 +341,11 @@ internal fun Battlefield(
                 val loading = SpriteCatalog.visualClass(unit) in sprites && picture == null
                 // Outside the picture nothing needs to be drawn. The rules do not care.
                 if (at.x < -60 * px || at.y < -60 * px || at.x > size.width + 60 * px || at.y > size.height + 60 * px) return@forEach
+                // Out of sight of everybody: a contact without class, name or condition. It can be approached but not hit.
+                if (foe && !unit.seen) { val r = (if (unit.squadron) 5 else 11) * px
+                    drawCircle(tint.copy(alpha = 0.55f), r, at, style = Stroke(1.25f * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * px, 4 * px))))
+                    if (!unit.squadron) drawCircle(tint.copy(alpha = 0.7f), 1.75f * px, at)
+                    if (unit.id in selected) chosenMark(at, r + 3 * px, px); return@forEach }
                 if (unit.squadron) {
                     val prey = unit.target?.let(places::get)
                     val close = prey != null && hypot(prey.x - pose.x, prey.y - pose.y) < 1_900f + UnitSize.of(prey.unit.classId) / 2

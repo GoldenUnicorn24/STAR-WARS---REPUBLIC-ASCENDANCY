@@ -323,7 +323,8 @@ internal fun BattleFile(
                     null -> null
                     else -> rejectionText(obstacle)
                 })
-            Caption("Oder lass die Zeit weiterlaufen: Dann entscheidet der Stab nach deiner Direktive. Beides zugleich geht nicht.")
+            SecondaryAction("Offiziere sofort entscheiden lassen", { model.resolveBattle(active.id) {} }, Modifier.fillMaxWidth().testTag("battle_resolve"), Glyphs.FastForward, !model.busy)
+            Caption("Die Offiziere führen dieselben Schiffe nach denselben Regeln wie auf der Karte, nur ohne deine Befehle. Lässt du stattdessen die Zeit laufen, rechnet der Stab in Phasen nach deiner Direktive. Das dauert länger, und Verstärkung kann noch eintreffen.")
         }
         if (playerCanDirect && world.tactical == null) {
             RepublicSectionHeader("Taktische Direktive", "GEFECHTSFÜHRUNG")
@@ -362,7 +363,7 @@ internal fun BattleFile(
     }
 
     if (report != null) {
-        BattleReportFile(world, report, open)
+        BattleReportFile(world, report, open, model)
         return
     }
 

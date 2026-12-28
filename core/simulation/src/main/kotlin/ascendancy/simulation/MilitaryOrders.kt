@@ -431,7 +431,7 @@ object CombatEngine {
         val atk = fleetPower(world, attackerFleetIds)
         val def = fleetPower(world, defenderFleetIds)
         val center = ((atk.toDouble() / (atk + def).toDouble()) * 100.0).roundToInt().coerceIn(8, 92)
-        val spread = 9
+        val spread = world.rules.difficulty.spread
         val minPct = (center - spread).coerceIn(5, 85)
         val maxPct = (center + spread).coerceIn(15, 95)
         val factors = buildList {

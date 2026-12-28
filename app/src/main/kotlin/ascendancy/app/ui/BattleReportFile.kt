@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import ascendancy.app.CampaignViewModel
 import ascendancy.app.art.currentArtCatalog
 import ascendancy.designsystem.*
 import ascendancy.model.*
@@ -18,7 +19,7 @@ private enum class Verdict(val label: String, val tint: Color) {
 
 /** Result first, then what to do about it, then the details. Every figure was booked by the battle, none is estimated. */
 @Composable
-internal fun BattleReportFile(world: WorldState, report: BattleReport, open: (Detail) -> Unit) {
+internal fun BattleReportFile(world: WorldState, report: BattleReport, open: (Detail) -> Unit, model: CampaignViewModel? = null) {
     val system = world.system(report.systemId)
     val mine = world.player.factionId
     val attacked = report.record?.playerAttacked ?: (report.attackerFactionId == mine)
@@ -67,7 +68,11 @@ internal fun BattleReportFile(world: WorldState, report: BattleReport, open: (De
         else -> "Ziel nicht erreicht. Der Gegner hält den Orbit von ${system.name}${if (holds) ", inzwischen ist er wieder in eigener Hand" else ""}."
     } + if (report.orbitalControlChanged) " Boden und politische Zugehörigkeit bleiben davon getrennt." else "", style = MaterialTheme.typography.bodyLarge, color = Os.text)
 
+    if (model != null) Aftercare(world, report, model, open)
     Next(world, report, fleets, own, open)
+    if (record != null && record.curve.size > 1) Column(verticalArrangement = Arrangement.spacedBy(Os.s)) { OsSection("Verlauf"); BattleCurve(record.curve, attacked, record.marks)
+        val told = record.marks.filter { it.kind != MarkKind.SEEN && it.kind != MarkKind.LAUNCH }
+        if (told.isNotEmpty()) Disclosure("Entscheidende Momente", "${told.size}", "report_marks") { told.forEach { FactLine("${it.tick / 600}:${"%02d".format(it.tick / 10 % 60)}", it.text, tint = if (own.any { u -> u.id == it.unit }) Os.warning else Os.text) } } }
 
     if (record != null) {
         Costs(report, record, own)
@@ -128,7 +133,7 @@ private fun Units(title: String, units: List<UnitRecord>, tag: String, files: Bo
             val wing = unit.carrier != null
             val damage = listOfNotNull(
                 unit.silenced.takeIf { it > 0 }?.let { "$it ${if (it == 1) "Batterie" else "Batterien"} ausgefallen" },
-                unit.enginesLost.takeIf { it > 0 }?.let { "Antrieb −$it %" }, unit.weaponsLost.takeIf { it > 0 }?.let { "Waffen −$it %" })
+                unit.enginesLost.takeIf { it > 0 }?.let { "Antrieb −$it %" }, unit.shieldsLost.takeIf { it > 0 }?.let { "Schildgenerator −$it %" }, unit.hangarLost.takeIf { it > 0 }?.let { "Hangar −$it %" }, unit.sensorsLost.takeIf { it > 0 }?.let { "Sensoren −$it %" }, unit.weaponsLost.takeIf { it > 0 }?.let { "Waffen −$it %" })
             val status = when { unit.lost -> if (wing) "aufgerieben" else "zerstört"; unit.escaped -> "abgesetzt"; else -> null }
             val note = if (wing) "${SquadronCatalog.specs[unit.classId]?.name ?: "Staffel"} · ${unit.before} → ${unit.after} Maschinen" + (if (unit.damaged > 0) " · ${unit.damaged} beschädigt" else "") + (if (unit.sorties > 1) " · ${unit.sorties} Einsätze" else "")
                 else listOf("Hülle ${unit.before} → ${unit.after} %", "Schilde ${unit.shields} %").plus(damage).joinToString(" · ")

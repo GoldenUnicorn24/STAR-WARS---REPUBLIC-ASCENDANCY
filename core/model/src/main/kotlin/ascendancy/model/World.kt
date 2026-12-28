@@ -393,6 +393,8 @@ data class WorldState(
     val succession: Succession? = null,
     /** The player's own life beside the service: home, shared evenings, and what the people close to them want for themselves. */
     val home: HomeLife = HomeLife(),
+    /** Staff, sequences, exercises, works, regional chains, the civil portfolio and the careers of others. New in 1.5. */
+    val legacy: Legacy = Legacy(),
     /** Set only while an independent command acts: its own account pays instead of the one of its faction. Never part of a save. */
     @kotlinx.serialization.Transient val payer: EntityId? = null,
     /** Lookup tables that every copy of this world hands on, see [SharedIndexes]. No content of its own and never part of a save. */
@@ -505,4 +507,5 @@ data class CommanderDraft(
     val originOutcome: OriginOutcome? = null,
     val circle: CircleMode = CircleMode.DYNAMIC,
     val companion: CompanionDraft? = null,
+    val setup: StartSetup = StartSetup(),
 )

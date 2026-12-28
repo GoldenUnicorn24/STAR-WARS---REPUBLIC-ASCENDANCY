@@ -35,8 +35,10 @@ object Finance {
         return Resources(base.credits * tenths / 10, base.alloy * tenths / 10, base.fuel * tenths / 10)
     }
 
+    private fun Resources.percent(p: Int) = if (p == 100) this else Resources(credits * p / 100, alloy * p / 100, fuel * p / 100)
+
     /** What the player's service account receives at the next midnight. */
-    fun daily(world: WorldState) = daily(world, world.playerFaction)
+    fun daily(world: WorldState) = daily(world, world.playerFaction).percent(world.rules.difficulty.ownIncome)
 
     fun nextAllocation(world: WorldState) = (world.hour / GalacticCalendar.DAY + 1) * GalacticCalendar.DAY
 

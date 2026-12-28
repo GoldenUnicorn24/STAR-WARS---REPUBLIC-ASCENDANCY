@@ -39,7 +39,7 @@ class ImmersionV050Test {
 
         val old = world.copy(officialAssignments = emptyList())
         val current = SaveCodec.encode(old).decodeToString()
-        val legacy = current.replaceFirst("\"version\":16", "\"version\":15").encodeToByteArray()
+        val legacy = current.replaceFirst("\"version\":${SaveCodec.VERSION}", "\"version\":15").encodeToByteArray()
         val migrated = SaveCodec.decode(legacy)
         assertTrue(migrated.needsBackup)
         assertEquals(15, migrated.sourceVersion)

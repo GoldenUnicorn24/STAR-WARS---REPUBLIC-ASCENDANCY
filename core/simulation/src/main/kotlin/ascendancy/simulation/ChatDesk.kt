@@ -87,6 +87,15 @@ object ChatDesk {
         return listOfNotNull(rank, name.substringAfterLast(' ')).joinToString(" ")
     }
 
+    /** Where a contact belongs in the messenger. Private comes before friendship, orders before the shared office. */
+    enum class Circle(val label: String) { PRIVATE("Privat"), COMMAND("Kommando"), FRIENDS("Freunde"), COLLEAGUES("Kollegen") }
+    fun circle(w: WorldState, person: EntityId): Circle = when {
+        bond(w, person)?.types.orEmpty().any { it == RelationshipType.PARTNER || it == RelationshipType.SPOUSE || it == RelationshipType.FAMILY } -> Circle.PRIVATE
+        supervisors(w).any { it.id == person } || staff(w).any { it.id == person } || w.legacy.office.any { it.personId == person } -> Circle.COMMAND
+        familiar(w, person) -> Circle.FRIENDS
+        else -> Circle.COLLEAGUES
+    }
+
     /** The personal circle and the staff exist as soon as there are people for them. Members follow from the world. */
     fun groups(w: WorldState): List<Chat> = listOfNotNull(
         ties(w).filter { it.types.any { t -> t in close } }.map { it.to }.toSet().takeIf { it.size >= 2 }?.let { Chat(Chats.CIRCLE, ChatKind.CIRCLE, "Freundeskreis", it) },
@@ -1039,7 +1048,7 @@ object ChatDesk {
 
     /** The hour at which people write on their own: in the morning, but never inside the quiet time. */
     fun hour(w: WorldState): Int = (0..23).map { (9 + it) % 24 }.firstOrNull { !quiet(w, it) } ?: 9
-    private fun quiet(w: WorldState, h: Int): Boolean { val s = w.holonet; return if (s.quietFrom == s.quietTo) false else if (s.quietFrom < s.quietTo) h in s.quietFrom until s.quietTo else h >= s.quietFrom || h < s.quietTo }
+    internal fun quiet(w: WorldState, h: Int): Boolean { val s = w.holonet; return if (s.quietFrom == s.quietTo) false else if (s.quietFrom < s.quietTo) h in s.quietFrom until s.quietTo else h >= s.quietFrom || h < s.quietTo }
     private fun allowed(w: WorldState) = when (w.holonet.pace) { ChatPace.RARE -> 1; ChatPace.NORMAL -> INITIATIVES; ChatPace.OFTEN -> INITIATIVES + 1 }
     /** What people have written today without having been asked. */
     private fun today(w: WorldState) = w.chats.sumOf { c -> c.messages.count { it.author != w.playerId && it.replyTo == null && it.hour / 24 == w.hour / 24 } }

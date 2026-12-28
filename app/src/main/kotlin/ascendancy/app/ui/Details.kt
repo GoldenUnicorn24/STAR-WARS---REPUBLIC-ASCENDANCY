@@ -81,6 +81,15 @@ internal fun DetailContent(
                     DetailKind.COURSE -> "Flugbefehl"
                     DetailKind.BUILD -> "Bauauftrag"
                     DetailKind.MATTER -> "Deine Sache"
+                    DetailKind.DOSSIER -> "Dienstmappe"
+                    DetailKind.OFFICE -> "Stabsposten"
+                    DetailKind.ACADEMY -> "Flottenakademie"
+                    DetailKind.LABORATORY -> "Gefechtslabor"
+                    DetailKind.WORKS -> "Ausbau"
+                    DetailKind.CHAIN, DetailKind.CHAINS -> "Ereignisse der Region"
+                    DetailKind.PORTFOLIO -> "Ressort"
+                    DetailKind.SEQUENCE, DetailKind.SEQUENCE_PLAN -> "Einsatzfolge"
+                    DetailKind.ABOARD -> "An Bord"
                     DetailKind.OVERVIEW -> "Lagebild"
                     DetailKind.CIRCLE -> "Personal"
                     DetailKind.PEOPLE -> "Alle Personen"
@@ -176,6 +185,17 @@ internal fun DetailContent(
                     if (yard != null && hull != null) BuildFile(world, yard, hull, model, close) else Missing()
                 }
                 DetailKind.MATTER -> MatterFile(world, subject?.value, model, open)
+                DetailKind.DOSSIER -> DossierFile(world, model, open)
+                DetailKind.OFFICE -> OfficeFile(world, OfficePost.entries.find { it.name == subject?.value }, model, open)
+                DetailKind.ACADEMY -> AcademyFile(world, subject, model, open)
+                DetailKind.LABORATORY -> LaboratoryFile(world, model)
+                DetailKind.WORKS -> WorksFile(world, subject, model, open)
+                DetailKind.CHAIN -> world.legacy.chains.find { it.id == subject }?.let { ChainFile(world, it, model, open) } ?: Missing()
+                DetailKind.CHAINS -> ChainJournal(world, open)
+                DetailKind.PORTFOLIO -> PortfolioFile(world, model, open)
+                DetailKind.SEQUENCE -> world.legacy.sequences.find { it.id == subject }?.let { SequenceFile(world, it, model, open) } ?: Missing()
+                DetailKind.SEQUENCE_PLAN -> SequencePlanner(world, subject, model, close)
+                DetailKind.ABOARD -> world.fleets.find { it.id == subject }?.let { AboardFile(world, it, model, open) } ?: Missing()
                 DetailKind.OVERVIEW -> OverviewFile(world, model, go, open)
                 DetailKind.CIRCLE -> CircleFile(world, model, { open(Detail(DetailKind.PEOPLE)) }, open)
                 DetailKind.GLOSSARY -> GlossaryFile()
@@ -212,7 +232,6 @@ internal fun DetailContent(
                 DetailKind.OPERATION_PLAN -> OperationPlanner(world, subject, detail.auxiliary?.let { a -> OperationKind.entries.find { it.name == a.value } }, model, open, close)
                 DetailKind.CHAT -> Missing()
             }
-            InlineNotice(model)
             // Room below, so that the last button can be moved clear of a notice.
             Spacer(Modifier.height(64.dp))
         }
@@ -272,6 +291,7 @@ private fun FleetFile(world: WorldState, fleet: Fleet, open: (Detail) -> Unit, m
         Triple("kleinster Vorrat", "${ships.minOf { it.stock }} %", Os.condition(ships.minOf { it.stock })),
         Triple("Staffeln", "${world.fleetSquadrons(fleet.id).size}", Os.text)), Modifier.testTag("fleet_figures"))
     MissionRow(world, open, fleet)
+    if (world.player.aboard == fleet.id || world.canCommand(world.playerId, fleet) && ships.isNotEmpty()) OsRow("Rundgang an Bord", "Brücke, Hangar, Technik, Krankenstation, Kantine und Quartier", Modifier.testTag("open_aboard"), lead = { SignThumb(Glyphs.Ship) }) { open(Detail(DetailKind.ABOARD, fleet.id)) }
 
     if (transit != null) {
         val progress = ((world.hour - transit.departureHour).toFloat() /

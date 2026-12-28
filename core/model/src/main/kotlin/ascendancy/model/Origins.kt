@@ -95,6 +95,8 @@ data class OriginDraft(
     val page: SetupPage = SetupPage.IDENTITY,
     /** Goals for the first days and short hints, or none of it. Can be changed at any time in the campaign. */
     val guided: Boolean = true,
+    /** Changed starting position of an own scenario. Ignored in the career. */
+    val setup: StartSetup = StartSetup(),
 )
 
 @Serializable

@@ -94,7 +94,7 @@ class CampaignRepository(context: Context, databaseName: String = "campaign.db")
     /** [guide] is what the player chose while creating the career. Without it the campaign asks once. */
     suspend fun start(draft: CommanderDraft, guide: ascendancy.model.GuideMode? = null) = serial {
         // A new career is the only place where a fresh seed is chosen; saved worlds retain theirs.
-        val world = ascendancy.simulation.CouncilDesk.convene(OpeningScenario.create(draft, kotlin.random.Random.Default.nextLong())).let { w -> guide?.let { GuideDesk.choose(w, it) } ?: w }
+        val world = ascendancy.simulation.CouncilDesk.convene(ascendancy.simulation.ScenarioDesk.prepare(OpeningScenario.create(draft, kotlin.random.Random.Default.nextLong()), draft.setup)).let { w -> guide?.let { GuideDesk.choose(w, it) } ?: w }
         SaveCodec.validate(world)
         flushDirty()
         val previous = database.slots(SaveKind.AUTO).firstOrNull { !it.damaged }?.let { database.read(it.id) }

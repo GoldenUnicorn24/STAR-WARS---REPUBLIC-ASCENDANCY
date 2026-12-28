@@ -152,7 +152,7 @@ fun OriginDraft.commander() = startFile().let {
     CommanderDraft(name.trim(), it.homeworldId, it.chronologicalAge, pronouns.trim(),
         portrait = portrait, gender = gender.trim(), rules = rules,
         role = LifePath.entries.find { p -> p.key == template }?.role ?: StartingRole.OFFICER, originOutcome = it.copy(story = template, originChoices = choices, catalog = catalog),
-        circle = circle, companion = companion.takeIf { circle == CircleMode.PARTNER })
+        circle = circle, companion = companion.takeIf { circle == CircleMode.PARTNER }, setup = if (rules.mode == GameMode.CAREER) StartSetup() else setup)
 }
 
 internal fun OriginDraft.directions() = listOf(track) + OriginTrack.entries.filter {

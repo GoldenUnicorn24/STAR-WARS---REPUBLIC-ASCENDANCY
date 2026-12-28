@@ -32,7 +32,31 @@ enum class Stance(val label: String, val note: String) {
 
 /** Part of the ship the gunners aim at. Less hull damage, but the system suffers and stays damaged after the battle. */
 @Serializable
-enum class AimPoint(val label: String) { HULL("Rumpf"), WEAPONS("Waffen"), ENGINES("Antrieb") }
+enum class AimPoint(val label: String, val effect: String = "") {
+    HULL("Rumpf"), WEAPONS("Waffen", "Batterien fallen aus."), ENGINES("Antrieb", "Das Schiff wird langsamer und kann nicht mehr springen."),
+    SHIELDS("Schildgenerator", "Die Schilde laden schlechter und nicht mehr ganz auf."), HANGAR("Hangar", "Ab zwei Dritteln Schaden startet und versorgt er keine Staffel mehr."),
+    SENSORS("Sensoren", "Das Schiff sieht weniger weit und trifft schlechter."),
+}
+
+/** Where the reactor sends its power. Every gain costs something elsewhere. */
+@Serializable
+enum class Energy(val label: String, val note: String, val reload: Int, val regen: Int, val speed: Int) {
+    BALANCED("Ausgeglichen", "Alles arbeitet mit normaler Leistung.", 100, 100, 100),
+    GUNS("Waffen", "Lädt ein Fünftel schneller nach. Schilde erholen sich halb so schnell, die Fahrt sinkt.", 82, 50, 90),
+    SHIELDS("Schilde", "Schilde erholen sich doppelt so schnell. Die Waffen laden langsamer nach.", 118, 200, 95),
+    DRIVE("Antrieb", "Ein Viertel mehr Fahrt. Waffen und Schilde bekommen weniger.", 118, 50, 125),
+}
+
+@Serializable
+enum class MarkKind { SEEN, SHIELDS_DOWN, SYSTEM_OUT, HEAVY, DESTROYED, RETREAT, LAUNCH, WING_LOST }
+
+/** One moment of the battle that the report still shows afterwards. Written when it happens. */
+@Serializable
+data class BattleMark(val tick: Int, val kind: MarkKind, val unit: EntityId, val text: String)
+
+/** State of both sides at one moment, in percent of what they began with, and craft in the air or on deck. */
+@Serializable
+data class CurvePoint(val tick: Int, val attackerHull: Int, val defenderHull: Int, val attackerShield: Int, val defenderShield: Int, val attackerCraft: Int, val defenderCraft: Int)
 
 enum class Formation(val label: String) { LINE("Linie"), WEDGE("Keil"), SCREEN("Trägerschutz") }
 
@@ -107,7 +131,23 @@ data class TacticalUnit(
     val berths: Int = 0,
     /** A freighter without guns, see [BattleTask]. It takes no orders and does not decide who holds the orbit. */
     val ward: Boolean = false,
+    // Rules of 1.5: five systems that can fail, a limited view and a reactor whose power is shared out.
+    val shieldLoss: Int = 0,
+    val hangarLoss: Int = 0,
+    val sensorLoss: Int = 0,
+    val energy: Energy = Energy.BALANCED,
+    /** How far intact sensors see. Zero: everything, as in all battles before 1.5. */
+    val sight: Int = 0,
+    /** The other side knows more than a contact and can aim. */
+    val seen: Boolean = true,
+    /** Tick of the last hit. Shields recover only when it is quiet. */
+    val struck: Int = 0,
 ) {
+    fun loss(point: AimPoint) = when (point) { AimPoint.HULL -> 100 - hullPct; AimPoint.WEAPONS -> weaponLoss; AimPoint.ENGINES -> engineLoss; AimPoint.SHIELDS -> shieldLoss; AimPoint.HANGAR -> hangarLoss; AimPoint.SENSORS -> sensorLoss }
+    val hangarDown get() = hangarLoss >= OUT
+    /** Sight that is left with the damage the sensors have taken. */
+    val view get() = sight * (100 - sensorLoss * 60 / 100) / 100
+
     /** A ship that can win or lose the battle. */
     val warship get() = !squadron && !ward
     val squadron get() = carrierId != null
@@ -115,6 +155,11 @@ data class TacticalUnit(
     val active get() = !destroyed && !escaped
     val hullPct get() = 100 * hull / hullMax.coerceAtLeast(1)
     val shieldPct get() = if (shieldsMax == 0) 0 else 100 * shields / shieldsMax
+
+    companion object {
+        /** Damage in percent at which a hangar deck stops working. */
+        const val OUT = 67
+    }
 }
 
 @Serializable
@@ -170,6 +215,8 @@ data class TacticalSession(
     val task: BattleTask? = null,
     /** [BattleTaskKind.HOLD]: the evacuation was finished while own ships were still there. */
     val held: Boolean = false,
+    val marks: List<BattleMark> = emptyList(),
+    val curve: List<CurvePoint> = emptyList(),
 ) {
     val unitsById by lazy { units.associateBy { it.id } }
     val finished get() = tick >= MAX_TICKS || units.none { it.attacker && it.active && it.warship } ||
@@ -186,6 +233,9 @@ data class TacticalSession(
         const val BATTERIES = 2
         /** Batteries plus fuel, rearming and relaunch of squadrons. */
         const val HANGARS = 3
+        /** Functional ship systems, sight, power and a record of what happened. */
+        const val SYSTEMS = 4
+        const val MARKS = 80
         /** Countdown to hyperspace. Fifteen seconds in which a retreating ship can still be hit. */
         const val JUMP_TICKS = 150
     }

@@ -36,6 +36,10 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         var escaped = unit.escaped; var docked = unit.docked; var jump = unit.jump
         var ion = unit.ion; var disrupted = unit.disrupted; var weaponLoss = unit.weaponLoss; var engineLoss = unit.engineLoss
         var shieldHit = 0; var moved = false
+        var shieldLoss = unit.shieldLoss; var hangarLoss = unit.hangarLoss; var sensorLoss = unit.sensorLoss
+        var energy = unit.energy; var seen = unit.seen; var struck = unit.struck
+        val hangarDown get() = hangarLoss >= TacticalUnit.OUT
+        val view get() = unit.sight * (100 - sensorLoss * 60 / 100) / 100
         var fuel = unit.fuel; var service = unit.service; var resume = unit.resume; var sorties = unit.sorties
         var magazine = unit.magazine; var berths = unit.berths; var home = unit.carrierId
         /** Sent out again by the player although it had already broken off. */
@@ -54,6 +58,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
             hull = hull, shields = shields, order = order, goalX = goalX, goalY = goalY, target = target, stance = stance, escaped = escaped, docked = docked,
             fuel = fuel, service = service, resume = resume, sorties = sorties, magazine = magazine, berths = berths, carrierId = home,
             jump = jump, ion = ion, disrupted = disrupted, weaponLoss = weaponLoss, engineLoss = engineLoss,
+            shieldLoss = shieldLoss, hangarLoss = hangarLoss, sensorLoss = sensorLoss, energy = energy, seen = seen, struck = struck,
             weapons = guns.map { BatteryState(it.hardpoint.id, it.cooldown, it.ammo, it.out, 0, it.target) },
         )
     }
@@ -70,6 +75,44 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
     private val height = session.height
 
     private var held = session.held
+    private val systems = session.rules >= TacticalSession.SYSTEMS
+    private val marks = session.marks.toMutableList()
+    private val curve = session.curve.toMutableList()
+    private val full = if (!systems) emptyMap() else crafts.filter { it.unit.warship }.groupBy { it.unit.attacker }.mapValues { (_, all) -> all.sumOf { it.unit.hullMax.toLong() } to all.sumOf { it.unit.shieldsMax.toLong() } }
+
+    private fun mark(kind: MarkKind, craft: Craft, text: String) { if (systems && marks.size < TacticalSession.MARKS) marks += BattleMark(now, kind, craft.unit.id, text) }
+
+    /** One line of the curve every five seconds. */
+    private fun note() {
+        fun side(attacker: Boolean) = crafts.filter { it.unit.attacker == attacker && it.active }
+        fun hull(side: List<Craft>, max: Long) = if (max == 0L) 0 else (side.sumOf { if (it.unit.warship) it.hull.toLong() else 0L } * 100 / max).toInt()
+        fun shield(side: List<Craft>, max: Long) = if (max == 0L) 0 else (side.sumOf { if (it.unit.warship) it.shields.toLong() else 0L } * 100 / max).toInt()
+        fun wings(side: List<Craft>) = side.filter { it.squadron }.sumOf { TacticalEngine.crafts(it.unit.copy(hull = it.hull)) }
+        val a = side(true); val d = side(false); val fa = full[true] ?: (0L to 0L); val fd = full[false] ?: (0L to 0L)
+        curve += CurvePoint(now, hull(a, fa.first), hull(d, fd.first), shield(a, fa.second), shield(d, fd.second), wings(a), wings(d))
+    }
+
+    /** Who is known to whom. One ship or squadron that sees a target is enough for its whole side. */
+    private fun look() {
+        for (craft in crafts) { if (!craft.active || craft.unit.ward) { craft.seen = true; continue }
+            val before = craft.seen
+            craft.seen = !craft.docked && enemies(craft).any { it.view == 0 || distance(it, craft) <= it.view }
+            if (!before && craft.seen && craft.unit.warship && craft.unit.attacker != session.playerAttacks && marks.none { it.kind == MarkKind.SEEN && it.unit == craft.unit.id }) { mark(MarkKind.SEEN, craft, "${craft.unit.name} aufgeklärt"); line("Kontakt erkannt: ${craft.unit.name}") } }
+    }
+
+    /** Shields come back when nobody has hit the ship for eight seconds. A broken generator fills them only in part. */
+    private fun recharge(craft: Craft) {
+        if (now % 10 != 0 || now - craft.struck < QUIET || craft.disrupted > 0 || craft.unit.shieldsMax == 0) return
+        val limit = (craft.unit.shieldsMax.toLong() * (100 - craft.shieldLoss) / 100).toInt()
+        if (craft.shields < limit) craft.shields = minOf(limit, craft.shields + (craft.unit.shieldsMax.toLong() * REGEN * craft.energy.regen * (100 - craft.shieldLoss) / 10_000_000).toInt().coerceAtLeast(1))
+    }
+
+    /** Officers share out the power as the situation asks for it. */
+    private fun power(craft: Craft) { craft.energy = when {
+        craft.order == TacticalOrderKind.RETREAT -> Energy.DRIVE
+        craft.unit.shieldsMax > 0 && craft.shields * 100 / craft.unit.shieldsMax < 35 && craft.shieldLoss < 60 -> Energy.SHIELDS
+        craft.target?.let(byId::get)?.let { it.present && distance(craft, it) <= craft.profile.mainRange } == true -> Energy.GUNS
+        else -> Energy.BALANCED } }
     private val finished get() = now >= TacticalSession.MAX_TICKS || crafts.none { it.unit.attacker && it.active && it.unit.warship } ||
         crafts.none { !it.unit.attacker && it.active && it.unit.warship }
 
@@ -96,8 +139,10 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
     private fun run(ticks: Int): TacticalSession {
         var left = ticks
         while (left-- > 0 && !finished) step()
+        // The last point is the end itself, so that the curve and the report name the same figures.
+        if (systems && finished) { curve.removeAll { it.tick == now }; note() }
         return session.copy(tick = now, units = crafts.map { it.store() }, salvos = if (finished) emptyList() else salvos.toList(),
-            impacts = impacts.filter { now - it.tick < 8 }, log = log.takeLast(40), tallies = tallies.values.toList(), serial = serial, held = held)
+            impacts = impacts.filter { now - it.tick < 8 }, log = log.takeLast(40), tallies = tallies.values.toList(), serial = serial, held = held, marks = marks.toList(), curve = curve.toList())
     }
 
     private fun step() {
@@ -105,6 +150,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         settle()
         attackers = crafts.filter { it.unit.attacker && it.present }
         defenders = crafts.filter { !it.unit.attacker && it.present }
+        if (systems) { if (now % 5 == 1) look(); if (now % 50 == 1) note() }
         val attackerHealth = attackers.sumOf { if (it.squadron || it.ward) 0L else it.health.toLong() }
         val defenderHealth = defenders.sumOf { if (it.squadron || it.ward) 0L else it.health.toLong() }
         if (session.task?.kind == BattleTaskKind.HOLD && !held && now >= session.task!!.ticks && crafts.any { it.unit.attacker == session.playerAttacks && it.present && it.unit.warship }) {
@@ -115,6 +161,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
             craft.ion = (craft.ion - craft.unit.hullMax / 4_000 - 1).coerceAtLeast(0)
             if (craft.ward) haul(craft) else if (craft.squadron) fly(craft) else {
                 if (automatic(craft)) command(craft, if (craft.unit.attacker) attackerHealth * 100 / defenderHealth.coerceAtLeast(1) else defenderHealth * 100 / attackerHealth.coerceAtLeast(1))
+                if (systems) { if (automatic(craft) && Math.floorMod(now + craft.salt, 20) == 0) power(craft); recharge(craft) }
                 steer(craft)
             }
         }
@@ -136,6 +183,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         val limit = if (craft.stance == Stance.DEFENSIVE) 38 else 22
         if (craft.unit.canJump && craft.engineLoss < 70 && (craft.hullPct < limit && ratio < 130 || ratio < 28)) {
             craft.order = TacticalOrderKind.RETREAT
+            mark(MarkKind.RETREAT, craft, "${craft.unit.name} setzt sich ab")
             line("${craft.unit.name} setzt sich ab")
         } else craft.order = TacticalOrderKind.FREE
     }
@@ -245,6 +293,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         if (thrust == 0) return
         val swing = if (craft.squadron) 100 else when (abs(delta)) { in 0..250 -> 100; in 251..700 -> 70; else -> 40 }
         var speed = craft.unit.speed * thrust * swing / 10_000 * (100 - craft.engineLoss) / 100
+        if (systems && !craft.squadron) speed = speed * craft.energy.speed / 100
         if (craft.disrupted > 0) speed /= 2
         speed = speed.coerceAtLeast(1)
         // Rounded over ten steps, or slow ships would stand still at flat angles.
@@ -270,6 +319,8 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
     private fun operate(craft: Craft, carrier: Craft?): Boolean {
         if (craft.docked) {
             if (craft.service == 0) return false
+            // A deck without power and lifts prepares nothing.
+            if (carrier?.hangarDown == true) return true
             craft.service--
             if (craft.service > 0) return true
             craft.fuel = craft.unit.fuelMax
@@ -312,6 +363,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         if (craft.docked) {
             if (carrier == null) return
             craft.x = carrier.x; craft.y = carrier.y; craft.heading = carrier.heading
+            if (carrier.hangarDown) return
             val near = enemies(craft).any { distance(carrier, it) < SCRAMBLE }
             if (craft.order == TacticalOrderKind.FREE || craft.order == TacticalOrderKind.INTERCEPT || craft.order == TacticalOrderKind.ESCORT || craft.order != TacticalOrderKind.RECALL && near) {
                 // One group after the other leaves the hangar.
@@ -319,6 +371,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
                     craft.docked = false
                     craft.sorties++
                     if (craft.order == TacticalOrderKind.IDLE) craft.order = TacticalOrderKind.FREE
+                    if (craft.sorties == 1) mark(MarkKind.LAUNCH, craft, "${craft.unit.name} gestartet")
                     line("${craft.unit.name} gestartet")
                 }
             }
@@ -428,7 +481,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         val type = hp.weaponType
         val defensive = hp.isDefensive
         val main = craft.target?.let(byId::get)
-        fun valid(other: Craft) = other.present && allowed(gun, other) && bears(craft, gun, other)
+        fun valid(other: Craft) = other.present && other.seen && allowed(gun, other) && bears(craft, gun, other)
         // Torpedoes are fired deliberately when shields are weakened, on an explicit ATTACK order, or by strike/bomber craft.
         fun spend(other: Craft) = type != WeaponType.TORPEDO || craft.squadron || other.shields * 10 < other.unit.shieldsMax * 6 || craft.order == TacticalOrderKind.ATTACK && other === main
         if (main != null && main.unit.attacker != craft.unit.attacker && (!defensive || main.squadron) && valid(main) && spend(main)) return main
@@ -458,7 +511,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
             WeaponType.TURBOLASER, WeaponType.TORPEDO -> if (other.length < 700) 16 else 8
             else -> 0
         }
-        return (base - (if (type.guided) 0 else reach * 26 / 100) - small - if (craft.disrupted > 0) 15 else 0).coerceIn(2, 95)
+        return (base - (if (type.guided) 0 else reach * 26 / 100) - small - craft.sensorLoss / 8 - if (craft.disrupted > 0) 15 else 0).coerceIn(2, 95)
     }
 
     private fun fire(craft: Craft, gun: Gun) {
@@ -485,7 +538,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         if (hp.ammo > 0) gun.ammo -= hp.barrels
         tally(craft, hp.weaponType) { it.copy(bolts = it.bolts + hp.barrels, hits = it.hits + hits) }
         gun.target = target.unit.id
-        gun.cooldown = hp.cooldown
+        gun.cooldown = if (systems && !craft.squadron) (hp.cooldown * craft.energy.reload / 100).coerceIn(1, hp.cooldown * 2) else hp.cooldown
     }
 
     /** Defensive point-defense and light ion hardpoints intercept incoming guided ordnance inside their firing sector. */
@@ -528,6 +581,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
     private fun strike(salvo: Salvo, source: Craft, target: Craft) {
         // Since squadrons fight in several sorties, a hit takes out craft, not half a squadron.
         val raw = if (hangars && target.squadron) (salvo.damage * salvo.hits * SQUADRON_HIT / 100).coerceAtLeast(1) else salvo.damage * salvo.hits
+        target.struck = now
         val before = target.shields
         val onShield = (raw.toLong() * salvo.type.shield / 100).toInt()
         var rest = raw
@@ -535,6 +589,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
             val absorbed = minOf(before, onShield)
             target.shields = before - absorbed
             rest = if (onShield <= before) 0 else (raw.toLong() * (onShield - before) / onShield).toInt()
+            if (target.shields == 0 && !target.squadron) mark(MarkKind.SHIELDS_DOWN, target, "Schilde von ${target.unit.name} ausgefallen")
             if (target.shields == 0 && !target.squadron) line("Schilde von ${target.unit.name} ausgefallen")
             tally(source, salvo.type) { it.copy(shieldDamage = it.shieldDamage + absorbed) }
         }
@@ -553,6 +608,7 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         // A rare hit finds a magazine or a reactor feed.
         if (salvo.type.antiShip && !target.squadron && roll(salvo.id, target.salt, 4_099) < 3) {
             damage *= 3
+            mark(MarkKind.HEAVY, target, "Schwerer Treffer auf ${target.unit.name}")
             line("Schwerer Treffer auf ${target.unit.name}")
             if (roll(salvo.id, target.salt, 8_209) < 25) silence(target)
         }
@@ -562,14 +618,32 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
                 val old = target.weaponLoss
                 target.weaponLoss = (old + loss).coerceAtMost(80)
                 if (old / 20 != target.weaponLoss / 20) silence(target)
-            } else target.engineLoss = (target.engineLoss + loss).coerceAtMost(80)
+            } else if (salvo.aim == AimPoint.ENGINES && !systems) target.engineLoss = (target.engineLoss + loss).coerceAtMost(80)
+            else wreck(target, salvo.aim, loss)
             damage = damage * 60 / 100
         }
         damage = damage.coerceAtMost(target.hull)
         target.hull -= damage
         tally(source, salvo.type) { it.copy(hullDamage = it.hullDamage + damage) }
+        if (target.hull == 0) mark(if (target.squadron) MarkKind.WING_LOST else MarkKind.DESTROYED, target, if (target.squadron) "${target.unit.name} aufgerieben" else "${target.unit.name} zerstört")
         if (target.hull == 0) line(if (target.squadron) "${target.unit.name} aufgerieben" else "${target.unit.name} zerstört")
-        else if (!target.squadron) for (mark in BREAKS) if (pctBefore >= mark && target.hullPct < mark) silence(target)
+        else if (!target.squadron) for (mark in BREAKS) if (pctBefore >= mark && target.hullPct < mark) { silence(target)
+            // Whatever breaks through the armour rarely stops at the guns.
+            if (systems) wreck(target, PARTS[roll(salvo.id, target.salt, mark) * PARTS.size / 100], BREACH) }
+    }
+
+    private fun wreck(target: Craft, part: AimPoint, loss: Int) {
+        if (loss <= 0 || part == AimPoint.HANGAR && (target.guns.isEmpty() || target.unit.berths == 0 && target.unit.magazine == 0 && crafts.none { it.home == target.unit.id })) return
+        val old: Int; val new: Int
+        when (part) {
+            AimPoint.SHIELDS -> { old = target.shieldLoss; target.shieldLoss = (old + loss).coerceAtMost(100); new = target.shieldLoss }
+            AimPoint.HANGAR -> { old = target.hangarLoss; target.hangarLoss = (old + loss).coerceAtMost(100); new = target.hangarLoss }
+            AimPoint.SENSORS -> { old = target.sensorLoss; target.sensorLoss = (old + loss).coerceAtMost(100); new = target.sensorLoss }
+            AimPoint.ENGINES -> { old = target.engineLoss; target.engineLoss = (old + loss).coerceAtMost(80); new = target.engineLoss }
+            else -> return
+        }
+        if (old < TacticalUnit.OUT && new >= TacticalUnit.OUT) { mark(MarkKind.SYSTEM_OUT, target, "${target.unit.name}: ${part.label} ausgefallen"); line("${target.unit.name}: ${part.label} ausgefallen") }
+        else if (old == 0 && new > 0) line("${target.unit.name}: ${part.label} beschädigt")
     }
 
     /** Heavy damage puts one hardpoint out of action for the rest of the battle. */
@@ -582,6 +656,8 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
     }
 
     companion object {
+        /** What one breach of the armour costs a system. Two on the same one put it out of action. */
+        const val BREACH = 34
         /** Distance to the carrier at which fighters scramble on their own. */
         const val SCRAMBLE = 7_500
         const val LEASH = 5_500
@@ -593,6 +669,10 @@ internal class BatteryEngine private constructor(private val session: TacticalSe
         const val SPENT = 40
         const val SQUADRON_HIT = 45
         private val BREAKS = listOf(75, 50, 25)
+        private val PARTS = listOf(AimPoint.SHIELDS, AimPoint.SENSORS, AimPoint.HANGAR, AimPoint.ENGINES)
+        /** Ticks without a hit after which shields begin to recover, and how much per second in tenths of a percent. */
+        const val QUIET = 80
+        const val REGEN = 9L
 
         fun run(session: TacticalSession, ticks: Int) = BatteryEngine(session).run(ticks)
     }

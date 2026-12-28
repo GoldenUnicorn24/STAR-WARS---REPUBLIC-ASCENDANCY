@@ -398,6 +398,7 @@ data class UnitRecord(
     val crewLost: Int = 0, val supplySpent: Int = 0, val escaped: Boolean = false,
     /** Squadrons: craft that came back damaged. They are part of the difference between [before] and [after], but not destroyed. */
     val damaged: Int = 0, val sorties: Int = 0,
+    val shieldsLost: Int = 0, val hangarLost: Int = 0, val sensorsLost: Int = 0,
 ) {
     val lost get() = after <= 0
 }
@@ -406,6 +407,7 @@ data class UnitRecord(
 data class BattleRecord(
     val seconds: Int, val commands: Int, val playerAttacked: Boolean,
     val units: List<UnitRecord>, val tallies: List<WeaponTally>, val experience: Int = 0, val stress: Int = 0,
+    val marks: List<BattleMark> = emptyList(), val curve: List<CurvePoint> = emptyList(),
 )
 
 fun WorldState.activeBattleForFleet(fleetId: EntityId): SpaceBattle? =

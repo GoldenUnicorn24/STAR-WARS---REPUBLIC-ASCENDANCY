@@ -47,7 +47,8 @@ class PointersV110Test {
             assertEquals(line, b.id, read.single().person); assertTrue(said, b.name in said) }
         // Two fit. The other side asks, and the answer to that is understood.
         talk(officer.id, "Wo ist der Kommandant?").let { (read, said, _) -> assertEquals(Intent.CLARIFY, read.single().intent); assertTrue(said, a.name in said && b.name in said) }
-        talk(officer.id, "Wo ist der Kommandant?", b.name.substringAfterLast(' ')).let { (read, said, _) -> assertEquals(b.id, read.single().person); assertTrue(said, b.name in said) }
+        // Who is meant counts. One of the voices leaves the name out and names only the place.
+        talk(officer.id, "Wo ist der Kommandant?", b.name.substringAfterLast(' ')).let { (read, said, _) -> assertEquals(b.id, read.single().person); assertTrue(said, b.name in said || said.startsWith("Zuletzt hieß es")) }
         // Three senators are known from the news, and generals by the dozen. Neither is guessed.
         talk(officer.id, "Was halten Sie von ${a.name}?", "Ich meine den anderen Senator").let { (read, said, _) -> assertEquals(Intent.CLARIFY, read.single().intent); assertTrue(said, "Senator" in said) }
         talk(officer.id, "Was halten Sie von ${a.name}?", "Ich meine den anderen General").let { (_, said, _) -> assertTrue(said, "Name" in said || said.startsWith("Wen ") || "mehrere" in said) }

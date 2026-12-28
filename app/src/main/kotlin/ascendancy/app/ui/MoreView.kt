@@ -27,6 +27,8 @@ internal fun More(world: WorldState, model: CampaignViewModel, open: (Detail) ->
     item(key = "world") { Column {
         OsSection("Welt")
         FileLink("Politik und Diplomatie", world.council.seat.label + " · Anträge, Abstimmungen, Abkommen", Glyphs.AccountBalance, Modifier.testTag("more_council")) { open(Detail(DetailKind.COUNCIL)) }
+        FileLink("Ereignisse der Region", world.legacy.chains.size.let { if (it == 0) "Noch keine" else "$it bisher" }, Glyphs.WarningAmber, Modifier.testTag("more_chains")) { open(Detail(DetailKind.CHAINS)) }
+        FileLink("Gefechtslabor", "Zwei Seiten frei wählen, ohne Folgen", Glyphs.Adjust, Modifier.testTag("more_laboratory")) { open(Detail(DetailKind.LABORATORY)) }
         FileLink("Lage an der Front", "${FrontDesk.of(world).size} Brennpunkte", Glyphs.Flag, Modifier.testTag("more_front")) { open(Detail(DetailKind.FRONT)) }
         FileLink("Organisationen und offene Stellen", "${world.organizations.size} Organisationen", Glyphs.AccountTree, Modifier.testTag("more_organizations")) { open(Detail(DetailKind.ORGANIZATIONS)) }
         FileLink("Wirtschaft und Buchungen", "Dienstkonto ${number(world.account.balance.credits)} Credits", Glyphs.ReceiptLong, Modifier.testTag("more_ledger")) { open(Detail(DetailKind.LEDGER)) }
@@ -69,6 +71,7 @@ internal fun GuideFile(world: WorldState, model: CampaignViewModel, go: (Destina
         OsRow("Geführtes Spiel", "Tagesziele, Hinweise beim ersten Besuch, morgens eine Zusammenfassung", Modifier.testTag("guide_on"), chosen = guided) { if (!guided) model.guide(GuideMode.ON) }
         OsRow("Freies Spiel", "Keine Ziele und keine Hinweise. Alle Funktionen sind dieselben.", Modifier.testTag("guide_hide"), chosen = !guided) { if (guided || world.service.guide.mode == GuideMode.OFFERED) model.guide(GuideMode.OFF) }
     }
+    Column { OsSection("Schwierigkeit"); Difficulty.entries.forEach { d -> OsRow(d.label, d.text, Modifier.testTag("difficulty_${d.name}"), chosen = world.rules.difficulty == d, lines = 5) { if (world.rules.difficulty != d) model.submit { id, actor -> LegacyOrder.SetDifficulty(id, actor, d) } } } }
     if (guided) Column(Modifier.testTag("aims")) { OsSection("Die ersten drei Tage")
         FirstSteps.entries(world).groupBy { it.aim.day }.forEach { (day, list) -> Eyebrow("TAG $day", Os.quiet); list.forEach { e ->
             Row(Modifier.fillMaxWidth().padding(vertical = Os.s), horizontalArrangement = Arrangement.spacedBy(Os.m)) { Icon(if (e.done) Glyphs.Check else Glyphs.ChevronRight, if (e.done) "Erledigt" else "Offen", Modifier.size(20.dp), tint = if (e.done) Os.good else Os.quiet)

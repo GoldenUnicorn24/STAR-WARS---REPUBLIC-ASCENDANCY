@@ -1534,7 +1534,23 @@ internal fun ChronicleFile(world: WorldState, open: (Detail) -> Unit) {
 
     FilterLine(listOf("Alle", "Ich und meine Leute", "Letzte 30 Tage", "Meilensteine"), scope) { scope = it }
 
+    // Place, side, person and own part. Each list holds only what the chronicle really contains.
+    var place by rememberSaveable { mutableStateOf<String?>(null) }; var side by rememberSaveable { mutableStateOf<String?>(null) }; var who by rememberSaveable { mutableStateOf<String?>(null) }; var unit by rememberSaveable { mutableStateOf<String?>(null) }
+    val places = remember(recentAndMilestones) { recentAndMilestones.mapNotNull { it.systemId }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(10).mapNotNull { world.systemsById[it.key] } }
+    val known = remember(recentAndMilestones) { recentAndMilestones.flatMap { it.people }.filter { it != world.playerId }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(10).mapNotNull { world.peopleById[it.key] } }
+    val units = remember(world) { (StaffDesk.fleets(world).map { it.name } + StaffDesk.fleets(world).flatMap { world.shipsByFleet[it.id].orEmpty() }.map { it.name }).take(12) }
+    val set = listOfNotNull(place?.let { p -> places.find { it.id.value == p }?.name }, side, who?.let { p -> known.find { it.id.value == p }?.name }, unit)
+    Disclosure("Genauer filtern", if (set.isEmpty()) "Ort, Seite, Person, Einheit" else set.joinToString(), "chronicle_filters") {
+        @Composable fun pick(title: String, names: List<String>, now: String?, choose: (String?) -> Unit) { if (names.isNotEmpty()) Column(Modifier.padding(vertical = Os.s), verticalArrangement = Arrangement.spacedBy(Os.s)) { Eyebrow(title); FilterLine(listOf("Alle") + names, now ?: "Alle") { n -> choose(n.takeIf { it != "Alle" }) } } }
+        pick("ORT", places.map { it.name }, places.find { it.id.value == place }?.name) { n -> place = places.find { it.name == n }?.id?.value }
+        pick("SEITE", world.factions.map { it.name }, side) { side = it }
+        pick("PERSON", known.map { it.name }, known.find { it.id.value == who }?.name) { n -> who = known.find { it.name == n }?.id?.value }
+        pick("EINHEIT", units, unit) { unit = it }
+        Caption("Szenario und Vorgeschichte stehen nicht hier. Die Chronik enthält nur, was in dieser Kampagne geschehen ist.") }
+
     val filtered = recentAndMilestones.filter { ev ->
+        if (place != null && ev.systemId?.value != place || who != null && ev.people.none { it.value == who } || unit != null && unit!! !in ev.effect && unit!! !in ev.cause) return@filter false
+        if (side != null) { val id = world.factions.find { it.name == side }?.id; if (ev.organizations.none { world.organizationsById[it]?.factionId == id } && ev.people.none { world.peopleById[it]?.factionId == id }) return@filter false }
         val matchesCategory = category == "Alle" || chronicleBucket(ev.kind) == category
         val matchesScope = when (scope) {
             "Ich und meine Leute" -> world.playerId in ev.people || ev.people.any { it in near }

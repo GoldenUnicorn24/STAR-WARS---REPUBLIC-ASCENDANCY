@@ -24,7 +24,8 @@ internal fun PlayerJourney.Way.detail(): Detail = Detail(when (place) {
     PlayerJourney.Place.BATTLE -> DetailKind.BATTLE; PlayerJourney.Place.GROUND_OP -> DetailKind.GROUND_OP; PlayerJourney.Place.MATTER -> DetailKind.MATTER
     PlayerJourney.Place.AFFAIR -> DetailKind.AFFAIR; PlayerJourney.Place.TALE -> DetailKind.TALE; PlayerJourney.Place.COUNCIL -> DetailKind.COUNCIL; PlayerJourney.Place.TREATY -> DetailKind.TREATY
     PlayerJourney.Place.MOTION -> DetailKind.MOTION; PlayerJourney.Place.CHAT -> DetailKind.CHAT; PlayerJourney.Place.STAFF_TASK -> DetailKind.STAFF_TASK; PlayerJourney.Place.OPERATION -> DetailKind.OPERATION
-    PlayerJourney.Place.PERSON -> DetailKind.PERSON; PlayerJourney.Place.FLEET -> DetailKind.FLEET; PlayerJourney.Place.YARD -> DetailKind.YARD }, id)
+    PlayerJourney.Place.PERSON -> DetailKind.PERSON; PlayerJourney.Place.FLEET -> DetailKind.FLEET; PlayerJourney.Place.YARD -> DetailKind.YARD
+    PlayerJourney.Place.CHAIN -> DetailKind.CHAIN; PlayerJourney.Place.SEQUENCE -> DetailKind.SEQUENCE }, id)
 
 /** The step that leads the page. The cards of the matters take their heading and their explanation from it, so that nothing is said in two ways. */
 internal val LocalStep = compositionLocalOf<PlayerJourney.Step?> { null }
@@ -53,6 +54,7 @@ internal fun Today(world: WorldState, wide: Boolean, model: CampaignViewModel, g
         }
         val ways: LazyListScope.() -> Unit = {
             if (wide) item(key = "ways") { Ways(world, open) }
+            item(key = "dossier") { DossierRow(world, open) }
             item(key = "overview") { OsRow("Lagebild", overviewLine(world, journey), Modifier.testTag("open_overview"), lead = { SignThumb(Glyphs.Layers) }) { open(Detail(DetailKind.OVERVIEW)) } }
         }
         if (wide) Row(Modifier.fillMaxSize()) {

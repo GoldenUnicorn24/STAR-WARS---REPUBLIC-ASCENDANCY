@@ -58,6 +58,7 @@ internal fun FleetAdministration(world: WorldState, fleet: Fleet, model: Campaig
             OsRow("Alle Bereiche", "Zurück zur Übersicht der Verwaltung", Modifier.testTag("office_back"), lead = { SignThumb(Glyphs.ArrowBack) }) { name = null }
             Column { OsSection(office.label); Caption(world.officeLine(fleet, office)) }
             if (office == FleetOffice.DEPUTY) FleetStaffSection(world, fleet, model) else FleetOfficePage(world, fleet, office, model)
+            if (office == FleetOffice.LEAD && mine) TemplateSection(world, fleet, model)
         }
     }
 }

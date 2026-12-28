@@ -70,7 +70,7 @@ internal object WorldScheduler {
             }
         }
         if (GalacticCalendar.date(world.hour).day == 1) world = economy(world)
-        world = StoryDesk.day(CareerDesk.day(WarDesk.day(Recovery.day(world))))
+        world = LegacyDesk.day(StoryDesk.day(CareerDesk.day(WarDesk.day(Recovery.day(world)))))
         if (day < 5) return world
 
         val candidates = start.people.asSequence().filter { it.id != start.playerId }.partition { it.important }

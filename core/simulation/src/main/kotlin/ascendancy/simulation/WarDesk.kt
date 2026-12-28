@@ -116,7 +116,7 @@ object WarDesk {
     fun income(w: WorldState, c: SectorCommand): Resources {
         val side = faction(w, c)
         val value = area(w, c).filter { it.controllerId == side && it.id !in w.blockades }.sumOf { it.strategicValue * Recovery.yield(it) / 100 }.toLong()
-        val percent = when (w.rules.funding) { Funding.BUILDUP -> 100; Funding.RESERVE -> 60; Funding.STANDARD -> 45 }
+        val percent = when (w.rules.funding) { Funding.BUILDUP -> 100; Funding.RESERVE -> 60; Funding.STANDARD -> 45 }.let { if (MilitaryRules.isHostileFaction(w, w.player.factionId, side)) it * w.rules.difficulty.enemyIncome / 100 else it }
         val credits = (if (value == 0L) 120 else 420 + value * 13 / 10) * percent / 100
         return Resources(credits, credits / 48, credits / 40)
     }
@@ -156,7 +156,7 @@ object WarDesk {
 
     private fun close(start: WorldState, c: SectorCommand, result: CampaignResult, note: String, rest: Int): WorldState {
         val plan = checkNotNull(c.campaign)
-        val w = start.command(c.copy(campaign = null, restUntil = maxOf(c.restUntil, start.hour + rest * 24L)))
+        val w = start.command(c.copy(campaign = null, restUntil = maxOf(c.restUntil, start.hour + rest * 24L * (if (MilitaryRules.isHostileFaction(start, start.player.factionId, faction(start, c))) start.rules.difficulty.rest else 100) / 100)))
             .copy(operations = (start.operations + CampaignRecord(plan.id, c.id, plan.kind, plan.target, plan.startHour, start.hour, result, note)).takeLast(Commands.RECORDS))
         // A quiet patrol is no news.
         if (plan.kind == CampaignKind.PATROL) return w

@@ -10,8 +10,8 @@ import java.security.MessageDigest
 import java.util.Base64
 
 object SaveCodec {
-    /** 16 records existing opening appointments without retroactively assigning people or giving them rights. */
-    const val VERSION = 16
+    /** 17 adds [Legacy], the difficulty and the record of functional ship systems. All of it is optional: a campaign of format 16 opens unchanged, with an empty staff and standard difficulty. */
+    const val VERSION = 17
     const val MAX_BYTES = 16 * 1024 * 1024
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
@@ -159,6 +159,7 @@ object SaveCodec {
         require(world.contentVersion == OpeningScenario.CONTENT_VERSION) { "Unbekannte Szenarioversion." }
         validateCore(world)
         validateLivingWorld(world)
+        validateLegacy(world)
         require(world.officialAssignments.all {
             it.playerId == world.playerId && it.companionId in world.peopleById && it.companionId != it.playerId &&
                 it.assignedDay.toLong() in 0..(world.hour / GalacticCalendar.DAY) &&
@@ -255,6 +256,7 @@ object SaveCodec {
             addAll(world.standingOrders.map { it.id })
             addAll(world.custody.map { it.id })
             addAll(world.jointOperations.map { it.id })
+            with(world.legacy) { addAll(templates.map { it.id }); addAll(sequences.map { it.id }); addAll(drills.map { it.id }); addAll(works.map { it.id }); addAll(chains.map { it.id }); portfolio?.let { p -> addAll(p.projects.map { it.id }); addAll(p.accords.map { it.id }) } }
         }
         require(ids.all { it.value.matches(ID) } && ids.toSet().size == ids.size) { "Entitäts-IDs sind ungültig: " + ids.groupingBy { it.value }.eachCount().filter { it.value > 1 || !it.key.matches(ID) }.keys.take(3) }
         require(ids.all {
@@ -353,7 +355,7 @@ object SaveCodec {
         require(world.portraits.all { (id, picture) -> id in people && validPortrait(picture) })
     }
 
-    private fun validPortrait(portrait: CommanderPortrait): Boolean {
+    internal fun validPortrait(portrait: CommanderPortrait): Boolean {
         if (portrait.jpegBase64.length !in 4..384_000) return false
         val bytes = try {
             Base64.getDecoder().decode(portrait.jpegBase64)
