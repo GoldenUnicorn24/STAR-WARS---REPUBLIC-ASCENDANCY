@@ -24,23 +24,28 @@ class NpcModelStore(private val context: Context) {
     /** A model that this version no longer knows, such as an earlier one of our own, only takes up room. */
     fun tidy() { if (folder.exists() && installed() == null) remove() }
 
-    /** Copies and checks. Returns the reason in words if the file is not taken, and leaves an earlier model untouched in that case. */
-    suspend fun import(uri: Uri, progress: (Float) -> Unit): String? = withContext(Dispatchers.IO) {
-        val size = runCatching { context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } }.getOrNull()?.takeIf { it > 0 }
-        if (size != null && KnownModel.entries.none { it.bytes == size }) return@withContext "Diese Datei passt zu keinem geprüften Modell. In den Hinweisen steht, welche es sind."
+    private fun size(uri: Uri) = runCatching { context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } }.getOrNull()?.takeIf { it > 0 }
+    /** Only the beginning of a model says what it is. That is how the two halves find their order, whatever they are called. */
+    private fun begins(uri: Uri) = runCatching { context.contentResolver.openInputStream(uri)?.use { from -> List(4) { from.read() } } }.getOrNull() == "GGUF".map { it.code }
+
+    /** Copies and checks one file, or the two halves of one. Returns the reason in words if it is not taken, and leaves an earlier model untouched in that case. */
+    suspend fun import(uris: List<Uri>, progress: (Float) -> Unit): String? = withContext(Dispatchers.IO) {
+        if (uris.isEmpty() || uris.size > PARTS) return@withContext "Wähle eine Modelldatei aus oder beide Teile zusammen."
+        val sizes = uris.map(::size); val size = if (sizes.any { it == null }) null else sizes.sumOf { it!! }
+        if (size != null && KnownModel.entries.none { it.bytes == size }) return@withContext if (uris.size == 1) "Diese Datei passt zu keinem geprüften Modell. Hast du zwei Teile bekommen, wähle beide zusammen aus." else "Diese beiden Dateien ergeben kein geprüftes Modell. In den Hinweisen steht, welche es sind."
+        val order = uris.sortedByDescending(::begins); if (!begins(order.first())) return@withContext "Das ist keine Modelldatei im Format GGUF."
         if (folder.apply { mkdirs() }.usableSpace < (size ?: KnownModel.entries.maxOf { it.bytes }) + 200_000_000L) return@withContext "Dafür ist nicht genug Speicher frei."
         val part = File(folder, "part"); val hash = MessageDigest.getInstance("SHA-256"); var done = 0L
         try {
-            val input = context.contentResolver.openInputStream(uri) ?: return@withContext "Die Datei lässt sich nicht öffnen."
-            input.use { from -> part.outputStream().use { to -> val block = ByteArray(1 shl 20)
-                while (true) { ensureActive(); val n = from.read(block); if (n < 0) break
-                    if (done == 0L && (n < 4 || String(block, 0, 4, Charsets.US_ASCII) != "GGUF")) return@withContext "Das ist keine Modelldatei im Format GGUF."
+            part.outputStream().use { to -> val block = ByteArray(1 shl 20); for (uri in order) { val input = context.contentResolver.openInputStream(uri) ?: return@withContext "Die Datei lässt sich nicht öffnen."
+                input.use { from -> while (true) { ensureActive(); val n = from.read(block); if (n < 0) break
                     if (done + n > KnownModel.entries.maxOf { it.bytes }) return@withContext "Diese Datei ist zu groß."
-                    to.write(block, 0, n); hash.update(block, 0, n); done += n; if (size != null) progress(done.toFloat() / size) } } }
+                    to.write(block, 0, n); hash.update(block, 0, n); done += n; if (size != null) progress(done.toFloat() / size) } } } }
             val sum = hash.digest().joinToString("") { "%02x".format(it) }; val known = KnownModel.entries.find { it.sha256 == sum && it.bytes == done } ?: return@withContext "Die Prüfsumme stimmt nicht. Die Datei ist unvollständig oder eine andere."
             file.delete(); if (!part.renameTo(file)) return@withContext "Die Datei konnte nicht abgelegt werden."
             mark.writeText(known.name); null
         } catch (e: CancellationException) { throw e } catch (_: Exception) { "Der Import ist fehlgeschlagen. Es wurde nichts verändert." } finally { part.delete() }
     }
     fun remove() { folder.deleteRecursively() }
+    companion object { const val PARTS = 2 }
 }

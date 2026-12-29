@@ -2,7 +2,7 @@
 
 ## [1.3.2] · ASCENDANCY AI 0.2 (Build 32, Speicherformat 16)
 
-- **Neues Sprachmodell.** ASCENDANCY AI 0.2 ist zehnmal so groß wie 0.1, geht auf das Gesagte ein und schreibt sauberes Deutsch. 519 MB, ohne Netz, wird getrennt übergeben. Feintuning von Boldt 1B der Humboldt-Universität zu Berlin.
+- **Neues Sprachmodell.** ASCENDANCY AI 0.2 ist zehnmal so groß wie 0.1, geht auf das Gesagte ein und schreibt sauberes Deutsch. 519 MB, ohne Netz, wird getrennt in zwei Teilen übergeben und beim Import zusammengefügt. Feintuning von Boldt 1B der Humboldt-Universität zu Berlin.
 - **Figuren mit Lebenslauf.** Familie, Werdegang, Lieblingsessen, Ängste, Wünsche und Macken stehen für jede Figur fest, und das Modell kennt sie.
 - **Die KI führt das persönliche Gespräch.** Befehle, Termine, Berichte, Laufbahn, Beziehung und Kummer bleiben bei den Regeln. Antworten auf Name, Alter, Ort und Heimat werden geprüft.
 - **Chat.** Während das Modell schreibt, steht dort „… schreibt“. Lieblingsfloskeln wiederholt es nicht.

@@ -29,10 +29,12 @@ class NpcModelDeviceTest : UiFlow(LifePath.CITIZEN) {
         val path = InstrumentationRegistry.getArguments().getString("npcmodel"); assumeTrue("kein Modell beigelegt", path != null)
         NpcModelClient.patience = 120_000; enter(); val context = instrumentation.targetContext; val copy = File(context.cacheDir, "auswahl.gguf")
         instrumentation.uiAutomation.executeShellCommand("cat $path").use { from -> ParcelFileDescriptor.AutoCloseInputStream(from).use { i -> copy.outputStream().use { i.copyTo(it, 1 shl 20) } } }
-        val start = System.currentTimeMillis(); compose.runOnIdle { vm.npc.import(Uri.fromFile(copy)) }; compose.waitUntil(600_000) { vm.npc.progress == null && vm.npc.note != null }
+        // Our own model is handed over in two halves. The twin is cut the same way and picked the wrong way round.
+        val halves = if (InstrumentationRegistry.getArguments().getString("npctwin") == null) listOf(copy) else copy.inputStream().use { from -> listOf(copy.length() / 2, Long.MAX_VALUE).mapIndexed { i, most -> File(context.cacheDir, "teil$i").also { f -> f.outputStream().use { to -> val block = ByteArray(1 shl 20); var left = most; while (left > 0) { val n = from.read(block, 0, minOf(left, block.size.toLong()).toInt()); if (n < 0) break; to.write(block, 0, n); left -= n } } } } }.reversed()
+        val start = System.currentTimeMillis(); compose.runOnIdle { vm.npc.import(halves.map(Uri::fromFile)) }; compose.waitUntil(600_000) { vm.npc.progress == null && vm.npc.note != null }
         val twin = InstrumentationRegistry.getArguments().getString("npctwin") != null
         if (twin) { assertNull("ein fremdes Modell wurde genommen", vm.npc.model); log("refused=${vm.npc.note}"); assertTrue("${vm.npc.note}", "Prüfsumme" in vm.npc.note!!)
-            val own = KnownModel.entries.single { it.own }; assertEquals("gleiche Bauart, gleiche Größe", own.bytes, copy.length()); val folder = File(context.filesDir, "npcmodel").apply { mkdirs() }; copy.copyTo(File(folder, "model.gguf"), true); File(folder, "model.txt").writeText(own.name)
+            val own = KnownModel.entries.single { it.own }; assertEquals("gleiche Bauart, gleiche Größe", own.bytes, copy.length()); halves.forEach { it.delete() }; val folder = File(context.filesDir, "npcmodel").apply { mkdirs() }; copy.copyTo(File(folder, "model.gguf"), true); File(folder, "model.txt").writeText(own.name)
             runBlocking(Dispatchers.Main) { vm.npc.restore { null } } }
         val model = checkNotNull(vm.npc.model) { "${vm.npc.note}" }; log("import=${model.name} twin=$twin bytes=${model.bytes} millis=${System.currentTimeMillis() - start}"); copy.delete(); assertFalse("ein neues Modell ist aus", vm.npc.on)
 

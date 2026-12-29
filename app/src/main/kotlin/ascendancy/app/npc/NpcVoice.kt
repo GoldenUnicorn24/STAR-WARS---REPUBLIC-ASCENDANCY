@@ -68,8 +68,8 @@ class NpcVoice(private val context: Context, private val scope: CoroutineScope, 
     suspend fun restore(read: suspend (String) -> String?) { model = withContext(Dispatchers.IO) { store.tidy(); store.installed() }; on = model != null && read("npcVoice") == "true"
         read("npcSaid")?.split('\u001e')?.forEach { line -> val at = line.indexOf('\u001f'); if (at > 0) said[line.take(at)] = line.drop(at + 1) } }
 
-    fun import(uri: Uri) { if (progress != null) return; progress = 0f; note = null; val before = on; if (before) turn(false)
-        job = scope.launch { val problem = try { store.import(uri) { p -> scope.launch { if (progress != null) progress = p } } } finally { progress = null }
+    fun import(uris: List<Uri>) { if (progress != null) return; progress = 0f; note = null; val before = on; if (before) turn(false)
+        job = scope.launch { val problem = try { store.import(uris) { p -> scope.launch { if (progress != null) progress = p } } } finally { progress = null }
             model = store.installed(); note = problem ?: "Das Modell ist da. Schalte es ein, dann wird geprüft, ob es hier läuft." } }
     fun cancelImport() { job?.cancel(); progress = null }
 

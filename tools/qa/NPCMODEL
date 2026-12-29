@@ -7,4 +7,5 @@ qwen35 https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6
 @twin
 # sixth run, 1.3.2: the twin of ASCENDANCY AI 0.2, whose base is Boldt-1B-IT-Preview
 # seventh run: the smaller file with the first and the last layer in Q3_K, and drafts only as long as there is time
+# eighth run: the twin is imported in two halves, picked the wrong way round
 # fifth run: an empty answer in the self-test is told apart from a slow one
