@@ -55,7 +55,7 @@ Gezählt hat ein Programm nach vorher festgelegten Wörtern. 0.1 hatte bei Frage
 | Größe | 519.263.456 Bytes. Die Stufe IQ3_XS wäre gleich groß, schrieb auf dem Prüfrechner aber nur halb so schnell |
 | SHA-256 | `b48a1862d03321bc5d5f2e15ef947a776b3e0d9f4953ade13998e25f6114657e` |
 | Quantisierung | Q3_K_S mit Wichtigkeitsmessung, Ein- und Ausgabeschicht in Q3_K, llama.cpp `3829b077cece59f7c68d2a09f4f2897e6a678c6a` |
-| Übergabe | Privat. Nicht im Repository, nicht in der App, nirgends veröffentlicht |
+| Übergabe | Privat, in zwei Teilen zu je 259.631.728 Bytes. Die App fügt sie beim Import zusammen. Nicht im Repository, nicht in der App, nirgends veröffentlicht |
 
 Beim Import liegt kurz eine zweite Kopie auf dem Telefon, also rund 1,1 GB. Das Modell 0.1 kennt die App nicht mehr und löscht ihre Kopie davon.
 
@@ -120,13 +120,13 @@ In Stufe 2 und 3 stieg der gemessene Fehler. Die Auswahl besteht aus älteren Te
 
 ## Tests
 
-| Prüfung | Stand | Ergebnis |
-| --- | --- | --- |
-| App, Daten, Simulation, lokal | `cca8ff3` | 246 + 424 + 48 = 718 Tests, kein Fehler, Lint ohne Fehler. Ein erster Durchlauf brach ab, weil der Prüfrechner zu wenig Arbeitsspeicher hatte, der zweite lief ganz durch |
-| [Language model on Android](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/actions/runs/52418567427) | `4c7ee0f` | Bestanden, mit einem untrainierten Doppel gleicher Größe |
-| [Android Foundation](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/actions/runs/52418567349) | `4c7ee0f` | Bestanden, danach nur Unterlagen geändert |
-| Test-APK | `cca8ff3` | 311 Bilder geprüft, keine Internetberechtigung, keine Modelldatei enthalten |
+| Prüfung, alle auf `be550ea` | Ergebnis |
+| --- | --- |
+| App, Daten, Simulation, lokal | 248 + 424 + 48 = 720 Tests, kein Fehler, Lint ohne Fehler. Einer davon braucht die echten Modellteile und wurde im Gesamtlauf übersprungen. Er lief einzeln mit genau den übergebenen Dateien und bestand |
+| [Language model on Android](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/actions/runs/52427807143) | Bestanden, mit einem untrainierten Doppel gleicher Größe |
+| [Android Foundation](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/actions/runs/52427807080) | Bestanden |
+| Test-APK, Build 33 | 311 Bilder geprüft, keine Internetberechtigung, keine Modelldatei enthalten |
 
-Im Emulator wird eine Datei mit falscher Prüfsumme abgelehnt. Das Laden dauerte 0,1 s, der Speicherbedarf lag bei 701 MB. Drei Entwürfe brauchten beim ersten Satz 22 s, danach 8 bis 9 s. Damit ein langsames Telefon nicht hängt, beginnt nach sechs Sekunden kein neuer Entwurf mehr, und nach 20 Sekunden antworten die Regeln.
+Im Emulator wurde das Doppel in zwei Hälften und in falscher Reihenfolge ausgewählt, zusammengesetzt und wegen der fremden Prüfsumme abgelehnt. Von Hand eingesetzt, war es in 0,1 s geladen und brauchte 703 MB Speicher. Drei Entwürfe dauerten beim ersten Satz 21 s, danach 8 bis 9 s. Damit ein langsames Telefon nicht hängt, beginnt nach sechs Sekunden kein neuer Entwurf mehr, und nach 20 Sekunden antworten die Regeln.
 
 **Nicht geprüft:** Die echten Gewichte liefen nur auf dem Prüfrechner mit derselben llama.cpp, nicht unter Android. Auf einem Telefon lief nichts davon, auch nicht auf einem Galaxy S26 Ultra.
