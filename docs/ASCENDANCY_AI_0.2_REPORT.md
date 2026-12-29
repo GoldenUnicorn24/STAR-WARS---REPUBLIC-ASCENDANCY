@@ -117,3 +117,16 @@ In Stufe 2 und 3 stieg der gemessene Fehler. Die Auswahl besteht aus älteren Te
 - Das Prüfprogramm für die Selbstkenntnis wurde vor der Schlussprüfung an Übungsfragen berichtigt, weil es „Lokführerin“ für „Lok“ nicht gelten ließ.
 - Python und Kotlin bauen denselben Steckbrief und lassen dieselben Sätze durch (30 und 222 Vergleiche).
 - 12.000 Texte zerlegt die Laufzeit im Spiel genauso wie das Training.
+
+## Tests
+
+| Prüfung | Stand | Ergebnis |
+| --- | --- | --- |
+| App, Daten, Simulation, lokal | `cca8ff3` | 246 + 424 + 48 = 718 Tests, kein Fehler, Lint ohne Fehler. Ein erster Durchlauf brach ab, weil der Prüfrechner zu wenig Arbeitsspeicher hatte, der zweite lief ganz durch |
+| [Language model on Android](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/actions/runs/52418567427) | `4c7ee0f` | Bestanden, mit einem untrainierten Doppel gleicher Größe |
+| [Android Foundation](https://github.com/GoldenUnicorn24/STAR-WARS---REPUBLIC-ASCENDANCY/actions/runs/52418567349) | `4c7ee0f` | Bestanden, danach nur Unterlagen geändert |
+| Test-APK | `cca8ff3` | 311 Bilder geprüft, keine Internetberechtigung, keine Modelldatei enthalten |
+
+Im Emulator wird eine Datei mit falscher Prüfsumme abgelehnt. Das Laden dauerte 0,1 s, der Speicherbedarf lag bei 701 MB. Drei Entwürfe brauchten beim ersten Satz 22 s, danach 8 bis 9 s. Damit ein langsames Telefon nicht hängt, beginnt nach sechs Sekunden kein neuer Entwurf mehr, und nach 20 Sekunden antworten die Regeln.
+
+**Nicht geprüft:** Die echten Gewichte liefen nur auf dem Prüfrechner mit derselben llama.cpp, nicht unter Android. Auf einem Telefon lief nichts davon, auch nicht auf einem Galaxy S26 Ultra.
