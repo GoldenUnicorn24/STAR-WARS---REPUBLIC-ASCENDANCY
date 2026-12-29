@@ -14,26 +14,27 @@
 | --- | ---: | ---: | ---: |
 | 1.3.1 mit ASCENDANCY AI 0.1 (Ziehung 3) | 2,72 | 34 % | 22 % |
 | 1.3.2 mit ASCENDANCY AI 0.2, vor den letzten Korrekturen (Ziehung 3) | 3,22 | 49 % | 11 % |
-| **1.3.2 mit ASCENDANCY AI 0.2, ausgeliefert (Ziehung 4, neu)** | **3,60** | **59 %** | **5 %** |
+| **1.3.2 mit ASCENDANCY AI 0.2, ausgelieferte Datei (Ziehung 4, neu)** | **3,41** | **48 %** | **5 %** |
 
-- **Bewertet hat Claude**, der auch Daten und Regeln geschrieben hat. Einen menschlichen Prüfer gab es nicht. In Ziehung 3 war verdeckt, welche Antwort von welcher Fassung stammt. In Ziehung 4 gab es nur eine Fassung, dort war also nichts zu verdecken.
+- **Bewertet hat Claude**, der auch Daten und Regeln geschrieben hat. Einen menschlichen Prüfer gab es nicht. In Ziehung 3 war verdeckt, welche Antwort von welcher Fassung stammt. In Ziehung 4 war nichts verdeckt.
 - **Zeile 1 und 3 sind verschiedene Sätze.** Direkt vergleichbar sind nur Zeile 1 und 2. Ziehung 3 hatte Fehler gezeigt und taugte danach nicht mehr als Prüfung, darum die neue Ziehung.
 - **Der Maßstab war strenger als bei 0.1.** Damals standen für das Zusammenspiel 47 % im Bericht, dieselbe Fassung kommt hier auf 34 %. Es waren andere Sätze und ein anderer Vergleich daneben.
 
 | Kennt die Figur sich selbst? 70 Fragen mit Angaben, die im Training nicht vorkamen | richtig |
 | --- | ---: |
-| ASCENDANCY AI 0.2 | 56 von 70 |
+| ASCENDANCY AI 0.2, ausgelieferte Datei | 57 von 70 |
 
 Gezählt hat ein Programm nach vorher festgelegten Wörtern. 0.1 hatte bei Fragen zur Lage 3 von 18 richtig.
 
 | Hört sie zu? 25 kurze Gespräche, bewertet wird die letzte Antwort | passt | Unsinn |
 | --- | ---: | ---: |
-| ASCENDANCY AI 0.2 | 44 % | 0 % |
+| ASCENDANCY AI 0.2, ausgelieferte Datei | 5 von 25 | 0 |
+| Dasselbe Modell in der größeren Datei, siehe unten | 11 von 25 | 0 |
 
 | Wer antwortet? | Regeln | KI |
 | --- | ---: | ---: |
 | 1.3.1, 100 fremde Sätze | 39 | 61 |
-| 1.3.2, 100 fremde Sätze | 7 | 93 |
+| 1.3.2, 100 fremde Sätze | 8 | 92 |
 
 ## Was sich geändert hat
 
@@ -57,6 +58,19 @@ Gezählt hat ein Programm nach vorher festgelegten Wörtern. 0.1 hatte bei Frage
 | Übergabe | Privat. Nicht im Repository, nicht in der App, nirgends veröffentlicht |
 
 Beim Import liegt kurz eine zweite Kopie auf dem Telefon, also rund 1,1 GB. Das Modell 0.1 kennt die App nicht mehr und löscht ihre Kopie davon.
+
+### Warum diese Größe
+
+Zuerst war die Datei 545 MB groß. So große Dateien lassen sich hier nicht übergeben, darum sind Ein- und Ausgabeschicht jetzt gröber gerundet. Danach liefen die Schlussprüfungen noch einmal.
+
+| Vergleich | 545 MB | 519 MB |
+| --- | ---: | ---: |
+| Ziehung 4: passt / Unsinn (nicht verdeckt, an zwei Terminen bewertet) | 59 % / 5 % | 48 % / 5 % |
+| Ziehung 3: passt / Unsinn (verdeckt, gemischt, ein Termin) | 49 % / 5 % | 49 % / 6 % |
+| Selbstkenntnis | 56 von 70 | 57 von 70 |
+| Verwirrung auf Auswahltext, weniger ist besser | 31,69 | 32,01 |
+
+Verdeckt bewertet war jede der beiden Dateien 26-mal die bessere, sonst standen sie gleich. Der Abstand in Ziehung 4 kommt also wohl aus Zufall und strengerer Bewertung beim zweiten Mal. Beweisen lässt sich das nicht, darum stehen oben die schwächeren Werte.
 
 ## Auswahl des Grundmodells
 
@@ -88,7 +102,9 @@ In Stufe 2 und 3 stieg der gemessene Fehler. Die Auswahl besteht aus älteren Te
 
 ## Was nicht gut ist
 
-- **Rund vier von zehn Antworten auf fremde Sätze passen nur halb oder gar nicht.** Häufig stimmt die Richtung, aber der zweite Satz entgleist.
+- **Rund die Hälfte der Antworten auf fremde Sätze passt nur halb oder gar nicht.** Häufig stimmt die Richtung, aber der zweite Satz entgleist.
+- **Zuhören über mehrere Zeilen** ist die größte Schwäche: Nur in 5 von 25 kurzen Gesprächen passte die letzte Antwort wirklich.
+- **Die Regeln schlagen noch zu oft einen Termin vor.** „Kommst du da ran?“ und „Schwarz oder mit Sahne?“ wurden als Einladung gelesen. Das fiel erst in der Schlussprüfung auf und ist nicht geändert.
 - **Erfundene Kleinigkeiten.** Fragt man nach etwas, das nicht im Steckbrief steht, denkt sich die Figur etwas aus („Ja, einen guten Freund“). Beim nächsten Mal kann sie etwas anderes sagen.
 - **Rechnen kann es nicht.** „Bist du schon dreißig?“ beantwortete eine 24-Jährige mit Ja.
 - **Zerstrittene Figuren** klingen oft zu freundlich.
@@ -97,7 +113,7 @@ In Stufe 2 und 3 stieg der gemessene Fehler. Die Auswahl besteht aus älteren Te
 
 ## Prüfung
 
-- Schlussprüfungen eingefroren vor dem ersten Trainingslauf (`pruefung/eingefroren.txt`), Ziehung 4 vor ihrer einzigen Verwendung.
+- Schlussprüfungen eingefroren vor dem ersten Trainingslauf (`pruefung/eingefroren.txt`), Ziehung 4 vor ihrer ersten Verwendung. Nach den Schlussprüfungen wurde weder trainiert noch an den Regeln geändert, nur die Datei wurde kleiner.
 - Das Prüfprogramm für die Selbstkenntnis wurde vor der Schlussprüfung an Übungsfragen berichtigt, weil es „Lokführerin“ für „Lok“ nicht gelten ließ.
 - Python und Kotlin bauen denselben Steckbrief und lassen dieselben Sätze durch (30 und 222 Vergleiche).
 - 12.000 Texte zerlegt die Laufzeit im Spiel genauso wie das Training.

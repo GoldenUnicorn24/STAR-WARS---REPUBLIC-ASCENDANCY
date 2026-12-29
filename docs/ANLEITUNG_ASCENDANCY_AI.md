@@ -12,7 +12,7 @@ Du brauchst zwei Dateien, beide bekommst du privat: die Test-App (`.apk`) und da
 
 - Die KI führt das persönliche Gespräch und kennt die Figur: Familie, Herkunft, Alter, Vorlieben, Ängste, was sie gerade tut und wie ihr zueinander steht.
 - Befehle, Termine, Berichte, Laufbahn, Beziehung und schwere Themen beantwortet weiter das Spiel.
-- Nicht jeder Satz passt. In meiner Prüfung mit fremden Sätzen passten etwa sechs von zehn, fünf von hundert waren Unsinn.
+- Nicht jeder Satz passt. In meiner Prüfung mit fremden Sätzen passte etwa die Hälfte, fünf von hundert waren Unsinn.
 - Beim ersten Satz dauert es länger, weil das Modell geladen wird. Danach geht es im selben Gespräch schneller.
 
 ## Wenn etwas hakt

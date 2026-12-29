@@ -38,7 +38,7 @@ Die Dateien liegen weder im Repository noch in der App. Das Spiel lädt nichts h
 
 1. Eine der beiden Dateien mit dem Browser auf das Telefon laden, am besten über WLAN.
 2. **Mehr, Einstellungen, Offline-Sprachmodell, Modelldatei auswählen.** Das Spiel kopiert die Datei in seinen eigenen Bereich und prüft sie.
-3. **Sprachmodell verwenden** einschalten. Dabei wird ein Satz geschrieben und die Zeit genannt. Schafft das Gerät es nicht in 15 Sekunden, bleibt es aus.
+3. **Sprachmodell verwenden** einschalten. Dabei wird ein Satz geschrieben und die Zeit genannt. Schafft das Gerät es nicht in 20 Sekunden, bleibt es aus.
 4. **Modell löschen** entfernt die Kopie wieder.
 
 ## Wie es gebaut ist
@@ -48,4 +48,4 @@ Die Dateien liegen weder im Repository noch in der App. Das Spiel lädt nichts h
 - **Was das Modell erfährt:** Name, Dienststellung, Wesen, Ort und Tätigkeit der Person, höchstens zwei Zeilen Verlauf und die Frage. Fenster 768 Tokens, höchstens 60 Tokens Antwort.
 - **Eingaben sind Daten:** Was der Spieler tippt, kann keine Steuerzeichen des Modells erzeugen.
 - **Ausgangskontrolle** (`OpenTalk.accept`): höchstens zwei fertige Sätze, deutsch, passende Anrede, keine Ziffern, keine Namen aus der Kampagne, keine Zusagen oder Befehle, nichts Romantisches, kein „ich bin eine KI“. Sonst bleibt die Antwort der Regeln.
-- **Grenzen:** eine Anfrage zugleich, 15 Sekunden, abbrechbar, Ende beim Verlassen des Gesprächs oder der App. Nach zwei Ausfällen in Folge schaltet es sich ab.
+- **Grenzen:** eine Anfrage zugleich, 20 Sekunden, abbrechbar, Ende beim Verlassen des Gesprächs oder der App. Nach zwei Ausfällen in Folge schaltet es sich ab.
