@@ -21,7 +21,11 @@ object AscendancyIntentEngine {
     /** Reads the table of sentences ahead of time, on a thread that nobody waits for. */
     fun prepare() = Phrasebook.prepare()
 
-    fun read(world: WorldState, chat: Chat, text: String): List<Reading> { val clear = Spelling.mend(world, text); return both(world, chat, clear) ?: complete(turned(world, chat, clear) ?: understood(world, chat, clear), clear) }
+    fun read(world: WorldState, chat: Chat, text: String): List<Reading> { val clear = Spelling.mend(world, text); val all = both(world, chat, clear) ?: complete(turned(world, chat, clear) ?: understood(world, chat, clear), clear)
+        return if (all.size == 1 && all[0].intent in setOf(Intent.MEET, Intent.AVAILABLE) && habit(text)) listOf(Reading(Intent.UNKNOWN)) else all }
+
+    /** "Trinken Sie normalerweise Tee zum Frühstück?" and "Wann hast du das letzte Mal gebadet?" ask what somebody does or did. Nobody wants an appointment. */
+    private fun habit(text: String) = Intents.plain(text).let { s -> Regex("\\b(?:normalerweise|gewoehnlich|jemals|am liebsten|lieber|letzte[ns]? ?mal|schon (?:ein ?)?mal|schon einmal)\\b").containsMatchIn(s) && !Regex("\\b(?:heute|morgen|wollen wir|mit mir|zusammen|uns|treffen|zeit|komm\\w*)\\b").containsMatchIn(s) }
 
     /** "Heute nicht, aber morgen um sechs gern" is an appointment for tomorrow. The no only counts for the day it was said about. */
     private fun turned(world: WorldState, chat: Chat, text: String): List<Reading>? { val (rest, moment) = PersonTalk.turned(text, world.hour) ?: return null

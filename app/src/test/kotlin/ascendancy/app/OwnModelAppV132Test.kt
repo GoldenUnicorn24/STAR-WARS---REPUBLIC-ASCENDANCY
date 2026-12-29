@@ -35,6 +35,9 @@ class OwnModelAppV132Test {
         assertEquals("Nein. Warum fragst du?", LocalModelRenderer.pick(drafts, question, emptyList())); assertEquals("Ein wenig, wenn ich ehrlich bin.", LocalModelRenderer.pick(drafts, question, listOf("Nein. Warum fragst du?")))
         assertNull("dann bleibt die Antwort der Regeln", LocalModelRenderer.pick(drafts, question, drafts.drop(1))); assertNull(LocalModelRenderer.pick(emptyList(), question, emptyList())) }
 
+    /** A favourite phrase is dropped when it was heard a moment ago, and the rest of the answer stays. */
+    @Test fun aFavouritePhraseIsNotRepeated() { val lately = listOf("Ich warte auf den Bus. Es ist aufregender, als es klingt."); assertEquals("Ich nähe einen Knopf an.", LocalModelRenderer.pick(listOf("Ich nähe einen Knopf an. Es ist aufregender, als es klingt."), question, lately)); assertNull(LocalModelRenderer.pick(listOf("Es ist aufregender, als es klingt."), question, lately)) }
+
     /** The talk before is told in turns, as the model learned it: the player begins, nobody twice in a row, and the figure had the last word. */
     @Test fun whatWasSaidIsToldInTurns() { val said = listOf(false to "a", true to "b", true to "c", false to "d", true to "e", false to "f", false to "g"); assertEquals(listOf(true to "b c", false to "d", true to "e", false to "f g"), LocalModelRenderer.talk(question.copy(said = listOf(false to "z") + said).let { it.copy(said = it.said.drop(1)) }))
         assertEquals(emptyList<Pair<Boolean, String>>(), LocalModelRenderer.talk(question.copy(said = listOf(false to "a")))); assertEquals("eine unbeantwortete Zeile zählt nicht", listOf(true to "a", false to "b"), LocalModelRenderer.talk(question.copy(said = listOf(true to "a", false to "b", true to "c")))) }

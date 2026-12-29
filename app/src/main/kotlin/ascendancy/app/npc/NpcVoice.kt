@@ -23,7 +23,10 @@ class LocalModelRenderer(private val client: NpcModelClient, private val store: 
     companion object {
         const val DRAFTS = 3; const val HISTORY = 6
         /** The first draft that may be shown. A sentence that has just been said somewhere sounds like a recording: then the next one has its turn, or the rules. */
-        fun pick(drafts: List<String>, q: OpenTalk.Question, lately: Collection<String>): String? = drafts.firstNotNullOfOrNull { draft -> OpenTalk.accept(draft, q)?.takeIf { it !in lately } }
+        fun pick(drafts: List<String>, q: OpenTalk.Question, lately: Collection<String>): String? = drafts.firstNotNullOfOrNull { draft -> OpenTalk.accept(draft, q)?.let { fresh(it, lately) } }
+        /** Without the sentences that were said a moment ago. "Ich nähe einen Knopf an. Es ist aufregender, als es klingt." loses its second half the second time. */
+        private fun fresh(text: String, lately: Collection<String>): String? { val sentences = Regex("[^.!?…]+[.!?…]+[“\"]?").findAll(text).map { it.value.trim() }.toList()
+            return sentences.filter { s -> lately.none { s in it } }.takeIf { it.isNotEmpty() }?.joinToString(" ")?.takeIf { it.length >= 6 } }
         /** What was said before, in turns: the player begins, nobody speaks twice in a row, and the line before the question is the figure's. Two messages of the same person become one. */
         internal fun talk(q: OpenTalk.Question): List<Pair<Boolean, String>> { val rows = mutableListOf<Pair<Boolean, String>>()
             for ((mine, text) in q.said.takeLast(HISTORY)) if (rows.lastOrNull()?.first == mine) rows[rows.lastIndex] = mine to rows.last().second + " " + text else rows += mine to text
