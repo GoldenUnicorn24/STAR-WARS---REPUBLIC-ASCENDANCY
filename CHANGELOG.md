@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.3.2] · ASCENDANCY AI 0.2 (Build 32, Speicherformat 16)
+
+- **Neues Sprachmodell.** ASCENDANCY AI 0.2 ist zehnmal so groß wie 0.1, geht auf das Gesagte ein und schreibt sauberes Deutsch. 519 MB, ohne Netz, wird getrennt übergeben. Feintuning von Boldt 1B der Humboldt-Universität zu Berlin.
+- **Figuren mit Lebenslauf.** Familie, Werdegang, Lieblingsessen, Ängste, Wünsche und Macken stehen für jede Figur fest, und das Modell kennt sie.
+- **Die KI führt das persönliche Gespräch.** Befehle, Termine, Berichte, Laufbahn, Beziehung und Kummer bleiben bei den Regeln. Antworten auf Name, Alter, Ort und Heimat werden geprüft.
+- **Chat.** Während das Modell schreibt, steht dort „… schreibt“. Lieblingsfloskeln wiederholt es nicht.
+- **Auch ohne Modell:** Fragen nach Gewohnheiten lösen keinen Terminvorschlag mehr aus.
+- ASCENDANCY AI 0.1 wird nicht mehr unterstützt, die App räumt ihre Kopie davon auf. EuroLLM und Qwen bleiben wählbar.
+
+[Bericht mit allen Messungen](docs/ASCENDANCY_AI_0.2_REPORT.md) · [Einrichten](docs/ANLEITUNG_ASCENDANCY_AI.md)
+
 ## [1.3.1] · ASCENDANCY AI 0.1 (Build 31, Speicherformat 16)
 
 - **Eigenes Sprachmodell.** ASCENDANCY AI 0.1 beantwortet beiläufige Sätze in Einzelgesprächen. 99 MB, ohne Netz, wird getrennt übergeben und selbst ausgewählt. Es ist ein Feintuning von GerPT2, keine eigene Erfindung von Grund auf.

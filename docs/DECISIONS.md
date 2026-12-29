@@ -43,5 +43,7 @@
 - **Das Sprachmodell bekommt nur, was die Regeln nicht beantworten (1.3.0).** Beim Umformulieren richtiger Antworten haben alle vier geprüften Modelle Inhalte verdreht. Als Lückenfüller für beiläufige Fragen kann es nichts kaputt machen.
 - **Das Sprachmodell läuft in einem Prozess ohne Rechte (1.3.0).** Ein Absturz oder Speichermangel trifft nur ihn, nicht den Spielstand.
 
+- **Regeln brauchen einen Beleg im Satz (1.3.2).** Früher durfte das Modell nur ran, wenn die Regeln unsicher waren. Jetzt ist es umgekehrt: Die Regeln antworten, wenn der Satz erkennbar von Befehl, Termin, Bericht, Laufbahn oder Beziehung handelt. Alles Übrige führt das Modell, wenn eines eingerichtet ist.
+- **Was eine Figur ausmacht, wird abgeleitet und nicht gespeichert (1.3.2).** Der Lebenslauf folgt aus der Person. Alte Spielstände haben ihn sofort, und kein Format ändert sich.
 - **Raten ist kein Verstehen (1.3.1).** Die Regeln finden immer ein nächstliegendes Thema. Ist der Treffer schwach oder steht ein nie gehörtes Wort im Satz, darf ASCENDANCY AI antworten. Bei allem, was Folgen hat oder wehtun kann, bleibt die Regel, auch wenn sie unsicher ist.
 - **Schlicht und passend vor einfallsreich und daneben (1.3.1).** Ein Modell dieser Größe kann nicht beides. Die Hälfte der Trainingsdaten sind darum schlichte Antworten nach Satzart.

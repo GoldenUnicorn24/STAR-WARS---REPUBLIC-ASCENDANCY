@@ -1,42 +1,34 @@
-# Datensatzkarte · ASCENDANCY AI 0.1
+# Datensatzkarte · ASCENDANCY AI 0.2
 
-Kurze deutsche Gespräche zwischen einer spielenden Person und einer erfundenen Figur. Jede Zeile enthält, wer die Figur ist, was sie gerade weiß, was gesagt wurde und welche Antwort passt.
+Deutsche Gespräche zwischen einer spielenden Person und einer erfundenen Figur. Jede Zeile ist ein ganzes Gespräch: ein Steckbrief und zwei bis sechs Wortwechsel.
 
-| Teil | Zeilen | Themengruppen | Aufgabe |
-| --- | ---: | ---: | --- |
-| Training | 13.689 | 281 | Lernen |
-| Auswahl | 347 | 57 | Entscheiden, welcher Zwischenstand besser ist |
-| Test | 238 | 45 | Einmal am Ende |
-| Schlussprüfung | 120 | 10 | Eingefroren vor dem ersten Training, einmal am Ende |
-| Fremdsätze 1 | 60 | – | Zufällig aus Tatoeba gezogen, eingefroren vor dem Training |
-| Fremdsätze 2 | 100 | – | Zweite Ziehung, eingefroren vor der Prüfung des Zusammenspiels |
+| Teil | Zeilen | Aufgabe |
+| --- | ---: | --- |
+| `train` | 3.155 | Stufe 1: Gespräche, Selbstkenntnis, Lesen des Steckbriefs |
+| `weiter` | 1.168 | Stufe 2: Reagieren, wenn jemand erzählt statt fragt |
+| `schluss` | 842 | Stufe 3: Grüße, Einwürfe und Fragen, wie man sie im Spiel tippt |
+| `val` | 148 | Auswahl, nie gelernt |
+| `pruefung/uebung.txt` | 24 | Selbstkenntnis beim Entwickeln |
+| `pruefung/selbst.txt`, `verlauf.txt`, `fremd3.jsonl` | 70, 25, 100 | Schlussprüfung, eingefroren vor dem ersten Training |
+| `pruefung/fremd4.jsonl` | 100 | Neue Ziehung nach den letzten Korrekturen, einmal benutzt |
 
-Die Zahl der Zeilen sagt wenig: Viele eigene Fragen stehen zweimal darin, einmal mit anderer Figur, und 7.522 Zeilen tragen eine von 210 schlichten Antworten. Wirklich verschiedene handgeschriebene Antworten sind es 3.224.
+Die Themengruppen von `val` kommen in Stufe 1 nicht vor. Stufe 2 und 3 mischen Beiwerk aus dem ganzen Vorrat, darunter auch einzelne Antworten aus `val`. Deren Fehlerwert ist dort also nicht mehr ganz unabhängig. Die Schlussprüfungen sind davon nicht betroffen, `pruefer.py` sucht nach Überschneidungen.
 
 ## Herkunft
 
-| Quelle | Zeilen im Training | Rechte |
-| --- | ---: | --- |
-| `daten/alltag*.txt`, `dienst.txt`, `lage*.txt`: Frage und Antwort | 2.500 | Für dieses Projekt von Claude (Anthropic) im Auftrag geschrieben |
-| `daten/tatoeba.txt`: Frage aus [Tatoeba](https://tatoeba.org), Antwort eigens geschrieben | 2.046 | Fragen CC BY 2.0, Satznummer steht an jeder Zeile. Antworten wie oben |
-| `daten/schlicht.txt`: Satz aus Tatoeba, Antwort nach Satzart aus `schlicht.py` | 7.522 | Sätze CC BY 2.0, Satznummer an jeder Zeile. Antworten für dieses Projekt geschrieben |
-| `fakten.py`: Fragen zu Ort, Vorrat, Rang, Auftrag und anderem mit wechselnden Angaben | 1.296 | Eigener Code |
-| `muster.py`: wiederkehrende Gesprächsformen mit wechselnden Themen | 325 | Eigener Code |
+| Quelle | Rechte |
+| --- | --- |
+| `daten/gespraeche1–4.txt`: 226 zusammenhängende Gespräche | Für dieses Projekt von Claude (Anthropic) im Auftrag geschrieben |
+| `daten/leben.txt`: 92 Lebensläufe mit Antworten | Wie oben |
+| `daten/spielnah.txt`, `erzaehlt.txt`, `alltag*.txt`, `dienst.txt`, `lage*.txt` | Wie oben |
+| `daten/tatoeba.txt`, `tatoeba_erzaehlt.txt`: Satz aus [Tatoeba](https://tatoeba.org), Antwort eigens geschrieben | Sätze CC BY 2.0, Satznummer an jeder Zeile |
+| `lesen.py`: Leseübungen mit wechselnden Angaben | Eigener Code, Bausteine wie oben |
+| `daten/passung.json`: wie gut jede Antwort zu ihrer Frage gehört | Mit dem untrainierten Boldt gemessen, siehe `passung.py` |
 
-Es gibt keine Chats echter Personen, keine Texte aus Filmen oder Spielen und keine Massen von Ausgaben eines fremden Dienstes. Zwei frei lizenzierte Modelle (EuroLLM 1.7B, Qwen3.5 4B) wurden als Lehrer erprobt und verworfen, von ihnen steht nichts im Datensatz. „Von Claude geschrieben“ heißt offen gesagt: Die Antworten stammen von einem Sprachmodell, das auch dieses Spiel programmiert, nicht von einem Menschen.
-
-**Vorstufe, getrennt vom eigenen Datensatz:** 9.362 Wechselreden aus 514 deutschsprachigen Büchern von Project Gutenberg. Alle genannten Personen, auch Übersetzer, sind vor 1955 gestorben. Titel und Namen stehen in [`quellen/gutenberg.json`](quellen/gutenberg.json).
-
-## Aufteilung
-
-- Ganze Themengruppen kommen in genau einen Teil, nicht einzelne Zeilen. `daten/aufteilung.json` hält das fest und lag vor dem ersten Training fest.
-- Später ergänzte Themen kamen nur ins Training oder in die Auswahl. Schlussprüfung und Fremdsätze sind seit 06:27 Uhr unverändert, also vor jedem Training. Im Test hat der Erzeuger später bei fünf der 238 Zeilen eine andere Musterantwort gezogen, die Themengruppen blieben gleich.
-- `pruefer.py` sucht gleiche und ähnliche Fragen über alle Teile hinweg und bricht bei einem Fund ab. Es prüft außerdem Form, Länge, Anrede, erfundene Zahlen und verbotene Zusagen.
+Es gibt keine Chats echter Personen, keine Texte aus Filmen oder Spielen und keine Massen von Ausgaben eines fremden Dienstes. „Von Claude geschrieben“ heißt offen gesagt: Die Antworten stammen von einem Sprachmodell, das auch dieses Spiel programmiert, nicht von einem Menschen.
 
 ## Grenzen
 
-- **Kein unabhängiger Prüfsatz.** Schlussprüfung und Training hat derselbe Verfasser geschrieben. Nur die Fremdsätze stammen von anderen, und auch deren Antworten bewertet hier kein Mensch.
-- **Tatoeba ist Alltag, nicht Weltraum.** Die Sätze machen das Modell gesprächiger, bringen ihm aber nichts über das Spiel bei.
-- **Kurze Antworten.** Im Mittel sieben Wörter, höchstens 21. Lange Erklärungen lernt das Modell daraus nicht.
-- **Der große schlichte Teil hat einen Preis.** Er macht die Antworten passender, aber ähnlicher, und er hat das Lesen der Angaben zur Figur geschwächt.
-- **Trost, Liebe und Gewalt** kommen nur als Abwehr oder vorsichtige Rückfrage vor. Im Spiel antworten dort weiter die Regeln.
+- **Kein unabhängiger Prüfer.** Nur die Tatoeba-Sätze stammen von anderen, und auch deren Antworten bewertet hier kein Mensch.
+- **Kurze Antworten.** Im Mittel neun Wörter.
+- **Trost, Liebe und Gewalt** kommen nur vorsichtig vor. Im Spiel antworten dort die Regeln.

@@ -66,6 +66,8 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_ascendancy_app_npc_NativeModel_writ
     e->kept = tokens;
     std::vector<std::pair<double, std::string>> all;
     for (int draft = 0; draft < std::max(1, (int) drafts) && !e->stop; draft++) {
+        // Better one answer now than the best of three later: a slow phone writes as many as fit into six seconds.
+        if (draft > 0 && llama_time_us() - start > 6000000) break;
         // Back to the end of the question. Only its last token is read again.
         if (draft > 0) { if (!llama_memory_seq_rm(memory, 0, (llama_pos) tokens.size() - 1, -1) || llama_decode(e->ctx, llama_batch_get_one(&tokens.back(), 1)) != 0) break; }
         llama_sampler * chain = llama_sampler_chain_init(llama_sampler_chain_default_params());

@@ -1,4 +1,6 @@
-# Republic Ascendancy · 1.3.1 in Erprobung
+# Republic Ascendancy · 1.3.2 in Erprobung
+
+**1.3.2, Build 32:** ASCENDANCY AI 0.2 führt persönliche Gespräche, und jede Figur hat einen Lebenslauf. Freiwillig, ohne Netz, getrennt übergeben. [Bericht](docs/ASCENDANCY_AI_0.2_REPORT.md) · [Einrichten](docs/ANLEITUNG_ASCENDANCY_AI.md)
 
 **1.3.1, Build 31:** ASCENDANCY AI 0.1, ein eigenes kleines Sprachmodell für Alltagsgespräche. Freiwillig, ohne Netz, getrennt übergeben. [Bericht](docs/ASCENDANCY_AI_0.1_REPORT.md) · [Einrichten](docs/ANLEITUNG_ASCENDANCY_AI.md)
 

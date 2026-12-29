@@ -42,7 +42,7 @@ jobs:
           hf download Boldt/Boldt-1B-IT-Preview --revision 5140b1e10303518cefaec8750f31f4398a80f74d --local-dir basis --exclude "*.md" --exclude "*.png" > /dev/null
           # The dots stand for the figures of the importance measurement in the head of our file, so that both have the same number of bytes.
           cd "$GITHUB_WORKSPACE/tools/ascendancy-ai"; DOTS="$(printf '.%.0s' $(seq 1 222))"
-          LLAMA="$RUNNER_TEMP/llama.cpp" HOST="$RUNNER_TEMP/host/bin" python export.py --modell "$RUNNER_TEMP/basis" --aus "$RUNNER_TEMP/twin.gguf" --name "UNTRAINIERT TEST1" --herkunft "untrained copy: Boldt/Boldt-1B-IT-Preview revision 5140b1e10303518cefaec8750f31f4398a80f74d $DOTS" | tail -1
+          LLAMA="$RUNNER_TEMP/llama.cpp" HOST="$RUNNER_TEMP/host/bin" python export.py --modell "$RUNNER_TEMP/basis" --aus "$RUNNER_TEMP/twin.gguf" --ausgabe q3_K --eingabe q3_K --name "UNTRAINIERT TEST1" --herkunft "untrained copy: Boldt/Boldt-1B-IT-Preview revision 5140b1e10303518cefaec8750f31f4398a80f74d $DOTS" | tail -1
           rm -rf "$RUNNER_TEMP/twin.gguf.bf16" "$RUNNER_TEMP/basis"
           mkdir -p "$GITHUB_WORKSPACE/weights"; mv "$RUNNER_TEMP/twin.gguf" "$GITHUB_WORKSPACE/weights/twin.gguf"
       - name: Speak
